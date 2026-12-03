@@ -222,7 +222,7 @@ const lHotel = listeningClip(
   "Reisen und Unterkunft",
   [{ label: "Frau Nowak", voice: "D" }],
   [
-    "Frau Nowak: Guten Tag, Herr Mensah, hier spricht Nowak vom Hotel Seeblick. Sie haben bei uns vom zwölften bis zum fünfzehnten August ein Doppelzimmer mit Blick auf den See gebucht. Leider gibt es in diesen Zimmern gerade einen Wasserschaden, und die Reparatur dauert noch bis Ende August. Wir können Ihnen stattdessen ein Zimmer zum Garten anbieten. Es ist etwas kleiner und hat keinen Seeblick. Deshalb bekommen Sie zwanzig Prozent Rabatt, und zwar nicht wegen des Wasserschadens, sondern wegen des kleineren Zimmers. Das Frühstück ist wie immer im Preis inklusive. Wenn Sie lieber stornieren möchten, ist das natürlich kostenlos. Bitte rufen Sie uns bis Freitag kurz zurück. Vielen Dank und auf Wiederhören.",
+    "Frau Nowak: Guten Tag, Herr Mensah, hier spricht Nowak vom Hotel Seeblick. Sie haben bei uns vom zwölften bis zum fünfzehnten August ein Doppelzimmer mit Blick auf den See gebucht. Leider gibt es in diesen Zimmern gerade einen Wasserschaden, und die Reparatur dauert noch bis Ende August. Wir können Ihnen stattdessen ein Zimmer zum Garten anbieten. Es ist etwas kleiner und hat keinen Seeblick. Normalerweise geben wir dafür zehn Prozent Rabatt, und meine Kollegin hat Ihnen gestern per E-Mail fünfzehn Prozent versprochen. Unser Chef findet das aber zu wenig, weil Sie schon so lange gebucht haben: Sie bekommen zwanzig Prozent. Das Frühstück ist wie immer im Preis inklusive. Wenn Sie lieber stornieren möchten, ist das natürlich kostenlos. Bitte rufen Sie uns bis Freitag kurz zurück. Vielen Dank und auf Wiederhören.",
   ],
 );
 
@@ -232,7 +232,7 @@ const lUfer = listeningClip(
   "Umwelt und Engagement",
   [{ label: "Moderator", voice: "C" }],
   [
-    "Moderator: Und hier noch ein Tipp für alle, die am Wochenende etwas für die Umwelt tun möchten: Am Samstag findet am Flussufer die Aktion „Sauberes Ufer“ statt. Treffpunkt ist um zehn Uhr an der alten Brücke. Gemeinsam sammeln wir dort Plastik und anderen Müll. Handschuhe und Müllsäcke müssen Sie nicht mitbringen, die bekommen alle am Treffpunkt. Eigentlich sollte jeder auch eine Flasche Wasser mitnehmen, aber der Veranstalter hat mir gerade gesagt, dass die Stadt Getränke bereitstellt. Wichtig sind feste Schuhe, denn am Ufer ist es oft rutschig. Zum Schluss gibt es für alle Helferinnen und Helfer eine warme Suppe. Eine Anmeldung ist nicht nötig. Nur bei Gewitter fällt die Aktion aus.",
+    "Moderator: Und hier noch ein Tipp für alle, die am Wochenende etwas für die Umwelt tun möchten: Am Samstag findet am Flussufer die Aktion „Sauberes Ufer“ statt. Treffpunkt ist um zehn Uhr an der alten Brücke. Gemeinsam sammeln wir dort Plastik und anderen Müll. Müllsäcke bekommen alle am Treffpunkt. Handschuhe gab es bisher auch immer dort, diesmal reichen sie aber nicht für alle, bringen Sie also bitte eigene mit. Eigentlich sollte jeder auch eine Flasche Wasser mitnehmen, aber der Veranstalter hat mir gerade gesagt, dass die Stadt Getränke bereitstellt. Und feste Schuhe? Die brauchen Sie diesmal nicht, wir sammeln nur auf dem neuen Uferweg und nicht unten am Wasser. Zum Schluss gibt es für alle Helferinnen und Helfer eine warme Suppe. Eine Anmeldung ist nicht nötig. Nur bei Gewitter fällt die Aktion aus.",
   ],
 );
 
@@ -252,11 +252,12 @@ const lVorsaetze = listeningClip(
     "Amir: Am Anfang schon, um acht Uhr. Das war mir bald zu früh, deshalb laufe ich seit Februar mittwochs am Abend. Die Gruppe ist etwas langsamer, das ist gut für Anfänger.",
     "Leonie: Samstag um acht Uhr wäre nichts für mich, am Wochenende schlafe ich gern lange. Mittwochabend klingt schon besser. Ich habe mir übrigens auch etwas vorgenommen: Ich fahre nicht mehr mit dem Auto ins Büro.",
     "Amir: Wirklich? Wie kommst du denn jetzt zur Arbeit?",
-    "Leonie: Mit der Straßenbahn. Das dauert zwar zehn Minuten länger, aber ich kann unterwegs lesen. Und ich spare viel Geld für Benzin und den Parkplatz.",
+    "Leonie: Mit der Straßenbahn. Ich dachte, das dauert länger, aber ich bin sogar fünf Minuten schneller, weil ich keinen Parkplatz mehr suchen muss. Und ich spare viel Geld für Benzin.",
     "Amir: Das finde ich super. Und gut für die Umwelt ist es auch.",
     "Leonie: Genau. Am Anfang habe ich das Auto ein bisschen vermisst, aber jetzt will ich es gar nicht mehr anders.",
     "Amir: Vielleicht kommst du ja diese Woche am Mittwoch mit zum Laufen?",
-    "Leonie: Diese Woche leider nicht, da habe ich keine Zeit. Aber nächste Woche vielleicht.",
+    "Leonie: Mittwochs habe ich eigentlich immer Chorprobe. Ach nein, warte, die fällt diese Woche aus. Gut, dann komme ich mit!",
+    "Amir: Super! Wir treffen uns um sieben am Eingang vom Stadtpark.",
   ],
 );
 
@@ -272,29 +273,29 @@ const listening = [
   listeningChoice(
     lHotel,
     "detail",
-    "Warum bekommt Herr Mensah einen Rabatt?",
-    ["Es gibt einen Wasserschaden im Zimmer.", "Das Frühstück ist nicht im Preis inklusive.", "Das neue Zimmer ist kleiner als das alte."],
+    "Wie viel Rabatt bekommt Herr Mensah für das Zimmer zum Garten?",
+    ["10 Prozent", "15 Prozent", "20 Prozent"],
     2,
-    "Der Rabatt gilt „nicht wegen des Wasserschadens, sondern wegen des kleineren Zimmers“. Der Wasserschaden ist nur der Grund für den Zimmerwechsel, das Frühstück ist wie immer inklusive.",
+    "20 Prozent: Der Chef findet die anderen Werte zu wenig („Sie bekommen zwanzig Prozent“). 10 Prozent gibt das Hotel normalerweise, 15 Prozent hat die Kollegin per E-Mail versprochen.",
   ),
   listeningChoice(
     lUfer,
     "detail",
     "Was sollen die Teilnehmer zu der Aktion mitbringen?",
-    ["Handschuhe", "feste Schuhe", "eine Flasche Wasser"],
-    1,
-    "Feste Schuhe: „Wichtig sind feste Schuhe.“ Handschuhe und Müllsäcke gibt es am Treffpunkt, die Wasserflasche war nur zuerst vorgesehen, jetzt stellt die Stadt Getränke bereit.",
+    ["Arbeitshandschuhe", "feste Schuhe", "eine Flasche Wasser"],
+    0,
+    "Handschuhe: Bisher gab es sie am Treffpunkt, diesmal reichen sie nicht für alle („bringen Sie also bitte eigene mit“). Die Wasserflasche war nur zuerst vorgesehen, jetzt stellt die Stadt Getränke bereit. Feste Schuhe braucht man nicht, weil nur auf dem neuen Uferweg gesammelt wird.",
   ),
   listeningTfng(
     lVorsaetze,
     "detail",
     "Hören Sie das Gespräch. Sind die Aussagen richtig oder falsch? Kreuzen Sie an.",
     [
-      ["Amir läuft jetzt unter der Woche statt am Wochenende.", "R"],
-      ["Leonie spart mit der Straßenbahn Geld und ist zehn Minuten schneller im Büro.", "F"],
-      ["Leonie hat zugesagt, nächste Woche am Mittwoch mitzulaufen.", "F"],
+      ["Amir ist in die Gruppe am Mittwoch gewechselt, weil ihm der Samstag zu früh war.", "R"],
+      ["Leonie braucht mit der Straßenbahn länger als früher mit dem Auto.", "F"],
+      ["Leonie läuft schon in dieser Woche mit.", "R"],
     ],
-    "1 Richtig: Samstag um acht war ihm „bald zu früh“, deshalb läuft er „seit Februar mittwochs“. 2 Falsch: Sie spart Geld, aber die Fahrt „dauert zwar zehn Minuten länger“. 3 Falsch: Für diese Woche hat sie keine Zeit, nächste Woche „vielleicht“.",
+    "1 Richtig: Samstag um acht war ihm „bald zu früh“, deshalb läuft er „seit Februar mittwochs“. 2 Falsch: Sie dachte das zuerst, ist aber „sogar fünf Minuten schneller“, weil sie keinen Parkplatz suchen muss. 3 Richtig: Die Chorprobe am Mittwoch fällt diese Woche aus, deshalb kommt sie mit.",
   ),
 ];
 

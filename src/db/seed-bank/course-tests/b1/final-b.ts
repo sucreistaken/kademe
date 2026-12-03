@@ -279,7 +279,7 @@ const lServicetelefon = listeningClip(
   "Arbeit und Behörde",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Willkommen bei der Agentur für Arbeit, Servicetelefon für die Region Süd. Wenn Sie sich arbeitslos melden möchten, drücken Sie die Eins. Einen Termin ändern Sie mit der Zwei. Für Fragen zu Ihrem Geld drücken Sie die Drei. Für alle anderen Anliegen bleiben Sie bitte in der Leitung. Unser Telefon ist montags bis donnerstags von acht bis sechzehn Uhr besetzt. Freitags ist es seit diesem Monat nicht mehr bis vierzehn Uhr besetzt, sondern nur noch bis zwölf Uhr. Das Büro vor Ort ist freitags weiterhin bis vierzehn Uhr geöffnet.",
+    "Ansage: Willkommen bei der Agentur für Arbeit, Servicetelefon für die Region Süd. Wenn Sie sich arbeitslos melden möchten, drücken Sie die Eins. Einen Termin ändern Sie mit der Zwei. Für Fragen zu Ihrem Geld drücken Sie die Drei. Für alle anderen Anliegen bleiben Sie bitte in der Leitung. Unser Telefon ist montags bis donnerstags von acht bis achtzehn Uhr besetzt. Freitags war es bisher nur bis zwölf Uhr besetzt. Seit diesem Monat sind wir auch freitags länger für Sie da, nämlich bis sechzehn Uhr. Das Büro vor Ort schließt freitags dagegen weiterhin schon um vierzehn Uhr.",
   ],
 );
 
@@ -289,7 +289,7 @@ const lKonzert = listeningClip(
   "Musik und Freizeit",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Und zum Schluss unser Wochenendtipp. Am Sonntag spielt um sechzehn Uhr die Schulband im Stadtpark, der Eintritt ist frei. Bitte beachten Sie: Bei Regen findet das Konzert nicht im Park statt, sondern in der Stadthalle. Dort kostet der Eintritt drei Euro. Manche glauben, die Halle sei am Sonntag wegen eines Handballturniers belegt. Das stimmt aber nicht, das Turnier ist erst nächste Woche. Schon ab vierzehn Uhr gibt es auf dem Rathausplatz einen Flohmarkt mit Kinderkleidung und Spielzeug. Wer einen Kuchen für den Flohmarkt backen möchte, kann sich im Rathaus melden. Das Wetter am Sonntag? Laut Vorhersage bleibt es trocken, aber ein bisschen kühl.",
+    "Sprecher: Und zum Schluss unser Wochenendtipp. Am Sonntag spielt um sechzehn Uhr die Schulband im Stadtpark, der Eintritt ist frei. Bei Regen sollte das Konzert eigentlich in die Stadthalle umziehen, aber die ist am Sonntag wegen eines Handballturniers belegt. Auch die Aula der Schule geht nicht, sie wird gerade renoviert. Deshalb spielt die Band bei Regen im Pavillon am Rand des Parks, der hat ein Dach. Schon ab vierzehn Uhr gibt es auf dem Rathausplatz einen Flohmarkt mit Kinderkleidung und Spielzeug. Wer einen Kuchen für den Flohmarkt backen möchte, kann sich im Rathaus melden. Das Wetter am Sonntag? Laut Vorhersage bleibt es trocken, aber ein bisschen kühl.",
   ],
 );
 
@@ -299,7 +299,7 @@ const lTueten = listeningClip(
   "Einkaufen und Umwelt",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Liebe Kundinnen und Kunden, ab dem ersten Oktober gibt es bei uns keine Plastiktüten mehr. Eine stabile Stofftasche kostet einen Euro fünfzig, eine Papiertüte kostet zwanzig Cent. Wer seine eigene Tasche oder seinen eigenen Korb mitbringt, bekommt an der Kasse zehn Cent zurück. Nein, Entschuldigung, das war ein Fehler im Text: Es sind fünf Cent pro Einkauf, auch für kleine Einkäufe. Die Aktion läuft zunächst bis Ende des Jahres. Leere Mehrwegflaschen nehmen wir weiterhin am Eingang zurück. Bei Fragen helfen Ihnen unsere Mitarbeiterinnen und Mitarbeiter gern weiter.",
+    "Durchsage: Liebe Kundinnen und Kunden, ab dem ersten Oktober gibt es bei uns keine Plastiktüten mehr. Eine stabile Stofftasche kostet einen Euro fünfzig, eine Papiertüte kostet zwanzig Cent. Wer seine eigene Tasche oder seinen eigenen Korb mitbringt, hat bei uns bisher fünf Cent an der Kasse zurückbekommen. Ab Oktober gibt es dafür kein Geld mehr, sondern einen Punkt auf der Kundenkarte. Für zehn Punkte bekommen Sie einen Gutschein über einen Euro. Manche Kunden haben gefragt, ob es dann die Papiertüte gratis gibt. Das ist leider nicht möglich. Leere Mehrwegflaschen nehmen wir weiterhin am Eingang zurück. Bei Fragen helfen Ihnen unsere Mitarbeiterinnen und Mitarbeiter gern weiter.",
   ],
 );
 
@@ -353,25 +353,25 @@ const listening = [
     lServicetelefon,
     "detail",
     "Bis wann ist das Servicetelefon freitags besetzt?",
-    ["bis zwölf Uhr", "bis vierzehn Uhr", "bis sechzehn Uhr"],
-    0,
-    "Bis 12 Uhr: Seit diesem Monat nicht mehr bis vierzehn Uhr, „sondern nur noch bis zwölf Uhr“. 14 Uhr gilt noch für das Büro vor Ort, 16 Uhr für montags bis donnerstags.",
+    ["bis 12 Uhr", "bis 14 Uhr", "bis 16 Uhr"],
+    2,
+    "Bis 16 Uhr: Bisher war freitags um zwölf Uhr Schluss, seit diesem Monat ist das Telefon „bis sechzehn Uhr“ besetzt. 14 Uhr gilt für das Büro vor Ort.",
   ),
   listeningChoice(
     lKonzert,
     "detail",
     "Wo findet das Konzert statt, wenn es regnet?",
-    ["im Stadtpark", "in der Stadthalle", "auf dem Rathausplatz"],
-    1,
-    "In der Stadthalle: Das Gerücht vom belegten Saal stimmt nicht, das Handballturnier ist erst nächste Woche. Im Stadtpark spielt die Band nur ohne Regen, auf dem Rathausplatz ist der Flohmarkt.",
+    ["im Pavillon im Park", "in der Stadthalle", "in der Aula der Schule"],
+    0,
+    "Im Pavillon im Park, der hat ein Dach. Die Stadthalle war zuerst geplant, ist aber wegen eines Handballturniers belegt, und die Aula der Schule wird gerade renoviert.",
   ),
   listeningChoice(
     lTueten,
     "detail",
     "Was gilt für Kundinnen und Kunden, die ihre eigene Tasche mitbringen?",
-    ["Sie bekommen für jeden Einkauf zehn Cent zurück.", "Sie bekommen an der Kasse fünf Cent zurück.", "Sie kaufen eine Stofftasche für 1,50 Euro."],
-    1,
-    "Fünf Cent: Die zehn Cent im ersten Satz sind ein Fehler im Text, die Durchsage korrigiert sich. Die Stofftasche für 1,50 Euro und die Papiertüte kaufen die Kundinnen und Kunden ohne eigene Tasche.",
+    ["Sie bekommen fünf Cent zurück.", "Sie bekommen gratis eine Papiertüte.", "Sie sammeln Punkte für Gutscheine."],
+    2,
+    "Punkte für Gutscheine: Ab Oktober gibt es einen Punkt auf der Kundenkarte, für zehn Punkte einen Gutschein. Fünf Cent gab es bisher, eine Papiertüte gratis ist „leider nicht möglich“.",
   ),
   listeningTfng(
     lBank,

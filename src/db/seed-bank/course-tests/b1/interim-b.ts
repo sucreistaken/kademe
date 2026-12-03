@@ -210,7 +210,7 @@ const lSchiff = listeningClip(
   "Reisen und Wetter",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Liebe Fahrgäste, herzlich willkommen an Bord der „Seestern“. Wegen des starken Windes können wir heute leider nicht wie geplant nach Lindau fahren. Wir fahren stattdessen nur bis Meersburg und von dort zurück nach Konstanz. Wer eine Fahrkarte nach Lindau hat, bekommt den Unterschied an der Kasse im Hafen zurück. Bitte bleiben Sie während der Fahrt im Inneren des Schiffes, das obere Deck ist geschlossen. Das Restaurant auf dem Hauptdeck bleibt wegen eines kranken Kochs leider zu, Essen gibt es heute also nicht. Getränke bekommen Sie aber wie immer an der Bar. Wir wünschen Ihnen trotz des Wetters eine angenehme Fahrt.",
+    "Durchsage: Liebe Fahrgäste, herzlich willkommen an Bord der „Seestern“. Wegen des starken Windes können wir heute leider nicht wie geplant nach Lindau fahren. Wir fahren stattdessen nur bis Meersburg und von dort zurück nach Konstanz. Wer eine Fahrkarte nach Lindau hat, bekommt den Unterschied an der Kasse im Hafen zurück. Bitte bleiben Sie während der Fahrt im Inneren des Schiffes, das obere Deck ist geschlossen. Das Restaurant auf dem Hauptdeck sollte heute eigentlich zubleiben, weil unser Koch krank ist. Zum Glück ist eine Kollegin von der Bar eingesprungen, warmes Essen gibt es also wie immer. Die Bar ist deshalb heute nicht geöffnet, Getränke bestellen Sie bitte im Restaurant. Wir wünschen Ihnen trotz des Wetters eine angenehme Fahrt.",
   ],
 );
 
@@ -221,20 +221,20 @@ const lNeueStelle = listeningClip(
   [{ label: "Sofia", voice: "D" }, { label: "Daniel", voice: "B" }],
   [
     "Sofia: Hallo Daniel! Lange nicht gesehen. Wie geht's dir?",
-    "Daniel: Hallo Sofia! Mir geht's richtig gut. Ich habe doch vor zwei Monaten die Stelle gewechselt.",
+    "Daniel: Hallo Sofia! Mir geht's gut. Ich habe doch vor zwei Monaten die Stelle gewechselt.",
     "Sofia: Ach ja, stimmt. Du warst doch vorher zehn Jahre bei dieser großen Versicherung, oder?",
-    "Daniel: Fast, acht Jahre lang. Jetzt arbeite ich in einer kleinen Firma mit fünfzehn Leuten. Wir entwickeln eine App für Carsharing. Ehrlich gesagt hatte ich anfangs Zweifel, ob eine so kleine Firma sicher genug ist.",
+    "Daniel: Nicht ganz, acht Jahre. Jetzt arbeite ich in einer kleinen Firma mit fünfzehn Leuten. Wir entwickeln eine App für Carsharing. Anfangs hatte ich Zweifel, ob eine so kleine Firma sicher genug ist.",
     "Sofia: Und? Gefällt es dir?",
     "Daniel: Sehr! Das Team ist jung und total nett, und ich kann viel mehr selbst entscheiden als früher.",
     "Sofia: Und das Gehalt? Bei der Versicherung hast du doch gut verdient.",
-    "Daniel: Jetzt verdiene ich etwas weniger. Aber dafür kann ich zweimal pro Woche von zu Hause arbeiten, und ins Büro fahre ich nur zehn Minuten mit dem Fahrrad. Früher stand ich jeden Tag eine Stunde im Stau. Meine Zweifel sind längst weg.",
+    "Daniel: Das dachte ich auch, ich hatte mit weniger Geld gerechnet. Aber sie haben mir sogar etwas mehr angeboten, weil sie dringend jemanden gesucht haben. Außerdem kann ich zweimal pro Woche von zu Hause arbeiten, und ins Büro fahre ich nur zehn Minuten mit dem Fahrrad. Früher stand ich jeden Tag eine Stunde im Stau. Meine Zweifel sind längst weg.",
     "Sofia: Das klingt toll. Eigentlich wollte ich nie wechseln, aber in meinem Job passiert seit Jahren immer das Gleiche.",
     "Daniel: Dann bewirb dich doch bei uns! Wir suchen gerade jemanden für das Marketing.",
     "Sofia: Aber ich habe keine Erfahrung mit Apps. Ich glaube, das ist nichts für mich.",
     "Daniel: Das ist kein Problem, das lernt man schnell. Wichtig ist, dass du gern im Team arbeitest und gute Ideen hast.",
     "Sofia: Na gut, vielleicht hast du recht. Schick mir die Anzeige doch mal. Wie viele Tage Urlaub habt ihr denn?",
     "Daniel: Dreißig, genauso viele wie bei der Versicherung. Ich schicke dir heute Abend die Stellenanzeige.",
-    "Sofia: Danke, das ist lieb! Dann lese ich sie mir am Wochenende in Ruhe durch.",
+    "Sofia: Danke, das ist lieb! Heute Abend bin ich im Kino, aber am Wochenende lese ich sie mir in Ruhe durch.",
   ],
 );
 
@@ -259,20 +259,20 @@ const listening = [
     lSchiff,
     "detail",
     "Was ist heute auf dem Schiff möglich?",
-    ["bis nach Lindau weiterfahren", "oben auf dem Deck sitzen", "an der Bar etwas trinken"],
-    2,
-    "An der Bar etwas trinken: „Getränke bekommen Sie aber wie immer an der Bar.“ Nach Lindau fährt das Schiff wegen des Windes nicht, das obere Deck ist geschlossen, und Essen gibt es nicht, weil der Koch krank ist.",
+    ["oben auf dem Deck sitzen", "im Restaurant warm essen", "an der Bar etwas trinken"],
+    1,
+    "Im Restaurant warm essen: Es sollte wegen des kranken Kochs zubleiben, aber eine Kollegin ist eingesprungen. Die Bar ist deshalb geschlossen (Getränke gibt es im Restaurant), das obere Deck ist wegen des Windes zu.",
   ),
   listeningTfng(
     lNeueStelle,
     "detail",
     "Hören Sie das Gespräch. Sind die Aussagen richtig oder falsch? Kreuzen Sie an.",
     [
-      ["Daniel arbeitet seit zwei Monaten in einer kleinen Firma und verdient dort etwas mehr als früher.", "F"],
-      ["Sofia hielt die Stelle zuerst für ungeeignet, will sich die Anzeige aber ansehen.", "R"],
-      ["Daniel hat in der neuen Firma weniger Urlaubstage als bei der Versicherung.", "F"],
+      ["Daniel verdient in der kleinen Firma weniger als bei der Versicherung.", "F"],
+      ["Daniel kann an zwei Tagen in der Woche zu Hause arbeiten.", "R"],
+      ["Sofia liest die Anzeige noch heute Abend.", "F"],
     ],
-    "1 Falsch: Kleine Firma und zwei Monate stimmen, aber „Jetzt verdiene ich etwas weniger“. 2 Richtig: Erst „das ist nichts für mich“, dann „Schick mir die Anzeige doch mal“. 3 Falsch: „Dreißig, genauso viele wie bei der Versicherung.“",
+    "1 Falsch: Er hatte mit weniger Geld gerechnet, aber die Firma hat ihm „sogar etwas mehr angeboten“. 2 Richtig: „zweimal pro Woche von zu Hause arbeiten“. 3 Falsch: Daniel schickt die Anzeige heute Abend, Sofia ist dann aber im Kino und liest sie erst am Wochenende.",
   ),
 ];
 

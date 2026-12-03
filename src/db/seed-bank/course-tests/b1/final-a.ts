@@ -268,7 +268,7 @@ const lKundendienst = listeningClip(
   "Technik und Reklamation",
   [{ label: "Frau Okafor", voice: "D" }],
   [
-    "Frau Okafor: Guten Tag, Frau Petrović, hier spricht Okafor vom Kundendienst der Firma Elektro Lang. Es geht um Ihre Waschmaschine. Unser Techniker kann leider nicht am Dienstag kommen, wie wir es besprochen hatten, sondern erst am Donnerstag, weil er einen Notfall bei einem anderen Kunden hat. Er ist dann zwischen acht und zwölf Uhr bei Ihnen. Die Reparatur kostet nichts, denn die Maschine hat noch Garantie. Bitte legen Sie die Rechnung vom Kauf bereit. Die Garantiekarte brauchen Sie nicht, die haben wir schon im System. Auch Ihren Ausweis müssen Sie nicht zeigen, der Techniker zeigt Ihnen seinen an der Tür. Wenn der Termin nicht passt, rufen Sie uns zurück: null, sieben, eins, eins, vier, zwei, sechs. Auf Wiederhören.",
+    "Frau Okafor: Guten Tag, Frau Petrović, hier spricht Okafor vom Kundendienst der Firma Elektro Lang. Es geht um Ihre Waschmaschine. Unser Techniker kann leider nicht am Dienstag kommen, wie wir es besprochen hatten, sondern erst am Donnerstag, weil er einen Notfall bei einem anderen Kunden hat. Er ist dann zwischen acht und zwölf Uhr bei Ihnen. Die Reparatur kostet nichts, denn die Maschine hat noch Garantie. Gestern hatte ich Ihnen gesagt, Sie sollen die Rechnung vom Kauf bereitlegen. Die brauchen wir aber doch nicht, denn Sie haben die Maschine bei uns gekauft, die Rechnung haben wir also schon im System. Legen Sie bitte nur die Garantiekarte bereit, darauf steht die Gerätenummer. Auch Ihren Ausweis müssen Sie nicht zeigen, der Techniker zeigt Ihnen seinen an der Tür. Wenn der Termin nicht passt, rufen Sie uns zurück: null, sieben, eins, eins, vier, zwei, sechs. Auf Wiederhören.",
   ],
 );
 
@@ -288,7 +288,7 @@ const lWetter = listeningClip(
   "Wetter und Umwelt",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Und nun zum Wetter am Wochenende. Am Samstag ist es im Norden trocken und sonnig, im Süden dagegen regnet es immer wieder, bei höchstens zwölf Grad. Am Sonntag bleibt es nicht regnerisch wie am Samstag, sondern überall trocken. Dafür wird es deutlich kälter: Wir erwarten nur noch acht Grad, in der Nacht sogar Frost. Ab Montag steigen die Temperaturen wieder, dann kommt allerdings starker Wind auf. Und noch ein Hinweis für alle, die etwas für die Umwelt tun möchten: Am Samstag gibt es im Rathaus von zehn bis vierzehn Uhr einen Tauschmarkt für Kleidung und Bücher.",
+    "Sprecher: Und nun zum Wetter am Wochenende. Am Samstag ist es im Norden trocken und sonnig, im Süden dagegen regnet es immer wieder, bei höchstens zwölf Grad. Am Sonntag ist es dann genau umgekehrt: Im Süden wird es trocken, dafür regnet es im Norden. Lange sah es so aus, als ob es am Sonntag überall trocken bleibt, aber das hat sich leider geändert. Einige Wetterdienste haben für Sonntag auch deutlich kältere Luft gemeldet, aber auch das stimmt nicht mehr: Es bleibt bei etwa zwölf Grad. Ab Montag steigen die Temperaturen, dann kommt allerdings starker Wind auf. Und noch ein Hinweis für alle, die etwas für die Umwelt tun möchten: Am Samstag gibt es im Rathaus von zehn bis vierzehn Uhr einen Tauschmarkt für Kleidung und Bücher.",
   ],
 );
 
@@ -298,7 +298,7 @@ const lErsatzbus = listeningClip(
   "Stadt und Verkehr",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Fahrgäste, wegen einer Baustelle am Marktplatz fahren die Straßenbahnlinien zwölf und vierzehn bis zum fünfzehnten Mai nicht wie sonst durch die Innenstadt, sondern enden am Hauptbahnhof. Bitte steigen Sie dort in den Ersatzbus um. Die Haltestelle finden Sie hinter dem Theater. Die Fahrt dauert etwa zehn Minuten länger als sonst. Alle Fahrgäste kaufen beim Busfahrer ein Zusatzticket für einen Euro zwanzig, nur Fahrgäste mit einer Monatskarte nicht: Sie fahren im Ersatzbus kostenlos und zeigen dem Fahrer nur die Karte. Eine Erstattung für die längere Fahrzeit ist leider nicht möglich. Aktuelle Informationen finden Sie auf unserer Internetseite.",
+    "Durchsage: Liebe Fahrgäste, wegen einer Baustelle am Marktplatz fahren die Straßenbahnlinien zwölf und vierzehn bis zum fünfzehnten Mai nicht wie sonst durch die Innenstadt, sondern enden am Hauptbahnhof. Bitte steigen Sie dort in den Ersatzbus um. Die Haltestelle finden Sie hinter dem Theater. Die Fahrt dauert etwa zehn Minuten länger als sonst. Im Ersatzbus braucht jeder Fahrgast ein Zusatzticket für einen Euro zwanzig, das Sie beim Fahrer kaufen. In der Zeitung stand, dass Fahrgäste mit Monatskarte nur den halben Preis zahlen. Das ist leider nicht richtig: Der Ersatzbus gehört zu einer anderen Firma, deshalb kaufen auch sie das volle Ticket. Kostenlos fahren nur Kinder unter sechs Jahren. Aktuelle Informationen finden Sie auf unserer Internetseite.",
   ],
 );
 
@@ -343,9 +343,9 @@ const listening = [
     lKundendienst,
     "detail",
     "Welches Dokument braucht der Techniker am Donnerstag?",
-    ["die Garantiekarte", "die Rechnung vom Kauf", "ihren Ausweis für den Techniker"],
-    1,
-    "Die Rechnung vom Kauf: „Bitte legen Sie die Rechnung vom Kauf bereit.“ Die Garantiekarte hat die Firma schon im System, und den Ausweis zeigt der Techniker, nicht Frau Petrović.",
+    ["die Garantiekarte", "die Rechnung", "ihren Personalausweis"],
+    0,
+    "Die Garantiekarte: Darauf steht die Gerätenummer. Die Rechnung wurde gestern noch verlangt, ist aber schon im System, und den Ausweis zeigt der Techniker, nicht Frau Petrović.",
   ),
   listeningChoice(
     lBewerbung,
@@ -359,17 +359,17 @@ const listening = [
     lWetter,
     "detail",
     "Wie wird das Wetter am Sonntag?",
-    ["Im Süden regnet es, bei zwölf Grad.", "Es bleibt überall trocken, aber kühler.", "Es wird wärmer, aber starker Wind kommt auf."],
-    1,
-    "Sonntag: nicht regnerisch wie am Samstag, sondern überall trocken, aber nur noch acht Grad. Regen im Süden und zwölf Grad gelten für Samstag, wärmer und windig wird es erst ab Montag.",
+    ["Im Norden Regen, im Süden trocken.", "Überall trocken, aber deutlich kälter.", "Überall trocken, aber sehr windig."],
+    0,
+    "Am Sonntag ist es „genau umgekehrt“ als am Samstag: Regen im Norden, trocken im Süden. „Überall trocken“ war die alte Vorhersage, die kältere Luft „stimmt nicht mehr“, und den starken Wind gibt es erst ab Montag.",
   ),
   listeningChoice(
     lErsatzbus,
     "detail",
     "Was gilt für Fahrgäste mit einer Monatskarte?",
-    ["Sie kaufen beim Fahrer ein Zusatzticket.", "Sie zeigen ihre Karte und zahlen nichts extra.", "Sie bekommen eine Erstattung für die längere Fahrzeit."],
+    ["Sie zahlen nur den halben Preis.", "Sie kaufen das volle Zusatzticket.", "Sie fahren mit ihrer Karte kostenlos."],
     1,
-    "Mit Monatskarte ist der Ersatzbus kostenlos. Das Zusatzticket für 1,20 Euro kaufen alle anderen Fahrgäste, eine Erstattung für die längere Fahrzeit gibt es für niemanden.",
+    "Das volle Zusatzticket: Der halbe Preis stand falsch in der Zeitung, der Ersatzbus gehört zu einer anderen Firma. Kostenlos fahren nur Kinder unter sechs Jahren.",
   ),
   listeningTfng(
     lTheater,
