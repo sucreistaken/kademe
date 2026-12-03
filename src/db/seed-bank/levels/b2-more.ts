@@ -17,95 +17,95 @@ const a = authorFor("B2");
 // ---------------------------------------------------------------- Kurzansage 1: hotline menu with a wait (play once)
 
 const lHotline = a.clip(
-  "hotline-nordnet-einmal",
+  "hotline-nordnet-einmal-v2",
   "Hotline-Ansage eines Internetanbieters",
   "Alltag: Kundenservice-Hotline",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Guten Tag und herzlich willkommen beim Kundenservice von Nordnet. Zurzeit gibt es in mehreren Stadtteilen eine Störung im Netz. Ob auch Ihre Straße betroffen ist, sehen Sie sofort auf unserer Störungskarte im Internet. Dafür müssen Sie nicht warten.",
-    "Ansage: Für Fragen zur Rechnung drücken Sie die Eins, für einen Umzug oder einen Tarifwechsel die Zwei. Bei allen anderen Anliegen bleiben Sie bitte in der Leitung. Die Wartezeit beträgt im Moment etwa zwölf Minuten.",
-    "Ansage: Noch ein Hinweis: Heute sind wir nicht wie sonst bis achtzehn Uhr erreichbar, sondern nur bis sechzehn Uhr dreißig, also bis halb fünf. Morgen sind wir ab acht Uhr wieder für Sie da.",
+    "Ansage: Guten Tag und herzlich willkommen beim Kundenservice von Nordnet. Zurzeit gibt es in mehreren Stadtteilen eine Störung im Netz. Ob auch Ihre Straße betroffen ist, sehen Sie auf unserer Störungskarte im Internet. Dafür müssen Sie nicht in der Leitung bleiben.",
+    "Ansage: Für Fragen zur Rechnung drücken Sie die Eins. Für einen Umzug drücken Sie bitte nicht mehr die Zwei wie bisher, sondern die Drei; die Zwei gilt jetzt für einen Tarifwechsel. Mit der Null hören Sie diese Ansage noch einmal. Bei allen anderen Anliegen bleiben Sie bitte in der Leitung, die Wartezeit beträgt etwa zwölf Minuten.",
+    "Ansage: Heute sind wir nur bis sechzehn Uhr dreißig für Sie da. Ab morgen erreichen Sie uns wieder wie gewohnt von acht bis achtzehn Uhr.",
   ],
   1,
 );
 const hotline = a.forClip(lHotline);
 const hotlineItems = [
   hotline.choice(
-    "gist",
+    "detail",
     "MID",
-    "Was können Kundinnen und Kunden tun, die nur wissen möchten, ob in ihrer Straße eine Störung vorliegt?",
-    "Sie prüfen es selbst auf der Störungskarte im Internet, ohne in die Warteschleife zu müssen.",
-    [
-      "Sie drücken die Eins und werden mit dem Störungsdienst verbunden.",
-      "Sie bleiben in der Leitung, bis ein Mitarbeiter ihre Straße geprüft hat.",
-      "Sie rufen erst morgen ab acht Uhr an, weil heute niemand mehr erreichbar ist.",
-    ],
-    1,
-    "Die Ansage sagt: Ob die eigene Straße betroffen ist, sieht man sofort auf der Störungskarte im Internet, dafür muss man nicht warten. Die Eins gehört zu Fragen zur Rechnung, nicht zur Störung. In der Leitung bleibt nur, wer ein anderes Anliegen hat. „Morgen ab acht Uhr“ betrifft nur die Erreichbarkeit der Hotline; sie ist heute noch bis sechzehn Uhr dreißig besetzt.",
+    "Welche Taste drückt man, wenn man umzieht?",
+    "die Drei",
+    ["die Eins", "die Zwei", "die Null"],
+    2,
+    "„Für einen Umzug drücken Sie bitte nicht mehr die Zwei wie bisher, sondern die Drei.“ Die Zwei gilt jetzt für den Tarifwechsel, die Eins für die Rechnung, die Null wiederholt die Ansage.",
   ),
   hotline.choice(
-    "detail",
+    "inference",
     "HARD",
-    "Bis wann ist der Kundenservice heute erreichbar?",
-    "bis 16.30 Uhr",
-    ["bis 18.00 Uhr", "bis 16.00 Uhr", "bis 17.30 Uhr"],
-    0,
-    "Die übliche Zeit (achtzehn Uhr) wird ausdrücklich ersetzt: „nicht wie sonst bis achtzehn Uhr, sondern nur bis sechzehn Uhr dreißig“. 16.00 Uhr und 17.30 Uhr kommen im Text nicht vor.",
+    "Herr Ott möchte heute um siebzehn Uhr mit jemandem vom Kundenservice sprechen. Was bedeutet die Ansage für ihn?",
+    "Er erreicht heute niemanden mehr, erst morgen ab acht Uhr.",
+    [
+      "Er muss nur etwa zwölf Minuten in der Leitung warten.",
+      "Er erreicht den Kundenservice wie gewohnt bis achtzehn Uhr.",
+      "Er kann heute nur noch die Störungskarte im Internet sehen.",
+    ],
+    3,
+    "Heute ist der Kundenservice nur bis sechzehn Uhr dreißig da, um siebzehn Uhr also nicht mehr; ab morgen gilt wieder acht bis achtzehn Uhr. Zwölf Minuten Wartezeit gelten nur während der Öffnungszeit. Die Störungskarte zeigt nur Störungen, mit einem Menschen spricht er dort nicht.",
   ),
 ];
 
 // ---------------------------------------------------------------- Kurzansage 2: tourist information (play once)
 
 const lBootstour = a.clip(
-  "tourist-bootstour-einmal",
+  "tourist-bootstour-einmal-v2",
   "Ansage der Tourist-Information",
   "Reisen: Bootstour auf dem See",
   [{ label: "Ansage", voice: "B" }],
   [
     "Ansage: Sie haben die Tourist-Information Seebach erreicht. Ein wichtiger Hinweis zu den Bootsrundfahrten auf dem Mühlsee: Wegen des niedrigen Wasserstands fährt diese Woche nicht das große Ausflugsschiff, sondern nur ein kleineres Boot mit vierzig Plätzen.",
-    "Ansage: Die Abfahrten sind in dieser Woche nicht wie im Prospekt um zehn und um vierzehn Uhr, sondern um halb elf und um halb drei. Der Preis bleibt bei fünfzehn Euro, Karten gibt es nur noch am Kiosk am Hafen.",
-    "Ansage: Wer sicher mitfahren möchte, kommt am besten eine halbe Stunde früher. Unser Büro ist wie immer von neun bis siebzehn Uhr für Sie da.",
+    "Ansage: Die Abfahrtszeiten bleiben wie im Prospekt, um zehn und um vierzehn Uhr. Nur die Fahrt um sechzehn Uhr entfällt diese Woche. Der Preis bleibt bei fünfzehn Euro. Karten kann man allerdings nicht mehr online kaufen, sondern nur noch am Kiosk am Hafen, auch nicht direkt auf dem Boot.",
+    "Ansage: Wer sicher mitfahren möchte, kommt am besten eine halbe Stunde vor der Abfahrt. Unser Büro ist wie immer von neun bis siebzehn Uhr für Sie da.",
   ],
   1,
 );
 const bootstour = a.forClip(lBootstour);
 const bootstourItems = [
   bootstour.choice(
-    "gist",
-    "EASY",
-    "Warum fährt diese Woche nur ein kleineres Boot?",
-    "Der Wasserstand im Mühlsee ist für das große Schiff zu niedrig.",
-    [
-      "Das große Ausflugsschiff wird gerade repariert und gewartet.",
-      "Für die Rundfahrten haben sich zu wenige Fahrgäste angemeldet.",
-      "Die Stadt hat das große Schiff für eine andere Fahrt reserviert.",
-    ],
-    3,
-    "„Wegen des niedrigen Wasserstands fährt diese Woche nicht das große Ausflugsschiff.“ Eine Reparatur, zu wenige Anmeldungen oder eine Reservierung werden nicht erwähnt.",
-  ),
-  bootstour.choice(
     "detail",
     "MID",
-    "Wann fährt das Boot diese Woche am Nachmittag ab?",
-    "um 14.30 Uhr",
-    ["um 14.00 Uhr", "um 15.00 Uhr", "um 15.30 Uhr"],
-    2,
-    "Im Prospekt steht vierzehn Uhr, gesagt wird „um halb drei“, also 14.30 Uhr. 15.30 Uhr ist der typische Fehler, wenn man „halb drei“ als halb vier versteht; 15.00 Uhr kommt nicht vor.",
+    "Wann kann man diese Woche am Nachmittag mitfahren?",
+    "um vierzehn Uhr",
+    ["um sechzehn Uhr", "um siebzehn Uhr", "um fünfzehn Uhr"],
+    0,
+    "„Die Abfahrtszeiten bleiben wie im Prospekt, um zehn und um vierzehn Uhr.“ Die Fahrt um sechzehn Uhr entfällt; bis siebzehn Uhr ist nur das Büro geöffnet; fünfzehn ist der Preis in Euro.",
+  ),
+  bootstour.choice(
+    "inference",
+    "HARD",
+    "Familie Roth wollte ihre Karten online kaufen. Was bedeutet die Ansage für sie?",
+    "Sie kauft die Karten nur noch am Kiosk am Hafen.",
+    [
+      "Sie kann die Karten wie geplant online kaufen.",
+      "Sie bekommt die Karten im Büro der Tourist-Information.",
+      "Sie kauft die Karten erst direkt auf dem Boot.",
+    ],
+    3,
+    "„Karten kann man allerdings nicht mehr online kaufen, sondern nur noch am Kiosk am Hafen, auch nicht direkt auf dem Boot.“ Das Büro der Tourist-Information wird nur mit seinen Öffnungszeiten genannt, nicht als Verkaufsstelle.",
   ),
 ];
 
 // ---------------------------------------------------------------- Angaben korrigieren: weekend programme
 
 const lFotowochenende = a.clip(
-  "fotowochenende-aenderungen",
+  "fotowochenende-aenderungen-v2",
   "Nachricht zum Fotowochenende",
   "Freizeit: Fotokurs am Wochenende",
   [{ label: "Organisatorin", voice: "D" }],
   [
-    "Organisatorin: Liebe Teilnehmerinnen und Teilnehmer, hier ist Petra vom Fotoclub. Zu unserem Wochenende im Naturpark gibt es leider ein paar Änderungen gegenüber dem gedruckten Programm.",
-    "Organisatorin: Also, erstens: Wir fahren am Freitag nicht um sechzehn Uhr ab, sondern erst um halb sechs, weil der Bus später kommt. Zweitens: Die Jugendherberge ist überbucht, deshalb wohnen wir im Naturfreundehaus, das liegt ganz in der Nähe.",
-    "Organisatorin: Drittens: Den Workshop zur Bildbearbeitung am Samstag leitet nicht Herr Kaya, er ist krank, sondern Frau Winkler. Das Abendessen am Samstag bleibt bei neunzehn Uhr, da ändert sich nichts.",
-    "Organisatorin: Wegen der neuen Unterkunft wird das Wochenende etwas teurer. Statt fünfundachtzig kostet es jetzt neunzig, nein, Moment, fünfundneunzig Euro. Die Rückfahrt am Sonntag bleibt bei siebzehn Uhr. Bitte denken Sie an feste Schuhe und Ihre Kamera. Bis Freitag also!",
+    "Organisatorin: Liebe Teilnehmerinnen und Teilnehmer, hier ist Petra vom Fotoclub. Zu unserem Wochenende im Naturpark gibt es ein paar Änderungen gegenüber dem gedruckten Programm.",
+    "Organisatorin: Die Abfahrt am Freitag ist erst um halb sechs, weil der Bus vorher nicht frei ist. Treffpunkt bleibt der Parkplatz am Rathaus. Die Jugendherberge ist überbucht, wir wohnen deshalb im Naturfreundehaus, das liegt nur einen Kilometer entfernt.",
+    "Organisatorin: Herr Kaya ist leider krank, den Workshop zur Bildbearbeitung am Samstag übernimmt Frau Winkler. Ich hatte zuerst gedacht, wir müssten das Abendessen am Samstag auf zwanzig Uhr legen, weil der Workshop länger dauert. Das ist aber nicht nötig, es bleibt bei neunzehn Uhr.",
+    "Organisatorin: Durch die neue Unterkunft wird es etwas teurer, statt fünfundachtzig jetzt fünfundneunzig Euro. Dafür ist das Frühstück im Preis enthalten, in der Jugendherberge hätte es extra gekostet. Das Abendessen und die Busfahrt bezahlt jeder wie bisher selbst, und wer Fahrräder ausleihen möchte, zahlt dort fünf Euro extra. Die Rückfahrt am Sonntag bleibt bei siebzehn Uhr. Bitte denkt an feste Schuhe und eure Kamera. Bis Freitag!",
   ],
 );
 const foto = a.forClip(lFotowochenende);
@@ -129,20 +129,16 @@ const fotoItems = [
       ["95 Euro", "95", "95 €", "95€", "fünfundneunzig Euro", "fünfundneunzig"],
       ["17 Uhr", "17", "17.00", "17:00", "17.00 Uhr", "siebzehn Uhr", "siebzehn", "um siebzehn Uhr"],
     ],
-    "Vier Angaben ändern sich (Abfahrt, Unterkunft, Kursleitung, Preis), zwei bleiben gleich (Abendessen, Rückfahrt). Abfahrt: „nicht um sechzehn Uhr, sondern erst um halb sechs“ (17.30 Uhr). Preis: Die Sprecherin korrigiert sich selbst („neunzig, nein, Moment, fünfundneunzig“); 85 und 90 sind die typischen Fehler. Abendessen und Rückfahrt werden ausdrücklich bestätigt und bleiben bei 19 und 17 Uhr.",
+    "Vier Angaben ändern sich (Abfahrt, Unterkunft, Kursleitung, Preis), zwei bleiben gleich (Abendessen, Rückfahrt). Abfahrt: „erst um halb sechs“ (17.30 Uhr). Abendessen: Zwanzig Uhr war nur eine Überlegung, „es bleibt bei neunzehn Uhr“. Preis: „statt fünfundachtzig jetzt fünfundneunzig Euro“. Die Rückfahrt bleibt bei 17 Uhr.",
   ),
   foto.choice(
     "inference",
     "MID",
-    "Warum wird das Wochenende teurer?",
-    "Die neue Unterkunft ist teurer als die ursprünglich geplante.",
-    [
-      "Der Bus für die Anreise muss länger warten und kostet mehr.",
-      "Die Ersatzkraft für den Workshop verlangt ein höheres Honorar.",
-      "Das Abendessen am Samstag wird jetzt in einem Restaurant serviert.",
-    ],
+    "Wofür müssen die Teilnehmenden nichts extra bezahlen?",
+    "das Frühstück",
+    ["das Abendessen", "die Busfahrt", "Fahrräder zum Ausleihen"],
     0,
-    "Die Sprecherin sagt: „Wegen der neuen Unterkunft wird das Wochenende etwas teurer.“ Der spätere Bus und die Krankheit von Herr Kaya werden begründet, aber nicht mit höheren Kosten in Verbindung gebracht; das Abendessen bleibt unverändert.",
+    "„Dafür ist das Frühstück im Preis enthalten.“ Abendessen und Busfahrt bezahlt jeder „wie bisher selbst“, für Fahrräder zahlt man fünf Euro extra.",
   ),
 ];
 
