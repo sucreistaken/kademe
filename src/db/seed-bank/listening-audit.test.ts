@@ -66,3 +66,10 @@ describe("auditClip", () => {
     expect(a.verdict).toBe("KEEP");
   });
 });
+
+describe("correction cues in announcements", () => {
+  it("counts a moved appointment and a changed price", () => {
+    expect(correctionCues("Herr Weiß: Ihr Termin am Dienstag geht leider nicht. Bitte kommen Sie am Mittwoch.")).not.toEqual([]);
+    expect(correctionCues("Ansage: Ein Kilo kostet zwei Euro, nicht drei Euro wie sonst.")).not.toEqual([]);
+  });
+});

@@ -79,6 +79,11 @@ const CUE_PATTERNS: Array<[string, RegExp]> = [
   ["abgesagt / verschoben / geändert", /\b(abgesagt|absagen|verschoben|verschieben|geändert|ändert sich|fällt aus|ausfallen)\b/iu],
   ["zuerst ... dann / aber", /\bzuerst\b[^.]{0,80}\b(dann|aber)\b/iu],
   ["oder besser", /\boder (besser|doch)\b/iu],
+  ["geht / klappt / passt nicht", /\b(geht|klappt|passt|funktioniert)\b[^.!?]{0,25}\bnicht\b/iu],
+  ["nicht ... sondern", /\bnicht\b[^.!?]{0,60}\bsondern\b/iu],
+  ["wie sonst / wie immer", /\b(nicht|anders) [^.!?]{0,40}\bwie (sonst|immer|geplant)\b/iu],
+  ["heute nicht / leider nicht", /\b(heute|leider|diesmal|diese woche) nicht\b/iu],
+  ["kein ... mehr", /\bkeine?[nmrs]?\b[^.!?]{0,30}\bmehr\b/iu],
 ];
 
 export function correctionCues(body: string): string[] {
