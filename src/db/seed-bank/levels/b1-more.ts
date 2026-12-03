@@ -16,9 +16,10 @@ const a = authorFor("B1");
 // ================================================================ LISTENING
 
 // ---- Who says what 1: the phone at the dinner table (moderator C, guests A, B, D)
+// v2: Dirk used to be stricter and agrees with Hannah only in one point; Mira tried a basket and gave it up.
 
 const lHandy = a.clip(
-  "handy-tisch",
+  "handy-tisch-v2",
   "Radiogespräch: Das Handy am Esstisch",
   "Familie und Medien",
   [
@@ -30,21 +31,21 @@ const lHandy = a.clip(
   [
     "Moderator: Guten Abend bei „Mittendrin“! Heute fragen wir: Darf das Handy mit an den Esstisch? Zu Gast sind Hannah, Dirk und Mira.",
     "Hannah: Bei uns ganz klar nein. Neben der Haustür steht ein Korb, da kommen alle Handys rein, auch meins. Beim Essen reden wir nämlich wirklich miteinander.",
-    "Dirk: Na ja, ich sehe das lockerer. Bei uns liegt es manchmal auf dem Tisch. Wenn wir über einen Film streiten, schauen wir schnell nach, wer da mitspielt. Und Verbote bringen bei Jugendlichen sowieso nichts, die machen es dann heimlich unter dem Tisch.",
+    "Dirk: Na ja, ich sehe das heute lockerer. Früher war ich genauso streng wie Hannah, aber Verbote bringen bei Jugendlichen nichts, die machen es dann heimlich unter dem Tisch. In einem Punkt bin ich ganz bei ihr: Beim Abendessen soll keiner Nachrichten tippen.",
+    "Hannah: Dann sind wir uns ja fast einig. Trotzdem, wenn das Handy auf dem Tisch liegt, denkt man doch die ganze Zeit daran!",
     "Moderator: Mira, Sie leben in einer Wohngemeinschaft. Wie machen Sie das?",
-    "Mira: Wir haben einen Kompromiss. Das Handy liegt mit dem Display nach unten auf dem Tisch. Wer es trotzdem nimmt, muss am nächsten Tag abwaschen. Und wenn jemand auf einen wichtigen Anruf wartet, sagt er das vorher, dann ist es in Ordnung.",
-    "Hannah: Aber dann denkt man doch die ganze Zeit an das Ding!",
-    "Mira: Manchmal schon. Aber bei uns klappt es.",
-    "Dirk: Mir ist nur eins wichtig: Keiner soll allein im Internet verschwinden. Zusammen etwas nachschauen ist okay, allein scrollen nicht.",
+    "Mira: Wir hatten auch mal einen Korb, aber das klappt bei uns nicht: Da holt sich jeder sein Handy nach fünf Minuten zurück. Jetzt liegt es mit dem Display nach unten auf dem Tisch. Wer nur kurz nachsehen will, ob jemand geschrieben hat, muss am nächsten Tag abwaschen. Wenn jemand auf einen wichtigen Anruf wartet, sagt er das vorher, und dann ist es in Ordnung.",
+    "Dirk: Bei uns darf man zusammen etwas nachschauen, zum Beispiel wer in einem Film mitspielt. Allein scrollen ist nicht okay.",
     "Moderator: Danke Ihnen dreien. Gleich geht es weiter.",
   ],
 );
 const handy = a.forClip(lHandy);
 
 // ---- Who says what 2: car or bike in the city (moderator B, guests A, C, D)
+// v2: the moderator questions Katja's amount, Ömer changes his mind in part, Birgit gave up her car after a year.
 
 const lRad = a.clip(
-  "auto-oder-rad",
+  "auto-oder-rad-v2",
   "Radiogespräch: Auto oder Fahrrad in der Stadt",
   "Verkehr und Stadt",
   [
@@ -55,10 +56,12 @@ const lRad = a.clip(
   ],
   [
     "Moderator: Willkommen zu „Stadtgespräch“! Heute geht es um die Frage: Brauchen wir in der Innenstadt weniger Parkplätze und dafür mehr Radwege? Bei mir sind Katja, Ömer und Birgit.",
-    "Katja: Ich sage ja, auf jeden Fall. Mein Auto habe ich vor zwei Jahren verkauft und vermisse es kein bisschen. Ich spare im Monat hundertachtzig Euro. Nein, warten Sie, mit der Versicherung sind es sogar zweihundert.",
-    "Ömer: Das glaube ich Ihnen. Aber ich wohne am Stadtrand, und abends fährt der Bus nur alle vierzig Minuten. Mit drei Kindern geht es ohne Auto nicht. Große Parkplätze am Stadtrand mit guter Busverbindung, das wäre für mich ideal.",
+    "Katja: Ich sage ja, auf jeden Fall. Mein Auto habe ich vor zwei Jahren verkauft und vermisse es kein bisschen. Ich spare im Monat hundertachtzig Euro.",
+    "Moderator: Das ist aber ohne Versicherung gerechnet, oder?",
+    "Katja: Stimmt, mit der Versicherung sind es sogar zweihundert.",
+    "Ömer: Das glaube ich Ihnen. Aber ich wohne am Stadtrand, und abends fährt der Bus nur alle vierzig Minuten. Mit drei Kindern geht es ohne Auto nicht. Große Parkplätze am Stadtrand mit guter Busverbindung, das wäre für mich ideal. Wenn der Bus allerdings alle zwanzig Minuten käme, könnte ich das Auto abends auch mal stehen lassen.",
     "Moderator: Birgit, Sie haben einen Mittelweg gefunden?",
-    "Birgit: Ich glaube schon. Ich habe kein eigenes Auto, aber ich bin beim Carsharing angemeldet. Wenn ich etwas Großes transportieren muss, leihe ich mir für ein paar Stunden eins. Sonst fahre ich Rad oder nehme die Straßenbahn.",
+    "Birgit: Ich glaube schon. Ich hatte früher ein eigenes Auto, aber nach einem Jahr habe ich es wieder abgegeben. Jetzt bin ich beim Carsharing angemeldet. Wenn ich etwas Großes transportieren muss, leihe ich mir für ein paar Stunden eins. Sonst fahre ich Rad, und nur bei Glatteis nehme ich die Straßenbahn.",
     "Katja: Genau, so geht es auch! Dafür braucht man aber sichere Radwege.",
     "Ömer: Da stimme ich zu. Nur dürfen die Radwege nicht auf Kosten der Familien gehen.",
     "Moderator: Vielen Dank, wir machen gleich weiter.",
@@ -67,9 +70,10 @@ const lRad = a.clip(
 const rad = a.forClip(lRad);
 
 // ---- Who says what 3: eating less meat (moderator C, guests A, B, D)
+// v2: Gerd partly agrees with Franziska (voluntary only); Ruth changed her shop because of quality.
 
 const lFleisch = a.clip(
-  "weniger-fleisch",
+  "weniger-fleisch-v2",
   "Radiogespräch: Weniger Fleisch essen",
   "Essen und Ernährung",
   [
@@ -81,43 +85,43 @@ const lFleisch = a.clip(
   [
     "Moderator: Guten Tag bei „Mittagstisch“! Heute sprechen wir darüber, ob wir alle weniger Fleisch essen sollten. Zu Gast sind Franziska, Gerd und Ruth.",
     "Franziska: Ich esse seit drei Jahren gar kein Fleisch mehr und vermisse nichts. Im Gegenteil, ich koche heute viel abwechslungsreicher. Ich wünsche mir in der Schulkantine einen vegetarischen Tag pro Woche, damit schon Kinder es ausprobieren.",
-    "Gerd: Also, ich lasse mir nicht vorschreiben, was auf meinen Teller kommt. Sonntags gibt es bei uns Braten, das ist Tradition. Aber unter der Woche esse ich tatsächlich seltener Fleisch, weil es einfach viel teurer geworden ist.",
+    "Gerd: Also, ich lasse mir nicht vorschreiben, was auf meinen Teller kommt. Sonntags gibt es bei uns Braten, das ist Tradition. Unter der Woche esse ich tatsächlich seltener Fleisch, aber nur, weil es teurer geworden ist, nicht aus Überzeugung. Bei Wurst werde ich trotzdem schwach.",
     "Moderator: Ruth, Sie sind wahrscheinlich irgendwo dazwischen, oder?",
-    "Ruth: Ja, so kann man das sagen. Ich esse Fleisch nur noch am Wochenende, und dann kaufe ich es beim Metzger im Nachbardorf. Das kostet mehr, aber dort weiß ich, woher es kommt. Lieber weniger und dafür besser, das ist mein Motto.",
-    "Gerd: Das kann ich nachvollziehen. Aber bitte ohne Zwang.",
+    "Ruth: Ja, so kann man das sagen. Ich esse Fleisch nur noch am Wochenende. Früher habe ich es im Supermarkt gekauft, aber die Qualität hat mir nicht gefallen. Jetzt gehe ich zum Metzger im Nachbardorf. Das kostet mehr, aber dort weiß ich, woher es kommt. Lieber weniger und dafür besser, das ist mein Motto.",
+    "Gerd: Ein vegetarischer Tag in der Schulkantine? Wenn er freiwillig bleibt, hätte ich nichts dagegen. Zwang lehne ich aber ab.",
     "Franziska: Es geht doch nicht um Zwang, Gerd, nur um ein Angebot.",
     "Moderator: Das ist ein schönes Schlusswort. Danke Ihnen allen!",
   ],
 );
 const fleisch = a.forClip(lFleisch);
 
-// ---- Short announcement 1: museum
+// ---- Short announcement 1: museum (v2: one change, the time; the meeting room is named once)
 
 const lMuseum = a.clip(
-  "durchsage-museum",
+  "durchsage-museum-v2",
   "Durchsage: Führung zur Fotoausstellung",
   "Museum und Kultur",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Besucherinnen und Besucher, wir haben ein paar Hinweise. Die Führung zur Fotoausstellung beginnt heute nicht um vierzehn Uhr, sondern erst um fünfzehn Uhr. Treffpunkt ist im Raum drei. Nein, Entschuldigung, im Raum acht. Die Führung kostet zwei Euro fünfzig. Ich wiederhole: zwei Euro fünfzig, Kinder zahlen nichts. Und noch etwas: Das Museumscafé schließt heute schon um siebzehn Uhr.",
+    "Durchsage: Liebe Besucherinnen und Besucher, wir haben ein paar Hinweise. Die Führung zur Fotoausstellung beginnt heute nicht um vierzehn Uhr, sondern erst um fünfzehn Uhr. Die Fotos selbst hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht. Die Führung kostet zwei Euro fünfzig. Ich wiederhole: zwei Euro fünfzig, Kinder zahlen nichts. Und noch etwas: Das Museumscafé schließt heute schon um siebzehn Uhr.",
   ],
 );
 const museum = a.forClip(lMuseum);
 
-// ---- Short announcement 2: answerphone message from a doctor's office
+// ---- Short announcement 2: answerphone message from a doctor's office (v2: one change, the appointment moves)
 
 const lPraxis = a.clip(
-  "praxis-nachricht",
+  "praxis-nachricht-v2",
   "Nachricht aus der Arztpraxis",
   "Gesundheit",
   [{ label: "Frau Köhler", voice: "D" }],
   [
-    "Frau Köhler: Guten Tag, hier ist die Praxis von Doktor Marek. Es geht um Ihren Termin am Dienstag. Wir müssen ihn leider verschieben, der Doktor ist krank. Der neue Termin ist am Donnerstag um zehn Uhr dreißig. Nein, Entschuldigung, um zehn Uhr fünfzehn. Bitte kommen Sie nüchtern, also ohne Frühstück, wir nehmen Blut ab. Wenn der Termin nicht passt, rufen Sie uns an: null, sieben, eins, vier, sieben, neun, zwei, eins, drei. Ich wiederhole: null, sieben, eins, vier, sieben, neun, zwei, eins, drei.",
+    "Frau Köhler: Guten Tag, hier ist die Praxis von Doktor Marek. Es geht um Ihren Termin am Dienstag. Wir müssen ihn leider verschieben, der Doktor ist krank. Der neue Termin ist am Donnerstag um zehn Uhr fünfzehn. Bitte kommen Sie nüchtern, also ohne Frühstück, wir nehmen Blut ab. Wenn der Termin nicht passt, rufen Sie uns an: null, sieben, eins, vier, sieben, neun, zwei, eins, drei. Ich wiederhole: null, sieben, eins, vier, sieben, neun, zwei, eins, drei.",
   ],
 );
 const praxis = a.forClip(lPraxis);
 
-// ---- Short announcement 3: weather and traffic on the radio
+// ---- Short announcement 3: weather and traffic on the radio (script unchanged, items reworked)
 
 const lWetter = a.clip(
   "wetter-verkehr",
@@ -137,27 +141,27 @@ const listeningItems = [
     "MID",
     "Hören Sie das Gespräch. Wer sagt was? Ordnen Sie jeder Aussage eine Person zu. Eine Aussage passt zu keiner der drei Personen.",
     [
-      "Diese Person glaubt, dass Verbote bei Jugendlichen nichts bewirken.",
-      "Diese Person wünscht sich ein Handyverbot in Restaurants.",
-      "Diese Person sammelt alle Handys der Familie in einem Korb.",
-      "Diese Person schaut beim Essen mit anderen gemeinsam etwas im Internet nach.",
+      "Diese Person war früher strenger und sieht es heute lockerer.",
+      "Diese Person hat einen Korb für die Handys ausprobiert, aber wieder aufgegeben.",
+      "Diese Person wünscht sich ein Handyverbot in der Schule.",
+      "Diese Person meint, dass ein Handy auf dem Tisch ständig die Gedanken ablenkt.",
     ],
     ["Hannah", "Dirk", "Mira", "Keine der drei Personen"],
-    [2, 4, 1, 2],
-    "Dirk hält Verbote bei Jugendlichen für nutzlos (Aussage 1) und schaut mit der Familie schnell nach, wer im Film mitspielt (4). Ein Verbot in Restaurants (2) fordert niemand. Hannah sammelt die Handys in einem Korb an der Tür (3). Eine Person kann zu mehreren Aussagen passen (Dirk zweimal), Mira passt zu keiner Aussage.",
+    [2, 3, 4, 1],
+    "Dirk war früher so streng wie Hannah und stimmt ihr nur in einem Punkt noch zu (Aussage 1). Mira hat es mit einem Korb versucht, aber alle holten sich das Handy zurück (2). Hannah sagt, man denke bei einem Handy auf dem Tisch ständig daran (4). Von einem Verbot in der Schule (3) spricht niemand. Hannah hat zwar ebenfalls einen Korb, gibt ihn aber nicht auf.",
   ),
   handy.choice(
     "detail",
-    "EASY",
-    "Wann darf man bei Mira das Handy am Tisch nehmen, ohne abwaschen zu müssen?",
-    "wenn man einen wichtigen Anruf erwartet und es vorher sagt",
+    "MID",
+    "Wer muss in Miras Wohngemeinschaft am nächsten Tag abwaschen?",
+    "wer zwischendurch nach neuen Nachrichten sehen möchte",
     [
-      "wenn man damit gemeinsam etwas über einen Film nachschaut",
-      "wenn das Handy mit dem Display nach oben auf dem Tisch liegt",
-      "wenn man schon gegessen hat und nur noch Kaffee trinkt",
+      "wer sein Handy mit dem Display nach oben auf dem Tisch liegen lässt",
+      "wer vorher sagt, dass er auf einen wichtigen Anruf wartet",
+      "wer beim Essen mit den anderen etwas über einen Film nachschaut",
     ],
-    2,
-    "Mira: Wer auf einen wichtigen Anruf wartet, sagt das vorher, „dann ist es in Ordnung“. Das gemeinsame Nachschauen zu einem Film beschreibt Dirk. Bei Mira liegt das Handy mit dem Display nach unten, nicht nach oben. Vom Kaffee nach dem Essen ist keine Rede.",
+    1,
+    "Mira: „Wer nur kurz nachsehen will, ob jemand geschrieben hat, muss am nächsten Tag abwaschen.“ Das Handy liegt dort mit dem Display nach unten. Wer auf einen wichtigen Anruf wartet und es vorher sagt, darf es nehmen. Das gemeinsame Nachschauen zu einem Film beschreibt Dirk für seine Familie.",
   ),
 
   // ---- Who says what 2
@@ -166,63 +170,67 @@ const listeningItems = [
     "MID",
     "Hören Sie das Gespräch. Wer sagt was? Ordnen Sie jeder Aussage eine Person zu. Eine Aussage passt zu keiner der drei Personen.",
     [
-      "Diese Person wünscht sich große Parkplätze außerhalb des Zentrums mit Busanschluss.",
-      "Diese Person fährt auch bei Regen und Schnee mit dem Rad.",
-      "Diese Person hat das eigene Auto abgegeben und spart dadurch Geld.",
-      "Diese Person leiht sich nur bei Bedarf für einige Stunden ein Auto.",
+      "Diese Person würde das Auto abends öfter stehen lassen, wenn der Bus häufiger fährt.",
+      "Diese Person hat ein eigenes Auto nach einem Jahr wieder abgegeben.",
+      "Diese Person arbeitet von zu Hause und braucht deshalb kein Auto.",
+      "Diese Person hat eine Summe zuerst ohne die Versicherung genannt.",
     ],
     ["Katja", "Ömer", "Birgit", "Keine der drei Personen"],
-    [2, 4, 1, 3],
-    "Ömer möchte Parkplätze am Stadtrand mit Busverbindung (Aussage 1). Katja hat ihr Auto verkauft und spart Geld (3). Birgit besitzt kein Auto, mietet aber über Carsharing für ein paar Stunden eines (4). Dass jemand auch bei Regen und Schnee Rad fährt (2), sagt niemand.",
+    [2, 3, 4, 1],
+    "Ömer bleibt bei seinem Auto, würde es aber bei einem Bus alle zwanzig Minuten abends stehen lassen (Aussage 1). Birgit hatte früher ein Auto und gab es nach einem Jahr ab (2). Katja nennt zuerst hundertachtzig Euro, der Moderator fragt nach der Versicherung, dann sind es zweihundert (4). Von Homeoffice (3) spricht niemand.",
   ),
   rad.choice(
     "detail",
     "MID",
-    "Wie viel Geld spart Katja im Monat, seit sie kein Auto mehr hat?",
-    "zweihundert Euro",
-    ["achtzig Euro", "hundertachtzig Euro", "zweihundertvierzig Euro"],
-    1,
-    "Katja nennt zuerst hundertachtzig Euro und verbessert sich: Mit der Versicherung sind es „sogar zweihundert“. Hundertachtzig ist der Wert vor der Korrektur; achtzig und zweihundertvierzig werden nicht genannt.",
+    "Was sagt Katja über das Geld, das sie spart?",
+    "Mit Versicherungskosten spart sie ungefähr zweihundert Euro monatlich.",
+    [
+      "Sie spart hundertachtzig Euro im Monat, die Versicherung ist schon dabei.",
+      "Sie spart zweihundert Euro im Monat, aber die Versicherung kostet extra.",
+      "Sie spart zweihundertachtzig Euro im Monat, vor allem beim Parken.",
+    ],
+    0,
+    "Katja nennt zuerst hundertachtzig Euro; auf die Frage des Moderators sagt sie, mit der Versicherung seien es „sogar zweihundert“. Die Versicherung ist also im höheren Betrag enthalten. Zweihundertachtzig Euro und das Parken werden nicht erwähnt.",
   ),
 
   // ---- Who says what 3
   fleisch.match(
     "detail",
     "HARD",
-    "Hören Sie das Gespräch. Wer sagt was? Ordnen Sie jeder Aussage eine Person zu. Zwei Aussagen passen zu keiner der drei Personen.",
+    "Hören Sie das Gespräch. Wer sagt was? Ordnen Sie jeder Aussage eine Person zu. Eine Aussage passt zu keiner der drei Personen.",
     [
-      "Diese Person baut das eigene Gemüse im Garten an.",
-      "Diese Person kauft Fleisch nur am Wochenende bei einem Metzger.",
+      "Diese Person wäre mit einem fleischlosen Tag in der Schule einverstanden, wenn er freiwillig ist.",
+      "Diese Person kauft Fleisch jetzt woanders, weil ihr die Qualität nicht gefiel.",
+      "Diese Person hat durch den Verzicht auf Fleisch ihre Rezepte erweitert.",
       "Diese Person kauft regelmäßig Fleischersatz im Supermarkt.",
-      "Diese Person wünscht sich einmal pro Woche ein fleischloses Essen in der Schule.",
     ],
     ["Franziska", "Gerd", "Ruth", "Keine der drei Personen"],
-    [4, 3, 4, 1],
-    "Ruth isst Fleisch nur noch am Wochenende und kauft es beim Metzger im Nachbardorf (Aussage 2). Franziska fordert einen vegetarischen Tag in der Schulkantine (4). Von einem Gemüsegarten (1) und von Fleischersatz (3) spricht niemand. Gerd passt zu keiner dieser Aussagen.",
+    [2, 3, 1, 4],
+    "Gerd hätte gegen einen vegetarischen Tag nichts, wenn er freiwillig bleibt (Aussage 1). Ruth wechselte vom Supermarkt zum Metzger im Nachbardorf, weil ihr die Qualität nicht gefiel (2). Franziska kocht heute viel abwechslungsreicher (3). Von Fleischersatz (4) spricht niemand.",
   ),
   fleisch.choice(
     "detail",
     "MID",
-    "Warum isst Gerd unter der Woche seltener Fleisch?",
-    "Weil Fleisch inzwischen sehr viel mehr kostet als früher.",
+    "Wie begründet Gerd, dass er unter der Woche weniger Fleisch isst?",
+    "Er will vor allem Geld sparen und hat keine feste Überzeugung dazu.",
     [
-      "Weil er Fleisch nur noch beim Metzger im Dorf kaufen möchte.",
-      "Weil er für den Braten am Sonntag Geld sparen muss.",
-      "Weil seine Kinder in der Schule jetzt vegetarisch essen.",
+      "Er folgt einer Tradition, denn schon sonntags gibt es bei ihm Braten.",
+      "Er kauft nur noch beim Metzger im Nachbardorf und nimmt deshalb weniger.",
+      "Er ist überzeugt, dass es der Umwelt hilft, und verzichtet, wo er kann.",
     ],
-    3,
-    "Gerd: „weil es einfach viel teurer geworden ist“. Der Metzger im Nachbardorf ist Ruths Lösung. Den Sonntagsbraten behält er als Tradition; er spart nicht dafür. Die Schulkantine erwähnt nur Franziska.",
+    0,
+    "Gerd: Er isst unter der Woche seltener Fleisch, „nur, weil es teurer geworden ist, nicht aus Überzeugung“. Der Sonntagsbraten ist Tradition, aber nicht der Grund. Der Metzger im Nachbardorf ist Ruths Lösung. Von der Umwelt spricht er nicht.",
   ),
 
   // ---- Short announcement 1: museum
   museum.choice(
     "detail",
-    "EASY",
-    "Wo treffen sich die Teilnehmer der Führung?",
-    "im Raum acht",
-    ["im Raum drei", "im Raum fünfzehn", "im Museumscafé"],
+    "MID",
+    "Wo und wann beginnt die Führung heute?",
+    "im Raum acht, um fünfzehn Uhr",
+    ["im Raum acht, um vierzehn Uhr", "im Raum drei, um fünfzehn Uhr", "im Raum drei, um vierzehn Uhr"],
     0,
-    "Die Sprecherin nennt zuerst den Raum drei und verbessert sich: „im Raum acht“. Fünfzehn ist die neue Uhrzeit, nicht ein Raum. Das Café schließt nur früher; ein Treffpunkt ist es nicht.",
+    "Die Führung beginnt „nicht um vierzehn Uhr, sondern erst um fünfzehn Uhr“. Die Fotos hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht.",
   ),
   museum.tfng(
     "detail",
@@ -246,27 +254,27 @@ const listeningItems = [
       ["nüchtern", "ohne Frühstück", "nüchtern kommen"],
       ["07147 921 3", "071479213", "07147/9213", "07147 9213"],
     ],
-    "g1: Der Termin wird vom Dienstag auf den Donnerstag verschoben. g2: Frau Köhler nennt zuerst zehn Uhr dreißig und korrigiert sich: \"Nein, Entschuldigung, um zehn Uhr fünfzehn.\" g3: \"Bitte kommen Sie nüchtern, also ohne Frühstück.\" g4: Die Nummer wird zweimal ziffernweise genannt; bei der Nummer zählen nur die Ziffern.",
+    "g1: Der Termin wird vom Dienstag auf den Donnerstag verschoben, weil der Doktor krank ist. g2: \"um zehn Uhr fünfzehn\". g3: \"Bitte kommen Sie nüchtern, also ohne Frühstück.\" g4: Die Nummer wird zweimal ziffernweise genannt; bei der Nummer zählen nur die Ziffern.",
   ),
   praxis.tfng(
     "detail",
     "MID",
     [
-      ["Vor dem Termin darf man ganz normal frühstücken.", "F"],
-      ["Wer den neuen Termin nicht wahrnehmen kann, soll in der Praxis anrufen.", "R"],
+      ["Der Termin wird auf einen späteren Wochentag verlegt und beginnt um Viertel nach zehn.", "R"],
+      ["Weil der Doktor krank ist, fällt der Termin ganz aus, und die Praxis meldet sich noch einmal.", "F"],
     ],
-    "Man soll „nüchtern“ kommen, „ohne Frühstück“ (F). Bei Problemen mit dem Termin gibt Frau Köhler die Telefonnummer an (R).",
+    "Der Termin wird vom Dienstag auf Donnerstag, zehn Uhr fünfzehn, verschoben (R). Er fällt nicht aus; wer den neuen Termin nicht wahrnehmen kann, soll selbst in der Praxis anrufen (F).",
   ),
 
   // ---- Short announcement 3: weather and traffic
   wetter.choice(
     "detail",
-    "EASY",
+    "MID",
     "Wie viel länger dauert die Fahrt auf der A 7 wegen des Staus mindestens?",
-    "zwanzig Minuten",
-    ["fünf Minuten", "eine halbe Stunde", "vierzig Minuten"],
-    1,
-    "Auf der A sieben staut es sich auf fünf Kilometern; die Sprecherin sagt: „Rechnen Sie dort mit mindestens zwanzig Minuten mehr Fahrzeit.“ Fünf Minuten verwechselt die Länge des Staus (fünf Kilometer) mit der Zeit; eine halbe Stunde und vierzig Minuten werden nicht genannt.",
+    "zwanzig Minuten oder auch etwas mehr",
+    ["fünf Minuten, denn der Stau ist kurz", "zehn Minuten, wegen des Sturms", "fünfzehn Minuten, weil die Fähre ausfällt"],
+    0,
+    "Auf der A sieben staut es sich auf fünf Kilometern; die Sprecherin sagt: „Rechnen Sie dort mit mindestens zwanzig Minuten mehr Fahrzeit.“ Die fünf Kilometer sind die Länge des Staus, nicht die Zeit. Zehn nennt die Sprecherin nur als Temperatur, und die Fähre fährt wegen des Sturms nicht, hat also mit der Fahrzeit auf der A 7 nichts zu tun.",
   ),
   wetter.tfng(
     "detail",
