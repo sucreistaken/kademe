@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * modules that predate it (they live in src/lib and src/server).
  *
  * Exam modules: @/lib/exam-flow, @/lib/exam-results, @/lib/exam-candidate-api,
- * @/lib/exam/*, @/server/{panel,invite,simulate,bank-import,bank-topup,item-generation-job,template-blueprint,exam-exposure,exam-feedback,student-analysis}.
+ * @/lib/exam/*, @/server/{panel,invite,simulate,bank-import,bank-topup,item-generation-job,template-blueprint,exam-exposure,exam-feedback,student-analysis,exam-integration,exam-integration-webhook}.
  * The codebase imports them only through the @/ alias.
  */
 const KNOWN_COUPLINGS = [
@@ -36,20 +36,22 @@ const EXEMPT = [
   /^src\/components\/candidate\/exam\//,
   /^src\/lib\/exam\//,
   /^src\/lib\/(exam-flow|exam-results|exam-candidate-api)\.ts$/,
-  /^src\/server\/(panel|invite|simulate|bank-import|bank-topup|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis)\.ts$/,
+  /^src\/server\/(panel|invite|simulate|bank-import|bank-topup|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis|exam-integration|exam-integration-webhook)\.ts$/,
+  // The exam's machine API for the CRM (docs/INTEGRATION.md): an exam route folder like /exam/, under its own URL.
+  /^src\/app\/api\/integration\//,
   /^src\/db\//,
   /\.test\.tsx?$/,
 ];
 const EXAM_IMPORT = [
   /["']@\/lib\/(?:exam-flow|exam-results|exam-candidate-api|exam\/)/,
-  /["']@\/server\/(?:panel|invite|simulate|bank-import|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis)["']/,
+  /["']@\/server\/(?:panel|invite|simulate|bank-import|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis|exam-integration|exam-integration-webhook)["']/,
 ];
 
 /** Relative paths reach the same modules as the alias: `../../lib/exam-flow` is `@/lib/exam-flow`. */
 const EXAM_RELATIVE = [
   /["']\.{1,2}\/(?:[^"']*\/)?(?:exam-flow|exam-results|exam-candidate-api)["']/,
   /["']\.{1,2}\/(?:[^"']*\/)?lib\/exam\//,
-  /["']\.{1,2}\/(?:[^"']*\/)?server\/(?:panel|invite|simulate|bank-import|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis)["']/,
+  /["']\.{1,2}\/(?:[^"']*\/)?server\/(?:panel|invite|simulate|bank-import|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis|exam-integration|exam-integration-webhook)["']/,
 ];
 
 function files(dir: string): string[] {
