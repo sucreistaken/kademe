@@ -47,6 +47,9 @@ describe("toItemAnswer", () => {
   });
   it("parses choice lists, tfng words and matching letters", () => {
     expect(toItemAnswer({ kind: "CHOICE", options: [] }, new Map([["choice", "a, c"]]))).toEqual({ choiceIds: ["a", "c"] });
+    expect(toItemAnswer({ kind: "CHOICE", options: [] }, new Map([["choice", "b,c,d (several ids, comma separated)"]]))).toEqual({
+      choiceIds: ["b", "c", "d"],
+    });
     expect(toItemAnswer({ kind: "TFNG", statements: [] }, new Map([["s1", "richtig"], ["s2", "NG"], ["s3", "?"]]))).toEqual({
       tfng: { s1: "R", s2: "NG" },
     });

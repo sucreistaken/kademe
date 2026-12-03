@@ -91,7 +91,9 @@ export function toItemAnswer(
     case "CHOICE": {
       const raw = filled.find(([k]) => k === "choice")?.[1];
       if (!raw) return null;
-      return { choiceIds: raw.split(/[,+|\s]+/u).filter(Boolean) };
+      // A solver may leave the template's "(several ids, comma separated)" hint after the ids.
+      const ids = raw.replace(/\([^)]*\)/gu, " ");
+      return { choiceIds: ids.split(/[,+|\s]+/u).filter(Boolean) };
     }
     case "TFNG": {
       const tfng: Record<string, TfngValue> = {};
