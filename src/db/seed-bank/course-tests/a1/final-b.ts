@@ -308,7 +308,7 @@ const besprechung = clip(
   "Arbeit und Termine",
   [{ label: "Herr Becker", voice: "C" }],
   [
-    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist morgen nicht um neun Uhr, sondern um zehn Uhr. Nein, Entschuldigung: erst um elf Uhr. Um neun Uhr habe ich einen Termin beim Arzt. Um zwölf Uhr sind wir fertig, dann können wir zusammen in der Kantine essen. Bis morgen!",
+    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist morgen um elf Uhr. Vielleicht besser um zehn Uhr? Nein, doch nicht, denn um neun Uhr habe ich einen Termin beim Arzt. Es bleibt bei elf Uhr. Um zwölf Uhr sind wir fertig, dann können wir zusammen in der Kantine essen. Bis morgen!",
   ],
 );
 
@@ -318,7 +318,7 @@ const umsteigen = clip(
   "Reisen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Fahrgäste, wir sind gleich in Düsseldorf. Fahrgäste nach Bonn steigen heute nicht hier um, sondern erst in Köln. Der Zug nach Bonn fährt dort von Gleis vier. Fahrgäste nach Aachen bleiben bitte in diesem Zug.",
+    "Ansage: Liebe Fahrgäste, wir sind gleich in Düsseldorf. Fahrgäste nach Bonn steigen heute nicht hier um, sondern erst in Köln, wegen einer Baustelle. Der Zug nach Bonn fährt dort von Gleis vier. Fahrgäste nach Aachen bleiben bitte in diesem Zug.",
   ],
 );
 
@@ -328,7 +328,7 @@ const schwimmen = clip(
   "Freizeit und Verabredung",
   [{ label: "Paul", voice: "B" }],
   [
-    "Paul: Hallo Aylin, hier ist Paul. Am Samstag gehen wir ja zusammen schwimmen. Ich bin vorher noch bei meiner Oma in der Gartenstraße. Wir treffen uns um drei Uhr bei meiner Oma. Nein, Entschuldigung: Das ist zu weit für dich. Ich hole dich um drei Uhr bei dir zu Hause ab, und wir fahren zusammen zum Schwimmbad. Bis Samstag!",
+    "Paul: Hallo Aylin, hier ist Paul. Am Samstag gehen wir ja zusammen schwimmen. Ich bin vorher noch bei meiner Oma in der Gartenstraße. Ich hole dich um drei Uhr bei dir zu Hause ab, und wir fahren zusammen zum Schwimmbad. Eigentlich wollte ich dich bei meiner Oma treffen, aber das ist zu weit für dich. Bis Samstag!",
   ],
 );
 
@@ -342,7 +342,7 @@ const arzt = clip(
   ],
   [
     "Ärztin: Guten Tag, Herr Kaya. Was fehlt Ihnen denn?",
-    "Herr Kaya: Guten Tag, Frau Doktor. Ich habe seit zwei Tagen Halsschmerzen und Husten. Nein, seit drei Tagen.",
+    "Herr Kaya: Guten Tag, Frau Doktor. Ich habe seit zwei Tagen Halsschmerzen und Husten. Ach, ich meine: seit drei Tagen.",
     "Ärztin: Haben Sie auch Fieber?",
     "Herr Kaya: Gestern hatte ich ein bisschen Fieber, achtunddreißig Grad. Heute habe ich kein Fieber mehr.",
     "Ärztin: Gut. Machen Sie bitte den Mund auf. Ja, Ihr Hals ist sehr rot. Sie haben eine Erkältung.",
@@ -386,7 +386,7 @@ const listening = [
     "um elf Uhr",
     ["um zehn Uhr", "um zwölf Uhr"],
     1,
-    "Nicht um neun und auch nicht um zehn Uhr (Versprecher), sondern erst um elf Uhr. Um neun Uhr hat Herr Becker einen Arzttermin, um zwölf Uhr sind sie fertig.",
+    "Die Besprechung bleibt bei elf Uhr. Um zehn Uhr wäre vielleicht besser, aber Herr Becker hat um neun Uhr einen Arzttermin; um zwölf Uhr sind sie fertig.",
   ),
   announcementPick(
     umsteigen.key,
@@ -406,7 +406,7 @@ const listening = [
     "bei Aylin zu Hause",
     ["in der Gartenstraße", "im Schwimmbad"],
     2,
-    "Der erste Plan (bei der Oma in der Gartenstraße) ist zu weit für Aylin. Paul holt sie um drei Uhr bei ihr zu Hause ab; ins Schwimmbad fahren sie danach zusammen.",
+    "Paul holt Aylin um drei Uhr bei ihr zu Hause ab; ins Schwimmbad fahren sie danach zusammen. Der alte Plan (bei der Oma in der Gartenstraße) ist zu weit für Aylin.",
   ),
   listeningTfng(
     arzt.key,

@@ -206,7 +206,7 @@ const erdbeeren = clip(
   "Einkaufen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet zwei Euro fünfzig. Nein, Entschuldigung: nur zwei Euro dreißig. Sonst kostet das Kilo drei Euro fünfzig. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
+    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet heute nicht drei Euro fünfzig wie sonst, sondern nur zwei Euro dreißig. Gestern waren es noch zwei Euro fünfzig. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
   ],
 );
 
@@ -216,7 +216,7 @@ const praxis = clip(
   "Termin",
   [{ label: "Herr Weiß", voice: "B" }],
   [
-    "Herr Weiß: Guten Tag, Frau Demir, hier ist die Praxis von Doktor Lenz. Ihr Termin am Donnerstag um neun Uhr geht leider nicht. Bitte kommen Sie am Mittwoch um neun Uhr. Nein, Entschuldigung: am Mittwoch um zehn Uhr. Also, Mittwoch, zehn Uhr. Auf Wiederhören!",
+    "Herr Weiß: Guten Tag, Frau Demir, hier ist die Praxis von Doktor Lenz. Ihr Termin am Donnerstag um neun Uhr geht leider nicht, denn der Doktor ist krank. Bitte kommen Sie am Mittwoch, aber nicht um neun Uhr, da ist schon ein Patient da. Kommen Sie um zehn Uhr. Auf Wiederhören!",
   ],
 );
 
@@ -264,7 +264,7 @@ const listening = [
     "2,30 Euro",
     ["2,50 Euro", "3,50 Euro"],
     1,
-    "Zuerst sagt die Ansage 2,50 Euro, dann korrigiert sie: heute nur 2,30 Euro. 3,50 Euro kosten die Erdbeeren sonst. 1,90 Euro kosten die Äpfel.",
+    "Heute kosten die Erdbeeren nur 2,30 Euro. 3,50 Euro ist der normale Preis, 2,50 Euro war der Preis von gestern, 1,90 Euro kosten die Äpfel.",
   ),
   announcementPick(
     praxis.key,
@@ -274,7 +274,7 @@ const listening = [
     "am Mittwoch um 10 Uhr",
     ["am Donnerstag um 9 Uhr", "am Mittwoch um 9 Uhr"],
     2,
-    "Der alte Termin (Donnerstag, neun Uhr) geht nicht. Zuerst nennt Herr Weiß Mittwoch um neun Uhr, korrigiert sich aber: Der neue Termin ist am Mittwoch um zehn Uhr.",
+    "Der alte Termin (Donnerstag, neun Uhr) geht nicht. Der Doktor ist krank. Der neue Termin ist am Mittwoch, aber um neun Uhr ist schon ein Patient da, deshalb um zehn Uhr.",
   ),
   announcementPick(
     bus.key,

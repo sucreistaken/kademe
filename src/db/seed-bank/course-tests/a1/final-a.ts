@@ -299,7 +299,7 @@ const praxisAnruf = clip(
   "Gesundheit",
   [{ label: "Frau Kuhn", voice: "A" }],
   [
-    "Frau Kuhn: Guten Tag, Herr Maurer, hier ist Frau Kuhn von der Praxis Doktor Hahn. Sie haben ja Rückenschmerzen. Der Doktor sagt: Nehmen Sie die Tabletten zweimal am Tag. Nein, Entschuldigung: dreimal am Tag, morgens, mittags und abends. Die Creme brauchen Sie nur einmal am Tag, am Abend. Und gehen Sie zweimal in der Woche schwimmen. Gute Besserung!",
+    "Frau Kuhn: Guten Tag, Herr Maurer, hier ist Frau Kuhn von der Praxis Doktor Hahn. Sie haben ja Rückenschmerzen. Der Doktor sagt: Eigentlich sollen Sie die Tabletten zweimal am Tag nehmen. Aber bei Ihren Schmerzen ist das zu wenig. Nehmen Sie sie dreimal am Tag, morgens, mittags und abends. Die Creme brauchen Sie nur einmal am Tag, am Abend. Und gehen Sie zweimal in der Woche schwimmen. Gute Besserung!",
   ],
 );
 
@@ -309,7 +309,7 @@ const kursAusfall = clip(
   "Deutschkurs",
   [{ label: "Herr Roth", voice: "C" }],
   [
-    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag fällt leider aus. Ihre Lehrerin ist krank. Wir sehen uns am Donnerstag. Nein, Entschuldigung: am Mittwoch. Am Mittwoch beginnt der Kurs nicht um achtzehn Uhr, sondern schon um siebzehn Uhr. Bis Mittwoch!",
+    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag fällt aus, denn Ihre Lehrerin ist krank. Der nächste Kurs ist schon am Mittwoch, nicht erst am Donnerstag. Er beginnt wie immer um siebzehn Uhr. Bis Mittwoch!",
   ],
 );
 
@@ -319,7 +319,7 @@ const gleis = clip(
   "Reisen",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Information für die Fahrgäste nach München: Ihr Zug fährt heute nicht von Gleis fünf. Bitte gehen Sie zu Gleis sechs. Nein, Entschuldigung: zu Gleis acht. Die Abfahrt ist wie immer um zehn Uhr fünfzehn. Der Zug nach Salzburg fährt heute von Gleis drei.",
+    "Ansage: Information für die Fahrgäste nach München: Ihr Zug fährt heute nicht von Gleis fünf, sondern von Gleis acht. Die Abfahrt ist wie immer um zehn Uhr fünfzehn. Der Zug nach Salzburg fährt heute von Gleis drei.",
   ],
 );
 
@@ -348,7 +348,9 @@ const wochenende = clip(
     "Sara: Nein, mit dem Zug. Das geht schneller, und ich kann im Zug lesen.",
     "Tobias: Und wie war das Wetter? Hier in Köln hat es am Samstag den ganzen Tag geregnet.",
     "Sara: In Hamburg auch. Am Samstag waren wir im Museum. Aber am Sonntag hat die Sonne geschienen, und wir haben eine Schifffahrt gemacht. Und du? Was hast du gemacht?",
-    "Tobias: Ich war zu Hause. Am Samstag habe ich lange geschlafen und dann für meine Prüfung gelernt. Sie ist schon am Donnerstag. Nein, Entschuldigung: am Freitag.",
+    "Tobias: Ich war zu Hause. Am Samstag habe ich lange geschlafen und dann für meine Prüfung gelernt. Sie ist schon am Freitag.",
+    "Sara: Am Donnerstag, oder?",
+    "Tobias: Nein, stimmt nicht: Am Freitag.",
     "Sara: Oh, bald! Und am Sonntag?",
     "Tobias: Da habe ich nicht gelernt. Ich habe mit Freunden Fußball gespielt.",
     "Sara: Bei dem Regen?",
@@ -376,7 +378,7 @@ const listening = [
     "dreimal am Tag",
     ["zweimal am Tag", "zweimal in der Woche"],
     0,
-    "Zuerst sagt Frau Kuhn zweimal am Tag, korrigiert sich aber: Die Tabletten nimmt er dreimal am Tag. Einmal am Tag gilt für die Creme; zweimal in der Woche soll er schwimmen gehen.",
+    "Normal wären zweimal am Tag, aber wegen der Schmerzen nimmt er die Tabletten dreimal am Tag. Einmal am Tag gilt für die Creme; zweimal in der Woche soll er schwimmen gehen.",
   ),
   announcementPick(
     kursAusfall.key,
@@ -384,9 +386,9 @@ const listening = [
     "MID",
     "Wann ist der nächste Deutschkurs?",
     "am Mittwoch um 17 Uhr",
-    ["am Donnerstag um 17 Uhr", "am Mittwoch um 18 Uhr"],
+    ["am Donnerstag um 17 Uhr", "am Dienstag um 17 Uhr"],
     1,
-    "Am Dienstag fällt der Kurs aus. Donnerstag war ein Versprecher; der Kurs ist am Mittwoch, und zwar nicht um 18 Uhr, sondern schon um 17 Uhr.",
+    "Am Dienstag fällt der Kurs aus. Der nächste Kurs ist schon am Mittwoch, nicht erst am Donnerstag, und beginnt wie immer um 17 Uhr.",
   ),
   announcementPick(
     gleis.key,
@@ -394,9 +396,9 @@ const listening = [
     "EASY",
     "Sie fahren nach München. Zu welchem Gleis gehen Sie?",
     "zu Gleis 8",
-    ["zu Gleis 5", "zu Gleis 6"],
+    ["zu Gleis 5", "zu Gleis 3"],
     2,
-    "Der Zug nach München fährt nicht von Gleis 5. Gleis 6 nennt die Ansage zuerst, korrigiert sich aber: Der Zug fährt von Gleis 8. Von Gleis 3 fährt der Zug nach Salzburg.",
+    "Der Zug nach München fährt heute nicht von Gleis 5, sondern von Gleis 8. Von Gleis 3 fährt der Zug nach Salzburg.",
   ),
   announcementPick(
     kinoNachricht.key,
@@ -419,7 +421,7 @@ const listening = [
       ["Die Prüfung von Tobias ist am Donnerstag.", "F"],
       ["Tobias hat am Sonntag Fußball gespielt und danach gelernt.", "F"],
     ],
-    "Saras Schwester wohnt in Hamburg. Sara ist mit dem Zug gefahren, weil das schneller geht (nicht billiger). Am Samstag hat es in Hamburg geregnet, am Sonntag schien die Sonne. Tobias nennt erst Donnerstag, korrigiert sich aber: Die Prüfung ist am Freitag. Am Sonntag hat er nicht gelernt, sondern Fußball gespielt und gekocht.",
+    "Saras Schwester wohnt in Hamburg. Sara ist mit dem Zug gefahren, weil das schneller geht (nicht billiger). Am Samstag hat es in Hamburg geregnet, am Sonntag schien die Sonne. Sara rät Donnerstag, aber Tobias sagt: Die Prüfung ist am Freitag. Am Sonntag hat er nicht gelernt, sondern Fußball gespielt und gekocht.",
   ),
 ];
 

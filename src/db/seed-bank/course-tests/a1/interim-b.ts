@@ -199,7 +199,7 @@ const stadtfest = clip(
   "Veranstaltungen",
   [{ label: "Moderator", voice: "C" }],
   [
-    "Moderator: Und jetzt noch ein Tipp für das Wochenende. Am Samstag ist Stadtfest auf dem Marktplatz. Das Fest beginnt um zehn Uhr. Nein, Entschuldigung: erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, und um zwanzig Uhr gibt es ein Feuerwerk. Der Eintritt ist frei.",
+    "Moderator: Und jetzt noch ein Tipp für das Wochenende. Am Samstag ist Stadtfest auf dem Marktplatz. Wegen des Regens beginnt das Fest nicht um zehn Uhr, sondern erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, und um zwanzig Uhr gibt es ein Feuerwerk. Der Eintritt ist frei.",
   ],
 );
 
@@ -209,7 +209,7 @@ const verspaetung = clip(
   "Arbeit und Termine",
   [{ label: "Frau Reuter", voice: "D" }],
   [
-    "Frau Reuter: Guten Morgen, Herr Koch, hier ist Frau Reuter. Es tut mir leid, ich komme heute später. Mein Zug hat Verspätung und kommt erst um neun Uhr an. Dann nehme ich ein Taxi. Dann bin ich um halb zehn im Büro. Nein, warte, auf der Straße ist Stau. Ich bin erst um zehn Uhr da. Bitte sagen Sie das Frau Berger. Danke!",
+    "Frau Reuter: Guten Morgen, Herr Koch, hier ist Frau Reuter. Es tut mir leid, ich komme heute später. Mein Zug hat Verspätung und kommt erst um neun Uhr an. Dann nehme ich ein Taxi. Dann bin ich um halb zehn im Büro. Nein, ich meine: Auf der Straße ist Stau, ich bin erst um zehn Uhr da. Bitte sagen Sie das Frau Berger. Danke!",
   ],
 );
 
@@ -219,7 +219,7 @@ const weg = clip(
   "Stadt und Wege",
   [{ label: "Frau Böhm", voice: "A" }],
   [
-    "Frau Böhm: Hallo, Herr Yilmaz, hier ist Frau Böhm von der Sprachschule. Sie möchten morgen zu uns kommen. Das ist ganz einfach. Vom Bahnhof gehen Sie geradeaus bis zur Post. An der Post gehen Sie nach rechts. Nein, Entschuldigung: nach links! Dann sehen Sie schon die Schule. Bis morgen!",
+    "Frau Böhm: Hallo, Herr Yilmaz, hier ist Frau Böhm von der Sprachschule. Sie möchten morgen zu uns kommen. Das ist ganz einfach. Vom Bahnhof gehen Sie geradeaus bis zur Post. An der Post gehen Sie nicht nach rechts, sondern nach links. Dann sehen Sie schon die Schule. Bis morgen!",
   ],
 );
 
@@ -233,14 +233,14 @@ const cafe = clip(
   ],
   [
     "Kellner: Guten Tag! Hier ist die Karte. Was möchten Sie trinken?",
-    "Frau Said: Guten Tag. Ich möchte einen Tee, bitte. Nein, lieber einen Kaffee.",
+    "Frau Said: Guten Tag. Ich möchte einen Tee, bitte. Oder lieber einen Kaffee? Nein, doch einen Tee.",
     "Kellner: Sehr gern. Möchten Sie auch etwas essen? Heute haben wir Suppe und Kuchen.",
     "Frau Said: Die Suppe möchte ich nicht. Haben Sie auch einen Salat?",
     "Kellner: Ja, einen Salat mit Käse. Er kostet fünf Euro.",
     "Frau Said: Gut, dann nehme ich einen Salat und ein Stück Kuchen.",
     "Kellner: Welchen Kuchen? Wir haben Apfelkuchen und Schokoladenkuchen.",
     "Frau Said: Den Apfelkuchen, bitte.",
-    "Kellner: Gut. Ein Kaffee, ein Salat und ein Apfelkuchen. Kommt sofort!",
+    "Kellner: Gut. Ein Tee, ein Salat und ein Apfelkuchen. Kommt sofort!",
     "Frau Said: Danke. Entschuldigung, ich möchte bezahlen.",
     "Kellner: Gern. Das macht zusammen elf Euro achtzig.",
     "Frau Said: Bitte schön.",
@@ -257,7 +257,7 @@ const listening = [
     "um elf Uhr",
     ["um zehn Uhr", "um fünfzehn Uhr"],
     1,
-    "Zuerst sagt der Moderator zehn Uhr, dann korrigiert er: Das Fest beginnt erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, um zwanzig Uhr ist das Feuerwerk.",
+    "Wegen des Regens beginnt das Fest nicht um zehn Uhr (so steht es im Programm), sondern erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, um zwanzig Uhr ist das Feuerwerk.",
   ),
   announcementPick(
     verspaetung.key,
@@ -277,18 +277,18 @@ const listening = [
     "nach links",
     ["geradeaus", "nach rechts"],
     1,
-    "Vom Bahnhof geht man geradeaus bis zur Post. An der Post sagt Frau Böhm zuerst „nach rechts“, korrigiert sich aber: Man geht nach links.",
+    "Vom Bahnhof geht man geradeaus bis zur Post. An der Post geht man nicht nach rechts, sondern nach links.",
   ),
   listeningTfng(
     cafe.key,
     "detail",
     "MID",
     [
-      ["Die Frau trinkt einen Kaffee.", "R"],
+      ["Die Frau trinkt einen Tee.", "R"],
       ["Zum Essen nimmt die Frau Suppe und Apfelkuchen.", "F"],
       ["Die Frau bezahlt elf Euro achtzig für den Salat.", "F"],
     ],
-    "Frau Said bestellt zuerst einen Tee, dann lieber einen Kaffee. Die Suppe möchte sie nicht; sie nimmt Salat und Apfelkuchen. Der Salat kostet fünf Euro; elf Euro achtzig kostet alles zusammen.",
+    "Frau Said überlegt kurz, ob sie lieber einen Kaffee möchte, bleibt dann aber bei ihrem Tee. Die Suppe möchte sie nicht; sie nimmt Salat und Apfelkuchen. Der Salat kostet fünf Euro; elf Euro achtzig kostet alles zusammen.",
   ),
 ];
 
