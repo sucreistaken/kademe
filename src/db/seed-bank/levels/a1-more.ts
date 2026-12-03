@@ -15,7 +15,7 @@ const a = authorFor("A1");
 
 // ---------------------------------------------------------------- LISTENING
 
-// Supermarket announcement: the sign shows the old price, the new price is said once and the two-kilo price follows.
+// Supermarket announcement: the sign shows the old price; the offer price and a second fruit's price are both heard.
 // The key is bumped by hand (v7): the script was rewritten, the old audio must not be reused.
 const lErdbeeren: SeedStimulus = {
   ...a.clip(
@@ -24,7 +24,7 @@ const lErdbeeren: SeedStimulus = {
     "Einkaufen im Supermarkt",
     [{ label: "Durchsage", voice: "D" }],
     [
-      "Durchsage: Achtung, liebe Kundinnen und Kunden! Heute gibt es frische Erdbeeren im Angebot. Auf dem Schild steht noch der alte Preis: vier Euro das Kilo. Das ist falsch. Heute kostet das Kilo nicht vier Euro, sondern nur zwei Euro fünfzig. Zwei Kilo kosten also fünf Euro. Sie finden die Erdbeeren gleich neben dem Eingang. Der Supermarkt schließt heute um zwanzig Uhr. Vielen Dank!",
+      "Durchsage: Achtung, liebe Kundinnen und Kunden! Heute gibt es frische Erdbeeren im Angebot. Auf dem Schild steht noch der alte Preis. Heute kostet ein Kilo Erdbeeren nicht vier Euro, sondern nur drei Euro. Auch die Kirschen sind heute billig: Das Kilo kostet zwei Euro fünfzig. Sie finden die Erdbeeren gleich neben dem Eingang. Der Supermarkt schließt heute um zwanzig Uhr. Vielen Dank!",
     ],
   ),
   key: "v7-l-a1-supermarkt-erdbeeren",
@@ -38,7 +38,7 @@ const lFlohmarkt: SeedStimulus = {
     "Freizeit und Flohmarkt",
     [{ label: "Sprecher", voice: "C" }],
     [
-      "Sprecher: Was machen Sie am Samstag? Kommen Sie doch zum großen Flohmarkt im Stadtpark! Wichtig: Diesmal beginnt der Flohmarkt nicht um acht Uhr, sondern schon um sieben Uhr. Um zehn Uhr kommt ein Musiker, und um zwölf Uhr gibt es Kuchen. Es gibt Bücher, Kleidung und Spielzeug, alles sehr billig. Der Eintritt kostet nichts. Also noch einmal: Samstag, Stadtpark, ab sieben Uhr. Bis bald!",
+      "Sprecher: Was machen Sie am Samstag? Kommen Sie doch zum großen Flohmarkt im Stadtpark! Wichtig: Diesmal beginnt der Flohmarkt nicht um acht Uhr, sondern schon um sieben Uhr. Um zehn Uhr kommt ein Musiker, und um zwölf Uhr gibt es Kuchen. Es gibt Bücher, Kleidung und Spielzeug, alles sehr billig. Der Eintritt kostet einen Euro, Kinder zahlen nichts. Also noch einmal: Samstag, Stadtpark, ab sieben Uhr. Bis bald!",
     ],
   ),
   key: "v7-l-a1-flohmarkt-werbung",
@@ -51,9 +51,9 @@ const listeningItems = [
   // Durchsage im Supermarkt
   erdbeeren.choice("detail", "MID",
     "Was kostet heute ein Kilo Erdbeeren?",
-    "2,50 Euro",
-    ["4,00 Euro", "5,00 Euro", "3,50 Euro"], 2,
-    "Auf dem Schild steht noch der alte Preis von 4 Euro, aber das Kilo kostet heute nicht 4 Euro, sondern nur 2,50 Euro. 5 Euro ist der Preis für zwei Kilo. 3,50 Euro kommt in der Durchsage nicht vor."),
+    "3,00 Euro",
+    ["4,00 Euro", "2,50 Euro", "3,50 Euro"], 2,
+    "Auf dem Schild steht noch der alte Preis von 4 Euro; heute kostet ein Kilo Erdbeeren nur 3 Euro. 2,50 Euro kostet ein Kilo Kirschen. 3,50 Euro kommt in der Durchsage nicht vor."),
   erdbeeren.tfng("detail", "EASY",
     [
       ["Man findet die Erdbeeren direkt beim Eingang.", "R"],
@@ -64,15 +64,15 @@ const listeningItems = [
   // Radiowerbung für einen Flohmarkt
   flohmarkt.choice("detail", "EASY",
     "Wann beginnt der Flohmarkt am Samstag?",
-    "um sieben Uhr",
-    ["diesmal um acht Uhr", "um zehn Uhr", "um zwölf Uhr"], 0,
+    "um 7 Uhr",
+    ["um 8 Uhr", "um 10 Uhr", "um 12 Uhr"], 0,
     "Der Sprecher sagt: nicht um acht Uhr, sondern schon um sieben Uhr, und wiederholt am Ende: ab sieben Uhr. 8 Uhr ist die Zeit, die nicht mehr gilt. Um 10 Uhr kommt der Musiker, um 12 Uhr gibt es Kuchen."),
   flohmarkt.tfng("detail", "MID",
     [
-      ["Man kommt gratis auf den Flohmarkt.", "R"],
-      ["Der Musiker kommt erst um zwölf Uhr.", "F"],
+      ["Erwachsene bezahlen einen Euro Eintritt.", "R"],
+      ["Der Flohmarkt ist auf dem Marktplatz.", "F"],
     ],
-    "\"Der Eintritt kostet nichts\" heißt, man bezahlt keinen Eintritt: richtig. Der Musiker kommt um zehn Uhr, um zwölf Uhr gibt es Kuchen: falsch."),
+    "Der Eintritt kostet einen Euro, nur Kinder zahlen nichts: richtig. Der Flohmarkt ist im Stadtpark, nicht auf dem Marktplatz: falsch."),
 ];
 
 // ---------------------------------------------------------------- WRITING
