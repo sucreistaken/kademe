@@ -37,7 +37,7 @@ const lBuerger = a.clip(
     "Reimers: Guten Tag, hier spricht Jonas Reimers vom Bürgerbüro Rosenhain. Zur Bürgerwerkstatt über den Hochwasserschutz am Mühlbach gibt es ein paar Änderungen gegenüber dem Programm, das Sie per Post bekommen haben. Ich gehe sie der Reihe nach durch.",
     "Reimers: Der Informationsmarkt öffnet früher als gedruckt, nämlich nicht um halb sechs, sondern schon um siebzehn Uhr, weil zwei Fachleute vom Wasserverband eher kommen können.",
     "Reimers: Bitte denken Sie an festes Schuhwerk, denn der Rundgang am Mühlbach, der nicht mehr an der Mühlenbrücke, sondern am Sportplatz beginnt, führt über unbefestigte Wege. Die Brücke wird ja gerade saniert. Den Vortrag der Gutachterin hören Sie wie angekündigt im Bürgersaal, da ändert sich nichts.",
-    "Reimers: Wir hatten mit etwa achtzig Anmeldungen gerechnet, jetzt sind es über zweihundert. Im Rathaus heißt es, das sei vor allem Ärger über die bisherige Planung, andere sagen, es gehe den Leuten nur um ihre eigenen Keller. Ich lese die Mails anders: Die meisten wollen schlicht mitreden, viele fragen sogar, ob es so eine Werkstatt auch zum Radverkehr gibt. Dass am Ende viele Angemeldete gar nicht kommen, glaube ich übrigens nicht. Deshalb arbeiten wir in den Arbeitsgruppen nicht wie geplant in vier Gruppen, sondern in sechs, nein, Moment, in fünf Gruppen. Sechs Räume haben wir gar nicht.",
+    "Reimers: Wir hatten mit etwa achtzig Anmeldungen gerechnet, jetzt sind es über zweihundert. Im Rathaus heißt es, die Leute wollten eben mitreden, andere sagen, es gehe ihnen nur um ihre eigenen Keller. Ich lese die Mails anders: Da steht vor allem Ärger über die bisherige Planung, viele schreiben, das Rückhaltebecken liege an der falschen Stelle. Dass am Ende viele Angemeldete gar nicht kommen, glaube ich übrigens nicht. Deshalb arbeiten wir in den Arbeitsgruppen nicht wie geplant in vier Gruppen, sondern in sechs, nein, Moment, in fünf Gruppen. Sechs Räume haben wir gar nicht.",
     "Reimers: Wir hatten kurz überlegt, die Fragerunde auf sechzig Minuten zu verlängern. Davon sind wir aber wieder abgekommen, sonst bleibt für die Arbeitsgruppen zu wenig Zeit. Es bleibt also bei fünfundvierzig Minuten.",
     "Reimers: Und noch etwas zur Anmeldung: Wer noch dabei sein möchte, kann sich, weil wir die Frist verlängert haben, nicht nur bis Mittwoch, sondern noch bis Freitag anmelden, telefonisch oder online. Vielen Dank, wir sehen uns.",
   ],
@@ -108,14 +108,14 @@ const listeningItems = [
     "attitude",
     "HARD",
     "Wie deutet Herr Reimers die hohe Zahl der Anmeldungen?",
-    "Er sieht darin vor allem den Wunsch, selbst mitzureden.",
+    "Er sieht darin Ärger über die bisherige Planung.",
     [
-      "Er vermutet dahinter Ärger über die bisherige Planung.",
       "Er führt sie auf die Sorge um die eigenen Keller zurück.",
+      "Er sieht darin vor allem den Wunsch, selbst mitzureden.",
       "Er rechnet damit, dass viele Angemeldete nicht kommen.",
     ],
-    2,
-    "\"Ich lese die Mails anders: Die meisten wollen schlicht mitreden\", manche sogar auch zu anderen Themen. Den Ärger über die Planung vermutet das Rathaus, die Sorge um die eigenen Keller nennen \"andere\"; beides grenzt er mit \"anders\" von seiner Lesart ab. Dass viele nicht kommen, \"glaube ich übrigens nicht\".",
+    0,
+    "\"Ich lese die Mails anders: Da steht vor allem Ärger über die bisherige Planung\", etwa über die Lage des Rückhaltebeckens. Den Wunsch mitzureden vermutet das Rathaus, die Sorge um die eigenen Keller nennen \"andere\"; beides grenzt er mit \"anders\" von seiner Lesart ab. Dass viele nicht kommen, \"glaube ich übrigens nicht\".",
   ),
 ];
 
