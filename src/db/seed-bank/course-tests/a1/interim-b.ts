@@ -194,12 +194,12 @@ const grammar = [
 // ---------------------------------------------------------------- LISTENING
 
 const stadtfest = clip(
-  "course-a1-1-b-l-stadtfest-v2",
+  "course-a1-1-b-l-stadtfest-v3",
   "Veranstaltungstipp im Radio",
   "Veranstaltungen",
   [{ label: "Moderator", voice: "C" }],
   [
-    "Moderator: Und jetzt noch ein Tipp für das Wochenende. Am Samstag ist Stadtfest auf dem Marktplatz. Wegen des Regens beginnt das Fest nicht um zehn Uhr, sondern erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, und um zwanzig Uhr gibt es ein Feuerwerk. Der Eintritt ist frei.",
+    "Moderator: Und jetzt noch ein Tipp für das Wochenende. Am Samstag ist Stadtfest auf dem Marktplatz. Vielleicht regnet es am Vormittag, aber das Fest beginnt wie geplant um zehn Uhr. Nur die Band spielt nicht um elf Uhr, sondern erst um fünfzehn Uhr. Um zwanzig Uhr gibt es ein Feuerwerk. Der Eintritt ist frei.",
   ],
 );
 
@@ -214,12 +214,12 @@ const verspaetung = clip(
 );
 
 const weg = clip(
-  "course-a1-1-b-l-weg-v2",
+  "course-a1-1-b-l-weg-v3",
   "Wegbeschreibung",
   "Stadt und Wege",
   [{ label: "Frau Böhm", voice: "A" }],
   [
-    "Frau Böhm: Hallo, Herr Yilmaz, hier ist Frau Böhm von der Sprachschule. Sie möchten morgen zu uns kommen. Das ist ganz einfach. Vom Bahnhof gehen Sie geradeaus bis zur Post. An der Post gehen Sie nicht nach rechts, sondern nach links. Dann sehen Sie schon die Schule. Bis morgen!",
+    "Frau Böhm: Hallo, Herr Yilmaz, hier ist Frau Böhm von der Sprachschule. Sie kommen morgen zu uns. Das ist ganz einfach. Vom Bahnhof gehen Sie geradeaus bis zur Post. Da gehen Sie nach links. Dann sehen Sie ein Café. Viele Leute suchen die Schule neben dem Café. Aber sie ist gegenüber, neben der Apotheke. Bis morgen!",
   ],
 );
 
@@ -254,10 +254,10 @@ const listening = [
     "detail",
     "EASY",
     "Wann beginnt das Stadtfest?",
-    "um elf Uhr",
-    ["um zehn Uhr", "um fünfzehn Uhr"],
-    1,
-    "Wegen des Regens beginnt das Fest nicht um zehn Uhr (so steht es im Programm), sondern erst um elf Uhr. Um fünfzehn Uhr spielt eine Band, um zwanzig Uhr ist das Feuerwerk.",
+    "um zehn Uhr",
+    ["um elf Uhr", "um fünfzehn Uhr"],
+    0,
+    "Das Fest beginnt trotz Regen wie geplant um zehn Uhr. Elf Uhr war die alte Zeit für die Band; die Band spielt jetzt erst um fünfzehn Uhr. Um zwanzig Uhr ist das Feuerwerk.",
   ),
   announcementPick(
     verspaetung.key,
@@ -273,22 +273,22 @@ const listening = [
     weg.key,
     "detail",
     "EASY",
-    "Wohin geht man an der Post?",
-    "nach links",
-    ["geradeaus", "nach rechts"],
+    "Wo ist die Sprachschule?",
+    "neben der Apotheke",
+    ["neben dem Café", "neben der Post"],
     1,
-    "Vom Bahnhof geht man geradeaus bis zur Post. An der Post geht man nicht nach rechts, sondern nach links.",
+    "Die Schule ist gegenüber vom Café, neben der Apotheke. Viele Leute suchen sie neben dem Café, aber da ist sie nicht. An der Post geht man nur nach links.",
   ),
   listeningTfng(
     cafe.key,
     "detail",
     "MID",
     [
-      ["Die Frau trinkt einen Tee.", "R"],
-      ["Zum Essen nimmt die Frau Suppe und Apfelkuchen.", "F"],
-      ["Die Frau bezahlt elf Euro achtzig für den Salat.", "F"],
+      ["Die Frau trinkt einen Kaffee.", "F"],
+      ["Zum Essen nimmt die Frau einen Salat mit Käse und ein Stück Apfelkuchen.", "R"],
+      ["Die Frau bezahlt zusammen elf Euro achtzig.", "R"],
     ],
-    "Frau Said überlegt kurz, ob sie lieber einen Kaffee möchte, bleibt dann aber bei ihrem Tee. Die Suppe möchte sie nicht; sie nimmt Salat und Apfelkuchen. Der Salat kostet fünf Euro; elf Euro achtzig kostet alles zusammen.",
+    "Frau Said überlegt kurz, ob sie lieber einen Kaffee möchte, bleibt dann aber bei ihrem Tee. Die Suppe möchte sie nicht; sie nimmt einen Salat mit Käse und Apfelkuchen. Der Salat kostet fünf Euro; elf Euro achtzig kostet alles zusammen.",
   ),
 ];
 

@@ -283,12 +283,12 @@ const grammar = [
 // ---------------------------------------------------------------- LISTENING
 
 const moebelhaus = clip(
-  "course-a1-b-l-moebelhaus-v2",
+  "course-a1-b-l-moebelhaus-v3",
   "Durchsage im Möbelhaus",
   "Wohnen und Einkaufen",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Lampen billiger. Sie finden die Lampen nicht mehr im Erdgeschoss, sondern jetzt im ersten Stock. Betten und Schränke gibt es im zweiten Stock. Wir haben heute bis einundzwanzig Uhr für Sie geöffnet.",
+    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Lampen zwanzig Prozent billiger. Sie finden die Lampen nicht mehr im zweiten Stock, sondern jetzt unten im Erdgeschoss, gleich am Eingang. Betten und Schränke gibt es im ersten Stock. Wir haben heute bis einundzwanzig Uhr für Sie geöffnet. Viel Spaß beim Einkaufen in unserem Möbelhaus!",
   ],
 );
 
@@ -303,22 +303,22 @@ const bankKarte = clip(
 );
 
 const besprechung = clip(
-  "course-a1-b-l-besprechung-v2",
+  "course-a1-b-l-besprechung-v3",
   "Nachricht vom Kollegen",
   "Arbeit und Termine",
   [{ label: "Herr Becker", voice: "C" }],
   [
-    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist morgen um elf Uhr. Vielleicht besser um zehn Uhr? Nein, doch nicht, denn um neun Uhr habe ich einen Termin beim Arzt. Es bleibt bei elf Uhr. Um zwölf Uhr sind wir fertig, dann können wir zusammen in der Kantine essen. Bis morgen!",
+    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist ja morgen um elf Uhr. Das geht leider nicht, denn um elf Uhr habe ich einen Termin beim Arzt. Können wir schon um halb neun anfangen? Dann sind wir um halb zehn fertig, und danach können wir zusammen in der Kantine frühstücken. Bis morgen!",
   ],
 );
 
 const umsteigen = clip(
-  "course-a1-b-l-umsteigen-v2",
+  "course-a1-b-l-umsteigen-v3",
   "Durchsage im Zug",
   "Reisen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Fahrgäste, wir sind gleich in Düsseldorf. Fahrgäste nach Bonn steigen heute nicht hier um, sondern erst in Köln, wegen einer Baustelle. Der Zug nach Bonn fährt dort von Gleis vier. Fahrgäste nach Aachen bleiben bitte in diesem Zug.",
+    "Ansage: Liebe Fahrgäste, wir sind gleich in Köln. Fahrgäste nach Bonn steigen hier um. Ihr Zug fährt heute wegen einer Baustelle nicht von Gleis neun wie sonst, sondern von Gleis vier. Fahrgäste nach Aachen: Ihr Zug fährt wie immer von Gleis sieben. Wir wünschen Ihnen eine gute Reise und einen schönen Tag.",
   ],
 );
 
@@ -363,10 +363,10 @@ const listening = [
     "detail",
     "EASY",
     "Wo sind die Lampen?",
-    "im ersten Stock",
-    ["im zweiten Stock", "im Erdgeschoss"],
-    1,
-    "Die Lampen sind nicht mehr im Erdgeschoss, sondern jetzt im ersten Stock. Betten und Schränke gibt es im zweiten Stock.",
+    "im Erdgeschoss",
+    ["im zweiten Stock", "im ersten Stock"],
+    2,
+    "Die Lampen sind nicht mehr im zweiten Stock, sondern jetzt im Erdgeschoss am Eingang. Betten und Schränke gibt es im ersten Stock.",
   ),
   announcementPick(
     bankKarte.key,
@@ -383,20 +383,20 @@ const listening = [
     "detail",
     "MID",
     "Wann beginnt die Besprechung morgen?",
-    "um elf Uhr",
-    ["um zehn Uhr", "um zwölf Uhr"],
-    1,
-    "Die Besprechung bleibt bei elf Uhr. Um zehn Uhr wäre vielleicht besser, aber Herr Becker hat um neun Uhr einen Arzttermin; um zwölf Uhr sind sie fertig.",
+    "um 8.30 Uhr",
+    ["um 11 Uhr", "um 9.30 Uhr"],
+    0,
+    "Elf Uhr war der alte Termin, aber da ist Herr Becker beim Arzt. Die Besprechung beginnt deshalb schon um halb neun (8.30 Uhr). Um halb zehn (9.30 Uhr) sind sie fertig und frühstücken in der Kantine.",
   ),
   announcementPick(
     umsteigen.key,
     "detail",
     "EASY",
-    "Wo steigen die Fahrgäste nach Bonn um?",
-    "in Köln",
-    ["in Düsseldorf", "in Aachen"],
+    "Von welchem Gleis fährt der Zug nach Bonn?",
+    "von Gleis 4",
+    ["von Gleis 9", "von Gleis 7"],
     2,
-    "Der Zug hält gleich in Düsseldorf, aber Fahrgäste nach Bonn steigen erst in Köln um. Die Fahrgäste nach Aachen bleiben im Zug.",
+    "Der Zug nach Bonn fährt heute wegen einer Baustelle nicht von Gleis 9 wie sonst, sondern von Gleis 4. Von Gleis 7 fährt der Zug nach Aachen.",
   ),
   announcementPick(
     schwimmen.key,
@@ -413,13 +413,13 @@ const listening = [
     "detail",
     "MID",
     [
-      ["Herr Kaya hat seit etwa zwei Tagen Halsschmerzen.", "F"],
+      ["Herr Kaya hat seit drei Tagen Halsschmerzen und Husten.", "R"],
       ["Herr Kaya hatte gestern und hat heute Fieber.", "F"],
       ["Die Ärztin verschreibt Herrn Kaya keine Medikamente.", "R"],
       ["Herr Kaya muss nur morgen zu Hause bleiben.", "F"],
       ["Am Samstag soll Herr Kaya spazieren gehen, aber nicht Fußball spielen.", "R"],
     ],
-    "Herr Kaya nennt zuerst zwei Tage und korrigiert: seit drei Tagen. Fieber hatte er nur gestern. Tabletten braucht er nicht. Er bleibt bis Freitag zu Hause. Am Samstag darf er keinen Sport machen, aber spazieren gehen.",
+    "Herr Kaya nennt zuerst zwei Tage und korrigiert dann: Er hat seit drei Tagen Halsschmerzen und Husten. Fieber hatte er nur gestern. Tabletten braucht er nicht. Er bleibt bis Freitag zu Hause. Am Samstag darf er keinen Sport machen, aber spazieren gehen.",
   ),
 ];
 

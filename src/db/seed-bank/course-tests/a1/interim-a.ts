@@ -221,12 +221,12 @@ const praxis = clip(
 );
 
 const bus = clip(
-  "course-a1-1-a-l-bus-v2",
+  "course-a1-1-a-l-bus-v3",
   "Durchsage im Bus",
   "Verkehr",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Achtung, liebe Fahrgäste! Der Bus Linie zwölf hält heute nicht am Marktplatz. Bitte steigen Sie am Bahnhof aus. Nein, Entschuldigung: an der Haltestelle Schillerstraße. Von dort sind es zu Fuß nur fünf Minuten bis zum Marktplatz.",
+    "Ansage: Achtung, liebe Fahrgäste! Der Bus Linie zwölf hält heute nicht am Marktplatz. Sie möchten zum Marktplatz? Dann steigen Sie bitte an der Goethestraße aus, nicht an der Schillerstraße wie letzte Woche. Von dort sind es zu Fuß nur fünf Minuten bis zum Marktplatz. An der Lindenstraße hält der Bus heute wie immer. Vielen Dank!",
   ],
 );
 
@@ -281,10 +281,10 @@ const listening = [
     "detail",
     "MID",
     "Sie möchten zum Marktplatz. Wo steigen Sie aus?",
-    "an der Schillerstraße",
-    ["an der Haltestelle Marktplatz", "am Bahnhof"],
+    "an der Goethestraße",
+    ["an der Schillerstraße", "an der Lindenstraße"],
     0,
-    "Der Bus hält heute nicht am Marktplatz. Die Ansage nennt zuerst den Bahnhof, korrigiert sich dann aber: Man steigt an der Schillerstraße aus und geht fünf Minuten zu Fuß.",
+    "Der Bus hält heute nicht am Marktplatz. Man steigt an der Goethestraße aus und geht fünf Minuten zu Fuß. Die Schillerstraße war die Haltestelle von letzter Woche; an der Lindenstraße hält der Bus wie immer, aber das ist nicht der Weg zum Marktplatz.",
   ),
   listeningTfng(
     party.key,

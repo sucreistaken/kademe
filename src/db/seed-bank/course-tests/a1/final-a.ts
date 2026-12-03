@@ -304,12 +304,12 @@ const praxisAnruf = clip(
 );
 
 const kursAusfall = clip(
-  "course-a1-a-l-kurs-ausfall-v2",
+  "course-a1-a-l-kurs-ausfall-v3",
   "Nachricht von der Sprachschule",
   "Deutschkurs",
   [{ label: "Herr Roth", voice: "C" }],
   [
-    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag fällt aus, denn Ihre Lehrerin ist krank. Der nächste Kurs ist schon am Mittwoch, nicht erst am Donnerstag. Er beginnt wie immer um siebzehn Uhr. Bis Mittwoch!",
+    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag um siebzehn Uhr fällt aus, denn Ihre Lehrerin ist krank. Wir wollten am Mittwoch um sechzehn Uhr einen Kurs machen. Das geht leider nicht, da ist kein Raum frei. Der nächste Kurs ist also am Donnerstag, und er beginnt schon um sechzehn Uhr. Bis Donnerstag!",
   ],
 );
 
@@ -365,10 +365,10 @@ const listening = [
     "detail",
     "EASY",
     "Wo sind die Winterjacken?",
-    "oben im dritten Stock",
-    ["im zweiten Stock", "im Café im Erdgeschoss"],
-    2,
-    "Die Jacken sind nicht mehr im Erdgeschoss, sondern jetzt im dritten Stock. Mützen und Schals gibt es im zweiten Stock.",
+    "im 3. Stock",
+    ["im 2. Stock", "im Erdgeschoss"],
+    0,
+    "Die Jacken sind nicht mehr im Erdgeschoss, sondern jetzt im dritten Stock. Mützen und Schals gibt es im zweiten Stock; im Erdgeschoss ist das Café.",
   ),
   announcementPick(
     praxisAnruf.key,
@@ -385,10 +385,10 @@ const listening = [
     "detail",
     "MID",
     "Wann ist der nächste Deutschkurs?",
-    "am Mittwoch um 17 Uhr",
-    ["am Donnerstag um 17 Uhr", "am Dienstag, 17 Uhr"],
-    1,
-    "Am Dienstag fällt der Kurs aus. Der nächste Kurs ist schon am Mittwoch, nicht erst am Donnerstag, und beginnt wie immer um 17 Uhr.",
+    "am Donnerstag um 16 Uhr",
+    ["am Mittwoch um 16 Uhr", "am Dienstag um 17 Uhr"],
+    0,
+    "Der Kurs am Dienstag um 17 Uhr fällt aus. Mittwoch um 16 Uhr war ein Plan, aber da ist kein Raum frei. Der nächste Kurs ist am Donnerstag und beginnt schon um 16 Uhr.",
   ),
   announcementPick(
     gleis.key,
@@ -415,13 +415,13 @@ const listening = [
     "detail",
     "MID",
     [
-      ["Sara war bei ihrer Familie in Hamburg.", "R"],
-      ["Sara ist mit dem Zug gefahren, weil das billiger ist.", "F"],
-      ["In Hamburg war das Wetter am Sonntag besser als am Samstag.", "R"],
-      ["Die Prüfung von Tobias ist am Donnerstag.", "F"],
-      ["Tobias hat am Sonntag Fußball gespielt und danach gelernt.", "F"],
+      ["Sara ist mit dem Zug gefahren, weil sie dort lesen kann.", "R"],
+      ["Am Samstag war Sara mit ihrer Schwester im Museum.", "R"],
+      ["In Köln hat es am Sonntag geregnet.", "F"],
+      ["Die Prüfung von Tobias ist am Freitag.", "R"],
+      ["Tobias hat am Sonntag für die Prüfung gelernt.", "F"],
     ],
-    "Saras Schwester wohnt in Hamburg. Sara ist mit dem Zug gefahren, weil das schneller geht (nicht billiger). Am Samstag hat es in Hamburg geregnet, am Sonntag schien die Sonne. Sara rät Donnerstag, aber Tobias sagt: Die Prüfung ist am Freitag. Am Sonntag hat er nicht gelernt, sondern Fußball gespielt und gekocht.",
+    "Sara fährt mit dem Zug, weil es schneller geht und sie im Zug lesen kann. Am Samstag hat es in Hamburg geregnet; Sara und ihre Schwester waren im Museum. In Köln hat es nur am Samstag geregnet, am Sonntag war es schön. Sara rät Donnerstag, aber Tobias sagt: Die Prüfung ist am Freitag. Am Sonntag hat er nicht gelernt, sondern Fußball gespielt und gekocht.",
   ),
 ];
 
