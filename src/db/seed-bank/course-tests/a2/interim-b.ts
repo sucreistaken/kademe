@@ -190,20 +190,20 @@ const sentences = [
 
 // ================================================================ LISTENING
 
-const bank = s.clip("bank", "Nachricht von der Bank", "Bank und Karte", [{ label: "Herr Schmidt", voice: "C" }], [
-  "Herr Schmidt: Guten Tag, Herr Okonkwo, hier spricht die Stadtbank, Filiale am Markt, mein Name ist Schmidt. Ihre neue Bankkarte ist da. Sie können sie ab morgen bei uns abholen. Bitte bringen Sie Ihren Personalausweis mit, den Führerschein brauchen Sie nicht. Wir haben von Montag bis Donnerstag bis siebzehn Uhr geöffnet, am Freitag nur bis dreizehn Uhr. Wenn Sie nicht kommen können, schicken wir die Karte auch per Post, das kostet aber drei Euro. Rufen Sie dann einfach zurück. Unsere Filiale finden Sie direkt neben der Post. Ohne Ausweis können wir Ihnen die Karte leider nicht geben, bitte vergessen Sie das nicht. Bis bald!",
+const bank = s.clip("bank-v2", "Nachricht von der Bank", "Bank und Karte", [{ label: "Herr Schmidt", voice: "C" }], [
+  "Herr Schmidt: Guten Tag, Herr Okonkwo, hier spricht die Stadtbank, Filiale am Markt, mein Name ist Schmidt. Ihre neue Bankkarte ist da. Sie können sie ab morgen bei uns abholen. Bitte bringen Sie nicht Ihren Führerschein mit, sondern Ihren Personalausweis. Den Brief von uns müssen Sie nicht mitbringen. Wir haben von Montag bis Donnerstag bis siebzehn Uhr geöffnet, am Freitag nur bis dreizehn Uhr. Wenn Sie nicht kommen können, schicken wir die Karte auch per Post, das kostet aber drei Euro. Unsere Filiale finden Sie direkt neben der Post. Bis bald!",
 ]);
 
-const elektro = s.clip("elektro", "Radiowerbung eines Elektrogeschäfts", "Medien und Einkaufen", [{ label: "Sprecherin", voice: "A" }], [
-  "Sprecherin: Elektro Berger in der Gartenstraße feiert Geburtstag! Nur in dieser Woche bekommen Sie bei uns Handys ab neunundneunzig Euro und Tablets mit zwanzig Prozent Rabatt. Das Angebot gilt nicht nur bis Freitag, sondern sogar bis Samstag. Am Sonntag ist unser Geschäft wie immer geschlossen. Und das Beste: Jeder Kunde bekommt eine Handyhülle gratis. Außerdem reparieren wir Ihr altes Handy schnell und günstig. Parken können Sie direkt hinter dem Haus. Wir sind von Montag bis Samstag von neun bis neunzehn Uhr für Sie da. Elektro Berger, Gartenstraße vierzehn. Bis bald!",
+const elektro = s.clip("elektro-v2", "Radiowerbung eines Elektrogeschäfts", "Medien und Einkaufen", [{ label: "Sprecherin", voice: "A" }], [
+  "Sprecherin: Elektro Berger in der Gartenstraße feiert Geburtstag! Nur in dieser Woche bekommen Sie bei uns Handys ab neunundneunzig Euro und Tablets mit zwanzig Prozent Rabatt. Wir wollten die Tablets nur bis Donnerstag anbieten, aber wegen der großen Nachfrage gibt es sie nicht nur bis Donnerstag, sondern bis Freitag. Die Handys gibt es sogar bis Samstag. Am Sonntag ist unser Geschäft wie immer geschlossen. Jeder Kunde bekommt dieses Mal keine Handyhülle, sondern ein Ladekabel gratis. Außerdem reparieren wir Ihr altes Handy schnell und günstig. Wir sind von Montag bis Samstag von neun bis neunzehn Uhr für Sie da. Elektro Berger, Gartenstraße vierzehn. Bis bald!",
 ]);
 
-const vhs = s.clip("vhs", "Telefonansage der Volkshochschule", "Kurs und Schule", [{ label: "Ansage", voice: "D" }], [
-  "Ansage: Herzlich willkommen bei der Volkshochschule Nord. Für den Abendkurs Deutsch gibt es zwei Änderungen. Erstens: Am Dienstag findet der Unterricht nicht im Raum zwölf statt, sondern im Raum einundzwanzig, weil man im Raum zwölf den Boden repariert. Zweitens: Am Donnerstag gibt es keinen Unterricht, weil die Lehrerin krank ist. Dafür haben wir einen Extra-Termin am Samstag, von zehn bis dreizehn Uhr. Bitte sagen Sie es auch den anderen Teilnehmerinnen und Teilnehmern. Wenn Sie Fragen haben, rufen Sie das Sekretariat an. Es ist täglich von acht bis zwölf Uhr besetzt. Vielen Dank!",
+const vhs = s.clip("vhs-v2", "Telefonansage der Volkshochschule", "Kurs und Schule", [{ label: "Ansage", voice: "D" }], [
+  "Ansage: Herzlich willkommen bei der Volkshochschule Nord. Für den Abendkurs Deutsch gibt es zwei Änderungen. Erstens: Am Dienstag findet der Unterricht nicht im Raum zwölf statt, sondern im Raum einundzwanzig, weil man im Raum zwölf den Boden repariert. Zweitens: Am Donnerstag gibt es keinen Unterricht, weil die Lehrerin krank ist. Dafür haben wir einen Extra-Termin am Samstag, von zehn bis dreizehn Uhr, im Raum dreißig. Bitte sagen Sie es auch den anderen Teilnehmerinnen und Teilnehmern. Das Sekretariat ist täglich von acht bis zwölf Uhr besetzt. Vielen Dank!",
 ]);
 
 const gespraech = s.clip(
-  "vorstellungsgespraech",
+  "vorstellungsgespraech-v2",
   "Ein Vorstellungsgespräch",
   "Arbeit und Bewerbung",
   [
@@ -217,13 +217,15 @@ const gespraech = s.clip(
     "Herr Aydin: Ja, ich war zwei Jahre im Supermarkt. Ich habe Regale eingeräumt und Waren kontrolliert.",
     "Frau Lang: Und warum möchten Sie die Stelle wechseln?",
     "Herr Aydin: Der Supermarkt hat zugemacht. Außerdem möchte ich gern am Vormittag arbeiten, weil ich am Nachmittag einen Deutschkurs habe.",
-    "Frau Lang: Das passt gut. Bei uns beginnt die Arbeit um sechs Uhr und endet um zwei. Und am Wochenende müssen Sie nicht arbeiten.",
-    "Herr Aydin: Das ist prima. Aber ich habe kein Auto. Wie komme ich zu Ihnen?",
+    "Frau Lang: Das passt gut. Bei uns beginnt die Arbeit um sechs Uhr und endet um zwei. Am Wochenende arbeiten Sie normalerweise nicht. Nur einmal im Monat brauchen wir Sie am Samstag.",
+    "Herr Aydin: Das geht. Aber ich habe kein Auto. Wie komme ich zu Ihnen?",
     "Frau Lang: Mit der Straßenbahn, Linie vier. Sie hält direkt vor der Firma.",
     "Herr Aydin: Gut. Und wie viel verdiene ich?",
     "Frau Lang: Am Anfang bezahlen wir vierzehn Euro pro Stunde. Nach drei Monaten bekommen Sie einen Euro mehr.",
     "Herr Aydin: Danke. Und wann kann ich anfangen?",
-    "Frau Lang: Am ersten Juli. Sie bekommen noch einen Brief mit dem Vertrag.",
+    "Frau Lang: Am ersten Juli.",
+    "Herr Aydin: Am ersten Juli geht es leider nicht, da habe ich noch die Prüfung im Deutschkurs. Geht auch der zweite?",
+    "Frau Lang: Ja, das geht. Dann fangen Sie am zweiten Juli an. Sie bekommen noch einen Brief mit dem Vertrag.",
     "Herr Aydin: Danke, Frau Lang! Auf Wiedersehen!",
   ],
 );
@@ -237,39 +239,39 @@ const listening = [
     "MID",
     "Was soll Herr Okonkwo zur Bank mitbringen?",
     "Seinen Personalausweis.",
-    ["Seinen Führerschein.", "Drei Euro für die Post."],
-    0,
-    "\"Bitte bringen Sie Ihren Personalausweis mit, den Führerschein brauchen Sie nicht.\" Die drei Euro kosten nur den Versand per Post, wenn er die Karte nicht abholen kann.",
+    ["Seinen Führerschein.", "Den Brief von der Stadtbank."],
+    1,
+    "\"Nicht Ihren Führerschein, sondern Ihren Personalausweis.\" Den Brief muss Herr Okonkwo nicht mitbringen. Die drei Euro kostet nur der Versand per Post.",
   ),
   choice3(
     elektro,
     "detail",
     "MID",
-    "Bis wann gibt es die Angebote?",
-    "Bis Samstag.",
-    ["Bis Freitag.", "Bis Sonntag."],
-    1,
-    "\"Das Angebot gilt nicht nur bis Freitag, sondern sogar bis Samstag.\" Am Sonntag ist das Geschäft geschlossen.",
+    "Bis wann gibt es die Tablets mit Rabatt?",
+    "Bis Freitag.",
+    ["Bis Donnerstag.", "Bis Samstag."],
+    0,
+    "Donnerstag war der geplante Schluss, wegen der großen Nachfrage gibt es die Tablets aber bis Freitag. Bis Samstag gelten die Handys. Am Sonntag ist das Geschäft geschlossen.",
   ),
   choice3(
     vhs,
     "detail",
     "MID",
-    "Warum findet der Kurs am Dienstag in einem anderen Raum statt?",
-    "Weil man den Boden repariert.",
-    ["Weil die Lehrerin krank ist.", "Weil am Samstag auch Unterricht ist."],
-    0,
-    "Im Raum zwölf repariert man den Boden, deshalb ist der Unterricht in Raum einundzwanzig. Die kranke Lehrerin ist der Grund, warum am Donnerstag kein Unterricht ist; der Samstag ist der Extra-Termin dafür.",
+    "In welchem Raum findet der Extra-Termin am Samstag statt?",
+    "Im Raum dreißig.",
+    ["Im Raum zwölf.", "Im Raum einundzwanzig."],
+    1,
+    "Raum zwölf ist am Dienstag nicht nutzbar (der Boden wird repariert), am Dienstag ist der Kurs im Raum einundzwanzig. Der Extra-Termin am Samstag ist im Raum dreißig.",
   ),
   lGespraech.tfng(
     "detail",
     "MID",
     [
-      ["Herr Aydin möchte lieber am Vormittag als am Nachmittag arbeiten.", "R"],
-      ["Herr Aydin muss auch am Wochenende arbeiten.", "F"],
-      ["Herr Aydin bekommt von Anfang an fünfzehn Euro pro Stunde.", "F"],
+      ["Herr Aydin möchte vormittags arbeiten, weil er am Nachmittag etwas anderes vorhat.", "R"],
+      ["Die Arbeit beginnt um sechs Uhr, und am Wochenende muss Herr Aydin nie arbeiten.", "F"],
+      ["Herr Aydin bekommt vierzehn Euro pro Stunde und fängt am ersten Juli an.", "F"],
     ],
-    "1 R: \"Außerdem möchte ich gern am Vormittag arbeiten, weil ich am Nachmittag einen Deutschkurs habe.\" 2 F: \"Am Wochenende müssen Sie nicht arbeiten.\" 3 F: Am Anfang sind es vierzehn Euro, erst nach drei Monaten einen Euro mehr.",
+    "1 R: Er hat am Nachmittag einen Deutschkurs. 2 F: Die Arbeit beginnt um sechs Uhr, aber einmal im Monat muss er am Samstag arbeiten. 3 F: Die vierzehn Euro stimmen, aber er fängt erst am zweiten Juli an, weil er am ersten noch die Prüfung im Deutschkurs hat.",
   ),
 ];
 

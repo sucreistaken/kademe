@@ -269,28 +269,28 @@ const sentences = [
 
 // ================================================================ LISTENING
 
-const verkehr = s.clip("verkehr", "Verkehrsmeldungen im Radio", "Verkehr und Reisen", [{ label: "Moderator", voice: "B" }], [
-  "Moderator: Und hier die Verkehrsmeldungen. Auf der A3 zwischen Köln und Frankfurt gibt es nach einem Unfall zehn Kilometer Stau. Wenn Sie nach Frankfurt wollen, fahren Sie lieber über die A61. In Köln ist außerdem die Brückenstraße wegen einer Baustelle bis Freitag gesperrt. Und auch bei der Bahn gibt es Probleme: Die S-Bahn zum Flughafen fährt heute nur alle dreißig Minuten. Gute Fahrt!",
+const verkehr = s.clip("verkehr-v2", "Verkehrsmeldungen im Radio", "Verkehr und Reisen", [{ label: "Moderator", voice: "B" }], [
+  "Moderator: Und hier die Verkehrsmeldungen. Auf der A3 zwischen Köln und Frankfurt gibt es nach einem Unfall zehn Kilometer Stau. Wenn Sie nach Frankfurt wollen, fahren Sie nicht über die Autobahn A61, sondern über die Autobahn A5. Auf der A61 ist wegen einer Baustelle auch viel los. In Köln ist außerdem die Brückenstraße wegen einer Baustelle bis Freitag gesperrt. Und auch bei der Bahn gibt es Probleme: Die S-Bahn zum Flughafen fährt heute nur alle dreißig Minuten. Gute Fahrt!",
 ]);
 
-const schwimmbad = s.clip("schwimmbad", "Durchsage im Schwimmbad", "Sport und Freizeit", [{ label: "Durchsage", voice: "D" }], [
-  "Durchsage: Liebe Badegäste, eine kurze Information: Ab fünfzehn Uhr trainiert der Schwimmverein im großen Becken. Das große Becken ist deshalb bis siebzehn Uhr geschlossen. Das kleine Becken und die Sauna sind aber wie immer geöffnet. Für Kinder gibt es um sechzehn Uhr ein Spiel im kleinen Becken. Und unser Café im ersten Stock hat heute bis neunzehn Uhr geöffnet. Vielen Dank!",
+const schwimmbad = s.clip("schwimmbad-v2", "Durchsage im Schwimmbad", "Sport und Freizeit", [{ label: "Durchsage", voice: "D" }], [
+  "Durchsage: Liebe Badegäste, eine kurze Information: Ab fünfzehn Uhr trainiert der Schwimmverein im großen Becken. Das große Becken ist deshalb bis siebzehn Uhr geschlossen. Das kleine Becken ist wie immer geöffnet. Die große Sauna ist heute leider nicht geöffnet, weil die Heizung kaputt ist. Für Kinder gibt es um sechzehn Uhr ein Spiel im kleinen Becken. Und unser Café im ersten Stock hat heute bis neunzehn Uhr geöffnet. Vielen Dank!",
 ]);
 
-const theater = s.clip("theater", "Telefonansage des Theaters", "Theater und Kultur", [{ label: "Ansage", voice: "C" }], [
-  "Ansage: Herzlich willkommen beim Stadttheater Ulm. Unsere Theaterkasse ist von Dienstag bis Samstag von elf bis achtzehn Uhr geöffnet. Am Sonntag ist die Kasse nur eine Stunde vor der Vorstellung geöffnet, und am Montag ist das Theater geschlossen. Karten können Sie auch jederzeit im Internet kaufen. Schüler und Studenten bezahlen nur die Hälfte. Für Informationen zum Programm drücken Sie bitte die Eins.",
+const theater = s.clip("theater-v2", "Telefonansage des Theaters", "Theater und Kultur", [{ label: "Ansage", voice: "C" }], [
+  "Ansage: Herzlich willkommen beim Stadttheater Ulm. Unsere Theaterkasse ist von Dienstag bis Samstag von elf bis achtzehn Uhr geöffnet. An den anderen Tagen öffnet die Abendkasse eine Stunde vor der Vorstellung. Am Sonntag ist die Kasse aber nicht wie sonst von elf bis achtzehn Uhr offen, sondern erst zwei Stunden vor der Vorstellung. Die Sonntagsvorstellung beginnt um sechzehn Uhr. Am Montag ist das Theater geschlossen. Karten können Sie auch jederzeit im Internet kaufen. Schüler und Studenten bezahlen nur die Hälfte. Für Informationen zum Programm drücken Sie bitte die Eins.",
 ]);
 
-const kursleiterin = s.clip("kursleiterin", "Nachricht der Kursleiterin", "Kurs und Lernen", [{ label: "Frau Vogel", voice: "A" }], [
-  "Frau Vogel: Hallo, hier ist Katrin Vogel, Ihre Kursleiterin. Eine Info für morgen: Wir treffen uns nicht in Raum zwölf, sondern in Raum zwanzig im zweiten Stock, weil wir dort am Computer arbeiten. Bringen Sie bitte Ihre Kopfhörer mit. Die Hausaufgabe auf Seite fünfundvierzig machen wir erst am Donnerstag zusammen, die müssen Sie also noch nicht fertig haben. Bis morgen!",
+const kursleiterin = s.clip("kursleiterin-v2", "Nachricht der Kursleiterin", "Kurs und Lernen", [{ label: "Frau Vogel", voice: "A" }], [
+  "Frau Vogel: Hallo, hier ist Katrin Vogel, Ihre Kursleiterin. Eine Info für morgen: Wir treffen uns nicht in Raum zwölf, sondern in Raum zwanzig im zweiten Stock, weil wir dort am Computer arbeiten. Bringen Sie bitte Ihre Kopfhörer mit. Einen Laptop brauchen Sie nicht, die Computer sind im Raum. Die Hausaufgabe auf Seite fünfundvierzig machen wir erst am Donnerstag zusammen, die müssen Sie also noch nicht fertig haben. Bis morgen!",
 ]);
 
-const umzug = s.clip("umzug", "Nachricht einer Freundin", "Umzug und Freunde", [{ label: "Sara", voice: "D" }], [
-  "Sara: Hallo Tim, hier ist Sara. Du, wir ziehen ja am Samstag um. Kannst du vielleicht schon um neun kommen und nicht erst um elf? Der Transporter kommt nämlich schon um halb neun. Und hast du noch deine große Leiter? Die brauchen wir für die Lampen. Mittags gibt's bei uns Pizza für alle. Ruf mich bitte kurz zurück, ja? Tschüss!",
+const umzug = s.clip("umzug-v2", "Nachricht einer Freundin", "Umzug und Freunde", [{ label: "Sara", voice: "D" }], [
+  "Sara: Hallo Tim, hier ist Sara. Du, wir ziehen ja am Samstag um. Kannst du vielleicht schon um neun kommen, nicht erst um elf, wie wir geplant hatten? Der Transporter kommt nämlich schon um halb neun. Und hast du noch deine große Leiter? Die brauchen wir für die Lampen. Eine kleine reicht leider nicht. Mittags gibt's bei uns Pizza für alle. Ruf mich bitte kurz zurück, ja? Tschüss!",
 ]);
 
 const pruefung = s.clip(
-  "pruefung",
+  "pruefung-v2",
   "Vor der Prüfung",
   "Lernen und Prüfungen",
   [
@@ -299,17 +299,18 @@ const pruefung = s.clip(
   ],
   [
     "Ibrahim: Hallo Jana! Na, bist du bereit für die Prüfung am Freitag?",
-    "Jana: Hallo Ibrahim! Ehrlich gesagt, nein. Ich habe ein bisschen Angst vor dem Schreiben.",
+    "Jana: Hallo Ibrahim! Nein, die Prüfung ist nicht am Freitag, sondern erst am Samstag. Und ehrlich gesagt: Bereit bin ich nicht. Ich habe Angst vor dem Schreiben.",
     "Ibrahim: Echt? Aber du schreibst doch so gute E-Mails!",
     "Jana: Im Kurs schon, aber in der Prüfung hat man nur zwanzig Minuten. Das ist so wenig Zeit.",
     "Ibrahim: Ich finde das Hören am schwierigsten. Die Leute sprechen so schnell.",
     "Jana: Hörst du denn manchmal deutsche Podcasts? Das hat mir sehr geholfen.",
     "Ibrahim: Nein, noch nie. Kennst du einen guten Podcast für Lernende?",
-    "Jana: Ja, ich schicke dir heute Abend ein paar Links. Du solltest jeden Tag ein bisschen hören, zum Beispiel im Bus.",
-    "Ibrahim: Gute Idee, das mache ich. Sag mal, wollen wir am Mittwoch zusammen lernen? In der Bibliothek?",
+    "Jana: Ja, ich schicke dir heute Abend ein paar Links. Nein, warte, heute Abend habe ich Training. Ich schicke sie dir morgen früh.",
+    "Ibrahim: Danke! Wollen wir am Mittwoch zusammen lernen? In der Bibliothek?",
     "Jana: Am Mittwoch arbeite ich leider bis sechs. Aber am Donnerstag habe ich frei.",
     "Ibrahim: Super, dann treffen wir uns am Donnerstag um vier in der Bibliothek.",
-    "Jana: Perfekt. Und danach gehen wir zusammen einen Kaffee trinken, okay?",
+    "Jana: Ja, um vier passt gut. Und danach gehen wir noch einen Kaffee trinken, okay?",
+    "Ibrahim: Gern, dann bis Donnerstag.",
   ],
 );
 
@@ -320,31 +321,31 @@ const listening = [
     verkehr,
     "detail",
     "MID",
-    "Was sollen Autofahrer nach Frankfurt machen?",
-    "Eine andere Autobahn nehmen.",
-    ["Mit der S-Bahn fahren.", "Über die Brückenstraße fahren."],
+    "Welche Autobahn sollen Autofahrer nach Frankfurt nehmen?",
+    "Die Autobahn A5.",
+    ["Die Autobahn A3.", "Die Autobahn A61."],
     1,
-    "\"Wenn Sie nach Frankfurt wollen, fahren Sie lieber über die A61.\" Die S-Bahn fährt zum Flughafen und hat selbst Probleme. Die Brückenstraße ist gesperrt.",
+    "Auf der A3 ist nach dem Unfall Stau. Die A61 gilt nicht als Umweg, dort ist wegen einer Baustelle auch viel los. Empfohlen wird die A5.",
   ),
   choice3(
     schwimmbad,
     "detail",
     "MID",
-    "Was können die Gäste ab fünfzehn Uhr nicht benutzen?",
-    "Das große Becken.",
-    ["Das kleine Becken.", "Die Sauna."],
+    "Was können die Gäste heute auch nach siebzehn Uhr nicht benutzen?",
+    "Die große Sauna.",
+    ["Das große Becken.", "Das kleine Becken."],
     0,
-    "\"Das große Becken ist deshalb bis siebzehn Uhr geschlossen.\" Das kleine Becken und die Sauna sind wie immer geöffnet.",
+    "Das große Becken ist nur von fünfzehn bis siebzehn Uhr geschlossen, das kleine Becken ist geöffnet. Die Sauna bleibt wegen der kaputten Heizung heute den ganzen Tag geschlossen.",
   ),
   choice3(
     theater,
     "detail",
     "MID",
     "Wann kann man am Sonntag an der Kasse Karten kaufen?",
-    "Eine Stunde vor der Vorstellung.",
-    ["Von elf bis achtzehn Uhr.", "Gar nicht, dann ist die Kasse geschlossen."],
-    2,
-    "\"Am Sonntag ist die Kasse nur eine Stunde vor der Vorstellung geöffnet.\" Von elf bis achtzehn Uhr gilt von Dienstag bis Samstag. Geschlossen ist das Theater am Montag.",
+    "Zwei Stunden vor der Vorstellung.",
+    ["Eine Stunde vor der Vorstellung.", "Von elf bis achtzehn Uhr, wie sonst."],
+    1,
+    "Von elf bis achtzehn Uhr gilt von Dienstag bis Samstag, eine Stunde vor der Vorstellung öffnet die Abendkasse an den anderen Tagen. Am Sonntag öffnet die Kasse zwei Stunden vorher.",
   ),
   choice3(
     kursleiterin,
@@ -352,9 +353,9 @@ const listening = [
     "MID",
     "Was sollen die Kursteilnehmer morgen mitbringen?",
     "Ihre Kopfhörer.",
-    ["Einen Computer.", "Die fertige Hausaufgabe."],
-    0,
-    "\"Bringen Sie bitte Ihre Kopfhörer mit.\" Die Computer sind im Raum. Die Hausaufgabe machen alle erst am Donnerstag zusammen.",
+    ["Einen Laptop.", "Die Hausaufgabe."],
+    2,
+    "Einen Laptop brauchen die Teilnehmer nicht: Die Computer sind im Raum. Die Hausaufgabe machen alle erst am Donnerstag zusammen. Mitbringen sollen die Teilnehmer nur die Kopfhörer.",
   ),
   choice3(
     umzug,
@@ -362,21 +363,21 @@ const listening = [
     "MID",
     "Wann soll Tim am Samstag kommen?",
     "Um neun Uhr.",
-    ["Um halb neun.", "Um elf Uhr."],
-    1,
-    "\"Kannst du vielleicht schon um neun kommen und nicht erst um elf?\" Um halb neun kommt der Transporter.",
+    ["Um halb neun.", "Erst um elf Uhr."],
+    0,
+    "Elf Uhr war der geplante Termin, jetzt soll Tim früher kommen. Um halb neun kommt der Transporter, Tim soll um neun Uhr da sein.",
   ),
   lPruefung.tfng(
     "detail",
     "MID",
     [
-      ["Jana fühlt sich gut auf die Prüfung vorbereitet.", "F"],
-      ["Jana findet die Zeit für das Schreiben in der Prüfung zu kurz.", "R"],
-      ["Ibrahim hört schon oft deutsche Podcasts.", "F"],
-      ["Jana will Ibrahim ein paar Links schicken.", "R"],
-      ["Die beiden lernen am Mittwoch zusammen.", "F"],
+      ["Jana hat Angst vor dem Schreiben, weil sie im Kurs keine guten Texte schreibt.", "F"],
+      ["Die Prüfung ist nicht am Freitag, sondern einen Tag später.", "R"],
+      ["Ibrahim hört schon oft deutsche Podcasts, findet das Hören aber schwer.", "F"],
+      ["Jana schickt Ibrahim die Links erst am nächsten Morgen.", "R"],
+      ["Die beiden lernen am Donnerstag um vier Uhr in der Bibliothek und gehen danach ins Kino.", "F"],
     ],
-    "1 F: Sie hat ein bisschen Angst vor dem Schreiben. 2 R: \"In der Prüfung hat man nur zwanzig Minuten. Das ist so wenig Zeit.\" 3 F: Er hat noch nie deutsche Podcasts gehört. 4 R: Sie schickt ihm heute Abend ein paar Links. 5 F: Am Mittwoch arbeitet Jana, sie lernen am Donnerstag zusammen.",
+    "1 F: Jana schreibt im Kurs gute E-Mails, sie hat Angst, weil man in der Prüfung nur zwanzig Minuten hat. 2 R: Die Prüfung ist am Samstag. 3 F: Die Schwierigkeit mit dem Hören stimmt, aber Ibrahim hat noch nie einen deutschen Podcast gehört. 4 R: Heute Abend hat Jana Training, deshalb schickt sie die Links morgen früh. 5 F: Tag, Uhrzeit und Ort stimmen, aber danach trinken sie einen Kaffee, sie gehen nicht ins Kino.",
   ),
 ];
 

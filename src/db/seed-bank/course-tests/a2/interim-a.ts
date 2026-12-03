@@ -188,20 +188,20 @@ const sentences = [
 
 // ================================================================ LISTENING
 
-const buergeramt = s.clip("buergeramt", "Nachricht vom Bürgeramt", "Behörde und Termin", [{ label: "Frau Weber", voice: "A" }], [
-  "Frau Weber: Guten Tag, Frau Yilmaz, hier ist das Bürgeramt Nord, Weber am Apparat. Sie haben einen Termin für Ihren neuen Pass, am Dienstag um zehn Uhr. Leider ist meine Kollegin krank und kann am Dienstag nicht arbeiten. Entschuldigen Sie bitte die Umstände. Können Sie stattdessen am Mittwoch kommen, um halb zwölf? Wenn der Mittwoch nicht geht, rufen Sie mich bitte bis Montag an. Unsere Nummer ist null drei null, zwei zwei eins, vier vier. Ich wiederhole: null drei null, zwei zwei eins, vier vier. Bitte bringen Sie ein Foto mit. Das Bürgeramt ist am Mittwoch übrigens bis achtzehn Uhr geöffnet, an den anderen Tagen nur bis sechzehn Uhr. Vielen Dank und auf Wiederhören!",
+const buergeramt = s.clip("buergeramt-v2", "Nachricht vom Bürgeramt", "Behörde und Termin", [{ label: "Frau Weber", voice: "A" }], [
+  "Frau Weber: Guten Tag, Frau Yilmaz, hier ist das Bürgeramt Nord, Weber am Apparat. Sie haben einen Termin für Ihren neuen Pass, am Dienstag um zehn Uhr. Leider ist meine Kollegin krank, deshalb müssen wir den Termin verschieben. Sie können am Mittwoch um halb zwölf kommen. Das geht leider nicht, da ist schon jemand eingetragen. Aber um zwölf Uhr ist am Mittwoch noch frei. Wenn auch das nicht geht, rufen Sie mich bitte bis Montag an. Bitte bringen Sie ein Foto mit, aber nicht Ihr altes Foto, sondern ein neues. Das Bürgeramt ist am Mittwoch übrigens bis achtzehn Uhr geöffnet, an den anderen Tagen nur bis sechzehn Uhr. Vielen Dank und auf Wiederhören!",
 ]);
 
-const kino = s.clip("kino", "Durchsage im Kino", "Kino und Film", [{ label: "Durchsage", voice: "B" }], [
-  "Durchsage: Guten Abend, liebe Gäste, und herzlich willkommen im Kino Rex! Zuerst eine Änderung im Programm: Der Krimi um zweiundzwanzig Uhr läuft heute leider nicht, weil der Film nicht rechtzeitig angekommen ist. Wer dafür schon eine Karte gekauft hat, bekommt das Geld an der Kasse zurück. Die Komödie „Das Geburtstagsgeschenk“ beginnt wie geplant um zwanzig Uhr, in Saal drei. Und noch ein Tipp für das Wochenende: Am Samstag und am Sonntag gibt es Popcorn und Getränke zum halben Preis. Karten für den Kinderfilm am Sonntag bekommen Sie schon heute an der Kasse oder im Internet. Parkplätze finden Sie hinter dem Kino. Wir wünschen Ihnen einen schönen Abend!",
+const kino = s.clip("kino-v2", "Durchsage im Kino", "Kino und Film", [{ label: "Durchsage", voice: "B" }], [
+  "Durchsage: Guten Abend, liebe Gäste, und herzlich willkommen im Kino Rex! Zuerst eine Änderung im Programm: Der Krimi um zweiundzwanzig Uhr läuft heute leider nicht, weil der Film nicht rechtzeitig angekommen ist. Wir zeigen ihn dafür morgen, und zwar nicht wie sonst um einundzwanzig Uhr, sondern um einundzwanzig Uhr dreißig. Wer schon eine Karte gekauft hat, kann sie morgen benutzen oder das Geld an der Kasse zurückbekommen. Die Komödie „Das Geburtstagsgeschenk“ beginnt wie geplant um zwanzig Uhr in Saal drei. Am Samstag und am Sonntag gibt es Popcorn und Getränke zum halben Preis. Wir wünschen Ihnen einen schönen Abend!",
 ]);
 
-const bahnhof = s.clip("bahnhof", "Ansage am Bahnhof", "Reisen mit der Bahn", [{ label: "Ansage", voice: "D" }], [
-  "Ansage: Achtung an Gleis fünf! Der Regionalexpress nach Würzburg fährt heute nicht von Gleis fünf, sondern von Gleis zwei. Ich wiederhole: von Gleis zwei. Bitte nehmen Sie die Treppe oder den Aufzug zum anderen Gleis. Der Zug hat etwa zehn Minuten Verspätung, weil ein Zug vor ihm technische Probleme hatte. Reisende nach Fulda nehmen bitte nicht diesen Zug, sondern den Zug auf Gleis neun. Er fährt pünktlich ab. Fahrgäste mit einer Reservierung behalten ihren Platz im Zug nach Würzburg. Wir bitten um Entschuldigung und wünschen Ihnen eine gute Reise.",
+const bahnhof = s.clip("bahnhof-v2", "Ansage am Bahnhof", "Reisen mit der Bahn", [{ label: "Ansage", voice: "D" }], [
+  "Ansage: Achtung an Gleis fünf! Der Regionalexpress nach Würzburg fährt heute nicht von Gleis fünf, sondern von Gleis zwei. Bitte nehmen Sie die Treppe oder den Aufzug zum anderen Gleis. Auf Gleis sieben steht heute ein Sonderzug, der nicht mitfährt. Ich wiederhole: Würzburg, Gleis zwei. Der Zug hat etwa zehn Minuten Verspätung, weil ein Zug vor ihm technische Probleme hatte. Reisende nach Fulda nehmen bitte nicht diesen Zug, sondern den Zug auf Gleis neun. Er fährt pünktlich ab. Wir bitten um Entschuldigung und wünschen Ihnen eine gute Reise.",
 ]);
 
 const geburtstag = s.clip(
-  "geburtstag",
+  "geburtstag-v2",
   "Ein Geburtstag im Restaurant",
   "Feiern und Essen gehen",
   [
@@ -212,13 +212,12 @@ const geburtstag = s.clip(
     "Selin: Hallo Jonas, hier ist Selin. Hast du kurz Zeit?",
     "Jonas: Hallo Selin! Ja, klar. Ich sitze gerade im Bus.",
     "Selin: Du hast ja bald Geburtstag. Wie feierst du denn?",
-    "Jonas: Am Samstag, mit ein paar Freunden. Zu Hause ist die Wohnung zu klein, also gehen wir essen.",
-    "Selin: Gute Idee! Weißt du schon, wohin?",
-    "Jonas: Ja, ins „Da Luigi“. Dort gibt es die beste Pizza der Stadt. Ich habe gestern angerufen, aber niemand hat abgenommen. Ich probiere es morgen noch einmal.",
-    "Selin: Hm, ich war letzte Woche dort. Das Essen war gut, aber es war sehr laut. Und die Pizza war nicht billig, ich habe fast zwanzig Euro bezahlt!",
-    "Jonas: Echt? Das wusste ich nicht. Dann vielleicht lieber das chinesische Restaurant am Markt.",
-    "Selin: Das kenne ich nicht, aber ich komme heute sowieso daran vorbei. Soll ich dort anrufen?",
-    "Jonas: Ja, gern! Wir sind acht Personen. Kommt dein Bruder auch?",
+    "Jonas: Am Samstag, mit sechs Freunden. Zu Hause ist die Wohnung zu klein, also gehen wir essen. Ich habe schon einen Tisch im „Da Luigi“ reserviert, für sieben Uhr.",
+    "Selin: Hm, ich war letzte Woche dort. Das Essen war gut, aber es war sehr laut, und die Pizza war nicht billig. Ich habe fast zwanzig Euro bezahlt!",
+    "Jonas: Echt? Aber ich habe den Tisch schon angezahlt. Wir bleiben doch beim „Da Luigi“.",
+    "Selin: Okay. Und ihr seid sechs? Dein Cousin und seine Frau kommen doch auch.",
+    "Jonas: Stimmt, die habe ich vergessen. Dann sind wir acht. Ich rufe dort noch einmal an.",
+    "Selin: Gut. Und es bleibt bei sieben Uhr? Kommt dein Bruder auch?",
     "Selin: Leider nicht, er muss am Samstag arbeiten. Aber ich komme gern, und ich bringe einen Kuchen mit.",
     "Jonas: Super, danke dir! Dann bis Samstag.",
   ],
@@ -231,21 +230,21 @@ const listening = [
     buergeramt,
     "detail",
     "MID",
-    "Was soll Frau Yilmaz tun, wenn sie am Mittwoch keine Zeit hat?",
-    "Sie soll bis Montag im Bürgeramt anrufen.",
-    ["Sie soll am Dienstag trotzdem um zehn Uhr kommen.", "Sie soll ein Foto per Post schicken."],
+    "Wann soll Frau Yilmaz zum Bürgeramt kommen?",
+    "Am Mittwoch um zwölf Uhr.",
+    ["Am Dienstag um zehn Uhr.", "Am Mittwoch um halb zwölf."],
     2,
-    "\"Wenn der Mittwoch nicht geht, rufen Sie mich bitte bis Montag an.\" Der Dienstagstermin geht nicht, weil die Kollegin krank ist. Das Foto soll sie zum Termin mitbringen, nicht schicken.",
+    "Der Termin am Dienstag um zehn Uhr fällt aus (die Kollegin ist krank). Mittwoch um halb zwölf wird zuerst genannt, geht aber nicht, weil schon jemand eingetragen ist. Frei ist Mittwoch um zwölf Uhr.",
   ),
   choice3(
     kino,
     "detail",
     "MID",
-    "Was passiert heute mit dem Krimi?",
-    "Man kann ihn heute nicht sehen.",
-    ["Er beginnt später als geplant.", "Er kostet am Wochenende nur den halben Preis."],
+    "Wann läuft der Krimi stattdessen?",
+    "Morgen um 21.30 Uhr.",
+    ["Morgen um 21.00 Uhr.", "Heute Abend um 22.00 Uhr."],
     1,
-    "\"Der Krimi um zweiundzwanzig Uhr läuft heute leider nicht.\" Der halbe Preis gilt am Wochenende für Popcorn und Getränke, von einer späteren Anfangszeit ist keine Rede.",
+    "Heute um 22 Uhr war der alte Termin, er fällt aus. Morgen um einundzwanzig Uhr wäre die übliche Zeit, der Krimi läuft aber morgen um einundzwanzig Uhr dreißig.",
   ),
   choice3(
     bahnhof,
@@ -253,19 +252,19 @@ const listening = [
     "MID",
     "Wo steigen die Reisenden nach Würzburg ein?",
     "Auf Gleis zwei.",
-    ["Auf Gleis fünf.", "Auf Gleis neun."],
+    ["Auf Gleis neun.", "Auf Gleis fünf."],
     0,
-    "Der Zug nach Würzburg fährt nicht von Gleis fünf (das Gleis der Ansage), sondern von Gleis zwei. Gleis neun gilt für die Reisenden nach Fulda.",
+    "Gleis fünf ist das Gleis der Ansage, der Zug fährt aber von Gleis zwei. Gleis neun gilt für die Reisenden nach Fulda. Der Sonderzug auf Gleis sieben fährt nicht mit.",
   ),
   lGeburtstag.tfng(
     "detail",
     "MID",
     [
-      ["Jonas hat schon einen Tisch im Restaurant reserviert.", "F"],
-      ["Selin findet die Pizza im „Da Luigi“ teuer.", "R"],
-      ["Selins Bruder kommt am Samstag mit.", "F"],
+      ["Jonas sagt den Tisch im „Da Luigi“ ab, weil es dort zu laut ist.", "F"],
+      ["Es kommen mehr Gäste, als Jonas zuerst gesagt hat, und Selin bringt etwas mit.", "R"],
+      ["Die Feier beginnt um sieben Uhr, und Selins Bruder kommt auch.", "F"],
     ],
-    "1 F: Niemand hat abgenommen, Jonas will es morgen noch einmal versuchen. 2 R: \"Die Pizza war nicht billig, ich habe fast zwanzig Euro bezahlt!\" 3 F: Er muss am Samstag arbeiten.",
+    "1 F: Selin findet das Lokal laut, aber Jonas hat schon angezahlt und bleibt beim „Da Luigi“. 2 R: Selin erinnert an Jonas' Cousin und seine Frau, also sind es acht statt sechs, und Selin bringt einen Kuchen mit. 3 F: Die Zeit stimmt, aber Selins Bruder muss am Samstag arbeiten.",
   ),
 ];
 
