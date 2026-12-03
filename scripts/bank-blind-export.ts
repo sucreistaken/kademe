@@ -20,6 +20,10 @@
  * `--out-dir` (default: the current directory). The files are named
  * blind-course-<key>-<form>.md, e.g. blind-course-b1-1-a.md.
  *
+ * `--listening-only` keeps only the listening items; `--no-script` hides the
+ * listening scripts (the "no-script" guess check: an item a solver still gets
+ * right can be answered without listening). Both work with --level and --course.
+ *
  * The solver fills the template lines and the file goes to `pnpm bank:blind-compare`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,7 +41,12 @@ function exportCourse() {
   for (const flag of ["level", "only-new-since", "write-keys"]) {
     if (args[flag] !== undefined) throw new Error(`--${flag} belongs to the bank's export (--level), not to --course`);
   }
-  const files = courseExports(args.course, COURSE_FORMS_SEED, { out: args.out, outDir: args["out-dir"] });
+  const files = courseExports(args.course, COURSE_FORMS_SEED, {
+    out: args.out,
+    outDir: args["out-dir"],
+    listeningOnly: args["listening-only"] === "true",
+    noScript: args["no-script"] === "true",
+  });
   if (files.length === 0) console.log(`${NO_COURSE_FORMS} Nothing to export.`);
   for (const f of files) {
     mkdirSync(path.dirname(f.file), { recursive: true });
@@ -62,8 +71,9 @@ function exportBank() {
     const old = new Set<string>(JSON.parse(readFileSync(since, "utf8")));
     items = items.filter((i) => !old.has(i.seedKey));
   }
+  if (args["listening-only"] === "true") items = items.filter((i) => i.item.section === "LISTENING");
   const outFile = args.out ?? `blind-${level.toLowerCase()}.md`;
-  writeFileSync(outFile, renderBlindFile(`Blind solve: ${level}`, items));
+  writeFileSync(outFile, renderBlindFile(`Blind solve: ${level}`, items, [], { hideListeningScripts: args["no-script"] === "true" }));
   console.log(`${items.length} objective ${level} items written to ${outFile}`);
 }
 

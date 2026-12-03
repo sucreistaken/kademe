@@ -11,7 +11,17 @@ import { renderSlots, type BlindItem } from "./blind-items";
  */
 
 /** The Markdown file a solver answers WITHOUT the keys: every item as the candidate sees it, then an answer template. */
-export function renderBlindFile(title: string, items: BlindItem[], notes: string[] = []): string {
+/**
+ * `hideListeningScripts`: the "no-script" guess check (2026-12-03). A clip shows
+ * only its title, so an item the solver still gets right can be answered from
+ * the question and options alone, without listening.
+ */
+export function renderBlindFile(
+  title: string,
+  items: BlindItem[],
+  notes: string[] = [],
+  options: { hideListeningScripts?: boolean } = {},
+): string {
   const out: string[] = [
     `# ${title}`,
     "",
@@ -28,7 +38,11 @@ export function renderBlindFile(title: string, items: BlindItem[], notes: string
     if (st) {
       if (!shown.has(st.key)) {
         shown.add(st.key);
-        out.push(st.section === "LISTENING" ? `### Hörtext (Skript): ${st.title}` : `### Text: ${st.title}`, "", st.body.trim(), "");
+        if (st.section === "LISTENING" && options.hideListeningScripts) {
+          out.push(`### Hörtext: ${st.title}`, "", "(Skript nicht gezeigt: antworte nur aus Aufgabe und Optionen.)", "");
+        } else {
+          out.push(st.section === "LISTENING" ? `### Hörtext (Skript): ${st.title}` : `### Text: ${st.title}`, "", st.body.trim(), "");
+        }
       } else {
         out.push(`(${st.section === "LISTENING" ? "Hörtext" : "Text"} wie oben: ${st.title})`, "");
       }

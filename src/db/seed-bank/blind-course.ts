@@ -18,12 +18,17 @@ export type CourseExport = { formKey: string; file: string; text: string; items:
 export const NO_COURSE_FORMS = "There are no course forms in the seed yet.";
 
 /** The files `bank:blind-export --course` writes: one per selected form, named after it unless `out` names the file. */
-export function courseExports(spec: string, forms: readonly SeedCourseForm[], options: { out?: string; outDir?: string } = {}): CourseExport[] {
+export function courseExports(
+  spec: string,
+  forms: readonly SeedCourseForm[],
+  options: { out?: string; outDir?: string; listeningOnly?: boolean; noScript?: boolean } = {},
+): CourseExport[] {
   const selected = selectCourseForms(spec, forms);
   if (options.out && selected.length > 1) throw new Error("--out names one file: with --course all use --out-dir <dir>");
   return selected.map((form) => {
     const formKey = courseFormKey(form.key, form.form);
-    const items = courseBlindItems(form);
+    const all = courseBlindItems(form);
+    const items = options.listeningOnly ? all.filter((i) => i.item.section === "LISTENING") : all;
     const productive = form.sections.filter((s) => s.section === "WRITING" || s.section === "SPEAKING").reduce((n, s) => n + s.items.length, 0);
     const notes = [
       `This is a course test form in the order the students are served it (Lesen, Sprachbausteine, Hören). Its ${productive} writing and speaking tasks have no key and are not part of the blind solve.`,
@@ -31,7 +36,9 @@ export function courseExports(spec: string, forms: readonly SeedCourseForm[], op
     return {
       formKey,
       file: options.out ?? path.join(options.outDir ?? ".", courseBlindFileName(form)),
-      text: renderBlindFile(`Blind solve: ${COURSE_TESTS[form.key].germanName}, Form ${form.form} (${formKey})`, items, notes),
+      text: renderBlindFile(`Blind solve: ${COURSE_TESTS[form.key].germanName}, Form ${form.form} (${formKey})`, items, notes, {
+        hideListeningScripts: options.noScript,
+      }),
       items: items.length,
     };
   });

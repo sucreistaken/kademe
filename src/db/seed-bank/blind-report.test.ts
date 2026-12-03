@@ -99,6 +99,27 @@ describe("renderBlindFile for a course form", () => {
   });
 });
 
+describe("renderBlindFile without listening scripts", () => {
+  const text = renderBlindFile("Blind solve: B1", items, [], { hideListeningScripts: true });
+
+  it("shows the clip's title but never its script, and keeps reading texts", () => {
+    expect(text).toContain("### Hörtext: Durchsage");
+    expect(text).not.toContain("### Hörtext (Skript)");
+    for (const it of items.filter((i) => i.stimulus?.section === "LISTENING")) expect(text).not.toContain(it.stimulus!.body.trim());
+    expect(text).toContain("### Text: Reise");
+    for (const i of items) expect(text).toMatch(new RegExp(`^${i.seedKey}: `, "m"));
+  });
+});
+
+describe("courseExports listening only", () => {
+  it("keeps only the listening items", () => {
+    const [f] = courseExports("B1.1:A", [form], { listeningOnly: true, noScript: true });
+    expect(f.items).toBe(2);
+    expect(f.text).not.toContain("## 1. READING");
+    expect(f.text).toContain("### Hörtext: Durchsage");
+  });
+});
+
 describe("compareBlind for a course form", () => {
   /** The answer lines of a solver who knows the key, with the given items wrong or left out. */
   function answers(wrong: number[] = [], blank: number[] = [], halfWrong: number[] = []): string {
