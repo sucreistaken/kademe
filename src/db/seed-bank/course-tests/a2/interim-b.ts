@@ -248,7 +248,7 @@ const listening = [
     "detail",
     "MID",
     "Bis wann gibt es die Tablets mit Rabatt?",
-    "Bis Freitag.",
+    "Bis zum Freitag.",
     ["Bis Donnerstag.", "Bis Samstag."],
     0,
     "Donnerstag war der geplante Schluss, wegen der großen Nachfrage gibt es die Tablets aber bis Freitag. Bis Samstag gelten die Handys. Am Sonntag ist das Geschäft geschlossen.",
