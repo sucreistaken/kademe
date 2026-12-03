@@ -15,9 +15,10 @@ const a = authorFor("C1");
 
 // ---------------------------------------------------------------- LISTENING
 
-// Clip 1: a transport announcement corrects a printed leaflet, played once.
+// Clip 1: a transport announcement corrects a printed leaflet, played once. A last note on the hospital stop
+// offers three ways that sound equally helpful; only one is open during the works.
 const lErsatzbus = a.clip(
-  "ersatzbus-faltblatt",
+  "ersatzbus-faltblatt-v2",
   "Ansage: Ersatzverkehr auf der Linie 8",
   "Verkehr und Stadt",
   [{ label: "Ansage", voice: "A" }],
@@ -25,7 +26,8 @@ const lErsatzbus = a.clip(
     "Ansage: Guten Tag, hier ist die Fahrgastinformation der Stadtwerke Weidenfeld. Es geht um den Ersatzverkehr auf der Linie acht. Im gedruckten Faltblatt stehen ein paar Angaben, die nicht mehr stimmen. Ich gehe sie kurz der Reihe nach durch.",
     "Ansage: Also, erstens die Dauer. Im Faltblatt steht zwei Wochen. Bei den Gleisarbeiten hat man aber einen Schaden an den Weichen entdeckt, mit dem niemand gerechnet hatte. Deshalb dauert der Ersatzverkehr jetzt drei Wochen.",
     "Ansage: Zweitens der Einstieg. Die Busse fahren nicht am Bahnhofsvorplatz ab, wie gedruckt, sondern am Marktplatz, weil der Vorplatz wegen eines Krans gesperrt ist. Der Takt bleibt übrigens, wie er ist: alle zehn Minuten.",
-    "Ansage: Drittens die letzte Fahrt am Abend. Im Faltblatt steht dreiundzwanzig Uhr zehn, aber das stimmt nicht mehr. Der letzte Bus fährt schon um zweiundzwanzig Uhr fünfzig, nein, Moment, um zweiundzwanzig Uhr vierzig. Und noch zum Preis: Eine Einzelfahrt kostet weiter zwei Euro fünfzig, und Monatskarten gelten natürlich auch im Ersatzbus. Wir bitten um Ihr Verständnis.",
+    "Ansage: Drittens die letzte Fahrt am Abend. Im Faltblatt steht dreiundzwanzig Uhr zehn, aber das stimmt nicht mehr. Der letzte Bus fährt schon um zweiundzwanzig Uhr fünfzig, nein, Moment, um zweiundzwanzig Uhr vierzig. Und noch zum Preis: Eine Einzelfahrt kostet weiter zwei Euro fünfzig, und Monatskarten gelten natürlich auch im Ersatzbus.",
+    "Ansage: Zum Schluss ein Hinweis für alle, die ins Klinikum wollen. Die Ersatzbusse halten nicht am Haupteingang, sondern an der Parkstraße, von dort sind es gut zehn Minuten zu Fuß. Wer nicht gut zu Fuß ist, steigt an der Parkstraße in den Klinik-Shuttle um, der ist im Fahrschein inbegriffen. Die Linie drei, die sonst direkt vor dem Haupteingang hält, fährt während der Bauzeit leider nicht. Wir bitten um Ihr Verständnis.",
   ],
   1,
 );
@@ -70,15 +72,15 @@ const listeningItems = [
   ersatzbus.choice(
     "inference",
     "MID",
-    "Was folgt aus der Ansage für Fahrgäste, die sich nur nach dem Faltblatt richten?",
-    "Sie erreichen abends womöglich den letzten Bus nicht mehr.",
+    "Wie kommen Fahrgäste, die nicht gut zu Fuß sind, laut Ansage am besten ins Klinikum?",
+    "mit dem Ersatzbus bis Parkstraße, dort weiter im Klinik-Shuttle",
     [
-      "Sie zahlen für eine Einzelfahrt mehr als zwei Euro fünfzig.",
-      "Sie warten länger, weil der Takt nicht alle zehn Minuten ist.",
-      "Sie können ihre Monatskarten im Ersatzbus nicht nutzen.",
+      "mit dem Ersatzbus bis Parkstraße, dort weiter mit der Linie drei",
+      "mit dem Ersatzbus ohne Umsteigen direkt bis zum Haupteingang",
+      "ab dem Marktplatz mit der Linie drei bis vor den Haupteingang",
     ],
     2,
-    "Wer dem Faltblatt folgt, geht zum Bahnhofsvorplatz (gesperrt, der Einstieg ist am Marktplatz) und rechnet mit der letzten Fahrt um 23.10 Uhr, obwohl der letzte Bus schon um 22.40 Uhr fährt. Der Preis bleibt bei zwei Euro fünfzig, der Takt bei zehn Minuten, und Monatskarten gelten „natürlich auch im Ersatzbus“.",
+    "„Wer nicht gut zu Fuß ist, steigt an der Parkstraße in den Klinik-Shuttle um.“ Am Haupteingang halten die Ersatzbusse nicht (von der Parkstraße sind es gut zehn Minuten zu Fuß); die Linie drei, die sonst vor dem Haupteingang hält, „fährt während der Bauzeit leider nicht“, weder ab Marktplatz noch ab Parkstraße.",
   ),
 
   herbstfest.notes(
