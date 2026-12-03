@@ -42,7 +42,7 @@ const lHandy = a.clip(
 const handy = a.forClip(lHandy);
 
 // ---- Who says what 2: car or bike in the city (moderator B, guests A, C, D)
-// v2: the moderator questions Katja's amount, Ömer changes his mind in part, Birgit gave up her car after a year.
+// v2: the moderator doubts Katja's amount but it stands, Ömer changes his mind in part, Birgit gave up her car after a year.
 
 const lRad = a.clip(
   "auto-oder-rad-v2",
@@ -57,8 +57,8 @@ const lRad = a.clip(
   [
     "Moderator: Willkommen zu „Stadtgespräch“! Heute geht es um die Frage: Brauchen wir in der Innenstadt weniger Parkplätze und dafür mehr Radwege? Bei mir sind Katja, Ömer und Birgit.",
     "Katja: Ich sage ja, auf jeden Fall. Mein Auto habe ich vor zwei Jahren verkauft und vermisse es kein bisschen. Ich spare im Monat hundertachtzig Euro.",
-    "Moderator: Das ist aber ohne Versicherung gerechnet, oder?",
-    "Katja: Stimmt, mit der Versicherung sind es sogar zweihundert.",
+    "Moderator: Das ist aber ohne Versicherung gerechnet, oder? Mit Versicherung wären es doch eher zweihundert.",
+    "Katja: Nein, die Versicherung ist da schon drin. Es bleibt bei hundertachtzig.",
     "Ömer: Das glaube ich Ihnen. Aber ich wohne am Stadtrand, und abends fährt der Bus nur alle vierzig Minuten. Mit drei Kindern geht es ohne Auto nicht. Große Parkplätze am Stadtrand mit guter Busverbindung, das wäre für mich ideal. Wenn der Bus allerdings alle zwanzig Minuten käme, könnte ich das Auto abends auch mal stehen lassen.",
     "Moderator: Birgit, Sie haben einen Mittelweg gefunden?",
     "Birgit: Ich glaube schon. Ich hatte früher ein eigenes Auto, aber nach einem Jahr habe ich es wieder abgegeben. Jetzt bin ich beim Carsharing angemeldet. Wenn ich etwas Großes transportieren muss, leihe ich mir für ein paar Stunden eins. Sonst fahre ich Rad, und nur bei Glatteis nehme ich die Straßenbahn.",
@@ -70,7 +70,7 @@ const lRad = a.clip(
 const rad = a.forClip(lRad);
 
 // ---- Who says what 3: eating less meat (moderator C, guests A, B, D)
-// v2: Gerd partly agrees with Franziska (voluntary only); Ruth changed her shop because of quality.
+// v2: Franziska is against a meat-free school day, Gerd names the real reason after two wrong ones, Ruth partly agrees with Franziska.
 
 const lFleisch = a.clip(
   "weniger-fleisch-v2",
@@ -84,18 +84,18 @@ const lFleisch = a.clip(
   ],
   [
     "Moderator: Guten Tag bei „Mittagstisch“! Heute sprechen wir darüber, ob wir alle weniger Fleisch essen sollten. Zu Gast sind Franziska, Gerd und Ruth.",
-    "Franziska: Ich esse seit drei Jahren gar kein Fleisch mehr und vermisse nichts. Im Gegenteil, ich koche heute viel abwechslungsreicher. Ich wünsche mir in der Schulkantine einen vegetarischen Tag pro Woche, damit schon Kinder es ausprobieren.",
-    "Gerd: Also, ich lasse mir nicht vorschreiben, was auf meinen Teller kommt. Sonntags gibt es bei uns Braten, das ist Tradition. Unter der Woche esse ich tatsächlich seltener Fleisch, aber nur, weil es teurer geworden ist, nicht aus Überzeugung. Bei Wurst werde ich trotzdem schwach.",
-    "Moderator: Ruth, Sie sind wahrscheinlich irgendwo dazwischen, oder?",
-    "Ruth: Ja, so kann man das sagen. Ich esse Fleisch nur noch am Wochenende. Früher habe ich es im Supermarkt gekauft, aber die Qualität hat mir nicht gefallen. Jetzt gehe ich zum Metzger im Nachbardorf. Das kostet mehr, aber dort weiß ich, woher es kommt. Lieber weniger und dafür besser, das ist mein Motto.",
-    "Gerd: Ein vegetarischer Tag in der Schulkantine? Wenn er freiwillig bleibt, hätte ich nichts dagegen. Zwang lehne ich aber ab.",
-    "Franziska: Es geht doch nicht um Zwang, Gerd, nur um ein Angebot.",
+    "Franziska: Ich esse seit drei Jahren gar kein Fleisch mehr und vermisse nichts. Viele wünschen sich ja einen vegetarischen Tag pro Woche in der Schulkantine. Ich nicht. Wenn man Kindern etwas verbietet, wird es nur interessanter. Die sollen selbst entscheiden.",
+    "Gerd: Das wundert mich jetzt, das hätte ich von Ihnen nicht gedacht. Bei uns gibt es sonntags Braten, das ist Tradition. Unter der Woche esse ich inzwischen aber weniger Fleisch. Meine Frau isst schon lange vegetarisch, aber deswegen ist es nicht. Am Preis liegt es auch nicht. Mein Arzt hat es mir empfohlen. Und die Umwelt? Darüber habe ich ehrlich gesagt nie nachgedacht.",
+    "Gerd: Und wissen Sie was? Ich koche jetzt Gerichte mit Linsen und Bohnen, die ich früher nie probiert hätte.",
+    "Moderator: Ruth, wie ist es bei Ihnen?",
+    "Ruth: Ich esse Fleisch nur noch am Wochenende, und zwar vom Metzger. Da kaufe ich schon immer. Unter der Woche nehme ich oft Fleischersatz aus dem Supermarkt, die Würstchen aus Erbsen schmecken meinen Kindern sogar besser.",
+    "Ruth: Bei der Schulkantine sehe ich es anders als Franziska. Ein Tag ohne Fleisch pro Woche tut niemandem weh. In einem Punkt hat sie aber recht: Das Essen muss dann auch schmecken, sonst lassen die Kinder es stehen.",
     "Moderator: Das ist ein schönes Schlusswort. Danke Ihnen allen!",
   ],
 );
 const fleisch = a.forClip(lFleisch);
 
-// ---- Short announcement 1: museum (v2: one change, the time; the meeting room is named once)
+// ---- Short announcement 1: museum (v2: one correction, a misprint; the usual time stays; the café opens longer)
 
 const lMuseum = a.clip(
   "durchsage-museum-v2",
@@ -103,7 +103,7 @@ const lMuseum = a.clip(
   "Museum und Kultur",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Besucherinnen und Besucher, wir haben ein paar Hinweise. Die Führung zur Fotoausstellung beginnt heute nicht um vierzehn Uhr, sondern erst um fünfzehn Uhr. Die Fotos selbst hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht. Die Führung kostet zwei Euro fünfzig. Ich wiederhole: zwei Euro fünfzig, Kinder zahlen nichts. Und noch etwas: Das Museumscafé schließt heute schon um siebzehn Uhr.",
+    "Durchsage: Liebe Besucherinnen und Besucher, ein Hinweis zur Führung durch die Fotoausstellung. Im Programmheft steht fünfzehn Uhr, das ist leider ein Druckfehler. Die Führung beginnt wie jeden Tag um vierzehn Uhr. Die Fotos hängen im Raum drei, Treffpunkt ist aber vor dem Raum acht. Die Führung kostet zwei Euro fünfzig, Kinder zahlen einen Euro. Und noch etwas: Wegen des Konzerts im Hof hat das Museumscafé heute nicht wie sonst bis siebzehn Uhr, sondern bis neunzehn Uhr geöffnet.",
   ],
 );
 const museum = a.forClip(lMuseum);
@@ -173,24 +173,24 @@ const listeningItems = [
       "Diese Person würde das Auto abends öfter stehen lassen, wenn der Bus häufiger fährt.",
       "Diese Person hat ein eigenes Auto nach einem Jahr wieder abgegeben.",
       "Diese Person arbeitet von zu Hause und braucht deshalb kein Auto.",
-      "Diese Person hat eine Summe zuerst ohne die Versicherung genannt.",
+      "Diese Person bleibt bei einer Zahl, obwohl jemand nachfragt.",
     ],
     ["Katja", "Ömer", "Birgit", "Keine der drei Personen"],
     [2, 3, 4, 1],
-    "Ömer bleibt bei seinem Auto, würde es aber bei einem Bus alle zwanzig Minuten abends stehen lassen (Aussage 1). Birgit hatte früher ein Auto und gab es nach einem Jahr ab (2). Katja nennt zuerst hundertachtzig Euro, der Moderator fragt nach der Versicherung, dann sind es zweihundert (4). Von Homeoffice (3) spricht niemand.",
+    "Ömer bleibt bei seinem Auto, würde es aber bei einem Bus alle zwanzig Minuten abends stehen lassen (Aussage 1). Birgit hatte früher ein Auto und gab es nach einem Jahr ab (2). Katja nennt hundertachtzig Euro; der Moderator vermutet zweihundert mit Versicherung, Katja bleibt bei ihrer Zahl (4). Von Homeoffice (3) spricht niemand.",
   ),
   rad.choice(
     "detail",
     "MID",
     "Was sagt Katja über das Geld, das sie spart?",
-    "Mit Versicherungskosten spart sie ungefähr zweihundert Euro monatlich.",
+    "180 Euro im Monat, die Versicherung ist schon eingerechnet",
     [
-      "Sie spart hundertachtzig Euro im Monat, die Versicherung ist schon dabei.",
-      "Sie spart zweihundert Euro im Monat, aber die Versicherung kostet extra.",
-      "Sie spart zweihundertachtzig Euro im Monat, vor allem beim Parken.",
+      "200 Euro im Monat, die Versicherung ist schon eingerechnet",
+      "180 Euro im Monat, die Versicherung ist nicht eingerechnet",
+      "200 Euro im Monat, die Versicherung ist nicht eingerechnet",
     ],
-    0,
-    "Katja nennt zuerst hundertachtzig Euro; auf die Frage des Moderators sagt sie, mit der Versicherung seien es „sogar zweihundert“. Die Versicherung ist also im höheren Betrag enthalten. Zweihundertachtzig Euro und das Parken werden nicht erwähnt.",
+    2,
+    "Katja nennt hundertachtzig Euro. Der Moderator glaubt, das sei ohne Versicherung, und nennt zweihundert; Katja widerspricht: „Die Versicherung ist da schon drin. Es bleibt bei hundertachtzig.“",
   ),
 
   // ---- Who says what 3
@@ -199,27 +199,27 @@ const listeningItems = [
     "HARD",
     "Hören Sie das Gespräch. Wer sagt was? Ordnen Sie jeder Aussage eine Person zu. Eine Aussage passt zu keiner der drei Personen.",
     [
-      "Diese Person wäre mit einem fleischlosen Tag in der Schule einverstanden, wenn er freiwillig ist.",
-      "Diese Person kauft Fleisch jetzt woanders, weil ihr die Qualität nicht gefiel.",
-      "Diese Person hat durch den Verzicht auf Fleisch ihre Rezepte erweitert.",
-      "Diese Person kauft regelmäßig Fleischersatz im Supermarkt.",
+      "Diese Person ist gegen einen fleischlosen Tag in der Schulkantine.",
+      "Diese Person hat durch weniger Fleisch neue Gerichte kennengelernt.",
+      "Diese Person kauft Fleisch inzwischen in einem anderen Geschäft als früher.",
+      "Diese Person kauft unter der Woche oft Fleischersatz.",
     ],
     ["Franziska", "Gerd", "Ruth", "Keine der drei Personen"],
-    [2, 3, 1, 4],
-    "Gerd hätte gegen einen vegetarischen Tag nichts, wenn er freiwillig bleibt (Aussage 1). Ruth wechselte vom Supermarkt zum Metzger im Nachbardorf, weil ihr die Qualität nicht gefiel (2). Franziska kocht heute viel abwechslungsreicher (3). Von Fleischersatz (4) spricht niemand.",
+    [1, 2, 4, 3],
+    "Franziska isst kein Fleisch, ist aber gegen einen vegetarischen Tag in der Schulkantine: Kinder sollen selbst entscheiden (Aussage 1). Ruth ist für den Tag und gibt Franziska nur in einem Punkt recht. Gerd kocht jetzt mit Linsen und Bohnen, die er früher nie probiert hätte (2). Ruth kauft unter der Woche oft Fleischersatz (4). Ruth kauft beim Metzger, aber „schon immer“; ein Wechsel des Geschäfts (3) kommt nicht vor.",
   ),
   fleisch.choice(
     "detail",
     "MID",
-    "Wie begründet Gerd, dass er unter der Woche weniger Fleisch isst?",
-    "Er will vor allem Geld sparen und hat keine feste Überzeugung dazu.",
+    "Warum isst Gerd unter der Woche weniger Fleisch?",
+    "Sein Arzt hat es ihm empfohlen.",
     [
-      "Er folgt einer Tradition, denn schon sonntags gibt es bei ihm Braten.",
-      "Er kauft nur noch beim Metzger im Nachbardorf und nimmt deshalb weniger.",
-      "Er ist überzeugt, dass es der Umwelt hilft, und verzichtet, wo er kann.",
+      "Der Preis ist ihm zu hoch.",
+      "Er will damit etwas für die Umwelt tun.",
+      "Seine Frau isst vegetarisch.",
     ],
     0,
-    "Gerd: Er isst unter der Woche seltener Fleisch, „nur, weil es teurer geworden ist, nicht aus Überzeugung“. Der Sonntagsbraten ist Tradition, aber nicht der Grund. Der Metzger im Nachbardorf ist Ruths Lösung. Von der Umwelt spricht er nicht.",
+    "Gerd nennt selbst zwei Gründe, die es nicht sind: Seine Frau isst vegetarisch, „aber deswegen ist es nicht“, und „am Preis liegt es auch nicht“. Über die Umwelt hat er „nie nachgedacht“. Der Grund: „Mein Arzt hat es mir empfohlen.“",
   ),
 
   // ---- Short announcement 1: museum
@@ -227,20 +227,20 @@ const listeningItems = [
     "detail",
     "MID",
     "Wo und wann beginnt die Führung heute?",
-    "im Raum acht, um fünfzehn Uhr",
-    ["im Raum acht, um vierzehn Uhr", "im Raum drei, um fünfzehn Uhr", "im Raum drei, um vierzehn Uhr"],
-    0,
-    "Die Führung beginnt „nicht um vierzehn Uhr, sondern erst um fünfzehn Uhr“. Die Fotos hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht.",
+    "im Raum acht, um vierzehn Uhr",
+    ["im Raum acht, um fünfzehn Uhr", "im Raum drei, um fünfzehn Uhr", "im Raum drei, um vierzehn Uhr"],
+    1,
+    "Fünfzehn Uhr im Programmheft ist ein Druckfehler; die Führung beginnt „wie jeden Tag um vierzehn Uhr“. Die Fotos hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht.",
   ),
   museum.tfng(
     "detail",
     "MID",
     [
-      ["Die Führung beginnt eine Stunde später als geplant.", "R"],
-      ["Auch Kinder müssen für die Führung bezahlen.", "F"],
-      ["Das Museumscafé hat heute nur bis siebzehn Uhr geöffnet.", "R"],
+      ["Die Führung beginnt heute zu einer anderen Zeit als an anderen Tagen.", "F"],
+      ["Auch Kinder müssen für die Führung bezahlen.", "R"],
+      ["Das Museumscafé schließt heute früher als sonst.", "F"],
     ],
-    "Statt vierzehn Uhr gilt fünfzehn Uhr (R). Kinder „zahlen nichts“, der Preis von zwei Euro fünfzig gilt für die anderen (F). Das Café schließt „schon um siebzehn Uhr“ (R).",
+    "Fünfzehn Uhr im Programmheft ist ein Druckfehler; die Führung beginnt „wie jeden Tag“ um vierzehn Uhr (F). Kinder zahlen einen Euro, Erwachsene zwei Euro fünfzig (R). Das Café hat wegen des Konzerts länger geöffnet, bis neunzehn statt bis siebzehn Uhr (F).",
   ),
 
   // ---- Short announcement 2: doctor's office
@@ -271,20 +271,20 @@ const listeningItems = [
     "detail",
     "MID",
     "Wie viel länger dauert die Fahrt auf der A 7 wegen des Staus mindestens?",
-    "zwanzig Minuten oder auch etwas mehr",
-    ["fünf Minuten, denn der Stau ist kurz", "zehn Minuten, wegen des Sturms", "fünfzehn Minuten, weil die Fähre ausfällt"],
-    0,
-    "Auf der A sieben staut es sich auf fünf Kilometern; die Sprecherin sagt: „Rechnen Sie dort mit mindestens zwanzig Minuten mehr Fahrzeit.“ Die fünf Kilometer sind die Länge des Staus, nicht die Zeit. Zehn nennt die Sprecherin nur als Temperatur, und die Fähre fährt wegen des Sturms nicht, hat also mit der Fahrzeit auf der A 7 nichts zu tun.",
+    "mindestens zwanzig Minuten",
+    ["mindestens fünf Minuten", "mindestens zehn Minuten", "mindestens fünfzehn Minuten"],
+    3,
+    "Auf der A sieben staut es sich auf fünf Kilometern; die Sprecherin sagt: „Rechnen Sie dort mit mindestens zwanzig Minuten mehr Fahrzeit.“ Die fünf Kilometer sind die Länge des Staus, nicht die Zeit. Zehn und fünfzehn nennt die Sprecherin nur als Temperaturen (heute und morgen).",
   ),
   wetter.tfng(
     "detail",
     "MID",
     [
-      ["Für heute Nachmittag sind zwölf Grad angekündigt.", "F"],
-      ["Am Abend kann es ein Gewitter geben.", "R"],
-      ["Die Fähre über den See fährt heute nicht.", "R"],
+      ["Für heute Nachmittag sind zehn Grad angekündigt.", "R"],
+      ["Am Abend wird es trockener.", "F"],
+      ["Morgen soll es bis zu zwölf Grad warm werden.", "F"],
     ],
-    "Die zwölf Grad nimmt die Sprecherin zurück: „bei zehn Grad“ (F). „Am Abend sind sogar Gewitter möglich“ (R). Wegen des Sturms fährt die Fähre heute nicht (R).",
+    "Die zwölf Grad nimmt die Sprecherin zurück: „bei zehn Grad“ (R). Am Abend sind sogar Gewitter möglich; trockener wird es erst morgen (F). Für morgen sind bis zu fünfzehn Grad angesagt; zwölf war die zurückgenommene Zahl für heute (F).",
   ),
 ];
 

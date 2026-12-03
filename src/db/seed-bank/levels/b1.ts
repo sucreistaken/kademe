@@ -1157,7 +1157,7 @@ function forClip(stimulusKey: string) {
   };
 }
 
-// ---- Clip 1: answerphone message, one voice (v4: time, building and lunch all change)
+// ---- Clip 1: answerphone message, one voice (v4: an earlier time is suggested but withdrawn, the building is corrected, a document is no longer needed)
 
 const lMailbox = clip(
   "v2-l-b1-erster-arbeitstag-v4",
@@ -1165,18 +1165,18 @@ const lMailbox = clip(
   "Arbeit",
   [{ label: "Frau Jansen", voice: "A" }],
   [
-    "Frau Jansen: Guten Tag, Herr Demir, hier spricht Katrin Jansen aus der Personalabteilung von Hellmann Medizintechnik.",
-    "Frau Jansen: Ich rufe wegen Montag an, Ihrem ersten Arbeitstag. Wir hatten ja neun Uhr gesagt. Das ändert sich leider: Bitte kommen Sie schon um halb neun. Wenn das für Sie nicht geht, könnten Sie auch erst um zehn kommen, aber dann verpassen Sie die Schulung. Ich empfehle Ihnen deshalb halb neun.",
-    "Frau Jansen: Um neun beginnt nämlich eine Sicherheitsschulung für alle Neuen, und vorher bekommen Sie noch Ihre Zugangskarte.",
-    "Frau Jansen: Der Haupteingang ist wegen Bauarbeiten gesperrt. Sie melden sich am Empfang in Gebäude B, das ist das graue Haus direkt neben dem Parkplatz. Verwechseln Sie es nicht mit Gebäude C, dort ist die Kantine.",
-    "Frau Jansen: Bringen Sie bitte Ihren Personalausweis mit und Ihre Kontonummer. Den Arbeitsvertrag haben wir schon, den brauchen Sie also nicht. Ihre Steuernummer fehlt uns allerdings noch, bitte bringen Sie einen Zettel mit.",
-    "Frau Jansen: Ach ja, zum Mittagessen: Eigentlich essen neue Kollegen in der Kantine. Aber die ist am Montag wegen eines Betriebsfests zu. Sie gehen stattdessen mit Ihrem Team in das Restaurant gegenüber, und das bezahlt die Firma.",
-    "Frau Jansen: Wenn Sie noch Fragen haben, rufen Sie mich einfach an. Ich bin heute bis sechzehn Uhr im Büro. Also dann, bis Montag um halb neun. Auf Wiederhören!",
+    "Frau Jansen: Guten Tag, Herr Demir, hier spricht Katrin Jansen aus der Personalabteilung von Hellmann Medizintechnik. Ich rufe wegen Montag an, Ihrem ersten Arbeitstag.",
+    "Frau Jansen: Zuerst zur Uhrzeit. Wir hatten ja neun Uhr gesagt. Mein Kollege wollte Sie eigentlich schon um halb neun hier haben, damit Sie vorher Ihre Zugangskarte bekommen. Die Karte ist aber schon fertig, ich lege sie Ihnen an den Empfang. Es bleibt also bei neun Uhr.",
+    "Frau Jansen: Um halb zehn zeigt Ihnen Ihr Teamleiter Ihren Arbeitsplatz, und um zehn beginnt die Sicherheitsschulung für alle Neuen.",
+    "Frau Jansen: Der Haupteingang ist wegen Bauarbeiten gesperrt. Gehen Sie deshalb bitte zum Empfang in Gebäude C, dort ist auch die Kantine. Ach nein, ich sehe gerade, in Gebäude C wird diese Woche auch gebaut. Melden Sie sich in Gebäude B, das ist das graue Haus neben dem Parkplatz.",
+    "Frau Jansen: Bringen Sie bitte Ihren Personalausweis und Ihre Kontonummer mit. Ihre Steuernummer haben wir inzwischen bekommen, die brauchen Sie also nicht mehr. Den Arbeitsvertrag unterschreiben wir zusammen, den bringe ich mit.",
+    "Frau Jansen: Zum Mittagessen: Die Kantine ist am Montag wegen eines Betriebsfests zu. Ihr Team geht deshalb ins Restaurant gegenüber. Ihr Essen bezahlt am ersten Tag die Firma, die Kollegen zahlen selbst.",
+    "Frau Jansen: Wenn Sie noch Fragen haben, rufen Sie mich an. Ich bin heute bis sechzehn Uhr im Büro. Also dann, bis Montag um neun. Auf Wiederhören!",
   ],
 );
 const mailbox = forClip(lMailbox.key);
 
-// ---- Clip 2: guided tour in front of a group, a visitor asks twice (v4: several corrections, old rules named)
+// ---- Clip 2: guided tour in front of a group, a visitor guesses twice (v4: fewer trainees, sales start corrected, meetings more often, the trial day is the only new rule)
 
 const lFuehrung = clip(
   "v2-l-b1-betriebsfuehrung-v4",
@@ -1188,22 +1188,21 @@ const lFuehrung = clip(
   ],
   [
     "Herr Brandt: Guten Morgen und herzlich willkommen bei der Bäckerei Sommer! Mein Name ist Martin Brandt, ich leite hier die Ausbildung.",
-    "Herr Brandt: Wir sind ein Familienbetrieb mit zwölf Filialen und etwa zweihundert Mitarbeitern. Jedes Jahr fangen bei uns zehn neue Auszubildende an, früher waren es nur sechs. Die meisten lernen Bäcker oder arbeiten im Verkauf.",
-    "Herr Brandt: So, und hier sind wir in der Backstube. Hier geht es um drei Uhr nachts los.",
-    "Besucherin: Um drei Uhr nachts? Auch im Verkauf?",
-    "Herr Brandt: Nein, im Verkauf geht es erst um fünf los. Nur die Bäcker fangen um drei an.",
-    "Besucherin: Und wann ist dann Feierabend?",
-    "Herr Brandt: In der Backstube meistens am späten Vormittag. Dafür hat man den Nachmittag frei. Nur samstags wird es länger, da arbeitet man bis zum frühen Nachmittag. Viele Auszubildende sagen am Ende, dass ihnen das gefällt.",
-    "Herr Brandt: Bitte fassen Sie hier nichts an, die Öfen sind sehr heiß. Und noch etwas: Alle tragen hier eine Mütze, aus Hygienegründen. Sie haben Ihre Papiermützen ja schon auf, sehr gut.",
-    "Herr Brandt: Gehen wir weiter. Rechts ist unser Schulungsraum. Dort treffen sich alle Auszubildenden, auch die aus den Filialen, einmal im Monat. Früher war es jede Woche, aber das war für die Filialen zu aufwendig. Dann üben sie Verkaufsgespräche oder lernen neue Rezepte.",
-    "Besucherin: Und wie bewirbt man sich bei Ihnen? Brauche ich eine Bewerbungsmappe?",
-    "Herr Brandt: Früher wollten wir eine Mappe aus Papier. Heute nicht mehr, schicken Sie uns einfach eine E-Mail. Ein gutes Zeugnis ist schön, aber wichtiger ist uns, dass Sie motiviert sind. Wer schon einmal in einer Backstube gearbeitet hat, hat es leichter, aber das ist keine Bedingung. Deshalb laden wir jeden Bewerber zuerst zu einem Probetag ein.",
+    "Herr Brandt: Wir sind ein Familienbetrieb mit zwölf Filialen. Früher haben bei uns jedes Jahr zehn Auszubildende angefangen. In diesem Jahr sind es nur sechs, weil wir weniger Bewerbungen bekommen.",
+    "Herr Brandt: So, hier ist die Backstube. Die Bäcker fangen um drei Uhr nachts an.",
+    "Besucherin: Und im Verkauf? Um sechs, wenn die Filialen aufmachen?",
+    "Herr Brandt: Nein, nicht um sechs, sondern eine halbe Stunde vorher, also um halb sechs. Um sechs öffnen nur die Filialen. Und samstags geht es im Verkauf schon um fünf los.",
+    "Besucherin: Und wann ist Feierabend?",
+    "Herr Brandt: In der Backstube meistens am späten Vormittag, dafür ist der Nachmittag frei.",
+    "Herr Brandt: Hier rechts ist unser Schulungsraum. Dort treffen sich alle Auszubildenden, auch die aus den Filialen. Früher war das einmal im Monat. Die Auszubildenden wollten sich aber öfter sehen, deshalb treffen wir uns jetzt alle zwei Wochen.",
+    "Besucherin: Und wie bewirbt man sich bei Ihnen? Mit einer Mappe aus Papier?",
+    "Herr Brandt: Papier oder E-Mail, das ging bei uns schon immer beides. Ein Foto wollten wir noch nie, und Erfahrung in einer Backstube brauchen Sie nicht, das war auch früher so. Neu ist nur der Probetag: Früher gab es ein Gespräch, heute arbeitet jeder Bewerber zuerst einen Tag bei uns mit. Danach entscheiden beide Seiten.",
     "Herr Brandt: So, jetzt haben Sie noch Zeit für Fragen, und danach gibt es frisches Gebäck für alle.",
   ],
 );
 const fuehrung = forClip(lFuehrung.key);
 
-// ---- Clip 3: conversation between colleagues, two voices (v4: budget, idea and meeting time change)
+// ---- Clip 3: conversation between colleagues, two voices (v4: the budget rumour turns out true, the activity idea is swapped, day and time of the meeting change)
 
 const lGespraech = clip(
   "v2-l-b1-teamausflug-v4",
@@ -1215,26 +1214,26 @@ const lGespraech = clip(
   ],
   [
     "Lena: Hallo Murat, hast du kurz Zeit? Es geht um den Teamausflug im Juni.",
-    "Murat: Klar. Ich dachte, Frau Weber organisiert das dieses Jahr?",
-    "Lena: Eigentlich schon, aber sie ist ab nächster Woche drei Wochen im Urlaub und hat gefragt, ob wir das übernehmen. Der Ausflug ist am zwanzigsten Juni, und das Budget ist wie letztes Jahr: fünfzig Euro pro Person.",
-    "Murat: Sind es nicht sechzig? Ich habe so etwas von einer Erhöhung gehört.",
-    "Lena: Nein, es bleibt bei fünfzig, das war nur ein Gerücht.",
-    "Murat: Gut. Letztes Jahr waren wir Kanu fahren. Das fanden viele toll, aber zwei Kollegen konnten nicht mitmachen, weil sie nicht schwimmen können.",
-    "Lena: Ich hatte zuerst an einen Kletterpark gedacht, aber da ist es dasselbe Problem. Nicht jeder klettert gern.",
-    "Murat: Und wenn wir einen Kochkurs machen? Man kocht in kleinen Gruppen und isst am Ende zusammen. Da kann wirklich jeder mitmachen.",
-    "Lena: Die Idee gefällt mir. Aber wir sind fünfundzwanzig Leute. Ich fürchte, für fünfzig Euro bekommen wir das nicht.",
-    "Murat: Ich rufe heute Nachmittag ein paar Kochschulen an und frage nach dem Preis. Wenn es zu teuer wird, nehmen wir doch den Kletterpark. Dann klettert eben, wer will, und die anderen helfen beim Grillen.",
-    "Lena: Gut. Der zwanzigste ist übrigens ein Freitag, da arbeiten einige nur bis mittags. Deshalb fangen wir erst um vierzehn Uhr an.",
+    "Murat: Klar. Organisiert das nicht Frau Weber?",
+    "Lena: Sonst schon, aber sie ist ab nächster Woche drei Wochen im Urlaub. Deshalb hat sie uns gefragt, ob wir das übernehmen. Der Ausflug ist am zwanzigsten Juni.",
+    "Murat: Und wie viel Geld haben wir? Wieder fünfzig Euro pro Person wie letztes Jahr?",
+    "Lena: Das dachte ich auch. Aber die Chefin hat gestern gesagt, dass es diesmal sechzig sind.",
+    "Murat: Schön. Letztes Jahr waren wir Kanu fahren. Das fanden viele toll, aber zwei Kollegen konnten nicht mitmachen, weil sie nicht schwimmen können.",
+    "Lena: Ich hatte an einen Kochkurs gedacht. Da kann wirklich jeder mitmachen.",
+    "Murat: Hm, gekocht wird doch schon jedes Jahr bei der Weihnachtsfeier. Was ist mit einem Kletterpark? Dort gibt es auch ganz leichte Wege für Leute, die nicht gern klettern.",
+    "Lena: Das wusste ich nicht. Gut, dann frag du im Kletterpark nach dem Preis. Wenn er zu teuer ist, machen wir doch den Kochkurs.",
+    "Murat: Mache ich heute Nachmittag.",
+    "Lena: Der zwanzigste ist übrigens ein Freitag. Einige arbeiten nur bis mittags, deshalb fangen wir erst um vierzehn Uhr an.",
     "Murat: Passt. Sollen wir uns am Donnerstag noch mal treffen?",
-    "Lena: Donnerstag geht leider nicht, da bin ich den ganzen Tag bei einem Kunden. Wie wäre Mittwoch?",
-    "Murat: Mittwoch, gern. Nach der Teambesprechung? Dann bringe ich die Preise mit.",
-    "Lena: Die Besprechung geht bis elf. Sagen wir lieber halb zwölf, dann kann ich noch in Ruhe meine E-Mails lesen.",
-    "Murat: Perfekt, also Mittwoch um halb zwölf.",
+    "Lena: Donnerstag bin ich den ganzen Tag bei einem Kunden. Geht Mittwoch?",
+    "Murat: Mittwoch, gern. Um elf, nach der Teambesprechung?",
+    "Lena: Die Besprechung dauert diesmal bis zwölf. Lass uns lieber nach der Mittagspause sprechen, um eins.",
+    "Murat: Gut, dann Mittwoch um eins. Ich bringe die Preise mit.",
   ],
 );
 const gespraech = forClip(lGespraech.key);
 
-// ---- Clip 4: workshop voicemail, note-taking (v2: pickup day, Saturday hours and price all change)
+// ---- Clip 4: workshop voicemail, note-taking (v2: pickup earlier, the Saturday change is withdrawn, the price rises because of a part nobody expected)
 
 const lWerkstatt = clip(
   "v2-l-b1-werkstatt-nachricht-v2",
@@ -1243,15 +1242,15 @@ const lWerkstatt = clip(
   [{ label: "Herr Rieger", voice: "B" }],
   [
     "Herr Rieger: Guten Tag, hier ist die Fahrradwerkstatt Rieger. Es geht um Ihr Rad, das Sie am Montag bei uns abgegeben haben.",
-    "Herr Rieger: Also, die gute Nachricht: Es wird früher fertig als gedacht. Sie können es ab Mittwoch abholen. Ab Mittwoch, nicht schon morgen, bis morgen schaffen wir es leider nicht.",
-    "Herr Rieger: Wir haben von neun bis achtzehn Uhr geöffnet, am Samstag normalerweise bis vierzehn Uhr. Diesen Samstag schließen wir aber schon um zwölf Uhr, wir machen einen Betriebsausflug.",
-    "Herr Rieger: Die Reparatur sollte fünfzig Euro kosten. Das wird leider etwas mehr, denn wir müssen nicht nur den Reifen, sondern auch die Bremse wechseln. Es sind achtundsechzig Euro. Ach ja, bringen Sie bitte den Abholschein mit.",
+    "Herr Rieger: Die gute Nachricht zuerst: Es wird früher fertig als gedacht. Sie können es ab Mittwoch abholen. Morgen schaffen wir es leider noch nicht.",
+    "Herr Rieger: Wir haben von neun bis achtzehn Uhr geöffnet, am Samstag bis vierzehn Uhr. Diesen Samstag wollten wir eigentlich schon um zwölf schließen, wegen unseres Betriebsausflugs. Der ist jetzt aber erst im Juli, es bleibt also bei vierzehn Uhr.",
+    "Herr Rieger: Zum Preis: Wir hatten fünfzig Euro gesagt. Der Reifen kostet wie besprochen zwanzig Euro. Die Bremse und das Licht haben wir auch geprüft, beides ist in Ordnung. Aber die Kette ist so alt, die müssen wir wechseln. Damit sind es achtundsechzig Euro. Und bringen Sie bitte Bargeld mit, unser Kartengerät ist gerade kaputt.",
     "Herr Rieger: Falls Sie Fragen haben: Sie erreichen uns unter null vier zwei eins, achtunddreißig, siebenundzwanzig, sechsundfünfzig. Ich wiederhole: null vier zwei eins, achtunddreißig, siebenundzwanzig, sechsundfünfzig. Danke und bis bald!",
   ],
 );
 const werkstatt = forClip(lWerkstatt.key);
 
-// ---- Clip 5: radio tip, two voices (v4: the opening day is questioned but stays, child age is corrected, the sauna guess is answered)
+// ---- Clip 5: radio tip, two voices (v4: the opening day moves because of the holiday, a planned price rise and a planned age change are both dropped, the rain rule changes, the sauna guess is answered)
 
 const lFreibad = clip(
   "v2-l-b1-freibad-tipp-v4",
@@ -1263,19 +1262,21 @@ const lFreibad = clip(
   ],
   [
     "Tobias Kern: Und jetzt unser Freizeittipp für das Wochenende. Meine Kollegin Nina Roth war für uns im Freibad am Südpark. Nina, was gibt es Neues?",
-    "Nina Roth: Hallo Tobias. Also, das Freibad macht in diesem Jahr schon am ersten Mai auf, zwei Wochen früher als sonst.",
-    "Tobias Kern: Am ersten Mai? Ist das nicht ein Feiertag?",
-    "Nina Roth: Doch, aber das Freibad hat trotzdem offen, extra für den Feiertag. Und der Eintritt ist billiger geworden: vier Euro fünfzig statt fünf Euro. Kinder unter sechs Jahren kommen kostenlos rein. Moment, unter sieben, das wurde neu geregelt.",
-    "Tobias Kern: Das ist doch mal eine gute Nachricht. Und wann kann man schwimmen gehen?",
-    "Nina Roth: Montag bis Freitag von zehn bis zwanzig Uhr, am Wochenende schon ab acht. Aber Achtung, bei Regen bleibt das Becken geschlossen. Bei Regen ist also alles zu.",
-    "Tobias Kern: Dann geht man wenigstens in die Sauna?",
-    "Nina Roth: Leider nicht, die ist erst im Herbst wieder offen.",
+    "Nina Roth: Hallo Tobias. Das Freibad öffnet in diesem Jahr früher als sonst, nicht erst Mitte Mai, sondern schon Anfang Mai.",
+    "Tobias Kern: Am ersten Mai? Das ist doch ein Feiertag.",
+    "Nina Roth: Genau, deshalb geht es erst am zweiten Mai los. Der Eintritt sollte eigentlich auf fünf Euro steigen. Das hat die Stadt aber gestoppt, er bleibt bei vier Euro fünfzig. Kinder unter sechs Jahren kommen kostenlos rein.",
+    "Tobias Kern: Ich dachte, das gilt jetzt bis sieben?",
+    "Nina Roth: Das war geplant, aber es bleibt bei sechs.",
+    "Tobias Kern: Und wann kann man schwimmen gehen?",
+    "Nina Roth: Montag bis Freitag von zehn bis zwanzig Uhr, am Wochenende schon ab acht. Und neu ist: Bei Regen bleibt das Becken jetzt offen. Früher war es dann geschlossen.",
+    "Tobias Kern: Und bei Regen geht man dann wahrscheinlich gleich in die Sauna?",
+    "Nina Roth: Leider nicht, die Sauna wird gerade renoviert und ist erst im Herbst wieder offen.",
     "Tobias Kern: Gut zu wissen. Danke dir, Nina!",
   ],
 );
 const freibad = forClip(lFreibad.key);
 
-// ---- Clip 6: phone call to a dance studio, table completion (v2: date, time and price change)
+// ---- Clip 6: phone call to a dance studio, table completion (v2: date, time and price change; the shoe rule and the sign-up way differ from the usual)
 
 const lTanzkurs = clip(
   "v3-l-b1-tanzkurs-telefon-v2",
@@ -1288,18 +1289,18 @@ const lTanzkurs = clip(
   [
     "Jan Vogel: Tanzstudio Rhythmus, guten Tag, Sie sprechen mit Jan Vogel.",
     "Sandra: Guten Tag, hier ist Sandra Kunz. Ich interessiere mich für Ihren Salsakurs für Anfänger. Beginnt der am zwölften Oktober?",
-    "Jan Vogel: Nein, der zwölfte ist ein Sonntag, da haben wir zu. Der nächste Kurs beginnt am vierzehnten Oktober.",
-    "Sandra: Am vierzehnten, gut. Und welcher Wochentag ist das?",
-    "Jan Vogel: Das ist ein Dienstag. Der Kurs findet jeden Dienstag statt, zehn Abende lang.",
-    "Sandra: Ach so. Und um wie viel Uhr?",
-    "Jan Vogel: Im Oktober wird die Halle umgebaut, deshalb fängt der Kurs nicht wie sonst um neunzehn Uhr dreißig an, sondern erst um zwanzig Uhr. Er dauert bis einundzwanzig Uhr dreißig.",
+    "Jan Vogel: Nein, der zwölfte ist ein Sonntag, da haben wir zu. Der nächste Kurs beginnt am vierzehnten Oktober. Das ist ein Dienstag, der Kurs ist dann jeden Dienstag, zehn Abende lang.",
+    "Sandra: Und um wie viel Uhr?",
+    "Jan Vogel: Im Oktober wird unsere Halle umgebaut. Deshalb tanzen wir im Gemeindesaal nebenan und fangen nicht wie sonst um neunzehn Uhr dreißig an, sondern erst um zwanzig Uhr. Bis einundzwanzig Uhr dreißig.",
     "Sandra: Gut. Und was kostet das?",
     "Jan Vogel: Zehn Abende kosten hundertzwanzig Euro. Haben Sie einen Studentenausweis? Dann sind es nur hundert.",
     "Sandra: Ja, den habe ich.",
-    "Jan Vogel: Gut, dann also hundert Euro. Bezahlen können Sie am ersten Abend.",
+    "Jan Vogel: Gut, dann also hundert Euro. Bitte überweisen Sie das Geld vor dem ersten Abend, bar nehmen wir leider nicht.",
     "Sandra: Brauche ich einen festen Tanzpartner?",
-    "Jan Vogel: Nein, nein, einen Partner brauchen Sie nicht, wir wechseln im Kurs ständig. Bringen Sie nur bequeme Schuhe mit, Straßenschuhe sind in der Halle nicht erlaubt. Sie können sich übrigens gleich am Telefon anmelden.",
-    "Sandra: Prima, dann mache ich das sofort.",
+    "Jan Vogel: Nein, einen Partner brauchen Sie nicht, wir wechseln im Kurs ständig. Und eigentlich sind Straßenschuhe bei uns verboten, aber im Gemeindesaal ist das egal, da können Sie Ihre normalen Schuhe anlassen.",
+    "Sandra: Kann ich mich gleich bei Ihnen anmelden?",
+    "Jan Vogel: Am Telefon geht das leider nicht, nur über unsere Internetseite.",
+    "Sandra: Gut, dann mache ich das heute Abend.",
   ],
 );
 const tanzkurs = forClip(lTanzkurs.key);
@@ -1335,7 +1336,8 @@ const lGrillparty = clip(
 );
 const grillparty = forClip(lGrillparty.key);
 
-// ---- Clip 8: station information desk plus announcement, table completion (v2: train, platform and change time differ from the first guess)
+
+// ---- Clip 8: station information desk plus announcement, table completion (v2: the 8.40 guess is wrong, she switches to a later train and back, the announced platform change is withdrawn)
 
 const lBahn = clip(
   "v3-l-b1-bahnauskunft-v2",
@@ -1348,15 +1350,16 @@ const lBahn = clip(
   ],
   [
     "Durchsage: Achtung an Gleis vier. Der Regionalzug nach Karlsruhe hat zehn Minuten Verspätung. Wir bitten um Ihr Verständnis.",
-    "Reisende: Guten Tag, ich möchte morgen nach Freiburg fahren. Wann geht der nächste Zug am Vormittag? Ich habe etwas von acht Uhr vierzig gehört.",
+    "Reisende: Guten Tag, ich möchte morgen nach Freiburg fahren. Ich habe etwas von einem Zug um acht Uhr vierzig gehört.",
     "Mitarbeiter: Den gibt es nur samstags. Morgen ist Freitag, da fährt der erste Zug um neun Uhr zehn.",
     "Reisende: Neun Uhr zehn. Muss ich umsteigen?",
-    "Mitarbeiter: Ja, in Mannheim. Dort haben Sie acht Minuten Zeit, also nicht sehr viel. Die Ankunft in Freiburg ist um zwölf Uhr vierzehn.",
-    "Reisende: Acht Minuten sind mir zu knapp, ich habe einen schweren Koffer. Gibt es etwas mit mehr Zeit?",
-    "Mitarbeiter: Ja, der Zug eine Stunde später, um zehn Uhr zehn. Dann haben Sie in Mannheim fünfundzwanzig Minuten. Die Ankunft ist dann um dreizehn Uhr vierzehn.",
-    "Reisende: Gut, dann nehme ich den um zehn Uhr zehn. Von welchem Gleis fährt er ab?",
-    "Mitarbeiter: Morgen fährt er wegen Bauarbeiten nicht wie sonst von Gleis neun, sondern von Gleis sieben. Gehen Sie hier links durch die Unterführung.",
-    "Reisende: Gleis sieben, gut. Danke Ihnen!",
+    "Mitarbeiter: Ja, in Mannheim. Dort haben Sie acht Minuten Zeit. Die Ankunft in Freiburg ist um zwölf Uhr vierzehn.",
+    "Reisende: Acht Minuten, das ist knapp. Gibt es etwas mit mehr Zeit?",
+    "Mitarbeiter: Der Zug eine Stunde später, um zehn Uhr zehn. Da haben Sie in Mannheim fünfundzwanzig Minuten, aber Sie sind erst um dreizehn Uhr vierzehn in Freiburg.",
+    "Reisende: Oh, um eins habe ich dort schon einen Termin. Dann nehme ich doch den um neun Uhr zehn. Mein Koffer ist ja nicht so schwer.",
+    "Reisende: Von welchem Gleis fährt er ab?",
+    "Mitarbeiter: Normalerweise von Gleis neun. Wegen Bauarbeiten hatten wir Gleis sieben angekündigt, aber die Bauarbeiten sind verschoben. Er fährt also ganz normal von Gleis neun.",
+    "Reisende: Gleis neun, gut. Danke Ihnen!",
   ],
 );
 const bahn = forClip(lBahn.key);
@@ -1364,90 +1367,90 @@ const bahn = forClip(lBahn.key);
 const listeningItems: SeedItem[] = [
   // ---- Clip 1
   mailbox.choice("detail", "MID",
-    "Wann soll Herr Demir am Montag in der Firma sein, und warum?",
-    "Eine halbe Stunde früher als gesagt, weil vorher die Zugangskarte fertig wird.",
+    "Um wie viel Uhr soll Herr Demir am Montag in der Firma sein?",
+    "um neun Uhr",
     [
-      "Um neun Uhr wie zuerst gesagt, weil dann die Sicherheitsschulung für alle Neuen beginnt.",
-      "Um zehn Uhr, weil er dann die Schulung am Morgen nicht mehr mitmachen muss.",
-      "Um halb neun, weil er vorher noch den Arbeitsvertrag unterschreiben muss.",
+      "um halb neun",
+      "um halb zehn",
+      "um zehn Uhr",
     ],
-    3,
-    "Neun Uhr war der alte Termin; jetzt soll er „schon um halb neun“ kommen. Um zehn könnte er auch kommen, würde dann aber die Schulung verpassen. Um neun beginnt die Schulung, vorher gibt es die Zugangskarte. Den Vertrag hat die Firma schon."),
+    1,
+    "Neun Uhr war vereinbart. Ein Kollege wollte ihn schon um halb neun, wegen der Zugangskarte; die Karte ist aber fertig, deshalb „bleibt es bei neun Uhr“. Um halb zehn zeigt ihm der Teamleiter den Arbeitsplatz, um zehn beginnt die Sicherheitsschulung."),
   mailbox.choice("detail", "MID",
-    "Wo meldet sich Herr Demir am Montagmorgen?",
-    "am Empfang des grauen Gebäudes, das an den Parkplatz grenzt",
+    "Wo meldet sich Herr Demir am Montag?",
+    "am Empfang in Gebäude B",
     [
-      "am Empfang in Gebäude C, gleich hinter dem Haupteingang der Firma",
-      "im Restaurant gegenüber, wo ihn sein neues Team schon erwartet",
-      "in der Personalabteilung bei Frau Jansen, die ihn persönlich abholt",
+      "am Empfang in Gebäude C",
+      "am Haupteingang der Firma",
+      "im Büro von Frau Jansen",
     ],
-    0,
-    "Der Haupteingang ist gesperrt; der Empfang ist in Gebäude B, „das graue Haus direkt neben dem Parkplatz“. Gebäude C ist die Kantine. Das Restaurant gegenüber ist nur für das Mittagessen. Frau Jansen holt niemanden ab."),
+    2,
+    "Der Haupteingang ist wegen Bauarbeiten gesperrt. Frau Jansen nennt zuerst Gebäude C (dort ist die Kantine), verbessert sich aber, weil dort auch gebaut wird: Er meldet sich in Gebäude B, dem grauen Haus neben dem Parkplatz. Frau Jansen bringt nur den Vertrag mit, ein Treffen in ihrem Büro ist nicht vorgesehen."),
   mailbox.tfng("detail", "MID",
     [
-      ["Die Sicherheitsschulung beginnt wegen der Änderung ebenfalls eine halbe Stunde früher.", "F"],
-      ["Außer dem Ausweis und der Kontonummer soll Herr Demir auch eine Angabe zu seiner Steuernummer mitbringen.", "R"],
-      ["Zum Mittagessen geht Herr Demir am ersten Tag in die Kantine, und die Firma bezahlt es.", "F"],
+      ["Herr Demir bekommt seine Zugangskarte am Montag am Empfang.", "R"],
+      ["Herr Demir soll am Montag seine Steuernummer mitbringen.", "F"],
+      ["Am ersten Tag isst Herr Demir mit seinem Team außerhalb der Firma.", "R"],
     ],
-    "Die Schulung beginnt weiterhin um neun Uhr, nur Herr Demir kommt früher (F). Den Vertrag braucht er nicht, aber „Ihre Steuernummer fehlt uns allerdings noch“ (R). Die Kantine ist am Montag zu; das Team geht ins Restaurant gegenüber, bezahlt wird es von der Firma (F)."),
+    "„Ich lege sie Ihnen an den Empfang“ (R). Die Steuernummer hat die Firma „inzwischen bekommen“, er braucht sie nicht mehr; mitbringen soll er Ausweis und Kontonummer (F). Die Kantine ist zu, das Team geht ins Restaurant gegenüber (R)."),
 
   // ---- Clip 2
   fuehrung.tfng("detail", "MID",
     [
-      ["Im Verkauf fängt die Arbeit zwei Stunden später an als bei den Bäckern.", "R"],
-      ["Zu den Treffen im Schulungsraum werden auch die Auszubildenden aus den Filialen eingeladen.", "R"],
-      ["Die Treffen im Schulungsraum finden inzwischen jede Woche statt, weil das für die Filialen einfacher ist.", "F"],
+      ["Die Zahl der neuen Lehrlinge ist gesunken.", "R"],
+      ["Auch wer in einer Filiale lernt, nimmt an den gemeinsamen Treffen teil.", "R"],
+      ["Die Treffen im Schulungsraum finden heute seltener statt als früher.", "F"],
     ],
-    "Bäcker beginnen um drei, im Verkauf „erst um fünf“ (R). „Alle Auszubildenden, auch die aus den Filialen“ (R). Früher war es jede Woche, heute ist es „einmal im Monat“, weil es für die Filialen zu aufwendig war (F)."),
+    "Früher zehn, in diesem Jahr nur sechs Auszubildende (R). „Alle Auszubildenden, auch die aus den Filialen“ (R). Früher einmal im Monat, jetzt alle zwei Wochen, also öfter (F)."),
   fuehrung.choice("detail", "MID",
-    "Was sagt Herr Brandt über die Arbeitszeiten?",
-    "Der Start ist je nach Bereich verschieden früh, nur samstags wird es länger.",
+    "Wann beginnt im Verkauf von Montag bis Freitag die Arbeit?",
+    "um halb sechs",
     [
-      "Alle Auszubildenden beginnen um drei Uhr nachts und haben am späten Vormittag frei.",
-      "Die Bäcker fangen um fünf an, im Verkauf geht es schon um drei Uhr nachts los.",
-      "In der Backstube arbeitet man nachts, dafür haben alle samstags und nachmittags frei.",
+      "um drei Uhr nachts",
+      "um fünf Uhr",
+      "um sechs Uhr",
     ],
-    0,
-    "Die Bäcker beginnen um drei, im Verkauf um fünf (nicht alle um drei). Feierabend ist meist am späten Vormittag, nur samstags „wird es länger“. Die Reihenfolge Bäcker und Verkauf ist in der zweiten Antwort vertauscht."),
+    2,
+    "Die Besucherin vermutet sechs Uhr; um sechs öffnen aber nur die Filialen, der Verkauf beginnt eine halbe Stunde vorher, um halb sechs. Um drei fangen die Bäcker an, um fünf beginnt der Verkauf nur samstags."),
   fuehrung.choice("inference", "HARD",
-    "Was wünscht sich die Bäckerei von Bewerbern?",
-    "Sie sollen Lust auf den Beruf zeigen, Noten und Vorerfahrung sind weniger wichtig.",
+    "Was ist bei einer Bewerbung heute anders als früher?",
+    "Man hilft vor der Zusage einen Tag im Betrieb.",
     [
-      "Sie sollen ein gutes Zeugnis haben, sonst laden wir sie nicht zum Probetag ein.",
-      "Sie sollen ihre Bewerbungsmappe aus Papier schicken, eine E-Mail reicht nicht.",
-      "Sie sollen schon einmal in einer Backstube gearbeitet haben, sonst werden sie nicht eingeladen.",
+      "Man kann sich jetzt auch per E-Mail bewerben.",
+      "Ein Foto muss man nicht mehr mitschicken.",
+      "Erfahrung in einer Backstube ist kein Muss mehr.",
     ],
     0,
-    "„Ein gutes Zeugnis ist schön, aber wichtiger ist uns, dass Sie motiviert sind.“ Die Papiermappe wollte man früher, heute reicht eine E-Mail. Erfahrung in einer Backstube macht es leichter, ist aber „keine Bedingung“. Zum Probetag werden alle Bewerber eingeladen."),
+    "Neu ist „nur der Probetag“: Früher gab es ein Gespräch, heute arbeitet jeder Bewerber zuerst einen Tag mit. Papier oder E-Mail ging „schon immer beides“, ein Foto wollte die Bäckerei „noch nie“, und Erfahrung war „auch früher“ keine Bedingung; diese drei Punkte haben sich also nicht geändert."),
 
   // ---- Clip 3
   gespraech.tfng("detail", "MID",
     [
-      ["Für den Ausflug steht pro Person mehr Geld zur Verfügung als im letzten Jahr.", "F"],
-      ["Die Kollegin, die das sonst plant, ist gerade weg, deshalb springen Lena und Murat ein.", "R"],
-      ["Der Ausflug beginnt am Freitag schon am Vormittag, damit alle kommen können.", "F"],
+      ["Für den Ausflug gibt es pro Person mehr Geld als im letzten Jahr.", "R"],
+      ["Frau Weber gibt die Planung ab, weil sie krank ist.", "F"],
+      ["Der Ausflug beginnt am Freitagnachmittag.", "R"],
     ],
-    "Die Erhöhung auf sechzig Euro war nur ein Gerücht, es bleibt bei fünfzig (F). Frau Weber ist „drei Wochen im Urlaub“ (R). Weil einige nur bis mittags arbeiten, beginnt der Ausflug erst um vierzehn Uhr (F)."),
+    "Beide dachten an fünfzig Euro wie letztes Jahr, die Chefin hat aber sechzig gesagt (R). Frau Weber gibt die Planung ab, aber nicht wegen Krankheit: Sie ist „drei Wochen im Urlaub“ (F). Der zwanzigste ist ein Freitag, Beginn ist um vierzehn Uhr (R)."),
   gespraech.choice("inference", "HARD",
     "Wie ist der Stand der Planung am Ende des Gesprächs?",
-    "Ein Kochkurs ist die erste Wahl; wenn er zu teuer ist, wird es der Kletterpark.",
+    "Zuerst wird der Kletterpark geprüft, sonst wird es der Kochkurs.",
     [
-      "Ein Kletterpark ist die erste Wahl; wenn er zu teuer ist, wird es der Kochkurs.",
-      "Die Kanutour wird wiederholt, weil alle Kollegen sie im letzten Jahr toll fanden.",
-      "Ein Kochkurs ist beschlossen, auch wenn er mehr als fünfzig Euro pro Person kostet.",
+      "Zuerst wird der Kochkurs geprüft, sonst wird es der Kletterpark.",
+      "Zuerst wird der Kletterpark geprüft, sonst wird es wieder die Kanutour.",
+      "Zuerst wird der Kochkurs geprüft, sonst wird es die Kanutour.",
     ],
     0,
-    "Kanu und Kletterpark schließen nicht alle ein. Murat schlägt den Kochkurs vor und prüft den Preis; wenn er zu teuer wird, „nehmen wir doch den Kletterpark“. Beschlossen ist noch nichts, und die Kanutour fanden nur „viele“ toll."),
+    "Lena wollte zuerst einen Kochkurs, Murat findet das langweilig (gekocht wird schon bei der Weihnachtsfeier) und schlägt den Kletterpark mit leichten Wegen vor. Murat fragt dort nach dem Preis; wenn er zu teuer ist, „machen wir doch den Kochkurs“. Die Kanutour war letztes Jahr und kommt nicht mehr in Frage."),
   gespraech.choice("detail", "MID",
     "Wann treffen sich Lena und Murat das nächste Mal?",
-    "am Mittwoch gegen halb zwölf, wenn die Runde vorbei ist",
+    "Mittwoch, 13.00 Uhr",
     [
-      "am Donnerstag, solange Lena noch nicht bei ihrem Kunden ist",
-      "am Mittwoch um elf Uhr, bevor die Teambesprechung beginnt",
-      "am Freitag um vierzehn Uhr, direkt vor dem Ausflug",
+      "Mittwoch, 11.00 Uhr",
+      "Donnerstag, 11.00 Uhr",
+      "Donnerstag, 13.00 Uhr",
     ],
-    0,
-    "Donnerstag geht nicht (Lena ist beim Kunden). Mittwoch nach der Besprechung; weil die Besprechung bis elf geht, einigen sie sich auf halb zwölf. Freitag um vierzehn Uhr beginnt der Ausflug."),
+    1,
+    "Murat schlägt Donnerstag vor, aber da ist Lena beim Kunden; sie nehmen Mittwoch. Elf Uhr nach der Teambesprechung geht nicht, weil die Besprechung diesmal bis zwölf dauert; sie treffen sich „um eins“."),
 
   // ---- Clip 4
   werkstatt.notes("detail", "MID",
@@ -1459,56 +1462,56 @@ const listeningItems: SeedItem[] = [
     [
       ["Mittwoch", "am Mittwoch", "ab Mittwoch", "Mi", "Mi."],
       ["68", "achtundsechzig", "68 Euro", "achtundsechzig Euro", "68,00", "68 €", "68€", "68 EUR", "68,00 €"],
-      ["12", "zwölf", "12.00", "12:00", "12 Uhr", "zwölf Uhr", "12.00 Uhr", "12:00 Uhr", "um 12 Uhr", "um 12:00", "um 12.00"],
+      ["14", "vierzehn", "14.00", "14:00", "14 Uhr", "vierzehn Uhr", "14.00 Uhr", "14:00 Uhr", "um 14 Uhr", "um 14:00", "um 14.00"],
       ["38 27 56", "0421 38 27 56"],
     ],
-    "Abholung „ab Mittwoch“ (wiederholt, mit Korrektur gegenüber „morgen“); die Reparatur sollte fünfzig Euro kosten, jetzt sind es „achtundsechzig Euro“; am Samstag ist sonst um vierzehn Uhr Schluss, diesen Samstag aber „schon um zwölf Uhr“; die Nummer wird zweimal genannt (Ziffern werden verglichen, Leerzeichen und Trennstriche zählen nicht): 38 27 56, mit Vorwahl 0421 38 27 56."),
+    "Abholung „ab Mittwoch“, morgen noch nicht; die Reparatur sollte fünfzig Euro kosten, jetzt sind es „achtundsechzig Euro“ (zwanzig Euro ist nur der Reifen); diesen Samstag sollte um zwölf Uhr Schluss sein, der Ausflug ist aber erst im Juli, „es bleibt also bei vierzehn Uhr“; die Nummer wird zweimal genannt (Ziffern werden verglichen, Leerzeichen und Trennstriche zählen nicht): 38 27 56, mit Vorwahl 0421 38 27 56."),
   werkstatt.choice("detail", "MID",
-    "Warum kostet die Reparatur mehr als zuerst genannt?",
-    "Weil außer dem Reifen noch ein zweites Teil am Rad kaputt gegangen war.",
+    "Warum kostet die Reparatur mehr als zuerst gesagt?",
+    "Auch die Kette muss gewechselt werden.",
     [
-      "Weil das Rad früher als geplant, schon ab Mittwoch, fertig sein soll.",
-      "Weil die Werkstatt am Samstag wegen des Ausflugs früher schließt.",
-      "Weil nicht nur das Rad, sondern auch der Abholschein bezahlt werden muss.",
+      "Auch die Bremse ist nicht in Ordnung.",
+      "Auch das Licht muss repariert werden.",
+      "Der neue Reifen kostet mehr als besprochen.",
     ],
-    3,
-    "„Wir müssen nicht nur den Reifen, sondern auch die Bremse wechseln.“ Dass das Rad früher fertig wird, nennt Herr Rieger als gute Nachricht, nicht als Grund für den Preis. Der frühere Schluss am Samstag hat mit dem Betriebsausflug zu tun. Vom Preis des Reifens oder des Abholscheins ist keine Rede."),
+    0,
+    "„Die Kette ist so alt, die müssen wir wechseln.“ Bremse und Licht wurden geprüft und sind „in Ordnung“. Der Reifen kostet „wie besprochen zwanzig Euro“, also nicht mehr als gedacht."),
   werkstatt.tfng("detail", "MID",
     [
-      ["Das Rad kann schon morgen abgeholt werden, weil die Reparatur schneller geht als gedacht.", "F"],
-      ["Die Werkstatt ist an diesem Samstag so lange geöffnet wie an anderen Samstagen.", "F"],
-      ["Wer das Rad abholt, soll den Beleg von der Abgabe mitbringen.", "R"],
+      ["Die Reparatur dauert weniger lange als erwartet.", "R"],
+      ["An diesem Samstag schließt die Werkstatt früher als an anderen Samstagen.", "F"],
+      ["Bei der Abholung kann man auch mit Karte bezahlen.", "F"],
     ],
-    "Das Rad wird früher fertig, aber erst „ab Mittwoch, nicht schon morgen“ (F). Sonst ist am Samstag bis vierzehn Uhr geöffnet, diesen Samstag nur bis zwölf (F). „Bringen Sie bitte den Abholschein mit“ (R)."),
+    "„Es wird früher fertig als gedacht“, ab Mittwoch (R). Der frühere Schluss um zwölf war geplant, wird aber zurückgenommen: „es bleibt also bei vierzehn Uhr“ (F). Das Kartengerät ist kaputt, man soll Bargeld mitbringen (F)."),
 
   // ---- Clip 5
   freibad.choice("detail", "MID",
-    "Was hat sich im Freibad für die Besucher geändert?",
-    "Die Badesaison fängt früher an als sonst, und der Eintritt ist etwas günstiger.",
+    "Was stimmt für diese Badesaison?",
+    "Sie beginnt früher, der Eintritt bleibt gleich.",
     [
-      "Die Badesaison beginnt wie sonst Mitte Mai, aber der Eintritt kostet nur vier Euro fünfzig.",
-      "Die Sauna hat wieder geöffnet, und der Eintritt kostet nur noch fünf Euro.",
-      "Das Becken öffnet am Wochenende ab acht, aber der Eintritt steigt auf fünf Euro.",
+      "Sie beginnt früher, der Eintritt wird teurer.",
+      "Sie beginnt wie sonst, der Eintritt wird teurer.",
+      "Sie beginnt wie sonst, der Eintritt bleibt gleich.",
     ],
-    0,
-    "Das Freibad öffnet „zwei Wochen früher als sonst“ (am ersten Mai), und der Eintritt kostet vier Euro fünfzig statt fünf Euro. Die Sauna ist erst im Herbst wieder offen. Fünf Euro war der alte Preis."),
+    3,
+    "Das Bad öffnet „früher als sonst“, nicht Mitte Mai, sondern am zweiten Mai. Der Eintritt sollte auf fünf Euro steigen, die Stadt hat das aber gestoppt: Er „bleibt bei vier Euro fünfzig“."),
   freibad.choice("detail", "MID",
     "Was gilt im Freibad bei Regen?",
-    "Man kann weder schwimmen noch in die Sauna gehen, beides bleibt zu.",
+    "Man kann schwimmen, die Sauna ist zu.",
     [
-      "Das Becken ist geschlossen, aber die Sauna hat bei Regen weiter geöffnet.",
-      "Man darf nur am Wochenende ab acht Uhr ins Becken, sonst bleibt alles zu.",
-      "Das Becken öffnet erst um zwanzig Uhr, wenn der Regen aufgehört hat.",
+      "Man kann in die Sauna, das Becken ist zu.",
+      "Man kann schwimmen und in die Sauna.",
+      "Man kann weder schwimmen noch in die Sauna.",
     ],
-    0,
-    "Auf Tobias' Frage antwortet Nina Roth: Die Sauna ist erst im Herbst wieder offen, „bei Regen ist also alles zu“. Die Zeiten (ab acht, bis zwanzig Uhr) sind die normalen Öffnungszeiten, keine Regel für Regen."),
+    1,
+    "Neu ist: „Bei Regen bleibt das Becken jetzt offen“, früher war es dann geschlossen. Tobias vermutet, man könne in die Sauna gehen, aber die wird renoviert und ist erst im Herbst wieder offen."),
   freibad.tfng("detail", "MID",
     [
-      ["Wegen des Feiertags öffnet das Freibad erst am zweiten Mai, zwei Wochen früher als sonst.", "F"],
-      ["Kinder unter sieben Jahren zahlen keinen Eintritt.", "R"],
-      ["Unter der Woche öffnet das Becken um acht Uhr, am Wochenende erst um zehn Uhr.", "F"],
+      ["Das Freibad öffnet in diesem Jahr an einem Feiertag.", "F"],
+      ["Kinder unter sieben Jahren zahlen keinen Eintritt.", "F"],
+      ["Am Wochenende kann man früher am Tag schwimmen als unter der Woche.", "R"],
     ],
-    "Tobias fragt nach dem Feiertag, aber das Bad öffnet trotzdem am ersten Mai (F). Nina Roth verbessert „unter sechs“ zu „unter sieben“ (R). Es ist umgekehrt: Montag bis Freitag ab zehn, am Wochenende schon ab acht (F)."),
+    "Der erste Mai ist ein Feiertag, „deshalb geht es erst am zweiten Mai los“ (F). Die Grenze sollte auf sieben steigen, „es bleibt bei sechs“ (F). Unter der Woche ab zehn, am Wochenende „schon ab acht“ (R)."),
 
   // ---- Clip 6 (table completion)
   tanzkurs.notes("detail", "MID",
@@ -1527,21 +1530,21 @@ const listeningItems: SeedItem[] = [
     "Beginn: Sandras „zwölften“ stimmt nicht (Sonntag), der Kurs beginnt am vierzehnten Oktober; Dienstag; nicht wie sonst um neunzehn Uhr dreißig, sondern wegen des Hallenumbaus „erst um zwanzig Uhr“ (auch die Angabe mit Ende, bis einundzwanzig Uhr dreißig, wird akzeptiert); der Normalpreis ist hundertzwanzig Euro, mit Studentenausweis (Sandra hat einen) „nur hundert“."),
   tanzkurs.choice("detail", "MID",
     "Was gilt für Sandra im Kurs?",
-    "Ein Partner ist nicht nötig, aber die Straßenschuhe muss sie in der Halle wechseln.",
+    "Ein Partner ist nicht nötig, und Straßenschuhe darf sie tragen.",
     [
-      "Ein Partner ist nötig, aber die Straßenschuhe darf sie in der Halle anbehalten.",
-      "Ein Partner ist nicht nötig, und die Straßenschuhe darf sie in der Halle anbehalten.",
-      "Ein Partner ist nötig, und die Straßenschuhe muss sie in der Halle wechseln.",
+      "Ein Partner ist nötig, und Straßenschuhe darf sie tragen.",
+      "Ein Partner ist nicht nötig, und Straßenschuhe muss sie wechseln.",
+      "Ein Partner ist nötig, und Straßenschuhe muss sie wechseln.",
     ],
-    1,
-    "„Einen Partner brauchen Sie nicht, wir wechseln im Kurs ständig.“ Bequeme Schuhe sind nötig, „Straßenschuhe sind in der Halle nicht erlaubt“. Jede falsche Antwort kehrt eine der beiden Regeln um."),
+    2,
+    "„Einen Partner brauchen Sie nicht, wir wechseln im Kurs ständig.“ Straßenschuhe sind im Studio „eigentlich“ verboten, im Oktober wird aber im Gemeindesaal getanzt, und dort „können Sie Ihre normalen Schuhe anlassen“. Jede falsche Antwort kehrt eine der beiden Regeln um."),
   tanzkurs.tfng("detail", "MID",
     [
-      ["Sandra kann sich noch während des Telefonats für den Kurs anmelden.", "R"],
-      ["Der Kurs besteht aus zehn Abenden und beginnt um halb acht.", "F"],
-      ["Sandra zahlt den vollen Preis von hundertzwanzig Euro am ersten Abend.", "F"],
+      ["Sandra kann sich noch während des Telefonats für den Kurs anmelden.", "F"],
+      ["Im Oktober findet der Kurs nicht in der Halle des Studios statt.", "R"],
+      ["Sandra bezahlt den Kurs am ersten Abend bar.", "F"],
     ],
-    "„Sie können sich übrigens gleich am Telefon anmelden“ (R). Zehn Abende stimmt, aber halb acht ist die sonstige Zeit; wegen des Umbaus beginnt der Kurs erst um zwanzig Uhr (F). Gezahlt wird am ersten Abend, aber Sandra hat einen Studentenausweis und zahlt hundert Euro (F)."),
+    "„Am Telefon geht das leider nicht, nur über unsere Internetseite“; Sandra meldet sich am Abend an (F). Die Halle wird umgebaut, getanzt wird im Gemeindesaal nebenan (R). Das Geld soll sie vor dem ersten Abend überweisen, „bar nehmen wir leider nicht“ (F)."),
 
   // ---- Clip 7 (table completion, four voices)
   grillparty.notes("detail", "MID",
@@ -1584,29 +1587,29 @@ const listeningItems: SeedItem[] = [
       "Umsteigen in: {{g3}}\n" +
       "Ankunft in Freiburg: {{g4}} Uhr",
     [
-      ["10.10", "10:10", "10 10", "10 Uhr 10", "zehn Uhr zehn", "10.10 Uhr", "10:10 Uhr"],
-      ["7", "sieben", "Gleis 7", "Gleis sieben"],
+      ["9.10", "9:10", "9 10", "9 Uhr 10", "neun Uhr zehn", "9.10 Uhr", "9:10 Uhr", "09.10", "09:10"],
+      ["9", "neun", "Gleis 9", "Gleis neun"],
       ["Mannheim", "in Mannheim"],
-      ["13.14", "13:14", "13 14", "13 Uhr 14", "dreizehn Uhr vierzehn", "13.14 Uhr", "13:14 Uhr"],
+      ["12.14", "12:14", "12 14", "12 Uhr 14", "zwölf Uhr vierzehn", "12.14 Uhr", "12:14 Uhr"],
     ],
-    "Der Zug um acht Uhr vierzig fährt nur samstags; der Zug um neun Uhr zehn hat nur acht Minuten Umsteigezeit, deshalb nimmt die Reisende den um zehn Uhr zehn. Gleis neun ist das übliche Gleis, morgen gilt wegen Bauarbeiten Gleis sieben. Umsteigen in Mannheim; Ankunft dreizehn Uhr vierzehn."),
+    "Der Zug um acht Uhr vierzig fährt nur samstags. Die Reisende fragt nach dem Zug um zehn Uhr zehn (mehr Umsteigezeit), nimmt wegen ihres Termins um eins aber doch den um neun Uhr zehn. Gleis sieben war wegen Bauarbeiten angekündigt; die Bauarbeiten sind verschoben, er fährt „ganz normal von Gleis neun“. Umsteigen in Mannheim; Ankunft zwölf Uhr vierzehn (dreizehn Uhr vierzehn gilt für den späteren Zug)."),
   bahn.choice("detail", "MID",
-    "Wie viel Zeit hat die Reisende beim Umsteigen in dem Zug, den sie nimmt?",
-    "Fast eine halbe Stunde, also genug Zeit mit schwerem Gepäck.",
+    "Wie viel Zeit hat die Reisende in Mannheim zum Umsteigen?",
+    "acht Minuten",
     [
-      "Acht Minuten, das ist ihr wegen des Koffers aber zu wenig.",
-      "Zehn Minuten, so viel wie der Regionalzug nach Karlsruhe zu spät kommt.",
-      "Achtzehn Minuten, dafür kommt sie erst um dreizehn Uhr an.",
+      "zehn Minuten",
+      "vierzehn Minuten",
+      "fünfundzwanzig Minuten",
     ],
-    0,
-    "Der Zug um neun Uhr zehn lässt nur acht Minuten, das ist ihr zu knapp. Im Zug um zehn Uhr zehn hat sie „fünfundzwanzig Minuten“. Zehn Minuten Verspätung hat der Zug nach Karlsruhe (Durchsage)."),
+    3,
+    "Sie nimmt am Ende den Zug um neun Uhr zehn; dort hat sie in Mannheim „acht Minuten“. Fünfundzwanzig Minuten hätte sie mit dem Zug um zehn Uhr zehn. Zehn Minuten Verspätung hat der Zug nach Karlsruhe (Durchsage); vierzehn kommt nur in den Ankunftszeiten vor."),
   bahn.tfng("detail", "MID",
     [
-      ["Am Samstagmorgen gibt es eine frühere Verbindung als am Freitag.", "R"],
-      ["Die Reisende fährt mit dem ersten Zug, der am Freitagvormittag nach Freiburg geht.", "F"],
-      ["Die Fahrt nach Freiburg dauert etwa drei Stunden.", "R"],
+      ["Am Samstag kann man früher losfahren als am Freitag.", "R"],
+      ["Die Reisende nimmt wegen ihres schweren Koffers den Zug um zehn Uhr zehn.", "F"],
+      ["Sie ist kurz nach Mittag am Ziel.", "R"],
     ],
-    "Der Zug um acht Uhr vierzig fährt nur samstags (R). Der erste Zug am Freitag fährt um neun Uhr zehn, sie nimmt aber den um zehn Uhr zehn (F). Von 10.10 Uhr bis 13.14 Uhr sind es gut drei Stunden (R)."),
+    "Der Zug um acht Uhr vierzig fährt nur samstags (R). Sie überlegt wegen der Umsteigezeit, nimmt aber wegen ihres Termins den früheren Zug; ihr Koffer ist „nicht so schwer“ (F). Mit dem Zug um neun Uhr zehn ist sie um zwölf Uhr vierzehn in Freiburg (R)."),
 ];
 
 // ================================================================ WRITING
