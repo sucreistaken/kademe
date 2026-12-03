@@ -71,14 +71,14 @@ const listeningItems = [
     "inference",
     "MID",
     "Was folgt aus der Ansage für Fahrgäste, die sich nur nach dem Faltblatt richten?",
-    "Sie warten am falschen Ort und können am Abend den letzten Bus verpassen.",
+    "Sie erreichen abends womöglich den letzten Bus nicht mehr.",
     [
-      "Sie zahlen für eine Fahrt mit dem Ersatzbus mehr, als im Faltblatt steht.",
-      "Sie müssen länger auf den Bus warten, weil er seltener fährt als gedruckt.",
-      "Sie können am Abend noch eine halbe Stunde länger zurückfahren, als gedruckt ist.",
+      "Sie zahlen für eine Einzelfahrt mehr als zwei Euro fünfzig.",
+      "Sie warten länger, weil der Takt nicht alle zehn Minuten ist.",
+      "Sie können ihre Monatskarten im Ersatzbus nicht nutzen.",
     ],
-    1,
-    "Wer dem Faltblatt folgt, geht zum Bahnhofsvorplatz (gesperrt, der Einstieg ist am Marktplatz) und rechnet mit der letzten Fahrt um 23.10 Uhr, obwohl der letzte Bus schon um 22.40 Uhr fährt. Preis (zwei Euro fünfzig) und Takt (alle zehn Minuten) bleiben unverändert, deshalb stimmen die Aussagen zu höherem Preis und seltenerer Abfahrt nicht; der letzte Bus fährt früher, nicht später als gedruckt.",
+    2,
+    "Wer dem Faltblatt folgt, geht zum Bahnhofsvorplatz (gesperrt, der Einstieg ist am Marktplatz) und rechnet mit der letzten Fahrt um 23.10 Uhr, obwohl der letzte Bus schon um 22.40 Uhr fährt. Der Preis bleibt bei zwei Euro fünfzig, der Takt bei zehn Minuten, und Monatskarten gelten „natürlich auch im Ersatzbus“.",
   ),
 
   herbstfest.notes(
@@ -103,17 +103,17 @@ const listeningItems = [
     "Vier Zeilen ändern sich, zwei bleiben. g1 Eröffnung: „bleibt bei zehn Uhr“, unverändert. g2 Treffpunkt: nicht Haupteingang (dort liegt ein Ast), sondern Teehaus. g3 Dauer des Vortrags: nicht fünfundvierzig, sondern dreißig Minuten. g4 Pflanzenbörse: „wie geplant um dreizehn Uhr“, unverändert. g5 Kinderrallye: „im Programm steht drei“, richtig sind zwei Euro. g6 Konzert: gedruckt sechzehn Uhr, dann „nicht um sechzehn Uhr, sondern um siebzehn Uhr, nein, Entschuldigung, um halb sechs“ und noch einmal „halb sechs“; richtig ist 17:30. Wer nur „siebzehn Uhr“ mitschreibt, hat die Selbstkorrektur überhört. Uhrzeiten in Ziffern wertet das System in jeder Schreibweise.",
   ),
   herbstfest.choice(
-    "gist",
+    "detail",
     "MID",
-    "Wie erklärt der Sprecher die Änderungen im Programm?",
-    "Ein Sturm in der Nacht hat im Garten und auf den Zufahrten für Hindernisse gesorgt.",
+    "Warum verschiebt sich das Abschlusskonzert?",
+    "weil das Orchester wegen der gesperrten Straßen erst später ankommt",
     [
-      "Mehrere Mitwirkende haben kurzfristig abgesagt und mussten durch andere ersetzt werden.",
-      "Die Gartenleitung musste das Programm wegen höherer Kosten für das Fest verkleinern.",
-      "Der Förderverein hat das Programm nach Rückmeldungen früherer Gäste überarbeitet.",
+      "weil das Orchester wegen der gesperrten Bahnstrecke später ankommt",
+      "weil ein Teil des Geländes gesperrt ist und das Orchester umziehen muss",
+      "weil das Orchester wegen eines Astes auf dem Weg später ankommt",
     ],
     3,
-    "Gleich zu Beginn: „In der Nacht hat es heftig gestürmt, und deshalb ist manches anders als geplant.“ Danach folgen Ast auf dem Weg, gesperrte Bahnstrecke, gesperrtes Gelände und gesperrte Straßen. Absagen, Kosten oder Gästewünsche nennt der Sprecher nicht.",
+    "„Es beginnt ... um halb sechs, weil das Orchester wegen der gesperrten Straßen später ankommt.“ Die übrigen Gründe sind im Sturm-Bericht zu hören, gehören aber zu anderen Programmpunkten: die gesperrte Bahnstrecke zum Bienenvortrag (die Referentin muss früher los), das gesperrte Gelände zur Kinderrallye, der Ast zum Treffpunkt der Führung.",
   ),
 ];
 
