@@ -1,4 +1,5 @@
 import { authorFor, noParts, type LevelParts } from "../author";
+import type { SeedStimulus } from "../types";
 
 /**
  * Round 3 additions to the A1 bank (formats from the model tests: see docs/research/formats-2026-10-25.md).
@@ -14,27 +15,34 @@ const a = authorFor("A1");
 
 // ---------------------------------------------------------------- LISTENING
 
-// Supermarket announcement: the price on the sign is wrong and the right price is repeated.
-const lErdbeeren = a.clip(
-  "supermarkt-erdbeeren",
-  "Durchsage im Supermarkt",
-  "Einkaufen im Supermarkt",
-  [{ label: "Durchsage", voice: "D" }],
-  [
-    "Durchsage: Achtung, liebe Kundinnen und Kunden! Heute gibt es frische Erdbeeren. Auf dem Schild steht: drei Euro fünfzig. Das stimmt nicht. Das Kilo kostet nur zwei Euro fünfzig. Ich wiederhole: zwei Euro fünfzig das Kilo. Sie finden die Erdbeeren gleich neben dem Eingang. Der Supermarkt schließt heute um zwanzig Uhr. Vielen Dank!",
-  ],
-);
+// Supermarket announcement: the sign shows the old price, the new price is said once and the two-kilo price follows.
+// The key is bumped by hand (v7): the script was rewritten, the old audio must not be reused.
+const lErdbeeren: SeedStimulus = {
+  ...a.clip(
+    "supermarkt-erdbeeren",
+    "Durchsage im Supermarkt",
+    "Einkaufen im Supermarkt",
+    [{ label: "Durchsage", voice: "D" }],
+    [
+      "Durchsage: Achtung, liebe Kundinnen und Kunden! Heute gibt es frische Erdbeeren im Angebot. Auf dem Schild steht noch der alte Preis: vier Euro das Kilo. Das ist falsch. Heute kostet das Kilo nicht vier Euro, sondern nur zwei Euro fünfzig. Zwei Kilo kosten also fünf Euro. Sie finden die Erdbeeren gleich neben dem Eingang. Der Supermarkt schließt heute um zwanzig Uhr. Vielen Dank!",
+    ],
+  ),
+  key: "v7-l-a1-supermarkt-erdbeeren",
+};
 
-// Radio advertisement: the start of the flea market is earlier than usual and the new time is repeated.
-const lFlohmarkt = a.clip(
-  "flohmarkt-werbung",
-  "Radiowerbung für einen Flohmarkt",
-  "Freizeit und Flohmarkt",
-  [{ label: "Sprecher", voice: "C" }],
-  [
-    "Sprecher: Was machen Sie am Samstag? Kommen Sie doch zum großen Flohmarkt im Stadtpark! Wichtig: Diesmal beginnt der Flohmarkt nicht um acht Uhr, sondern schon um sieben Uhr. Es gibt Bücher, Kleidung und Spielzeug, alles sehr billig. Der Eintritt kostet nichts. Also noch einmal: Samstag, Stadtpark, ab sieben Uhr. Bis bald!",
-  ],
-);
+// Radio advertisement: the start is earlier than usual; two more times are named so every option is heard.
+const lFlohmarkt: SeedStimulus = {
+  ...a.clip(
+    "flohmarkt-werbung",
+    "Radiowerbung für einen Flohmarkt",
+    "Freizeit und Flohmarkt",
+    [{ label: "Sprecher", voice: "C" }],
+    [
+      "Sprecher: Was machen Sie am Samstag? Kommen Sie doch zum großen Flohmarkt im Stadtpark! Wichtig: Diesmal beginnt der Flohmarkt nicht um acht Uhr, sondern schon um sieben Uhr. Um zehn Uhr kommt ein Musiker, und um zwölf Uhr gibt es Kuchen. Es gibt Bücher, Kleidung und Spielzeug, alles sehr billig. Der Eintritt kostet nichts. Also noch einmal: Samstag, Stadtpark, ab sieben Uhr. Bis bald!",
+    ],
+  ),
+  key: "v7-l-a1-flohmarkt-werbung",
+};
 
 const erdbeeren = a.forClip(lErdbeeren);
 const flohmarkt = a.forClip(lFlohmarkt);
@@ -44,27 +52,27 @@ const listeningItems = [
   erdbeeren.choice("detail", "MID",
     "Was kostet heute ein Kilo Erdbeeren?",
     "2,50 Euro",
-    ["3,50 Euro", "2,00 Euro", "1,50 Euro"], 2,
-    "Auf dem Schild steht 3,50 Euro, aber die Durchsage sagt: Das stimmt nicht. Das Kilo kostet nur 2,50 Euro, und die Zahl wird wiederholt. 3,50 Euro ist der falsche Preis vom Schild. 2,00 und 1,50 Euro kommen in der Durchsage nicht vor."),
+    ["4,00 Euro", "5,00 Euro", "3,50 Euro"], 2,
+    "Auf dem Schild steht noch der alte Preis von 4 Euro, aber das Kilo kostet heute nicht 4 Euro, sondern nur 2,50 Euro. 5 Euro ist der Preis für zwei Kilo. 3,50 Euro kommt in der Durchsage nicht vor."),
   erdbeeren.tfng("detail", "EASY",
     [
-      ["Die Erdbeeren sind neben dem Eingang.", "R"],
-      ["Der Supermarkt schließt heute um 18 Uhr.", "F"],
+      ["Man findet die Erdbeeren direkt beim Eingang.", "R"],
+      ["Der Supermarkt schließt heute um achtzehn Uhr.", "F"],
     ],
-    "Die Erdbeeren sind gleich neben dem Eingang: richtig. Der Supermarkt schließt um zwanzig Uhr, also um 20 Uhr, nicht um 18 Uhr: falsch."),
+    "Die Erdbeeren sind gleich neben dem Eingang: richtig. Der Supermarkt schließt um zwanzig Uhr, also um 20 Uhr, nicht um achtzehn Uhr: falsch."),
 
   // Radiowerbung für einen Flohmarkt
   flohmarkt.choice("detail", "EASY",
     "Wann beginnt der Flohmarkt am Samstag?",
-    "um 7 Uhr",
-    ["um 8 Uhr", "um 9 Uhr", "um 6 Uhr"], 0,
-    "Der Sprecher sagt: nicht um acht Uhr, sondern schon um sieben Uhr, und wiederholt am Ende: ab sieben Uhr. 8 Uhr ist die Zeit, die nicht mehr gilt. 9 und 6 Uhr kommen im Text nicht vor."),
+    "um sieben Uhr",
+    ["diesmal um acht Uhr", "um zehn Uhr", "um zwölf Uhr"], 0,
+    "Der Sprecher sagt: nicht um acht Uhr, sondern schon um sieben Uhr, und wiederholt am Ende: ab sieben Uhr. 8 Uhr ist die Zeit, die nicht mehr gilt. Um 10 Uhr kommt der Musiker, um 12 Uhr gibt es Kuchen."),
   flohmarkt.tfng("detail", "MID",
     [
-      ["Der Flohmarkt ist am Sonntag.", "F"],
-      ["Für den Eintritt muss man nichts bezahlen.", "R"],
+      ["Man kommt gratis auf den Flohmarkt.", "R"],
+      ["Der Musiker kommt erst um zwölf Uhr.", "F"],
     ],
-    "Der Flohmarkt ist am Samstag, nicht am Sonntag: falsch. \"Der Eintritt kostet nichts\" heißt, man bezahlt keinen Eintritt: richtig."),
+    "\"Der Eintritt kostet nichts\" heißt, man bezahlt keinen Eintritt: richtig. Der Musiker kommt um zehn Uhr, um zwölf Uhr gibt es Kuchen: falsch."),
 ];
 
 // ---------------------------------------------------------------- WRITING

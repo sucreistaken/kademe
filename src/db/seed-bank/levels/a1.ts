@@ -995,12 +995,12 @@ function forClip(stimulusKey: string) {
 
 // Announcement: one voice, played once in the Goethe format.
 const lBahnhof = clip(
-  "v2-l-a1-durchsage-gleis-v3",
+  "v2-l-a1-durchsage-gleis-v4",
   "Durchsage am Bahnhof",
   "Mobilität",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Achtung, bitte! Eine Information für alle Reisenden nach Erfurt. Der Regionalzug nach Erfurt, planmäßige Abfahrt neun Uhr zwanzig, hat heute etwa fünfzehn Minuten Verspätung. Ich wiederhole: Abfahrt nicht um neun Uhr zwanzig, sondern erst um neun Uhr fünfunddreißig. Und noch etwas: Der Zug fährt nicht von Gleis vier, sondern von Gleis sieben. Die erste Klasse ist heute hinten, am Ende des Zuges. Vielen Dank für Ihr Verständnis.",
+    "Ansage: Achtung, bitte! Eine Information für alle Reisenden nach Erfurt. Der Regionalzug nach Erfurt fährt heute um neun Uhr fünfunddreißig ab. Er fährt nicht von Gleis vier wie sonst, sondern von Gleis sieben. Ich wiederhole: Gleis sieben. Die erste Klasse ist heute hinten, am Ende des Zuges, die zweite Klasse vorne und in der Mitte. Vielen Dank für Ihr Verständnis.",
   ],
 );
 
@@ -1066,63 +1066,59 @@ const wetter = forClip(lWetter.key);
 
 const listeningItems: SeedItem[] = [
   // Durchsage am Bahnhof
-  bahnhof.choice("gist", "EASY",
-    "Worüber informiert die Durchsage?",
-    "Der Zug fährt später ab und von einem anderen Gleis.",
-    [
-      "Der Zug fährt früher ab und von einem anderen Gleis.",
-      "Der Zug fährt später ab, aber von Gleis vier wie immer.",
-      "Der Zug fällt aus und ein Bus fährt nach Erfurt.",
-    ], 2,
-    "Der Zug hat Verspätung und fährt von Gleis sieben statt von Gleis vier. Früher fährt er nicht; er fällt auch nicht aus."),
+  bahnhof.choice("detail", "EASY",
+    "Von welchem Gleis fährt der Zug nach Erfurt heute ab?",
+    "Gleis 7",
+    ["Gleis 4", "Gleis 9", "Gleis 5"], 2,
+    "Gleis vier ist das normale Gleis (\"nicht von Gleis vier wie sonst, sondern von Gleis sieben\"), und die Ansage wiederholt: Gleis sieben. Neun kommt nur in der Uhrzeit vor."),
   bahnhof.choice("detail", "MID",
-    "Wann fährt der Zug heute ab?",
-    "um 9:35 Uhr",
-    ["um 9:20 Uhr", "um 9:15 Uhr", "um 9:50 Uhr"], 0,
-    "9:20 Uhr ist die normale Abfahrt; mit fünfzehn Minuten Verspätung fährt der Zug um 9:35 Uhr, die Ansage wiederholt das ausdrücklich."),
+    "Wo ist heute die erste Klasse?",
+    "hinten, am Ende des Zuges",
+    ["vorne und in der Mitte des Zuges", "in der Mitte, am Ende des Zuges", "vorne, bei der zweiten Klasse"], 0,
+    "Die erste Klasse ist hinten, am Ende des Zuges. Die zweite Klasse ist vorne und in der Mitte."),
   bahnhof.tfng("detail", "HARD",
     [
-      ["Der Zug fährt heute von Gleis sieben ab.", "R"],
-      ["Die erste Klasse ist heute vorne.", "F"],
+      ["Der Zug nach Erfurt fährt heute um neun Uhr zwanzig ab.", "F"],
+      ["Die Fahrgäste müssen heute zu einem anderen Gleis gehen.", "R"],
     ],
-    "Die Ansage sagt: nicht Gleis vier, sondern Gleis sieben. Die erste Klasse ist heute hinten, am Ende des Zuges, nicht vorne."),
+    "Der Zug fährt nicht von Gleis vier, sondern von Gleis sieben, man geht also zu einem anderen Gleis. Die Abfahrt ist heute um neun Uhr fünfunddreißig."),
 
   // Der erste Tag im Büro
   kollege.choice("detail", "EASY",
     "Wo ist das Büro von Herrn Haddad?",
-    "im zweiten Stock",
-    ["im Erdgeschoss", "im ersten Stock", "im dritten Stock"], 1,
-    "Frau Schmidt korrigiert sich: erst \"im ersten Stock\", dann \"im zweiten Stock\". Die Küche ist unten."),
+    "im zweiten Stock, Zimmer 214",
+    ["im ersten Stock, Zimmer 214", "im zweiten Stock, Zimmer 241", "unten im Erdgeschoss, bei der Küche"], 1,
+    "Frau Schmidt korrigiert sich: erst \"im ersten Stock\", dann \"im zweiten Stock, Zimmer zweihundertvierzehn\". Die Küche ist unten, das Büro nicht. 241 ist eine verdrehte Zimmernummer."),
   kollege.choice("detail", "MID",
     "Wann essen Frau Schmidt und Herr Haddad heute zu Mittag?",
-    "um 12 Uhr",
-    ["um 12:30 Uhr", "um 13 Uhr", "um 11:30 Uhr"], 3,
-    "Meistens ist die Pause um halb eins (12:30 Uhr), aber heute essen sie schon um zwölf."),
+    "um zwölf Uhr",
+    ["um halb eins", "um eins", "um halb zwölf"], 3,
+    "Meistens ist die Pause um halb eins, aber heute essen sie schon um zwölf, mit dem ganzen Team. Eins und halb zwölf sind nur ähnliche Zeiten."),
   kollege.tfng("gist", "EASY",
     [
-      ["Herr Haddad arbeitet schon lange in dieser Firma.", "F"],
-      ["Für den Kaffee in der Küche muss Herr Haddad nichts bezahlen.", "R"],
+      ["Heute isst Herr Haddad mittags allein in seinem Büro.", "F"],
+      ["Herr Haddad kann in der Küche gratis Kaffee trinken.", "R"],
     ],
-    "Herr Haddad sagt, heute sei sein erster Tag. Frau Schmidt sagt: \"Der Kaffee kostet nichts.\""),
+    "Frau Schmidt sagt: \"Der Kaffee kostet nichts.\" Zum Mittagessen geht Herr Haddad heute mit dem ganzen Team, nicht allein."),
 
   // Nachricht von der Sprachschule
   kurs.choice("detail", "EASY",
     "An welchen Tagen ist der Kurs?",
-    "am Dienstag und Donnerstag",
-    ["am Montag und Donnerstag", "am Dienstag und Freitag", "am Mittwoch und Freitag"], 1,
-    "Der Kurs ist jeden Dienstag und Donnerstag. Freitag ist nur der Termin für die Bezahlung."),
+    "Dienstag und Donnerstag, abends",
+    ["Dienstag und Freitag, abends", "Donnerstag und Freitag, abends", "Dienstag und Donnerstag, vormittags"], 1,
+    "Der Kurs ist jeden Dienstag und Donnerstag, am Abend. Freitag ist nur der Termin für die Bezahlung. Vormittags findet der Kurs nicht statt."),
   kurs.choice("detail", "MID",
     "Wo ist der Kurs jetzt?",
-    "im dritten Stock",
-    ["im ersten Stock", "im zweiten Stock", "im Erdgeschoss"], 3,
-    "Der Kurs ist jetzt im dritten Stock, nicht mehr im ersten Stock."),
+    "im dritten Stock, Zimmer 312",
+    ["im ersten Stock, Zimmer 312", "im dritten Stock, Zimmer 213", "wie bisher im ersten Stock, Zimmer 112"], 3,
+    "Der Kurs ist jetzt im dritten Stock, Zimmer 312, nicht mehr im ersten Stock. 213 ist eine verdrehte Zimmernummer."),
   kurs.tfng("detail", "MID",
     [
-      ["Herr Ramos muss das Kursbuch selbst kaufen.", "F"],
-      ["Herr Ramos soll den Kurs spätestens am Freitag bezahlen.", "R"],
-      ["Der Kurs findet am Vormittag statt.", "F"],
+      ["Herr Ramos muss kein Lehrbuch kaufen.", "R"],
+      ["Herr Ramos soll das Buch kaufen und bis Freitag bezahlen.", "F"],
+      ["Herr Ramos soll noch vor dem Wochenende bezahlen.", "R"],
     ],
-    "Er muss das Buch nicht kaufen, er bekommt es in der ersten Stunde. Bezahlen soll er bis Freitag. Der Kurs ist am Abend, von sechs bis acht Uhr."),
+    "Er muss das Buch nicht kaufen, er bekommt es in der ersten Stunde. Bezahlen soll er bis Freitag, also vor dem Wochenende. Anrufen soll er nur, wenn er Fragen hat."),
 
   // Nachricht von der Zahnarztpraxis (Notizen)
   zahnarzt.notes("MID",
@@ -1141,25 +1137,25 @@ const listeningItems: SeedItem[] = [
     "Frau Keller nennt erst Mittwoch und korrigiert sich zu Donnerstag (\"am Donnerstag\" ist auch richtig). Die Uhrzeit ist 14:30 Uhr (auch \"vierzehn Uhr dreißig\", \"halb drei\", mit \"um\" davor). Die Nummer wird zweimal genannt: 030 23125 403. Bei der Nummer zählen nur die Ziffern; Leerzeichen, Bindestriche und Schrägstriche sind egal."),
   zahnarzt.choice("gist", "EASY",
     "Warum ruft die Praxis an?",
-    "Der alte Termin geht nicht, es gibt einen neuen.",
+    "Der Arzt ist krank, deshalb fällt der Termin am Montag aus.",
     [
-      "Frau Aydin soll ihren Termin am Montag absagen.",
-      "Frau Aydin hat ihren Termin am Montag vergessen.",
-      "Der Doktor möchte Frau Aydin am Montag früher sehen.",
-    ], 0,
-    "Der Doktor ist krank, deshalb fällt der Termin am Montag aus, und die Praxis bietet einen neuen an."),
+      "Frau Aydin ist krank, deshalb fällt der Termin am Montag aus.",
+      "Der Arzt ist krank, aber der Termin am Montag bleibt.",
+      "Die Praxis ist am Montag zu, deshalb gibt es einen neuen Termin.",
+    ], 2,
+    "Dr. Behrens ist krank, deshalb geht der Termin am Montag nicht, und die Praxis bietet einen neuen an. Krank ist nicht Frau Aydin; die Praxis ist auch nicht einfach geschlossen."),
   zahnarzt.tfng("detail", "MID",
     [
-      ["Frau Aydin soll am Mittwoch in die Praxis kommen.", "F"],
-      ["Frau Aydin soll anrufen, wenn der Termin nicht passt.", "R"],
+      ["Frau Aydin soll am Montag um vierzehn Uhr dreißig kommen.", "F"],
+      ["Wenn der neue Termin nicht passt, soll Frau Aydin sich bei der Praxis melden.", "R"],
     ],
-    "Mittwoch war ein Versprecher; der Termin ist am Donnerstag. Anrufen soll sie, wenn der Termin nicht passt."),
+    "Der Montag ist der alte Termin, der neue ist Donnerstag um vierzehn Uhr dreißig. Wenn der Termin nicht passt, soll sie anrufen."),
 
   // Das Wetter am Wochenende
   wetter.choice("detail", "EASY",
     "Wann regnet es am Wochenende?",
-    "am Samstagnachmittag",
-    ["am Samstagvormittag", "am Sonntagvormittag", "den ganzen Sonntag"], 1,
+    "Samstag Nachmittag",
+    ["Samstag Vormittag", "Sonntag Vormittag", "Sonntag den ganzen Nachmittag"], 1,
     "Am Samstag scheint am Vormittag die Sonne; am Nachmittag kommt der Regen. Am Sonntag regnet es nicht mehr."),
   wetter.choice("detail", "MID",
     "Wie warm wird es am Sonntag?",
@@ -1168,10 +1164,10 @@ const listeningItems: SeedItem[] = [
     "Am Samstag sind es bis zu 22 Grad, am Sonntag nur 15 Grad."),
   wetter.tfng("detail", "MID",
     [
-      ["Im Zoo zahlen Kinder am Sonntag keinen Eintritt.", "R"],
-      ["Der Zoo öffnet am Sonntag um zehn Uhr.", "F"],
+      ["Am Sonntag brauchen Sie wieder einen Schirm.", "F"],
+      ["Am Sonntag können Kinder gratis in den Zoo.", "R"],
     ],
-    "Familientag: Kinder zahlen nichts. Der Zoo öffnet schon um neun Uhr."),
+    "Familientag im Zoo: Kinder zahlen keinen Eintritt. Regen gibt es nur am Samstagnachmittag; am Sonntag regnet es nicht mehr."),
 ];
 
 // ---------------------------------------------------------------- LISTENING (which picture, short texts to photos)
@@ -1253,7 +1249,7 @@ const lReiseWetter = clip(
 );
 
 const lEssenKleidung = clip(
-  "v5-l-a1-gespraeche-essen-kleidung",
+  "v6-l-a1-gespraeche-essen-kleidung",
   "Zwei kurze Gespräche: Essen und Kleidung",
   "Essen und Kleidung",
   [
@@ -1263,16 +1259,18 @@ const lEssenKleidung = clip(
     { label: "Herr Said", voice: "C" },
   ],
   [
-    "Frau Berg: Guten Morgen. Haben Sie heute Pizza?",
-    "Kellner: Pizza gibt es erst am Abend. Aber wir haben Brötchen und Tee.",
-    "Frau Berg: Ach so. Dann nur einen Tee, bitte. Brötchen habe ich schon gegessen.",
+    "Frau Berg: Guten Morgen. Ich nehme eine Pizza und ein Brötchen, bitte.",
+    "Kellner: Leider gibt es Pizza erst am Abend. Heute Morgen gibt es nur Tee.",
+    "Frau Berg: Ach so. Dann nehme ich lieber einen Tee. Das Brötchen brauche ich nicht, ich habe schon gegessen.",
     "Verkäuferin: Guten Tag, kann ich Ihnen helfen?",
-    "Herr Said: Ja, bitte. Ich suche eine Jacke. Ach nein, einen Pullover, es ist ja nur ein bisschen kühl.",
+    "Herr Said: Ja, bitte. Ich suche eine Jacke.",
+    "Verkäuferin: Die Jacken sind hier vorne, rechts.",
+    "Herr Said: Nein, danke, keine Jacke, einen Pullover. Eine Jacke und Schuhe habe ich schon.",
   ],
 );
 
 const lWohnenFreizeit = clip(
-  "v5-l-a1-gespraeche-wohnen-freizeit",
+  "v6-l-a1-gespraeche-wohnen-freizeit",
   "Zwei kurze Gespräche: Wohnen und Freizeit",
   "Zuhause und Freizeit",
   [
@@ -1283,14 +1281,14 @@ const lWohnenFreizeit = clip(
   ],
   [
     "Lena: Oh, du hast ein neues Bett? Das ist schön!",
-    "Tom: Nein, nein, das Bett ist schon alt. Neu ist die Lampe, da daneben, auf dem Nachttisch.",
+    "Tom: Nein, das Bett ist alt. Ich wollte eigentlich ein neues Sofa kaufen, aber das war zu teuer. Neu ist nur die Lampe, da auf dem Nachttisch.",
     "Anna: Paul, spielst du am Samstag wieder Fußball?",
-    "Paul: Nein, Samstag nicht, der Platz ist zu. Ich gehe schwimmen, im Hallenbad. Am Sonntag vielleicht wandern, mal sehen.",
+    "Paul: Fußball geht am Samstag leider nicht, der Platz ist zu. Ich gehe schwimmen, im Hallenbad. Wandern gehe ich erst am Sonntag.",
   ],
 );
 
 const lNachrichtenOrte = clip(
-  "v5-l-a1-nachrichten-orte",
+  "v6-l-a1-nachrichten-orte",
   "Vier Nachrichten: Wo sind die Leute?",
   "Stadt und Orte",
   [
@@ -1300,15 +1298,15 @@ const lNachrichtenOrte = clip(
     { label: "Frau Sommer", voice: "D" },
   ],
   [
-    "Julia: Hallo Mama, ich bin's, Julia. Ich bin noch beim Einkaufen. Milch habe ich, Brot auch, aber Käse finde ich nicht. Ich bin gleich an der Kasse. Bis später!",
-    "Herr Lang: Hallo Schatz, ich sitze hier und warte schon eine Stunde. Der Doktor hat so viele Patienten. Ich glaube, es dauert noch bis halb vier. Nein, bis vier.",
-    "Leon: Hallo Opa, hier ist Leon. Mein Zug kommt erst um fünf, nicht um vier. Ich warte hier auf Gleis drei. Kannst du mich dann abholen?",
-    "Frau Sommer: Hallo Tom, wir sitzen schon am Tisch, am Fenster. Ich habe schon einen Salat bestellt. Komm schnell, wir warten auf dich!",
+    "Julia: Hallo Mama, ich bin's, Julia. Ich bin noch beim Einkaufen. Milch habe ich, Brot auch, aber Käse finde ich nicht. Ich bin gleich an der Kasse.",
+    "Herr Lang: Hallo Schatz, ich warte schon eine Stunde. Der Doktor hat so viele Patienten. Es dauert noch bis halb vier. Nein, warte, doch: bis halb vier.",
+    "Leon: Hallo Opa, hier ist Leon. Mein Zug kommt nicht um vier, sondern erst um fünf. Ich warte hier auf Gleis drei. Kannst du mich dann abholen?",
+    "Frau Sommer: Hallo Tom, wir wollten eigentlich ins Kino, aber der Film beginnt erst um neun. Jetzt sitzen wir im Restaurant, am Fenster, und ich habe schon einen Salat bestellt. Komm schnell!",
   ],
 );
 
 const lNachrichtenDinge = clip(
-  "v5-l-a1-nachrichten-dinge",
+  "v6-l-a1-nachrichten-dinge",
   "Vier Nachrichten: Worum geht es?",
   "Haushalt und Möbel",
   [
@@ -1320,13 +1318,13 @@ const lNachrichtenDinge = clip(
   [
     "Frau Neumann: Guten Tag, hier ist Neumann. Meine Milch und der Käse sind ganz warm. Das Gerät macht keinen Ton mehr. Können Sie bitte morgen kommen?",
     "Ben: Hallo Anna, kannst du bitte die Wäsche aus der Maschine nehmen? Sie ist fertig, glaube ich. Ich komme erst um sechs nach Hause.",
-    "Nora: Hallo Papa, ich sitze im Wohnzimmer und sehe fern. Es ist so bequem hier, mit den Kissen. Komm doch auch her!",
-    "Herr Bauer: Hallo Oma, ich bin's. Zu deinem Geburtstag kommen zehn Leute zum Essen. Wir haben nur vier Stühle, nein, sechs. Wir brauchen noch einen großen Holztisch.",
+    "Nora: Hallo Papa, ich bin nicht im Bett, ich sitze im Wohnzimmer und sehe fern. Es ist so bequem hier, mit den Kissen. Komm doch auch her!",
+    "Herr Bauer: Hallo Oma, ich bin's. Zu deinem Geburtstag kommen zehn Leute zum Essen. Wir haben nur vier Stühle. Brauchen wir mehr? Nein, mit zwei Stühlen vom Nachbarn geht das. Wir brauchen nur noch einen großen Holztisch.",
   ],
 );
 
 const lNachrichtenHobbys = clip(
-  "v4-l-a1-nachrichten-hobbys",
+  "v5-l-a1-nachrichten-hobbys",
   "Vier Nachrichten: Was machen die Leute?",
   "Hobbys am Wochenende",
   [
@@ -1337,9 +1335,9 @@ const lNachrichtenHobbys = clip(
   ],
   [
     "Sven: Hi, hier ist Sven. Heute Abend koche ich für alle. Es gibt Rührei mit Brot, ganz einfach. Kommt um sieben, ja?",
-    "Hanna: Hallo Lea, wir sind noch im Park, Ina und ich. Wir laufen schon eine Stunde, und wir sind gleich fertig. Dann kommen wir zu dir.",
+    "Hanna: Hallo Lea, wir sind noch im Park, Ina und ich. Eigentlich wollten wir lesen, aber das Wetter ist so schön. Wir laufen schon eine Stunde, und wir sind gleich fertig.",
     "Opa Karl: Hallo Kinder, ich bin hinten im Beet und pflanze Salat. Kommt doch kurz vorbei, es ist so schön heute!",
-    "Elif: Hallo Mama, wir spielen heute um drei gegen die Mannschaft aus Bonn. Kommst du zum Spiel? Ich spiele im Tor, nein, im Sturm!",
+    "Elif: Hallo Mama, wir spielen heute nicht um zwei, sondern erst um drei gegen die Mannschaft aus Bonn. Kommst du zum Spiel? Der Trainer wollte mich in den Sturm stellen, aber nein, ich spiele doch im Tor wie immer!",
   ],
 );
 
@@ -1360,35 +1358,35 @@ const listeningNewItems: SeedItem[] = [
   // Essen und Kleidung
   whichPicture(essenKleidung, "EASY",
     "Was bestellt Frau Berg?",
-    "obj.food.tea", ["obj.food.pizza", "obj.food.bread-rolls"], 0,
-    "Pizza gibt es erst am Abend, Brötchen hat Frau Berg schon gegessen. Sie bestellt einen Tee."),
+    "obj.food.tea", ["obj.food.pizza", "obj.food.bread-rolls"], 1,
+    "Frau Berg möchte erst Pizza und ein Brötchen. Pizza gibt es erst am Abend, und das Brötchen braucht sie nicht, sie hat schon gegessen. Sie nimmt lieber einen Tee."),
   whichPicture(essenKleidung, "MID",
     "Was sucht Herr Said?",
     "obj.clothes.sweater", ["obj.clothes.shoes", "obj.clothes.jacket"], 2,
-    "Herr Said sagt erst \"eine Jacke\" und korrigiert sich: \"einen Pullover\"."),
+    "Herr Said sagt erst \"eine Jacke\"; als die Verkäuferin die Jacken zeigt, sagt er nein: \"einen Pullover\". Eine Jacke und Schuhe hat er schon."),
   // Wohnen und Freizeit
   whichPicture(wohnenFreizeit, "EASY",
     "Was hat Tom neu?",
     "obj.home.lamp", ["obj.home.bed", "obj.home.sofa"], 1,
-    "Das Bett ist schon alt; neu ist die Lampe auf dem Nachttisch."),
+    "Das Bett ist alt, das neue Sofa war zu teuer. Neu ist nur die Lampe auf dem Nachttisch."),
   whichPicture(wohnenFreizeit, "MID",
     "Was macht Paul am Samstag?",
     "obj.activity.swimming", ["obj.activity.hiking", "obj.activity.football"], 0,
-    "Fußball spielt er am Samstag nicht (der Platz ist zu), wandern vielleicht erst am Sonntag. Am Samstag geht er schwimmen."),
+    "Fußball geht am Samstag nicht (der Platz ist zu), wandern geht er erst am Sonntag. Am Samstag geht er schwimmen."),
 
   // Vier Nachrichten
   messagesToPhotos(lNachrichtenOrte.key, "MID",
     ["obj.place.supermarket", "obj.place.restaurant", "obj.place.cinema", "obj.place.train-station", "obj.place.doctor-waiting-room"],
     [1, 5, 4, 2],
-    "Nachricht 1: einkaufen, Milch, Brot, Käse, Kasse: Supermarkt (A). Nachricht 2: warten, der Doktor hat viele Patienten: Arztpraxis (E). Nachricht 3: Zug, Gleis drei: Bahnhof (D). Nachricht 4: am Tisch, Salat bestellt: Restaurant (B). Das Kino (C) bleibt übrig."),
+    "Nachricht 1: einkaufen, Milch, Brot, Käse, Kasse: Supermarkt (A). Nachricht 2: warten, der Doktor hat viele Patienten: Arztpraxis (E). Nachricht 3: Zug, Gleis drei: Bahnhof (D). Nachricht 4: Salat bestellt, am Fenster: Restaurant (B); das Kino wird nur genannt, sie sind nicht dort. Das Kino (C) bleibt übrig."),
   messagesToPhotos(lNachrichtenDinge.key, "HARD",
     ["obj.home.fridge", "obj.home.bed", "obj.home.sofa", "obj.home.table-chairs", "obj.home.washing-machine"],
     [1, 5, 3, 4],
-    "Nachricht 1: Milch und Käse warm, das Gerät macht keinen Ton mehr: Kühlschrank (A). Nachricht 2: Wäsche aus der Maschine: Waschmaschine (E). Nachricht 3: im Wohnzimmer, fernsehen, Kissen: Sofa (C). Nachricht 4: zehn Leute zum Essen, Stühle, Holztisch: Tisch mit Stühlen (D). Das Bett (B) bleibt übrig."),
+    "Nachricht 1: Milch und Käse warm, das Gerät macht keinen Ton mehr: Kühlschrank (A). Nachricht 2: Wäsche aus der Maschine: Waschmaschine (E). Nachricht 3: im Wohnzimmer, fernsehen, Kissen: Sofa (C). Nachricht 4: zehn Leute zum Essen, Stühle, Holztisch: Tisch mit Stühlen (D). Das Bett (B) bleibt übrig; Nora sagt nur, dass sie nicht im Bett ist."),
   messagesToPhotos(lNachrichtenHobbys.key, "EASY",
     ["obj.activity.football", "obj.activity.reading", "obj.activity.cooking", "obj.activity.gardening", "obj.activity.jogging"],
     [3, 5, 4, 1],
-    "Nachricht 1: Rührei, \"ich koche\": Kochen (C). Nachricht 2: \"wir laufen schon eine Stunde\" im Park: Joggen (E). Nachricht 3: Salat pflanzen im Beet: Gartenarbeit (D). Nachricht 4: Spiel gegen eine Mannschaft: Fußball (A). Lesen (B) bleibt übrig."),
+    "Nachricht 1: Rührei, \"ich koche\": Kochen (C). Nachricht 2: \"wir laufen schon eine Stunde\" im Park: Joggen (E); lesen wollten sie nur eigentlich. Nachricht 3: Salat pflanzen im Beet: Gartenarbeit (D). Nachricht 4: Spiel gegen eine Mannschaft: Fußball (A). Lesen (B) bleibt übrig."),
 ];
 
 // ---------------------------------------------------------------- WRITING
