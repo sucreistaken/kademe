@@ -1271,12 +1271,12 @@ const lPausenItems: SeedItem[] = [
     "Geschafft hatten beide Gruppen gleich viel, „weniger erschöpft war die Gruppe mit Pausen auch nicht“, der Unterschied lag bei den Fehlern. „Mehr geschafft“ war nur die Erwartung vor der Studie; „weniger erschöpft“ wird ausdrücklich verneint."),
   l1.tfng("detail", "MID",
     [
-      ["Eine Pause von fünf Minuten kann laut Dr. Brandt genügen, wenn man dabei aufsteht.", "R"],
-      ["Dr. Brandt macht in seiner eigenen Mittagspause meistens einen Spaziergang.", "NG"],
-      ["Zehn Minuten Pause hält Dr. Brandt grundsätzlich für besser als fünf.", "F"],
-      ["Einen Wecker als Erinnerung im Homeoffice empfiehlt Dr. Brandt heute nicht mehr.", "R"],
+      ["Fünf Minuten Pause sind für Dr. Brandt zu kurz, um sich zu erholen.", "F"],
+      ["Dr. Brandt rät, in der Pause möglichst an die frische Luft zu gehen.", "NG"],
+      ["Für das Homeoffice empfiehlt Dr. Brandt einen Wecker als Erinnerung.", "F"],
+      ["Die Pause soll man laut Dr. Brandt wie einen Termin in den Kalender eintragen.", "R"],
     ],
-    "1: „Fünf Minuten reichen, wenn man wirklich aufsteht.“ 2: Über seine eigenen Pausen sagt er nichts. 3: Fünf Minuten reichen, wer dagegen zehn Minuten am Handy liest, „hat sich nicht erholt, auch wenn die Pause länger war“. 4: „Früher habe ich einen Wecker empfohlen. Davon bin ich abgekommen.“"),
+    "1: „Fünf Minuten reichen, wenn man wirklich aufsteht.“ 2: Er sagt nur, man soll aufstehen und weg vom Bildschirm sein; von frischer Luft oder draußen spricht er nicht. 3: Den Wecker hat er „früher“ empfohlen, „davon bin ich abgekommen“, man drückt ihn einfach weg. 4: „die Pause wie einen Termin in den Kalender eintragen“."),
   l1.choice("attitude", "HARD",
     "Wie steht Dr. Brandt zur Länge der Mittagspause?",
     [
@@ -1297,7 +1297,7 @@ const lAufschieben = clip(
   [{ label: "Referentin", voice: "A" }],
   [
     "Referentin: Guten Tag, meine Damen und Herren. Heute geht es um das Aufschieben. Angekündigt waren drei Teile: unsere Befragung, zwei verbreitete Irrtümer und einige Strategien. Die Strategien werden aus Zeitgründen auf nächste Woche verschoben, das Handout dazu bekommen Sie dann auch.",
-    "Referentin: Wir haben im letzten Semester gut vierhundert Studierende gefragt, welche Aufgaben sie am häufigsten aufschieben. Wir hatten erwartet: schwierige Aufgaben. Die kamen aber nur auf Platz drei. Ganz oben standen langweilige Aufgaben, also Formulare, Literaturlisten und Ähnliches. Danach kamen Aufgaben mit unklarem Ziel. Sehr große Aufgaben, die man nicht an einem Tag schaffen kann, lagen erst auf Platz vier.",
+    "Referentin: Wir haben im letzten Semester gut vierhundert Studierende gefragt, welche Aufgaben sie am häufigsten aufschieben. Wir hatten erwartet: langweilige Aufgaben, also Formulare, Literaturlisten und Ähnliches. Die kamen aber nur auf Platz zwei. Ganz oben standen Aufgaben mit unklarem Ziel, bei denen man nicht genau weiß, was am Ende herauskommen soll. Schwierige Aufgaben lagen auf Platz drei, und sehr große Aufgaben, die man nicht an einem Tag schaffen kann, erst auf Platz vier.",
     "Referentin: Interessant war auch die Tageszeit. Die meisten sagten, sie schieben vor allem am Vormittag auf, einige nannten den Abend. In den Tagebüchern sah es anders aus: Die meisten aufgeschobenen Aufgaben waren für den späten Nachmittag geplant. Die Wochenenden haben wir übrigens nicht abgefragt.",
     "Referentin: Nun zu den Irrtümern. Erstens: Unter Zeitdruck arbeite ich am besten. Viele glauben, sie seien unter Druck wenigstens konzentrierter. Auch das stimmt nach unseren Daten nicht: Konzentriert waren sie unter Druck eher weniger, es blieb keine Zeit für Korrekturen, und die Noten waren im Durchschnitt etwas schlechter.",
     "Referentin: Zweitens: Wer aufschiebt, ist eben unorganisiert. Die meisten, die bei uns viel aufschieben, hatten sehr ordentliche Pläne. Sie fingen nur nicht an.",
@@ -1309,8 +1309,8 @@ const l2 = forClip(lAufschieben);
 const lAufschiebenItems: SeedItem[] = [
   l2.choice("detail", "MID",
     "Welche Aufgaben schieben die befragten Studierenden am häufigsten auf?",
-    ["schwierige Aufgaben", "Aufgaben mit unklarem Ziel", "langweilige Aufgaben", "sehr große Aufgaben"], 2,
-    "„Ganz oben standen langweilige Aufgaben.“ Schwierige Aufgaben waren nur die Erwartung (Platz drei), Aufgaben mit unklarem Ziel kamen auf Platz zwei, sehr große Aufgaben auf Platz vier."),
+    ["schwierige Aufgaben", "Aufgaben mit unklarem Ziel", "langweilige Routineaufgaben", "sehr große Aufgaben"], 1,
+    "„Ganz oben standen Aufgaben mit unklarem Ziel.“ Langweilige Aufgaben waren die Erwartung, kamen aber nur auf Platz zwei; schwierige Aufgaben auf Platz drei, sehr große auf Platz vier."),
   l2.choice("inference", "HARD",
     "Für welche Tageszeit waren die meisten aufgeschobenen Aufgaben geplant?",
     ["für den Abend", "für den Nachmittag", "für die Wochenenden", "für den Vormittag"], 1,
@@ -1354,33 +1354,29 @@ const lTermin = clip(
     "Nina: Hätte ich auch gesagt, aber um zehn ist der große Besprechungsraum belegt, und für sechs Leute brauchen wir den. Ich habe ihn für vierzehn Uhr reserviert. Kannst du den Arzttermin verschieben?",
     "Tarek: Das ist nur eine Kontrolle, die lege ich auf Freitag. Gut, dann Donnerstag vierzehn Uhr.",
     "Nina: Danke. Und sie will jetzt auch die Zahlen vom letzten Quartal sehen.",
-    "Tarek: Die hat Sabine aus der Buchhaltung. Ich frage sie.",
+    "Tarek: Die hat Sabine. Ich frage sie.",
     "Nina: Sabine ist bis Mittwoch im Urlaub. Frag lieber Herrn Lenz, der hat die Zahlen auch.",
-    "Tarek: Okay. Sollen wir am Mittwoch noch mal alles durchgehen? Um drei?",
-    "Nina: Um drei habe ich eigentlich die Technikbesprechung. Lass uns vier sagen, oder halb vier … Ach nein, warte, die Technikbesprechung fällt diese Woche aus, das hat Jan heute geschrieben. Also doch um drei.",
-    "Tarek: Gut, Mittwoch um drei.",
+    "Tarek: Bei Herrn Lenz liegt nur die alte Fassung. Die korrigierte hat Sabine kurz vor ihrem Urlaub fertig gemacht. Ich schreibe ihr, dass ich sie am Mittwoch brauche, das reicht ja für Donnerstag.",
+    "Nina: Stimmt, dann warte auf Sabine. Sollen wir am Mittwoch noch mal alles durchgehen? Um drei?",
+    "Tarek: Um drei habe ich eigentlich die Technikbesprechung. Lass uns vier sagen, oder halb vier … Ach nein, warte, die Technikbesprechung fällt diese Woche aus, das hat Jan heute geschrieben. Also doch um drei.",
+    "Nina: Gut, Mittwoch um drei.",
   ],
 );
 
 const l3 = forClip(lTermin);
 const lTerminItems: SeedItem[] = [
-  l3.choice("inference", "MID",
-    "Was muss Tarek wegen des neuen Kundentermins ändern?",
-    [
-      "Er sagt die Teambesprechung am Montag ab.",
-      "Er legt seinen Arzttermin auf den Freitag.",
-      "Er reserviert den Besprechungsraum.",
-      "Er fährt am Dienstag doch nicht auf die Messe.",
-    ], 1,
-    "Nina fragt: „Kannst du den Arzttermin verschieben?“ Tarek: „die lege ich auf Freitag“. Die Teambesprechung bleibt, den Raum hat Nina schon reserviert, auf der Messe ist die Kundin."),
   l3.choice("detail", "HARD",
     "Wann findet der Termin mit Frau Okafor jetzt statt?",
     ["am Dienstag um zehn", "am Donnerstag um zehn", "am Freitag nach dem Arzttermin", "am Donnerstag um vierzehn Uhr"], 3,
     "Frau Okafor bietet Donnerstag um zehn oder vierzehn Uhr an; um zehn ist der große Raum belegt, also Donnerstag vierzehn Uhr. Dienstag um zehn war der alte Termin; auf Freitag legt Tarek nur seinen Arzttermin."),
+  l3.choice("inference", "MID",
+    "Von wem will Tarek die Zahlen vom letzten Quartal bekommen?",
+    ["von Herrn Lenz", "von Jan", "von Sabine", "von Nina"], 2,
+    "Nina schlägt Herrn Lenz vor, weil Sabine im Urlaub ist. Tarek widerspricht: Bei Herrn Lenz liegt nur die alte Fassung, die korrigierte hat Sabine; er schreibt ihr und wartet bis Mittwoch, Nina ist einverstanden. Jan wird nur wegen der Technikbesprechung genannt; Nina fragt selbst nach den Zahlen."),
   l3.choice("detail", "MID",
-    "Wann gehen Nina und Tarek die Präsentation gemeinsam durch?",
+    "Wann wollen Nina und Tarek vor dem Kundentermin noch einmal alles durchgehen?",
     ["Mittwoch um vier", "Freitag um drei", "Mittwoch um halb vier", "Mittwoch um drei"], 3,
-    "Tarek schlägt Mittwoch um drei vor. Nina will wegen der Technikbesprechung erst vier oder halb vier, aber die Besprechung fällt aus: „Also doch um drei.“ Am Freitag hat Tarek seinen Arzttermin."),
+    "Nina schlägt Mittwoch um drei vor. Tarek will wegen der Technikbesprechung erst vier oder halb vier, aber die Besprechung fällt aus: „Also doch um drei.“ Am Freitag hat Tarek seinen Arzttermin."),
 ];
 
 // ---------------------------------------------------------------- Clip 4: voicemail with typed notes
@@ -1423,7 +1419,7 @@ const lDurchsage = clip(
   [{ label: "Durchsage", voice: "A" }],
   [
     "Durchsage: Achtung auf Gleis vier! Der Regionalexpress nach Hannover, planmäßige Abfahrt vierzehn Uhr zwölf, fällt heute aus. Grund ist ein technischer Defekt am Zug.",
-    "Durchsage: Reisende nach Hannover nutzen bitte den Intercity um vierzehn Uhr zweiunddreißig. Bitte beachten Sie: Der Intercity fährt heute nicht wie angezeigt von Gleis neun, sondern von Gleis sieben. Sie können mit Ihrer Fahrkarte ohne Aufpreis in den Intercity einsteigen.",
+    "Durchsage: Reisende nach Hannover nutzen bitte den Intercity um vierzehn Uhr zweiunddreißig. Bitte beachten Sie: Auf der Anzeige steht für den Intercity Gleis sieben. Das ist ein Fehler, er fährt wie gewohnt von Gleis neun. Sie können mit Ihrer Fahrkarte ohne Aufpreis in den Intercity einsteigen.",
     "Durchsage: Reisende nach Celle: Der Intercity hält nicht in Celle. Bitte nutzen Sie den Ersatzbus um vierzehn Uhr fünfzehn von Haltestelle B vor dem Bahnhof. Wer den Bus verpasst, muss auf den nächsten Regionalexpress warten, er fährt erst um fünfzehn Uhr zwölf von Gleis vier. Wir bitten um Ihr Verständnis.",
   ],
 );
@@ -1437,12 +1433,12 @@ const lDurchsageItems: SeedItem[] = [
       "auf Gleis vier den nächsten Regionalexpress nehmen",
       "auf Gleis sieben in den Intercity einsteigen",
       "an Haltestelle B in den Ersatzbus einsteigen",
-    ], 2,
-    "Der Intercity fährt „nicht wie angezeigt von Gleis neun, sondern von Gleis sieben“. Der Ersatzbus und der nächste Regionalexpress auf Gleis vier gelten für Reisende nach Celle."),
+    ], 0,
+    "Gleis sieben steht nur auf der Anzeige, „das ist ein Fehler, er fährt wie gewohnt von Gleis neun“. Der Ersatzbus und der nächste Regionalexpress auf Gleis vier gelten für Reisende nach Celle."),
   l5.choice("inference", "HARD",
     "Frau Sander will nach Celle und ist um 14.05 Uhr am Bahnhof. Was bedeutet die Durchsage für sie?",
     [
-      "Sie kann mit dem Intercity auf Gleis sieben fahren.",
+      "Sie kann mit dem Intercity bis nach Celle fahren.",
       "Sie erreicht den Ersatzbus vor dem Bahnhof noch.",
       "Sie muss auf den nächsten Regionalexpress warten.",
       "Sie nimmt den Regionalexpress um vierzehn Uhr zwölf.",
@@ -1468,9 +1464,11 @@ const lUmfrage = clip(
     "Reporter: Und Fernsehen?",
     "Frau Berger: Früher jeden Abend die Nachrichten um acht. Seit ich Kinder habe, schaffe ich das nicht mehr. Ehrlich gesagt vermisse ich es auch nicht.",
     "Reporter: Warum Podcasts und nicht jeden Tag die Zeitung?",
-    "Frau Berger: Die Zeitung wäre mir eigentlich lieber, da kann ich in Ruhe zurückblättern. Aber dafür muss ich still sitzen, und die Zeit habe ich unter der Woche nicht. Beim Hören kann ich nebenbei Rad fahren.",
+    "Frau Berger: Viele denken, das ist eine Frage der Zeit. Bei mir nicht, eine Viertelstunde zum Lesen finde ich immer. Mir ist die Zeitung unter der Woche einfach zu langsam: Was morgens drinsteht, habe ich am Abend vorher schon gehört. Am Wochenende ist das anders, da lese ich die langen Reportagen gern.",
+    "Reporter: Und ein Abo?",
+    "Frau Berger: Lohnt sich für zwei Tage nicht, das ist mir zu teuer.",
     "Reporter: Und Nachrichten im Internet?",
-    "Frau Berger: Da bin ich vorsichtig. Nicht, weil dort alles falsch wäre, sondern weil ich oft nicht weiß, wer dahintersteckt. Bei der Zeitung und bei meinem Podcast weiß ich das.",
+    "Frau Berger: Da bin ich vorsichtig. Viele sagen, im Internet ist mehr falsch. Das glaube ich gar nicht. Und wer dahintersteckt, sehe ich meistens im Impressum. Mich stört die Werbung: Man klickt auf eine Meldung und bekommt erst einmal drei Anzeigen. Kurze Meldungen sind mir dagegen sogar recht, ich will ja nur das Wichtigste.",
     "Reporter: Vielen Dank Ihnen.",
   ],
 );
@@ -1480,21 +1478,21 @@ const lUmfrageItems: SeedItem[] = [
   l6.choice("attitude", "MID",
     "Wie steht Frau Berger zur Zeitung?",
     [
+      "Unter der Woche fehlt ihr die Zeit, sie in Ruhe zu lesen.",
+      "Ein Abo wäre ihr lieber, aber es ist ihr zu teuer.",
       "Sie vermisst die Zeitung nicht, seit sie Kinder hat.",
-      "Sie hat sie früher jeden Abend gelesen, heute nicht mehr.",
-      "Sie mag sie lieber, hat aber unter der Woche keine Zeit.",
-      "Sie liest sie lieber am Handy als auf Papier.",
-    ], 2,
-    "„Die Zeitung wäre mir eigentlich lieber … die Zeit habe ich unter der Woche nicht.“ Nicht vermissen und „früher jeden Abend“ sagt sie über das Fernsehen; am Handy schaut sie nur das Wetter an."),
+      "Unter der Woche bringt sie ihr kaum etwas Neues.",
+    ], 3,
+    "Unter der Woche ist ihr die Zeitung „zu langsam“: Was drinsteht, hat sie schon am Abend vorher gehört. Zeit ist ausdrücklich nicht der Grund („eine Viertelstunde … finde ich immer“). Ein Abo will sie gar nicht, es lohnt sich für sie nicht. Nicht vermissen sagt sie über das Fernsehen, seit sie Kinder hat."),
   l6.choice("detail", "HARD",
     "Was sagt Frau Berger über Nachrichten im Internet?",
     [
+      "Dort ist mehr falsch als in der Zeitung.",
+      "Die Meldungen sind ihr meist zu kurz.",
       "Ihr ist oft unklar, wer dahintersteckt.",
-      "Sie liest sie nur am Wochenende in Ruhe.",
-      "Sie hält dort alles für falsch.",
-      "Sie hört sie lieber als Podcast.",
-    ], 0,
-    "„Nicht, weil dort alles falsch wäre, sondern weil ich oft nicht weiß, wer dahintersteckt.“ Am Wochenende kauft sie die Zeitung; Podcasts hört sie auf dem Rad, das ist kein Urteil über Internetnachrichten."),
+      "Die viele Werbung dort stört sie sehr.",
+    ], 3,
+    "„Mich stört die Werbung“: Auf eine Meldung kommen erst einmal drei Anzeigen. Dass mehr falsch ist, sagen „viele“, sie glaubt es nicht; wer dahintersteckt, sieht sie meistens im Impressum; kurze Meldungen sind ihr „sogar recht“."),
 ];
 
 // ---------------------------------------------------------------- Who says what (three voices, one clip per form)
@@ -1567,8 +1565,9 @@ const lHof = clip(
     "Frau Albers: Also, die Zahlen: Ein Ständer für zwanzig Räder kostet etwa vierhundert Euro, zwei Bänke zusammen ungefähr dreihundert, die Hochbeete zweihundert.",
     "Herr Lindner: Dann reicht es nicht für alles. Ständer und Beete wären genau sechshundert.",
     "Frau Seidel: Oder Ständer und eine Bank statt zwei? Das wären etwa fünfhundertfünfzig.",
-    "Frau Albers: Ehrlich gesagt hat Frau Seidel mit dem Gießen recht. Ich ziehe die Beete zurück. Also Ständer und eine Bank, aber nicht direkt unter den Fenstern von Herrn Lindner.",
-    "Herr Lindner: Damit kann ich leben.",
+    "Frau Albers: Noch mal zum Gießen: Ich bin im August gar nicht weg, Familie Yilmaz aus dem dritten Stock auch nicht. Das schaffen wir.",
+    "Frau Seidel: Na gut, wenn das so ist. Eine Bank allein bringt ohnehin wenig. Dann verzichte ich darauf, also Ständer und Beete.",
+    "Herr Lindner: Damit kann ich leben. Und ruhig bleibt es auch.",
   ],
 );
 const lw2 = forClip(lHof);
@@ -1585,8 +1584,8 @@ const lHofItems: SeedItem[] = [
     "Frau Albers: „Das Gießen könnten wir abwechselnd übernehmen, ich schreibe einen Plan.“ Spielplatz: „den will ja keiner von uns“. Herr Lindner: abends Leute auf den Bänken, es wird laut. Frau Seidel: „wer gießt im August?“"),
   lw2.choice("inference", "HARD",
     "Was soll von dem Geld gekauft werden?",
-    ["ein Fahrradständer und zwei Bänke", "ein Fahrradständer und die Hochbeete", "ein Fahrradständer und eine Bank", "zwei Bänke und auch Hochbeete"], 2,
-    "Frau Seidel schlägt Ständer und eine Bank vor (etwa fünfhundertfünfzig Euro), Frau Albers zieht ihre Beete zurück, Herr Lindner ist einverstanden. Ständer und zwei Bänke wären zu teuer (siebenhundert), Ständer und Beete war Herrn Lindners Rechnung."),
+    ["ein Fahrradständer und zwei Bänke", "ein Fahrradständer und Hochbeete", "ein Fahrradständer und eine Bank", "zwei Bänke und auch Hochbeete"], 1,
+    "Herr Lindner rechnet Ständer und Beete vor (genau sechshundert Euro). Frau Seidel schlägt zuerst Ständer und eine Bank vor, verzichtet dann aber, weil Frau Albers das Gießen im August übernehmen kann: „also Ständer und Beete“. Ständer und zwei Bänke wären zu teuer (siebenhundert); zwei Bänke und Beete schlägt niemand vor."),
 ];
 
 const lFilm = clip(
@@ -1599,16 +1598,15 @@ const lFilm = clip(
     { label: "Cem", voice: "C" },
   ],
   [
-    "Nora: So, das war er also. Ich war gespannt, ich habe das Buch ja schon vor Jahren gelesen.",
-    "Ben: Ich kannte die Geschichte gar nicht. Aber das Ende hat mich ziemlich mitgenommen.",
-    "Cem: Mich auch. Nur der Hauptdarsteller war mir zu blass, ich habe ihm die Figur nicht geglaubt.",
-    "Nora: Blass? Ich fand ihn eigentlich gut. Das Problem ist das Drehbuch. Im Buch ist die Figur viel vielschichtiger, im Film haben sie die Hälfte gestrichen. Da kann der Darsteller nicht viel machen.",
-    "Cem: Hm, stimmt, so habe ich das nicht gesehen. Dann nehme ich das zurück, er hatte einfach zu wenig Text.",
-    "Ben: Mich hat vor allem die Länge gestört. Zweieinhalb Stunden! Ab der Mitte habe ich dauernd auf die Uhr gesehen.",
-    "Nora: Mir ist es gar nicht lang vorgekommen. Und die Musik war wunderbar.",
-    "Cem: Die Musik, ja, die war das Beste am ganzen Film. Ich hole mir jetzt das Buch, wenn die Figur dort so viel mehr Tiefe hat.",
-    "Nora: Du kannst meins haben.",
-    "Ben: Und jetzt gehen wir noch etwas essen, oder?",
+    "Nora: So, das war er also. Ich kannte die Geschichte vorher gar nicht, ich war einfach gespannt.",
+    "Ben: Ich auch nicht. Aber das Ende hat mich ziemlich mitgenommen.",
+    "Cem: Mich auch, obwohl ich wusste, was kommt. Ich habe das Buch vor ein paar Jahren gelesen. Nur der Hauptdarsteller war mir zu blass, ich habe ihm die Figur nicht geglaubt.",
+    "Nora: Blass? Ich fand ihn eigentlich gut. Vielleicht liegt es am Drehbuch, er hatte ja kaum Text.",
+    "Cem: Hm, stimmt. Im Buch ist die Figur viel vielschichtiger, im Film haben sie die Hälfte gestrichen. So habe ich das nicht gesehen, dann nehme ich das zurück. Da kann der Darsteller nicht viel machen.",
+    "Ben: Mich hat vor allem die Musik gestört, viel zu laut und fast ohne Pause. Die Länge fand ich dagegen in Ordnung.",
+    "Nora: Mir war er zu lang, ehrlich gesagt. Ab der Mitte habe ich dauernd auf die Uhr gesehen. Die Musik fand ich dagegen wunderbar.",
+    "Cem: Die Musik war das Beste am ganzen Film. Ich lese das Buch jetzt noch mal, mal sehen, wie mir der Schluss dort gefällt.",
+    "Ben: Ein zweites Mal würde ich mir den Film jedenfalls nicht ansehen. Und jetzt gehen wir noch etwas essen, oder?",
   ],
 );
 const lw3 = forClip(lFilm);
@@ -1616,13 +1614,13 @@ const lFilmItems: SeedItem[] = [
   lw3.match("detail", "HARD", WSW_PROMPT,
     [
       "Diese Person kannte die Geschichte schon vor dem Kino.",
-      "Diese Person fand den Film zu lang.",
       "Diese Person kritisiert die Musik des Films.",
-      "Diese Person will den Roman jetzt lesen.",
+      "Diese Person fand den Film zu lang.",
+      "Diese Person möchte den Film noch einmal sehen.",
     ],
     ["Nora", "Ben", "Cem", "Keine der drei Personen"],
-    [1, 2, 4, 3],
-    "Nora hat das Buch vor Jahren gelesen. Ben: „Mich hat vor allem die Länge gestört.“ Die Musik loben Nora und Cem, niemand kritisiert sie. Cem: „Ich hole mir jetzt das Buch.“"),
+    [3, 2, 1, 4],
+    "Cem hat das Buch vor ein paar Jahren gelesen; Nora und Ben kannten die Geschichte nicht. Ben: Die Musik war „viel zu laut“, Nora und Cem loben sie. Nora: „Mir war er zu lang“, Ben fand die Länge in Ordnung. Ein zweites Mal ansehen will niemand, Ben sagt das Gegenteil; Cem will nur das Buch noch einmal lesen."),
   lw3.choice("attitude", "HARD",
     "Wie reagiert Cem auf Noras Meinung über den Hauptdarsteller?",
     [
@@ -1631,7 +1629,7 @@ const lFilmItems: SeedItem[] = [
       "Er stimmt ihr nur beim Drehbuch teilweise zu.",
       "Er nimmt seine Kritik vollständig zurück.",
     ], 3,
-    "Nora sieht das Problem im Drehbuch. Cem: „stimmt, so habe ich das nicht gesehen. Dann nehme ich das zurück“. Er gibt ihr also ganz recht, nicht nur teilweise; „zu blass“ war seine erste Meinung."),
+    "Nora sieht das Problem im Drehbuch. Cem: „stimmt … So habe ich das nicht gesehen, dann nehme ich das zurück. Da kann der Darsteller nicht viel machen.“ Er gibt ihr also ganz recht, nicht nur teilweise; „zu blass“ war seine erste Meinung."),
 ];
 
 // ---------------------------------------------------------------- Play once (announcements and news, one per form)
@@ -1642,9 +1640,9 @@ const lBruecke = clip(
   "Verkehr: Brückensperrung",
   [{ label: "Nachrichtensprecher", voice: "B" }],
   [
-    "Nachrichtensprecher: Und nun zum Verkehr. Die Rheinbrücke zwischen Rheinfeld und Auenau wird ab kommendem Montag gesperrt, und zwar anders als zunächst gemeldet nicht für drei, sondern für voraussichtlich fünf Wochen. Grund sind Schäden an den Fahrbahnplatten. Ursache ist nach Angaben der Stadt kein Unfall auf der Brücke und auch nicht das Hochwasser im letzten Frühjahr. Am Alter der Brücke liegt es ebenfalls nicht, sie ist erst zwanzig Jahre alt. Schuld sind zu viele schwere Lastwagen.",
+    "Nachrichtensprecher: Und nun zum Verkehr. Die Rheinbrücke zwischen Rheinfeld und Auenau wird ab kommendem Montag für voraussichtlich fünf Wochen gesperrt. Grund sind Schäden an den Fahrbahnplatten. Nach Angaben der Stadt liegt das nicht an den vielen schweren Lastwagen und auch nicht am Hochwasser im letzten Frühjahr. Am Alter der Brücke liegt es ebenfalls nicht, sie ist erst zwanzig Jahre alt. Schuld ist Streusalz, das über viele Winter in den Beton eingedrungen ist.",
     "Nachrichtensprecher: Autos werden über die Umleitung am Hafen geführt, das kostet etwa fünfzehn Minuten mehr. Lastwagen über siebeneinhalb Tonnen dürfen die Umleitung nicht nutzen und fahren über die Autobahn.",
-    "Nachrichtensprecher: Fußgänger können die Brücke wie bisher benutzen. Radfahrer dagegen müssen absteigen und ihr Rad schieben, für sie bleibt nur ein schmaler Streifen frei. Die Buslinien sieben und zwölf enden an der Haltestelle Rheinufer, dort können Sie einen Ersatzbus nehmen.",
+    "Nachrichtensprecher: Fußgänger können die Brücke wie bisher benutzen. Anders als zunächst gemeldet müssen Radfahrer nicht absteigen und schieben: Für sie bleibt ein eigener Streifen frei. Die Buslinien sieben und zwölf enden an der Haltestelle Rheinufer, dort können Sie in einen Ersatzbus umsteigen. Fahrräder nimmt der Ersatzbus allerdings nicht mit.",
   ],
   1,
 );
@@ -1653,21 +1651,21 @@ const lBrueckeItems: SeedItem[] = [
   lo1.choice("detail", "MID",
     "Was ist laut Stadt die Ursache der Schäden an der Rheinbrücke?",
     [
-      "ein Unfall auf der Brücke",
-      "das Hochwasser im letzten Frühjahr",
-      "das Alter der Brücke",
       "zu viele schwere Lastwagen",
-    ], 3,
-    "„Schuld sind zu viele schwere Lastwagen.“ Unfall und Hochwasser werden ausdrücklich ausgeschlossen, das Alter auch: Die Brücke ist erst zwanzig Jahre alt."),
+      "das Hochwasser im letzten Frühjahr",
+      "Streusalz aus vielen Wintern",
+      "das hohe Alter der Brücke",
+    ], 2,
+    "„Schuld ist Streusalz, das über viele Winter in den Beton eingedrungen ist.“ Lastwagen und Hochwasser schließt die Stadt ausdrücklich aus, das Alter auch: Die Brücke ist erst zwanzig Jahre alt."),
   lo1.choice("inference", "HARD",
     "Was bedeutet die Sperrung für Radfahrer?",
     [
-      "Sie fahren wie die Autos über den Hafen.",
-      "Sie müssen auf der Brücke ihr Rad schieben.",
-      "Sie nehmen ab Haltestelle Rheinufer den Ersatzbus.",
-      "Sie fahren wie bisher über die Brücke.",
-    ], 1,
-    "„Radfahrer dagegen müssen absteigen und ihr Rad schieben“, ein schmaler Streifen bleibt frei. Die Umleitung am Hafen gilt für Autos, der Ersatzbus für die Buslinien; normal weiterfahren dürfen sie nicht."),
+      "Sie fahren wie die Autos über die Umleitung am Hafen.",
+      "Sie müssen auf der Brücke absteigen und ihr Rad schieben.",
+      "Sie steigen an der Haltestelle Rheinufer in den Ersatzbus.",
+      "Sie fahren auf einem eigenen Streifen über die Brücke.",
+    ], 3,
+    "„Anders als zunächst gemeldet müssen Radfahrer nicht absteigen und schieben: Für sie bleibt ein eigener Streifen frei.“ Schieben war die erste Meldung. Die Umleitung am Hafen gilt für Autos; der Ersatzbus nimmt keine Fahrräder mit."),
 ];
 
 const lSchwimmbad = clip(
@@ -1702,7 +1700,7 @@ const lStadtfest = clip(
   [
     "Moderatorin: Und noch ein Tipp fürs Wochenende: In Rheinfeld beginnt am Freitag das Altstadtfest, um neunzehn Uhr auf dem Marktplatz. Der Eintritt ist an allen Tagen frei, nur für das Konzert am Samstagabend im Schlosshof braucht man eine Karte für zwölf Euro.",
     "Moderatorin: Die Stadt bittet, nicht mit dem Auto zu kommen. In der Altstadt gibt es keine Parkplätze, und auf dem Messegelände ist am Samstag meist schon mittags alles voll. Der Shuttlebus vom Messegelände fährt außerdem nur am Sonntag. Am ganzen Wochenende fahren die Straßenbahnen alle zehn Minuten, und am Bahnhof gibt es einen kostenlosen Fahrradparkplatz.",
-    "Moderatorin: Und falls es regnet: Die Bühnen sind überdacht, das Programm fällt nicht aus, es läuft weiter. Nur der Flohmarkt am Fluss findet dann nicht statt, sondern wird auf Sonntag verschoben.",
+    "Moderatorin: Und falls es am Samstag regnet: Die Bühnen auf dem Marktplatz sind überdacht, dort läuft alles weiter. Auch der Flohmarkt am Fluss findet statt, die Händler haben Zelte. Nur das Konzert im Schlosshof wird dann auf Sonntagabend verschoben, die Karten bleiben gültig.",
   ],
   1,
 );
@@ -1715,12 +1713,12 @@ const lStadtfestItems: SeedItem[] = [
   lo3.choice("inference", "HARD",
     "Was passiert, wenn es am Samstag regnet?",
     [
-      "Das Programm fällt aus, nur der Flohmarkt findet statt.",
-      "Das Programm bleibt, der Flohmarkt wird verschoben.",
-      "Das Konzert wird auf Sonntag verschoben.",
-      "Das Programm läuft weiter, der Flohmarkt fällt ganz aus.",
-    ], 1,
-    "„das Programm fällt nicht aus, es läuft weiter. Nur der Flohmarkt am Fluss findet dann nicht statt, sondern wird auf Sonntag verschoben.“ Er fällt also nicht aus; das Konzert wird nicht verschoben."),
+      "Der Flohmarkt am Fluss findet erst am Sonntag statt.",
+      "Die Karten für das Konzert werden zurückgezahlt.",
+      "Das Programm auf den Bühnen wird unterbrochen.",
+      "Das Konzert im Schlosshof wird auf Sonntag verlegt.",
+    ], 3,
+    "„Nur das Konzert im Schlosshof wird dann auf Sonntagabend verschoben, die Karten bleiben gültig.“ Die Bühnen sind überdacht, „dort läuft alles weiter“; der Flohmarkt findet statt, die Händler haben Zelte."),
 ];
 
 const listening: SeedBankPart = {

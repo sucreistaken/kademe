@@ -24,7 +24,7 @@ const lHotline = a.clip(
   [
     "Ansage: Guten Tag und herzlich willkommen beim Kundenservice von Nordnet. Zurzeit gibt es in mehreren Stadtteilen eine Störung im Netz. Ob auch Ihre Straße betroffen ist, sehen Sie auf unserer Störungskarte im Internet. Dafür müssen Sie nicht in der Leitung bleiben.",
     "Ansage: Für Fragen zur Rechnung drücken Sie die Eins. Für einen Umzug drücken Sie bitte nicht mehr die Zwei wie bisher, sondern die Drei; die Zwei gilt jetzt für einen Tarifwechsel. Mit der Null hören Sie diese Ansage noch einmal. Bei allen anderen Anliegen bleiben Sie bitte in der Leitung, die Wartezeit beträgt etwa zwölf Minuten.",
-    "Ansage: Heute sind wir nur bis sechzehn Uhr dreißig für Sie da. Ab morgen erreichen Sie uns wieder wie gewohnt von acht bis achtzehn Uhr.",
+    "Ansage: Wegen der Störung sind wir heute länger für Sie da, bis zwanzig Uhr. Ab morgen erreichen Sie uns wieder wie gewohnt von acht bis achtzehn Uhr. Einen Rückruf können wir heute leider nicht anbieten.",
   ],
   1,
 );
@@ -42,15 +42,15 @@ const hotlineItems = [
   hotline.choice(
     "inference",
     "HARD",
-    "Herr Ott möchte heute um siebzehn Uhr mit jemandem vom Kundenservice sprechen. Was bedeutet die Ansage für ihn?",
-    "Er erreicht heute niemanden mehr, erst morgen ab acht Uhr.",
+    "Herr Ott hat eine Frage, für die es keine eigene Taste gibt. Er ruft heute um halb sieben am Abend an. Was bedeutet die Ansage für ihn?",
+    "Er bleibt in der Leitung und wartet etwa zwölf Minuten.",
     [
-      "Er muss nur etwa zwölf Minuten in der Leitung warten.",
-      "Er erreicht den Kundenservice wie gewohnt bis achtzehn Uhr.",
-      "Er kann heute nur noch die Störungskarte im Internet sehen.",
+      "Er erreicht heute niemanden mehr, erst morgen ab acht.",
+      "Er hinterlässt seine Nummer und wird später zurückgerufen.",
+      "Er findet die Antwort nur noch auf der Störungskarte.",
     ],
-    3,
-    "Heute ist der Kundenservice nur bis sechzehn Uhr dreißig da, um siebzehn Uhr also nicht mehr; ab morgen gilt wieder acht bis achtzehn Uhr. Zwölf Minuten Wartezeit gelten nur während der Öffnungszeit. Die Störungskarte zeigt nur Störungen, mit einem Menschen spricht er dort nicht.",
+    0,
+    "Für alle anderen Anliegen bleibt man in der Leitung, Wartezeit etwa zwölf Minuten. Heute ist der Kundenservice wegen der Störung bis zwanzig Uhr da, um halb sieben also noch erreichbar; acht bis achtzehn Uhr gilt erst ab morgen wieder. Einen Rückruf gibt es heute nicht; die Störungskarte zeigt nur, ob die Straße betroffen ist.",
   ),
 ];
 
@@ -63,8 +63,8 @@ const lBootstour = a.clip(
   [{ label: "Ansage", voice: "B" }],
   [
     "Ansage: Sie haben die Tourist-Information Seebach erreicht. Ein wichtiger Hinweis zu den Bootsrundfahrten auf dem Mühlsee: Wegen des niedrigen Wasserstands fährt diese Woche nicht das große Ausflugsschiff, sondern nur ein kleineres Boot mit vierzig Plätzen.",
-    "Ansage: Die Abfahrtszeiten bleiben wie im Prospekt, um zehn und um vierzehn Uhr. Nur die Fahrt um sechzehn Uhr entfällt diese Woche. Der Preis bleibt bei fünfzehn Euro. Karten kann man allerdings nicht mehr online kaufen, sondern nur noch am Kiosk am Hafen, auch nicht direkt auf dem Boot.",
-    "Ansage: Wer sicher mitfahren möchte, kommt am besten eine halbe Stunde vor der Abfahrt. Unser Büro ist wie immer von neun bis siebzehn Uhr für Sie da.",
+    "Ansage: Die Abfahrtszeiten bleiben wie im Prospekt, um zehn und um vierzehn Uhr. Nur die Fahrt um sechzehn Uhr entfällt diese Woche. Der Preis bleibt bei fünfzehn Euro. Karten kann man diese Woche allerdings nicht online kaufen, und der Kiosk am Hafen ist wegen Umbau geschlossen. Sie bekommen die Karten direkt beim Einsteigen auf dem Boot.",
+    "Ansage: Wer sicher mitfahren möchte, kommt am besten eine halbe Stunde vor der Abfahrt. Unser Büro ist wie immer von neun bis siebzehn Uhr für Sie da, Karten verkaufen wir dort aber nicht.",
   ],
   1,
 );
@@ -83,14 +83,14 @@ const bootstourItems = [
     "inference",
     "HARD",
     "Familie Roth wollte ihre Karten online kaufen. Was bedeutet die Ansage für sie?",
-    "Sie kauft die Karten nur noch am Kiosk am Hafen.",
+    "Sie kauft die Karten beim Einsteigen auf dem Boot.",
     [
       "Sie kann die Karten wie geplant online kaufen.",
       "Sie bekommt die Karten im Büro der Tourist-Information.",
-      "Sie kauft die Karten erst direkt auf dem Boot.",
+      "Sie kauft die Karten vorher am Kiosk am Hafen.",
     ],
     3,
-    "„Karten kann man allerdings nicht mehr online kaufen, sondern nur noch am Kiosk am Hafen, auch nicht direkt auf dem Boot.“ Das Büro der Tourist-Information wird nur mit seinen Öffnungszeiten genannt, nicht als Verkaufsstelle.",
+    "„Sie bekommen die Karten direkt beim Einsteigen auf dem Boot.“ Online geht diese Woche nicht, der Kiosk am Hafen ist wegen Umbau geschlossen, und im Büro der Tourist-Information werden keine Karten verkauft.",
   ),
 ];
 
@@ -105,7 +105,7 @@ const lFotowochenende = a.clip(
     "Organisatorin: Liebe Teilnehmerinnen und Teilnehmer, hier ist Petra vom Fotoclub. Zu unserem Wochenende im Naturpark gibt es ein paar Änderungen gegenüber dem gedruckten Programm.",
     "Organisatorin: Die Abfahrt am Freitag ist erst um halb sechs, weil der Bus vorher nicht frei ist. Treffpunkt bleibt der Parkplatz am Rathaus. Die Jugendherberge ist überbucht, wir wohnen deshalb im Naturfreundehaus, das liegt nur einen Kilometer entfernt.",
     "Organisatorin: Herr Kaya ist leider krank, den Workshop zur Bildbearbeitung am Samstag übernimmt Frau Winkler. Ich hatte zuerst gedacht, wir müssten das Abendessen am Samstag auf zwanzig Uhr legen, weil der Workshop länger dauert. Das ist aber nicht nötig, es bleibt bei neunzehn Uhr.",
-    "Organisatorin: Durch die neue Unterkunft wird es etwas teurer, statt fünfundachtzig jetzt fünfundneunzig Euro. Dafür ist das Frühstück im Preis enthalten, in der Jugendherberge hätte es extra gekostet. Das Abendessen und die Busfahrt bezahlt jeder wie bisher selbst, und wer Fahrräder ausleihen möchte, zahlt dort fünf Euro extra. Die Rückfahrt am Sonntag bleibt bei siebzehn Uhr. Bitte denkt an feste Schuhe und eure Kamera. Bis Freitag!",
+    "Organisatorin: Durch die neue Unterkunft wird es etwas teurer, statt fünfundachtzig jetzt fünfundneunzig Euro. Die Busfahrt ist wie bisher im Preis enthalten. Das Frühstück dagegen, das in der Jugendherberge dabei gewesen wäre, kostet im Naturfreundehaus sechs Euro extra. Das Abendessen bezahlt jeder selbst, und wer Fahrräder ausleihen möchte, zahlt dort fünf Euro. Die Rückfahrt am Sonntag bleibt bei siebzehn Uhr. Bitte denkt an feste Schuhe und eure Kamera. Bis Freitag!",
   ],
 );
 const foto = a.forClip(lFotowochenende);
@@ -135,10 +135,10 @@ const fotoItems = [
     "inference",
     "MID",
     "Wofür müssen die Teilnehmenden nichts extra bezahlen?",
-    "das Frühstück",
-    ["das Abendessen", "die Busfahrt", "Fahrräder zum Ausleihen"],
-    0,
-    "„Dafür ist das Frühstück im Preis enthalten.“ Abendessen und Busfahrt bezahlt jeder „wie bisher selbst“, für Fahrräder zahlt man fünf Euro extra.",
+    "die Busfahrt hin und zurück",
+    ["das Frühstück in der Unterkunft", "das Abendessen am Samstag", "ein Leihfahrrad vor Ort"],
+    1,
+    "„Die Busfahrt ist wie bisher im Preis enthalten.“ Das Frühstück war nur in der Jugendherberge dabei, im Naturfreundehaus kostet es sechs Euro extra; das Abendessen bezahlt jeder selbst, ein Leihfahrrad kostet fünf Euro.",
   ),
 ];
 
