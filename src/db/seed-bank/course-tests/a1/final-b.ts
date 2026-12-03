@@ -382,7 +382,7 @@ const listening = [
     besprechung.key,
     "detail",
     "MID",
-    "Wann beginnt die Besprechung morgen?",
+    "Wann möchte Herr Becker die Besprechung morgen anfangen?",
     "um 8.30 Uhr",
     ["um 11 Uhr", "um 9.30 Uhr"],
     0,

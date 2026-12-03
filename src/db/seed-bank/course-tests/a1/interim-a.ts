@@ -206,7 +206,7 @@ const erdbeeren = clip(
   "Einkaufen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet heute nicht drei Euro fünfzig wie sonst, sondern nur zwei Euro dreißig. Gestern waren es noch zwei Euro fünfzig. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
+    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet heute nicht drei Euro fünfzig wie sonst, sondern nur zwei Euro dreißig. Gestern hatten wir ein Angebot: zwei Euro fünfzig. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
   ],
 );
 

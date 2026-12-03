@@ -209,7 +209,7 @@ const verspaetung = clip(
   "Arbeit und Termine",
   [{ label: "Frau Reuter", voice: "D" }],
   [
-    "Frau Reuter: Guten Morgen, Herr Koch, hier ist Frau Reuter. Es tut mir leid, ich komme heute später. Mein Zug hat Verspätung und kommt erst um neun Uhr an. Dann nehme ich ein Taxi. Dann bin ich um halb zehn im Büro. Nein, ich meine: Auf der Straße ist Stau, ich bin erst um zehn Uhr da. Bitte sagen Sie das Frau Berger. Danke!",
+    "Frau Reuter: Guten Morgen, Herr Koch, hier ist Frau Reuter. Es tut mir leid, ich komme heute später. Mein Zug hat Verspätung und kommt erst um neun Uhr an. Dann nehme ich ein Taxi. Dann bin ich um halb zehn im Büro. Ach nein, auf der Straße ist Stau, dann bin ich erst um zehn Uhr da. Bitte sagen Sie das Frau Berger. Danke!",
   ],
 );
 
