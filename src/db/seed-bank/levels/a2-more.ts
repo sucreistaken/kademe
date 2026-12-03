@@ -109,10 +109,10 @@ const listeningItems = [
     "detail",
     "EASY",
     "Wo treffen sich die Besucher zur Führung?",
-    "Dort, wo man Jacken abgibt.",
+    "Dort, wo man Auskunft bekommt.",
     ["Dort, wo man ins Haus kommt.", "Dort, wo man Karten kauft.", "Dort, wo die Spielsachen sind."],
     3,
-    "\"Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe\", also dort, wo man Jacken abgibt. Der Eingang ist der ersetzte Ort; die Kasse liegt im Erdgeschoss, ist aber nicht der Treffpunkt; die Spielsachen sind das Thema der Ausstellung, nicht der Treffpunkt.",
+    "\"Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe\", also dort, wo man Auskunft bekommt; die Garderobe ist nur daneben. Der Eingang ist der ersetzte Ort; die Kasse liegt im Erdgeschoss, ist aber nicht der Treffpunkt; die Spielsachen sind das Thema der Ausstellung, nicht der Treffpunkt.",
   ),
   museum.tfng(
     "detail",

@@ -70,7 +70,7 @@ const lRad = a.clip(
 const rad = a.forClip(lRad);
 
 // ---- Who says what 3: eating less meat (moderator C, guests A, B, D)
-// v2: Franziska is against a meat-free school day, Gerd names the real reason after two wrong ones, Ruth partly agrees with Franziska.
+// v2: Franziska is against a meat-free school day, Gerd rules out his wife and his doctor before naming the price, Ruth partly agrees with Franziska.
 
 const lFleisch = a.clip(
   "weniger-fleisch-v2",
@@ -85,7 +85,7 @@ const lFleisch = a.clip(
   [
     "Moderator: Guten Tag bei „Mittagstisch“! Heute sprechen wir darüber, ob wir alle weniger Fleisch essen sollten. Zu Gast sind Franziska, Gerd und Ruth.",
     "Franziska: Ich esse seit drei Jahren gar kein Fleisch mehr und vermisse nichts. Viele wünschen sich ja einen vegetarischen Tag pro Woche in der Schulkantine. Ich nicht. Wenn man Kindern etwas verbietet, wird es nur interessanter. Die sollen selbst entscheiden.",
-    "Gerd: Das wundert mich jetzt, das hätte ich von Ihnen nicht gedacht. Bei uns gibt es sonntags Braten, das ist Tradition. Unter der Woche esse ich inzwischen aber weniger Fleisch. Meine Frau isst schon lange vegetarisch, aber deswegen ist es nicht. Am Preis liegt es auch nicht. Mein Arzt hat es mir empfohlen. Und die Umwelt? Darüber habe ich ehrlich gesagt nie nachgedacht.",
+    "Gerd: Das wundert mich jetzt, das hätte ich von Ihnen nicht gedacht. Bei uns gibt es sonntags Braten, das ist Tradition. Unter der Woche esse ich inzwischen aber weniger Fleisch. Meine Frau isst schon lange vegetarisch, aber deswegen ist es nicht. Mein Arzt sagt mir das seit Jahren, auf den habe ich aber nie gehört. Nein, Fleisch ist einfach so teuer geworden, das zahle ich nicht mehr jeden Tag. Und die Umwelt? Darüber habe ich ehrlich gesagt nie nachgedacht.",
     "Gerd: Und wissen Sie was? Ich koche jetzt Gerichte mit Linsen und Bohnen, die ich früher nie probiert hätte.",
     "Moderator: Ruth, wie ist es bei Ihnen?",
     "Ruth: Ich esse Fleisch nur noch am Wochenende, und zwar vom Metzger. Da kaufe ich schon immer. Unter der Woche nehme ich oft Fleischersatz aus dem Supermarkt, die Würstchen aus Erbsen schmecken meinen Kindern sogar besser.",
@@ -116,7 +116,7 @@ const lPraxis = a.clip(
   "Gesundheit",
   [{ label: "Frau Köhler", voice: "D" }],
   [
-    "Frau Köhler: Guten Tag, hier ist die Praxis von Doktor Marek. Es geht um Ihren Termin am Dienstag. Wir müssen ihn leider verschieben, der Doktor ist krank. Der neue Termin ist am Donnerstag um zehn Uhr fünfzehn. Bitte kommen Sie nüchtern, also ohne Frühstück, wir nehmen Blut ab. Wenn der Termin nicht passt, rufen Sie uns an: null, sieben, eins, vier, sieben, neun, zwei, eins, drei. Ich wiederhole: null, sieben, eins, vier, sieben, neun, zwei, eins, drei.",
+    "Frau Köhler: Guten Tag, hier ist die Praxis von Doktor Marek. Es geht um Ihren Termin am Dienstag. Wir müssen ihn leider verschieben, Doktor Marek ist an dem Tag auf einer Fortbildung. Der neue Termin ist am Donnerstag um zehn Uhr fünfzehn. Bitte kommen Sie nüchtern, also ohne Frühstück, wir nehmen Blut ab. Wenn der Termin nicht passt, rufen Sie uns an: null, sieben, eins, vier, sieben, neun, zwei, eins, drei. Ich wiederhole: null, sieben, eins, vier, sieben, neun, zwei, eins, drei.",
   ],
 );
 const praxis = a.forClip(lPraxis);
@@ -212,14 +212,14 @@ const listeningItems = [
     "detail",
     "MID",
     "Warum isst Gerd unter der Woche weniger Fleisch?",
-    "Sein Arzt hat es ihm empfohlen.",
+    "Das Fleisch ist ihm zu teuer.",
     [
-      "Der Preis ist ihm zu hoch.",
-      "Er will damit etwas für die Umwelt tun.",
+      "Sein Arzt hat es ihm geraten.",
+      "Er will die Umwelt schützen.",
       "Seine Frau isst vegetarisch.",
     ],
-    0,
-    "Gerd nennt selbst zwei Gründe, die es nicht sind: Seine Frau isst vegetarisch, „aber deswegen ist es nicht“, und „am Preis liegt es auch nicht“. Über die Umwelt hat er „nie nachgedacht“. Der Grund: „Mein Arzt hat es mir empfohlen.“",
+    2,
+    "Gerd nennt selbst zwei Gründe, die es nicht sind: Seine Frau isst vegetarisch, „aber deswegen ist es nicht“, und auf seinen Arzt hat er „nie gehört“. Über die Umwelt hat er „nie nachgedacht“. Der Grund: Fleisch ist „so teuer geworden“, das zahlt er nicht mehr jeden Tag.",
   ),
 
   // ---- Short announcement 1: museum
@@ -227,10 +227,10 @@ const listeningItems = [
     "detail",
     "MID",
     "Wo und wann beginnt die Führung heute?",
-    "im Raum acht, um vierzehn Uhr",
-    ["im Raum acht, um fünfzehn Uhr", "im Raum drei, um fünfzehn Uhr", "im Raum drei, um vierzehn Uhr"],
+    "vor dem Raum acht, um vierzehn Uhr",
+    ["vor dem Raum acht, um fünfzehn Uhr", "vor dem Raum drei, um fünfzehn Uhr", "vor dem Raum drei, um vierzehn Uhr"],
     1,
-    "Fünfzehn Uhr im Programmheft ist ein Druckfehler; die Führung beginnt „wie jeden Tag um vierzehn Uhr“. Die Fotos hängen im Raum drei, Treffpunkt für die Führung ist aber der Raum acht.",
+    "Fünfzehn Uhr im Programmheft ist ein Druckfehler; die Führung beginnt „wie jeden Tag um vierzehn Uhr“. Die Fotos hängen im Raum drei, Treffpunkt für die Führung ist aber „vor dem Raum acht“.",
   ),
   museum.tfng(
     "detail",
@@ -254,16 +254,16 @@ const listeningItems = [
       ["nüchtern", "ohne Frühstück", "nüchtern kommen"],
       ["07147 921 3", "071479213", "07147/9213", "07147 9213"],
     ],
-    "g1: Der Termin wird vom Dienstag auf den Donnerstag verschoben, weil der Doktor krank ist. g2: \"um zehn Uhr fünfzehn\". g3: \"Bitte kommen Sie nüchtern, also ohne Frühstück.\" g4: Die Nummer wird zweimal ziffernweise genannt; bei der Nummer zählen nur die Ziffern.",
+    "g1: Der Termin wird vom Dienstag auf den Donnerstag verschoben, weil der Doktor auf einer Fortbildung ist. g2: \"um zehn Uhr fünfzehn\". g3: \"Bitte kommen Sie nüchtern, also ohne Frühstück.\" g4: Die Nummer wird zweimal ziffernweise genannt; bei der Nummer zählen nur die Ziffern.",
   ),
   praxis.tfng(
     "detail",
     "MID",
     [
-      ["Der Termin wird auf einen späteren Wochentag verlegt und beginnt um Viertel nach zehn.", "R"],
-      ["Weil der Doktor krank ist, fällt der Termin ganz aus, und die Praxis meldet sich noch einmal.", "F"],
+      ["Der Termin wird verschoben, weil der Arzt krank ist.", "F"],
+      ["Passt der neue Termin nicht, soll man in der Praxis anrufen.", "R"],
     ],
-    "Der Termin wird vom Dienstag auf Donnerstag, zehn Uhr fünfzehn, verschoben (R). Er fällt nicht aus; wer den neuen Termin nicht wahrnehmen kann, soll selbst in der Praxis anrufen (F).",
+    "Der Termin wird verschoben, aber nicht wegen Krankheit: Doktor Marek ist „auf einer Fortbildung“ (F). „Wenn der Termin nicht passt, rufen Sie uns an“, die Nummer wird zweimal genannt (R).",
   ),
 
   // ---- Short announcement 3: weather and traffic

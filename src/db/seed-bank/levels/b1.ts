@@ -1176,7 +1176,7 @@ const lMailbox = clip(
 );
 const mailbox = forClip(lMailbox.key);
 
-// ---- Clip 2: guided tour in front of a group, a visitor guesses twice (v4: fewer trainees, sales start corrected, meetings more often, the trial day is the only new rule)
+// ---- Clip 2: guided tour in front of a group, a visitor guesses twice (v4: fewer trainees, sales start corrected, meetings more often, the photo is the only new rule, the visitor's e-mail guess is answered)
 
 const lFuehrung = clip(
   "v2-l-b1-betriebsfuehrung-v4",
@@ -1195,8 +1195,8 @@ const lFuehrung = clip(
     "Besucherin: Und wann ist Feierabend?",
     "Herr Brandt: In der Backstube meistens am späten Vormittag, dafür ist der Nachmittag frei.",
     "Herr Brandt: Hier rechts ist unser Schulungsraum. Dort treffen sich alle Auszubildenden, auch die aus den Filialen. Früher war das einmal im Monat. Die Auszubildenden wollten sich aber öfter sehen, deshalb treffen wir uns jetzt alle zwei Wochen.",
-    "Besucherin: Und wie bewirbt man sich bei Ihnen? Mit einer Mappe aus Papier?",
-    "Herr Brandt: Papier oder E-Mail, das ging bei uns schon immer beides. Ein Foto wollten wir noch nie, und Erfahrung in einer Backstube brauchen Sie nicht, das war auch früher so. Neu ist nur der Probetag: Früher gab es ein Gespräch, heute arbeitet jeder Bewerber zuerst einen Tag bei uns mit. Danach entscheiden beide Seiten.",
+    "Besucherin: Und wie bewirbt man sich bei Ihnen? Heute sicher nur noch per E-Mail, oder?",
+    "Herr Brandt: Nein, Papier oder E-Mail, das ging bei uns schon immer beides. Den Probetag gibt es auch schon lange: Jeder Bewerber arbeitet zuerst einen Tag bei uns mit, danach entscheiden beide Seiten. Erfahrung in einer Backstube brauchen Sie nicht, das war auch früher so. Geändert hat sich nur eins: Früher wollten wir ein Foto sehen, heute verzichten wir darauf.",
     "Herr Brandt: So, jetzt haben Sie noch Zeit für Fragen, und danach gibt es frisches Gebäck für alle.",
   ],
 );
@@ -1250,7 +1250,7 @@ const lWerkstatt = clip(
 );
 const werkstatt = forClip(lWerkstatt.key);
 
-// ---- Clip 5: radio tip, two voices (v4: the opening day moves because of the holiday, a planned price rise and a planned age change are both dropped, the rain rule changes, the sauna guess is answered)
+// ---- Clip 5: radio tip, two voices (v4: the poster shows an old opening day, a planned price rise and a planned age change are both dropped, the rain rule changes, the sauna guess is answered)
 
 const lFreibad = clip(
   "v2-l-b1-freibad-tipp-v4",
@@ -1262,9 +1262,9 @@ const lFreibad = clip(
   ],
   [
     "Tobias Kern: Und jetzt unser Freizeittipp für das Wochenende. Meine Kollegin Nina Roth war für uns im Freibad am Südpark. Nina, was gibt es Neues?",
-    "Nina Roth: Hallo Tobias. Das Freibad öffnet in diesem Jahr früher als sonst, nicht erst Mitte Mai, sondern schon Anfang Mai.",
-    "Tobias Kern: Am ersten Mai? Das ist doch ein Feiertag.",
-    "Nina Roth: Genau, deshalb geht es erst am zweiten Mai los. Der Eintritt sollte eigentlich auf fünf Euro steigen. Das hat die Stadt aber gestoppt, er bleibt bei vier Euro fünfzig. Kinder unter sechs Jahren kommen kostenlos rein.",
+    "Nina Roth: Hallo Tobias. Das Freibad öffnet in diesem Jahr früher als sonst, nicht erst Mitte Mai, sondern schon am dritten Mai.",
+    "Tobias Kern: Am dritten? Auf dem Plakat am Eingang steht doch der zehnte.",
+    "Nina Roth: Das Plakat ist alt. Zuerst war der zehnte geplant, aber die Arbeiten am Becken sind schon fertig. Es bleibt also beim dritten Mai. Der Eintritt sollte eigentlich auf fünf Euro steigen. Das hat die Stadt aber gestoppt, er bleibt bei vier Euro fünfzig. Kinder unter sechs Jahren kommen kostenlos rein.",
     "Tobias Kern: Ich dachte, das gilt jetzt bis sieben?",
     "Nina Roth: Das war geplant, aber es bleibt bei sechs.",
     "Tobias Kern: Und wann kann man schwimmen gehen?",
@@ -1414,14 +1414,14 @@ const listeningItems: SeedItem[] = [
     "Die Besucherin vermutet sechs Uhr; um sechs öffnen aber nur die Filialen, der Verkauf beginnt eine halbe Stunde vorher, um halb sechs. Um drei fangen die Bäcker an, um fünf beginnt der Verkauf nur samstags."),
   fuehrung.choice("inference", "HARD",
     "Was ist bei einer Bewerbung heute anders als früher?",
-    "Man hilft vor der Zusage einen Tag im Betrieb.",
+    "Ein Foto muss man jetzt nicht mehr mitschicken.",
     [
       "Man kann sich jetzt auch per E-Mail bewerben.",
-      "Ein Foto muss man nicht mehr mitschicken.",
+      "Man arbeitet vor der Zusage einen Tag mit.",
       "Erfahrung in einer Backstube ist kein Muss mehr.",
     ],
-    0,
-    "Neu ist „nur der Probetag“: Früher gab es ein Gespräch, heute arbeitet jeder Bewerber zuerst einen Tag mit. Papier oder E-Mail ging „schon immer beides“, ein Foto wollte die Bäckerei „noch nie“, und Erfahrung war „auch früher“ keine Bedingung; diese drei Punkte haben sich also nicht geändert."),
+    2,
+    "Geändert hat sich „nur eins“: Früher wollte die Bäckerei ein Foto sehen, heute verzichtet sie darauf. Die Besucherin vermutet, man bewerbe sich heute nur per E-Mail, aber Papier oder E-Mail ging „schon immer beides“. Den Probetag „gibt es auch schon lange“, und Erfahrung war „auch früher“ keine Bedingung; diese drei Punkte sind also nicht neu."),
 
   // ---- Clip 3
   gespraech.tfng("detail", "MID",
@@ -1486,15 +1486,15 @@ const listeningItems: SeedItem[] = [
 
   // ---- Clip 5
   freibad.choice("detail", "MID",
-    "Was stimmt für diese Badesaison?",
-    "Sie beginnt früher, der Eintritt bleibt gleich.",
+    "Ab wann ist das Freibad offen, und was kostet der Eintritt?",
+    "ab dem dritten Mai, vier Euro fünfzig",
     [
-      "Sie beginnt früher, der Eintritt wird teurer.",
-      "Sie beginnt wie sonst, der Eintritt wird teurer.",
-      "Sie beginnt wie sonst, der Eintritt bleibt gleich.",
+      "ab dem zehnten Mai, fünf Euro",
+      "ab dem dritten Mai, fünf Euro",
+      "ab dem zehnten Mai, vier Euro fünfzig",
     ],
-    3,
-    "Das Bad öffnet „früher als sonst“, nicht Mitte Mai, sondern am zweiten Mai. Der Eintritt sollte auf fünf Euro steigen, die Stadt hat das aber gestoppt: Er „bleibt bei vier Euro fünfzig“."),
+    1,
+    "Das Bad öffnet „schon am dritten Mai“; der zehnte steht auf dem alten Plakat und war nur zuerst geplant. Der Eintritt sollte auf fünf Euro steigen, die Stadt hat das aber gestoppt: Er „bleibt bei vier Euro fünfzig“."),
   freibad.choice("detail", "MID",
     "Was gilt im Freibad bei Regen?",
     "Man kann schwimmen, die Sauna ist zu.",
@@ -1507,11 +1507,11 @@ const listeningItems: SeedItem[] = [
     "Neu ist: „Bei Regen bleibt das Becken jetzt offen“, früher war es dann geschlossen. Tobias vermutet, man könne in die Sauna gehen, aber die wird renoviert und ist erst im Herbst wieder offen."),
   freibad.tfng("detail", "MID",
     [
-      ["Das Freibad öffnet in diesem Jahr an einem Feiertag.", "F"],
+      ["Das Freibad öffnet in diesem Jahr später, als es auf dem Plakat steht.", "F"],
       ["Kinder unter sieben Jahren zahlen keinen Eintritt.", "F"],
       ["Am Wochenende kann man früher am Tag schwimmen als unter der Woche.", "R"],
     ],
-    "Der erste Mai ist ein Feiertag, „deshalb geht es erst am zweiten Mai los“ (F). Die Grenze sollte auf sieben steigen, „es bleibt bei sechs“ (F). Unter der Woche ab zehn, am Wochenende „schon ab acht“ (R)."),
+    "Auf dem alten Plakat steht der zehnte Mai, das Bad öffnet aber schon am dritten, also früher (F). Die Grenze sollte auf sieben steigen, „es bleibt bei sechs“ (F). Unter der Woche ab zehn, am Wochenende „schon ab acht“ (R)."),
 
   // ---- Clip 6 (table completion)
   tanzkurs.notes("detail", "MID",
@@ -1540,11 +1540,11 @@ const listeningItems: SeedItem[] = [
     "„Einen Partner brauchen Sie nicht, wir wechseln im Kurs ständig.“ Straßenschuhe sind im Studio „eigentlich“ verboten, im Oktober wird aber im Gemeindesaal getanzt, und dort „können Sie Ihre normalen Schuhe anlassen“. Jede falsche Antwort kehrt eine der beiden Regeln um."),
   tanzkurs.tfng("detail", "MID",
     [
-      ["Sandra kann sich noch während des Telefonats für den Kurs anmelden.", "F"],
-      ["Im Oktober findet der Kurs nicht in der Halle des Studios statt.", "R"],
-      ["Sandra bezahlt den Kurs am ersten Abend bar.", "F"],
+      ["Sandra meldet sich am Telefon für den Kurs an.", "F"],
+      ["Ein Kursabend dauert anderthalb Stunden.", "R"],
+      ["Den Kurs bezahlt man vor dem ersten Abend per Überweisung.", "R"],
     ],
-    "„Am Telefon geht das leider nicht, nur über unsere Internetseite“; Sandra meldet sich am Abend an (F). Die Halle wird umgebaut, getanzt wird im Gemeindesaal nebenan (R). Das Geld soll sie vor dem ersten Abend überweisen, „bar nehmen wir leider nicht“ (F)."),
+    "„Am Telefon geht das leider nicht, nur über unsere Internetseite“; Sandra meldet sich am Abend dort an (F). Der Kurs beginnt im Oktober erst um zwanzig Uhr und geht bis einundzwanzig Uhr dreißig, also anderthalb Stunden (R). Das Geld soll sie vor dem ersten Abend überweisen, „bar nehmen wir leider nicht“ (R)."),
 
   // ---- Clip 7 (table completion, four voices)
   grillparty.notes("detail", "MID",
@@ -1572,11 +1572,11 @@ const listeningItems: SeedItem[] = [
     "Pia: Im Garten ist es abends „viel zu kalt“. Ruben: Im Keller passen dreißig Leute rein, und die Hausverwaltung hat „schon zugesagt“. Der elfte war das alte, falsche Datum."),
   grillparty.tfng("detail", "MID",
     [
-      ["Für Becher muss niemand mehr sorgen, Ole hat noch einen Karton davon.", "R"],
-      ["Pia bringt zwei Kuchen mit, den Salat macht Mila.", "F"],
-      ["Das Fest beginnt um achtzehn Uhr, weil Ruben bis fünf arbeitet.", "F"],
+      ["Für die Becher sorgt Ole.", "R"],
+      ["Mila macht den Salat, die Musikanlage bringt Ruben mit.", "F"],
+      ["Das Fest beginnt um neunzehn Uhr, weil Ruben bis dahin arbeitet.", "F"],
     ],
-    "Ole hat die Becher vom Sommerfest (R). Mila macht den Salat, aber Pia backt auf Milas Rat Muffins statt Kuchen (F). Weil Pia bis halb sieben Seminar hat, einigen sie sich auf neunzehn Uhr (F)."),
+    "Ole hat noch einen Karton Becher vom Sommerfest; Ruben wollte auch Becher kaufen, spart sich das aber (R). Mila macht den Nudelsalat, die Musikanlage besorgt aber Ole von seinem Cousin (F). Neunzehn Uhr stimmt, aber nicht wegen Ruben: Er arbeitet nur bis fünf, Pia hat bis halb sieben Seminar (F)."),
 
   // ---- Clip 8 (table completion, announcement)
   bahn.notes("detail", "MID",
