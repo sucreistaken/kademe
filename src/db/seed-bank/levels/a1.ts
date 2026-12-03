@@ -1299,7 +1299,7 @@ const lNachrichtenOrte = clip(
   ],
   [
     "Julia: Hallo Mama, ich bin's, Julia. Ich bin noch beim Einkaufen. Milch habe ich, Brot auch, aber Käse finde ich nicht. Ich bin gleich an der Kasse.",
-    "Herr Lang: Hallo Schatz, ich warte schon eine Stunde. Der Doktor hat so viele Patienten. Es dauert noch bis halb vier. Nein, warte, doch: bis halb vier.",
+    "Herr Lang: Hallo Schatz, ich warte schon eine Stunde. Der Doktor hat so viele Patienten. Die Frau am Empfang sagt, es dauert noch bis drei. Nein, jetzt sagt sie: bis halb vier.",
     "Leon: Hallo Opa, hier ist Leon. Mein Zug kommt nicht um vier, sondern erst um fünf. Ich warte hier auf Gleis drei. Kannst du mich dann abholen?",
     "Frau Sommer: Hallo Tom, wir wollten eigentlich ins Kino, aber der Film beginnt erst um neun. Jetzt sitzen wir im Restaurant, am Fenster, und ich habe schon einen Salat bestellt. Komm schnell!",
   ],
