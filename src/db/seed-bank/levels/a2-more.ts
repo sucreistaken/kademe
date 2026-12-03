@@ -53,12 +53,12 @@ const breakfast = a.forClip(lBreakfast);
 // ================================================================ LISTENING: short announcements
 
 const lMuseum = a.clip(
-  "museum-fuehrung-durchsage",
+  "museum-fuehrung-durchsage-v2",
   "Durchsage im Stadtmuseum",
   "Museum und Ausstellung",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Liebe Besucherinnen und Besucher, herzlich willkommen im Stadtmuseum! Um halb drei beginnt heute die Führung durch die neue Ausstellung über alte Spielsachen. Wir treffen uns nicht im Café, sondern an der Kasse im Erdgeschoss. Die Führung kostet drei Euro, mit der Museumskarte ist sie kostenlos. Und noch etwas: Heute schließt das Museum schon um siebzehn Uhr. Ich wiederhole: schon um siebzehn Uhr. Vielen Dank!",
+    "Durchsage: Liebe Besucherinnen und Besucher, herzlich willkommen im Stadtmuseum! Heute um drei Uhr beginnt die Führung durch die neue Ausstellung über alte Spielsachen. Die Kasse finden Sie im Erdgeschoss. Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe. Die Führung kostet drei Euro, mit der Museumskarte ist sie kostenlos. Das Museum schließt heute wie jeden Tag um achtzehn Uhr. Vielen Dank und viel Spaß!",
   ],
 );
 const museum = a.forClip(lMuseum);
@@ -75,12 +75,12 @@ const lBookshop = a.clip(
 const bookshop = a.forClip(lBookshop);
 
 const lSports = a.clip(
-  "sporthaus-radiowerbung",
+  "sporthaus-radiowerbung-v2",
   "Radiowerbung: Sporthaus Lang",
   "Werbung und Sport",
   [{ label: "Sprecherin", voice: "A" }],
   [
-    "Sprecherin: Sie laufen gern oder fahren Rad? Dann ist jetzt die beste Zeit für das Sporthaus Lang in der Bahnhofstraße! Diese Woche gibt es Laufschuhe mit dreißig Prozent Rabatt, und Rucksäcke bekommen Sie schon ab neunzehn Euro neunzig. Die Aktion dauert nicht nur bis Freitag, sondern sogar bis Sonntag! Und am Samstag bekommen alle Kinder eine kleine Überraschung. Sporthaus Lang, Bahnhofstraße zwölf. Noch einmal: Bahnhofstraße zwölf!",
+    "Sprecherin: Sie laufen gern oder fahren Rad? Dann ist jetzt die beste Zeit für das Sporthaus Lang in der Bahnhofstraße! Diese Woche gibt es Laufschuhe mit dreißig Prozent Rabatt, und Rucksäcke bekommen Sie schon ab neunzehn Euro neunzig. Die Aktion dauert nicht nur bis Freitag, sondern wir haben sie bis Sonntag verlängert! Und am Samstag bekommen alle Kinder eine kleine Überraschung. Sporthaus Lang, Bahnhofstraße zwölf. Noch einmal: Bahnhofstraße zwölf!",
   ],
 );
 const sports = a.forClip(lSports);
@@ -109,20 +109,20 @@ const listeningItems = [
     "detail",
     "EASY",
     "Wo treffen sich die Besucher zur Führung?",
-    "An der Kasse im Erdgeschoss.",
-    ["Im Café des Museums.", "Vor dem Eingang des Museums.", "Im Raum mit den Spielsachen."],
+    "Dort, wo man Jacken abgibt.",
+    ["Direkt vor dem Haupteingang.", "An der Kasse im Erdgeschoss.", "Bei den alten Spielsachen."],
     3,
-    "\"Wir treffen uns nicht im Café, sondern an der Kasse im Erdgeschoss.\" Das Café ist der korrigierte Ort; Eingang und Ausstellungsraum werden nicht als Treffpunkt genannt.",
+    "\"Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe.\" Der Eingang ist der ersetzte Ort; die Kasse liegt im Erdgeschoss, ist aber nicht der Treffpunkt, und der Ausstellungsraum wird nicht genannt.",
   ),
   museum.tfng(
     "detail",
     "MID",
     [
-      ["Die Führung beginnt heute am frühen Nachmittag.", "R"],
-      ["Mit der Museumskarte zahlt man für die Führung drei Euro.", "F"],
-      ["Das Museum schließt heute um 17 Uhr.", "R"],
+      ["Die Führung beginnt heute um halb drei.", "F"],
+      ["Mit der Museumskarte ist die Führung kostenlos.", "R"],
+      ["Das Museum schließt heute um achtzehn Uhr.", "R"],
     ],
-    "1 R: \"Um halb drei beginnt heute die Führung.\" 2 F: Drei Euro kostet die Führung ohne Karte, mit der Museumskarte ist sie kostenlos. 3 R: \"Heute schließt das Museum schon um siebzehn Uhr\" (wird wiederholt).",
+    "1 F: Die Führung beginnt um drei Uhr, nicht um halb drei. 2 R: Drei Euro kostet sie ohne Karte, mit der Museumskarte ist sie kostenlos. 3 R: Es schließt wie jeden Tag um achtzehn Uhr.",
   ),
 
   bookshop.notes(
@@ -149,20 +149,21 @@ const listeningItems = [
   sports.choice(
     "detail",
     "MID",
-    "Bis wann gilt die Aktion im Sporthaus Lang?",
-    "Bis Sonntag.",
-    ["Bis Freitag.", "Bis Samstag.", "Bis Montag."],
+    "Wie lange gilt die Aktion im Sporthaus Lang?",
+    "Bis Sonntag, zwei Tage länger geplant.",
+    ["Bis Freitag, so wie zuerst geplant.", "Bis Samstag, dem Tag der Kinder.", "Bis Montag, eine Woche mehr."],
     0,
-    "\"Die Aktion dauert nicht nur bis Freitag, sondern sogar bis Sonntag.\" Freitag ist der Wert, der ersetzt wird; der Samstag kommt nur als Tag der Überraschung für Kinder vor, der Montag nicht.",
+    "Die Aktion sollte bis Freitag dauern und wurde bis Sonntag verlängert, also um zwei Tage. Freitag ist der alte Termin; der Samstag ist nur der Tag der Überraschung für Kinder; eine Woche mehr wird nicht genannt.",
   ),
   sports.tfng(
     "detail",
     "MID",
     [
+      ["Auf Laufschuhe gibt es dreißig Prozent Rabatt.", "R"],
       ["Die Kinder bekommen am Sonntag eine kleine Überraschung.", "F"],
-      ["Laufschuhe sind in dieser Woche billiger als sonst.", "R"],
+      ["Rucksäcke kosten ab neunzehn Euro neunzig.", "R"],
     ],
-    "1 F: Die Überraschung gibt es am Samstag. 2 R: Laufschuhe gibt es mit dreißig Prozent Rabatt.",
+    "1 R: Laufschuhe gibt es mit dreißig Prozent Rabatt. 2 F: Die Überraschung gibt es am Samstag. 3 R: Rucksäcke gibt es ab 19,90 Euro.",
   ),
 ];
 
