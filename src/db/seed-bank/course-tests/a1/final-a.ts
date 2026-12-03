@@ -284,57 +284,57 @@ const grammar = [
 // ---------------------------------------------------------------- LISTENING
 
 const kaufhaus = clip(
-  "course-a1-a-l-kaufhaus",
+  "course-a1-a-l-kaufhaus-v2",
   "Durchsage im Kaufhaus",
   "Kleidung und Einkaufen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Winterjacken billiger. Sie finden die Jacken im dritten Stock. Mützen und Schals gibt es im zweiten Stock. Unser Café ist im Erdgeschoss. Wir haben heute bis zwanzig Uhr für Sie geöffnet.",
+    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Winterjacken billiger. Die Jacken finden Sie nicht mehr im Erdgeschoss, sondern jetzt im dritten Stock. Mützen und Schals gibt es im zweiten Stock. Unser Café ist im Erdgeschoss. Wir haben heute bis zwanzig Uhr für Sie geöffnet.",
   ],
 );
 
 const praxisAnruf = clip(
-  "course-a1-a-l-praxis-anruf",
+  "course-a1-a-l-praxis-anruf-v2",
   "Anruf von der Arztpraxis",
   "Gesundheit",
   [{ label: "Frau Kuhn", voice: "A" }],
   [
-    "Frau Kuhn: Guten Tag, Herr Maurer, hier ist Frau Kuhn von der Praxis Doktor Hahn. Sie haben ja Rückenschmerzen. Der Doktor sagt: Nehmen Sie die Tabletten dreimal am Tag, morgens, mittags und abends. Die Creme brauchen Sie nur einmal am Tag, am Abend. Und gehen Sie zweimal in der Woche schwimmen. Gute Besserung!",
+    "Frau Kuhn: Guten Tag, Herr Maurer, hier ist Frau Kuhn von der Praxis Doktor Hahn. Sie haben ja Rückenschmerzen. Der Doktor sagt: Nehmen Sie die Tabletten zweimal am Tag. Nein, Entschuldigung: dreimal am Tag, morgens, mittags und abends. Die Creme brauchen Sie nur einmal am Tag, am Abend. Und gehen Sie zweimal in der Woche schwimmen. Gute Besserung!",
   ],
 );
 
 const kursAusfall = clip(
-  "course-a1-a-l-kurs-ausfall",
+  "course-a1-a-l-kurs-ausfall-v2",
   "Nachricht von der Sprachschule",
   "Deutschkurs",
   [{ label: "Herr Roth", voice: "C" }],
   [
-    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag fällt leider aus. Ihre Lehrerin ist krank. Wir sehen uns am Donnerstag. Am Donnerstag beginnt der Kurs nicht um achtzehn Uhr, sondern schon um siebzehn Uhr. Bis Donnerstag!",
+    "Herr Roth: Liebe Kursteilnehmerinnen und Kursteilnehmer, hier ist Herr Roth von der Sprachschule. Der Deutschkurs am Dienstag fällt leider aus. Ihre Lehrerin ist krank. Wir sehen uns am Donnerstag. Nein, Entschuldigung: am Mittwoch. Am Mittwoch beginnt der Kurs nicht um achtzehn Uhr, sondern schon um siebzehn Uhr. Bis Mittwoch!",
   ],
 );
 
 const gleis = clip(
-  "course-a1-a-l-gleis",
+  "course-a1-a-l-gleis-v2",
   "Durchsage am Bahnhof",
   "Reisen",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Information für die Fahrgäste nach München: Ihr Zug fährt heute nicht von Gleis fünf. Bitte gehen Sie zu Gleis acht. Die Abfahrt ist wie immer um zehn Uhr fünfzehn. Der Zug nach Salzburg fährt heute von Gleis drei.",
+    "Ansage: Information für die Fahrgäste nach München: Ihr Zug fährt heute nicht von Gleis fünf. Bitte gehen Sie zu Gleis sechs. Nein, Entschuldigung: zu Gleis acht. Die Abfahrt ist wie immer um zehn Uhr fünfzehn. Der Zug nach Salzburg fährt heute von Gleis drei.",
   ],
 );
 
 const kinoNachricht = clip(
-  "course-a1-a-l-kino-nachricht",
+  "course-a1-a-l-kino-nachricht-v2",
   "Nachricht von Lena",
   "Freizeit und Verabredung",
   [{ label: "Lena", voice: "A" }],
   [
-    "Lena: Hallo Ben, hier ist Lena. Heute Abend gehen wir ja ins Kino. Der Film beginnt um acht. Ich bin vorher noch mit Mia im Café am Bahnhof. Wir treffen uns dann um halb acht vor dem Kino. Die Karten habe ich schon. Bis später!",
+    "Lena: Hallo Ben, hier ist Lena. Heute Abend gehen wir ja ins Kino. Der Film beginnt um acht. Ich bin vorher noch bei Mia zu Hause. Wir wollten uns um halb acht im Café am Bahnhof treffen. Aber das ist zu weit. Wir treffen uns lieber um viertel nach sieben vor dem Kino. Die Karten habe ich schon. Bis später!",
   ],
 );
 
 const wochenende = clip(
-  "course-a1-a-l-wochenende",
+  "course-a1-a-l-wochenende-v2",
   "Gespräch: Das Wochenende",
   "Freizeit und Reisen",
   [
@@ -347,16 +347,13 @@ const wochenende = clip(
     "Tobias: Toll! Bist du mit dem Auto gefahren?",
     "Sara: Nein, mit dem Zug. Das geht schneller, und ich kann im Zug lesen.",
     "Tobias: Und wie war das Wetter? Hier in Köln hat es am Samstag den ganzen Tag geregnet.",
-    "Sara: In Hamburg auch. Am Samstag waren wir im Museum. Aber am Sonntag hat die Sonne geschienen, und wir haben eine Schifffahrt auf der Elbe gemacht.",
-    "Tobias: Schön!",
-    "Sara: Und du? Was hast du gemacht?",
-    "Tobias: Ich war zu Hause. Am Samstag habe ich lange geschlafen und dann für meine Prüfung gelernt.",
-    "Sara: Oh, du hast bald eine Prüfung?",
-    "Tobias: Ja, am Freitag. Aber am Sonntag habe ich nicht gelernt. Da habe ich mit Freunden Fußball gespielt.",
+    "Sara: In Hamburg auch. Am Samstag waren wir im Museum. Aber am Sonntag hat die Sonne geschienen, und wir haben eine Schifffahrt gemacht. Und du? Was hast du gemacht?",
+    "Tobias: Ich war zu Hause. Am Samstag habe ich lange geschlafen und dann für meine Prüfung gelernt. Sie ist schon am Donnerstag. Nein, Entschuldigung: am Freitag.",
+    "Sara: Oh, bald! Und am Sonntag?",
+    "Tobias: Da habe ich nicht gelernt. Ich habe mit Freunden Fußball gespielt.",
     "Sara: Bei dem Regen?",
     "Tobias: Nein, am Sonntag war es hier auch schön. Am Abend haben wir noch zusammen gekocht.",
     "Sara: Das klingt gut. Oh, es ist schon neun Uhr. Ich muss ins Büro. Bis später!",
-    "Tobias: Bis später, Sara!",
   ],
 );
 
@@ -367,9 +364,9 @@ const listening = [
     "EASY",
     "Wo sind die Winterjacken?",
     "im dritten Stock",
-    ["im zweiten Stock", "im Erdgeschoss"],
-    1,
-    "Die Winterjacken sind im dritten Stock. Mützen und Schals gibt es im zweiten Stock, das Café ist im Erdgeschoss.",
+    ["im zweiten Stock", "im Café im Erdgeschoss"],
+    2,
+    "Die Jacken sind nicht mehr im Erdgeschoss, sondern jetzt im dritten Stock. Mützen und Schals gibt es im zweiten Stock.",
   ),
   announcementPick(
     praxisAnruf.key,
@@ -377,19 +374,19 @@ const listening = [
     "MID",
     "Wie oft soll Herr Maurer die Tabletten nehmen?",
     "dreimal am Tag",
-    ["einmal am Tag", "zweimal in der Woche"],
-    2,
-    "Die Tabletten nimmt er dreimal am Tag. Einmal am Tag gilt für die Creme, zweimal in der Woche soll er schwimmen gehen.",
+    ["zweimal am Tag", "zweimal in der Woche"],
+    0,
+    "Zuerst sagt Frau Kuhn zweimal am Tag, korrigiert sich aber: Die Tabletten nimmt er dreimal am Tag. Einmal am Tag gilt für die Creme; zweimal in der Woche soll er schwimmen gehen.",
   ),
   announcementPick(
     kursAusfall.key,
     "detail",
     "MID",
     "Wann ist der nächste Deutschkurs?",
-    "am Donnerstag um 17 Uhr",
-    ["am Dienstag um 17 Uhr", "am Donnerstag um 18 Uhr"],
-    0,
-    "Am Dienstag fällt der Kurs aus. Am Donnerstag beginnt er nicht um 18 Uhr, sondern schon um 17 Uhr.",
+    "am Mittwoch um 17 Uhr",
+    ["am Donnerstag um 17 Uhr", "am Mittwoch um 18 Uhr"],
+    1,
+    "Am Dienstag fällt der Kurs aus. Donnerstag war ein Versprecher; der Kurs ist am Mittwoch, und zwar nicht um 18 Uhr, sondern schon um 17 Uhr.",
   ),
   announcementPick(
     gleis.key,
@@ -397,9 +394,9 @@ const listening = [
     "EASY",
     "Sie fahren nach München. Zu welchem Gleis gehen Sie?",
     "zu Gleis 8",
-    ["zu Gleis 5", "zu Gleis 3"],
-    0,
-    "Der Zug nach München fährt heute nicht von Gleis 5, sondern von Gleis 8. Von Gleis 3 fährt der Zug nach Salzburg.",
+    ["zu Gleis 5", "zu Gleis 6"],
+    2,
+    "Der Zug nach München fährt nicht von Gleis 5. Gleis 6 nennt die Ansage zuerst, korrigiert sich aber: Der Zug fährt von Gleis 8. Von Gleis 3 fährt der Zug nach Salzburg.",
   ),
   announcementPick(
     kinoNachricht.key,
@@ -407,22 +404,22 @@ const listening = [
     "MID",
     "Wo treffen sich Lena und Ben?",
     "vor dem Kino",
-    ["im Café", "am Bahnhof"],
-    2,
-    "Lena ist vorher mit Mia im Café am Bahnhof; Ben trifft sie um halb acht vor dem Kino.",
+    ["im Café am Bahnhof", "bei Mia zu Hause"],
+    0,
+    "Der erste Plan (Café am Bahnhof) ist zu weit. Lena ist vorher bei Mia; sie trifft Ben um Viertel nach sieben vor dem Kino.",
   ),
   listeningTfng(
     wochenende.key,
     "detail",
     "MID",
     [
-      ["Sara hat am Wochenende ihre Schwester besucht.", "R"],
-      ["Sara ist mit dem Auto nach Hamburg gefahren.", "F"],
-      ["In Hamburg war das Wetter am Samstag schlecht.", "R"],
-      ["Tobias hat am Samstag Fußball gespielt.", "F"],
-      ["Tobias hat am Sonntag für seine Prüfung gelernt.", "F"],
+      ["Sara war bei ihrer Familie in Hamburg.", "R"],
+      ["Sara ist mit dem Zug gefahren, weil das billiger ist.", "F"],
+      ["In Hamburg war das Wetter am Sonntag besser als am Samstag.", "R"],
+      ["Die Prüfung von Tobias ist am Donnerstag.", "F"],
+      ["Tobias hat am Sonntag Fußball gespielt und danach gelernt.", "F"],
     ],
-    "Saras Schwester wohnt in Hamburg, dort war Sara am Wochenende. Sie ist mit dem Zug gefahren. Am Samstag hat es auch in Hamburg geregnet. Tobias hat am Samstag gelernt und am Sonntag Fußball gespielt; am Sonntag hat er nicht gelernt.",
+    "Saras Schwester wohnt in Hamburg. Sara ist mit dem Zug gefahren, weil das schneller geht (nicht billiger). Am Samstag hat es in Hamburg geregnet, am Sonntag schien die Sonne. Tobias nennt erst Donnerstag, korrigiert sich aber: Die Prüfung ist am Freitag. Am Sonntag hat er nicht gelernt, sondern Fußball gespielt und gekocht.",
   ),
 ];
 

@@ -283,57 +283,57 @@ const grammar = [
 // ---------------------------------------------------------------- LISTENING
 
 const moebelhaus = clip(
-  "course-a1-b-l-moebelhaus",
+  "course-a1-b-l-moebelhaus-v2",
   "Durchsage im Möbelhaus",
   "Wohnen und Einkaufen",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Lampen billiger. Sie finden die Lampen im ersten Stock. Betten und Schränke gibt es im zweiten Stock. Unser Restaurant ist im Erdgeschoss. Wir haben heute bis einundzwanzig Uhr für Sie geöffnet.",
+    "Ansage: Liebe Kundinnen und Kunden! Heute sind alle Lampen billiger. Sie finden die Lampen nicht mehr im Erdgeschoss, sondern jetzt im ersten Stock. Betten und Schränke gibt es im zweiten Stock. Wir haben heute bis einundzwanzig Uhr für Sie geöffnet.",
   ],
 );
 
 const bankKarte = clip(
-  "course-a1-b-l-bank-karte",
+  "course-a1-b-l-bank-karte-v2",
   "Nachricht von der Bank",
   "Arbeitsalltag und Bank",
   [{ label: "Frau Schulte", voice: "A" }],
   [
-    "Frau Schulte: Guten Tag, Herr Novak, hier ist Frau Schulte von der Bank am Marktplatz. Ihre neue Bankkarte ist da. Sie können die Karte ab Mittwoch bei uns abholen. Bitte bringen Sie Ihren Ausweis mit. Wir sind montags bis freitags von neun bis sechzehn Uhr für Sie da. Auf Wiederhören!",
+    "Frau Schulte: Guten Tag, Herr Novak, hier ist Frau Schulte von der Bank am Marktplatz. Ihre neue Bankkarte ist da. Sie können die Karte ab Donnerstag bei uns abholen. Nein, Entschuldigung: ab Montag. Bitte bringen Sie Ihren Ausweis mit. Wir sind von Montag bis Freitag von neun bis sechzehn Uhr für Sie da. Auf Wiederhören!",
   ],
 );
 
 const besprechung = clip(
-  "course-a1-b-l-besprechung",
+  "course-a1-b-l-besprechung-v2",
   "Nachricht vom Kollegen",
   "Arbeit und Termine",
   [{ label: "Herr Becker", voice: "C" }],
   [
-    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist morgen nicht um neun Uhr, sondern erst um elf Uhr. Um neun Uhr habe ich einen Termin beim Arzt. Um zwölf Uhr sind wir fertig, dann können wir zusammen in der Kantine essen. Bis morgen!",
+    "Herr Becker: Hallo, Frau Lindner, hier ist Herr Becker. Unsere Besprechung ist morgen nicht um neun Uhr, sondern um zehn Uhr. Nein, Entschuldigung: erst um elf Uhr. Um neun Uhr habe ich einen Termin beim Arzt. Um zwölf Uhr sind wir fertig, dann können wir zusammen in der Kantine essen. Bis morgen!",
   ],
 );
 
 const umsteigen = clip(
-  "course-a1-b-l-umsteigen",
+  "course-a1-b-l-umsteigen-v2",
   "Durchsage im Zug",
   "Reisen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Fahrgäste, wir sind gleich in Köln. Fahrgäste nach Bonn steigen bitte in Köln um. Der Zug nach Bonn fährt von Gleis vier. Fahrgäste nach Aachen bleiben bitte in diesem Zug.",
+    "Ansage: Liebe Fahrgäste, wir sind gleich in Düsseldorf. Fahrgäste nach Bonn steigen heute nicht hier um, sondern erst in Köln. Der Zug nach Bonn fährt dort von Gleis vier. Fahrgäste nach Aachen bleiben bitte in diesem Zug.",
   ],
 );
 
 const schwimmen = clip(
-  "course-a1-b-l-schwimmen",
+  "course-a1-b-l-schwimmen-v2",
   "Nachricht von Paul",
   "Freizeit und Verabredung",
   [{ label: "Paul", voice: "B" }],
   [
-    "Paul: Hallo Aylin, hier ist Paul. Am Samstag gehen wir ja zusammen schwimmen. Ich bin vorher noch bei meiner Oma in der Gartenstraße. Ich hole dich dann um drei Uhr bei dir zu Hause ab, und wir fahren zusammen zum Schwimmbad. Bis Samstag!",
+    "Paul: Hallo Aylin, hier ist Paul. Am Samstag gehen wir ja zusammen schwimmen. Ich bin vorher noch bei meiner Oma in der Gartenstraße. Wir treffen uns um drei Uhr bei meiner Oma. Nein, Entschuldigung: Das ist zu weit für dich. Ich hole dich um drei Uhr bei dir zu Hause ab, und wir fahren zusammen zum Schwimmbad. Bis Samstag!",
   ],
 );
 
 const arzt = clip(
-  "course-a1-b-l-arzt",
+  "course-a1-b-l-arzt-v2",
   "Gespräch beim Arzt",
   "Gesundheit",
   [
@@ -342,7 +342,7 @@ const arzt = clip(
   ],
   [
     "Ärztin: Guten Tag, Herr Kaya. Was fehlt Ihnen denn?",
-    "Herr Kaya: Guten Tag, Frau Doktor. Ich habe seit drei Tagen Halsschmerzen und Husten.",
+    "Herr Kaya: Guten Tag, Frau Doktor. Ich habe seit zwei Tagen Halsschmerzen und Husten. Nein, seit drei Tagen.",
     "Ärztin: Haben Sie auch Fieber?",
     "Herr Kaya: Gestern hatte ich ein bisschen Fieber, achtunddreißig Grad. Heute habe ich kein Fieber mehr.",
     "Ärztin: Gut. Machen Sie bitte den Mund auf. Ja, Ihr Hals ist sehr rot. Sie haben eine Erkältung.",
@@ -352,8 +352,6 @@ const arzt = clip(
     "Ärztin: Nein, bitte bleiben Sie bis Freitag zu Hause. Sie dürfen diese Woche nicht arbeiten.",
     "Herr Kaya: Und am Samstag? Da spiele ich immer Fußball.",
     "Ärztin: Am Samstag dürfen Sie noch keinen Sport machen. Aber Sie können spazieren gehen. Das ist gut für Sie.",
-    "Herr Kaya: Und wann kann ich wieder Fußball spielen?",
-    "Ärztin: Nächste Woche ist das kein Problem.",
     "Herr Kaya: Vielen Dank, Frau Doktor.",
     "Ärztin: Gute Besserung, Herr Kaya!",
   ],
@@ -367,28 +365,28 @@ const listening = [
     "Wo sind die Lampen?",
     "im ersten Stock",
     ["im zweiten Stock", "im Erdgeschoss"],
-    0,
-    "Die Lampen sind im ersten Stock. Betten und Schränke gibt es im zweiten Stock, das Restaurant ist im Erdgeschoss.",
+    1,
+    "Die Lampen sind nicht mehr im Erdgeschoss, sondern jetzt im ersten Stock. Betten und Schränke gibt es im zweiten Stock.",
   ),
   announcementPick(
     bankKarte.key,
     "detail",
     "MID",
     "Ab wann kann Herr Novak die Karte abholen?",
-    "ab Mittwoch",
-    ["ab Montag", "ab Freitag"],
-    1,
-    "Die Karte liegt ab Mittwoch bereit. Montag bis Freitag sind nur die Öffnungstage der Bank.",
+    "ab Montag",
+    ["ab Donnerstag", "ab Freitag"],
+    2,
+    "Zuerst sagt Frau Schulte Donnerstag, korrigiert sich aber: Die Karte liegt ab Montag bereit. Montag bis Freitag sind die Öffnungstage; Freitag ist nur der letzte Tag.",
   ),
   announcementPick(
     besprechung.key,
     "detail",
     "MID",
     "Wann beginnt die Besprechung morgen?",
-    "um 11 Uhr",
-    ["um 9 Uhr", "um 12 Uhr"],
-    2,
-    "Die Besprechung beginnt nicht um neun, sondern erst um elf Uhr. Um neun Uhr hat Herr Becker einen Arzttermin, um zwölf Uhr sind sie fertig.",
+    "um elf Uhr",
+    ["um zehn Uhr", "um zwölf Uhr"],
+    1,
+    "Nicht um neun und auch nicht um zehn Uhr (Versprecher), sondern erst um elf Uhr. Um neun Uhr hat Herr Becker einen Arzttermin, um zwölf Uhr sind sie fertig.",
   ),
   announcementPick(
     umsteigen.key,
@@ -397,8 +395,8 @@ const listening = [
     "Wo steigen die Fahrgäste nach Bonn um?",
     "in Köln",
     ["in Düsseldorf", "in Aachen"],
-    1,
-    "Fahrgäste nach Bonn steigen in Köln um. Die Fahrgäste nach Aachen bleiben im Zug.",
+    2,
+    "Der Zug hält gleich in Düsseldorf, aber Fahrgäste nach Bonn steigen erst in Köln um. Die Fahrgäste nach Aachen bleiben im Zug.",
   ),
   announcementPick(
     schwimmen.key,
@@ -406,22 +404,22 @@ const listening = [
     "MID",
     "Wo treffen sich Paul und Aylin?",
     "bei Aylin zu Hause",
-    ["bei Pauls Oma", "im Schwimmbad"],
+    ["in der Gartenstraße", "im Schwimmbad"],
     2,
-    "Paul ist vorher bei seiner Oma; er holt Aylin um drei Uhr bei ihr zu Hause ab, dann fahren sie zusammen zum Schwimmbad.",
+    "Der erste Plan (bei der Oma in der Gartenstraße) ist zu weit für Aylin. Paul holt sie um drei Uhr bei ihr zu Hause ab; ins Schwimmbad fahren sie danach zusammen.",
   ),
   listeningTfng(
     arzt.key,
     "detail",
     "MID",
     [
-      ["Herr Kaya ist seit einer Woche krank.", "F"],
-      ["Herr Kaya hat heute Fieber.", "F"],
-      ["Die Ärztin gibt Herrn Kaya keine Tabletten.", "R"],
-      ["Herr Kaya darf morgen wieder arbeiten.", "F"],
-      ["Herr Kaya darf am Samstag spazieren gehen.", "R"],
+      ["Herr Kaya hat seit etwa zwei Tagen Halsschmerzen.", "F"],
+      ["Herr Kaya hatte gestern und hat heute Fieber.", "F"],
+      ["Die Ärztin verschreibt Herrn Kaya keine Medikamente.", "R"],
+      ["Herr Kaya muss nur morgen zu Hause bleiben.", "F"],
+      ["Am Samstag soll Herr Kaya spazieren gehen, aber nicht Fußball spielen.", "R"],
     ],
-    "Herr Kaya hat seit drei Tagen Halsschmerzen und Husten. Fieber hatte er gestern, heute nicht mehr. Tabletten braucht er nicht. Er bleibt bis Freitag zu Hause. Am Samstag darf er keinen Sport machen, aber spazieren gehen.",
+    "Herr Kaya nennt zuerst zwei Tage und korrigiert: seit drei Tagen. Fieber hatte er nur gestern. Tabletten braucht er nicht. Er bleibt bis Freitag zu Hause. Am Samstag darf er keinen Sport machen, aber spazieren gehen.",
   ),
 ];
 

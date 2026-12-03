@@ -201,37 +201,37 @@ const grammar = [
 // ---------------------------------------------------------------- LISTENING
 
 const erdbeeren = clip(
-  "course-a1-1-a-l-erdbeeren",
+  "course-a1-1-a-l-erdbeeren-v2",
   "Durchsage im Supermarkt",
   "Einkaufen",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet nur zwei Euro fünfzig, nicht drei Euro fünfzig wie sonst. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
+    "Ansage: Liebe Kunden, heute haben wir frische Erdbeeren. Ein Kilo kostet zwei Euro fünfzig. Nein, Entschuldigung: nur zwei Euro dreißig. Sonst kostet das Kilo drei Euro fünfzig. Auch die Äpfel sind billig: Ein Kilo kostet einen Euro neunzig.",
   ],
 );
 
 const praxis = clip(
-  "course-a1-1-a-l-praxis",
+  "course-a1-1-a-l-praxis-v2",
   "Nachricht von der Arztpraxis",
   "Termin",
   [{ label: "Herr Weiß", voice: "B" }],
   [
-    "Herr Weiß: Guten Tag, Frau Demir, hier ist die Praxis von Doktor Lenz. Ihr Termin am Dienstag um neun Uhr geht leider nicht. Bitte kommen Sie am Mittwoch um zehn Uhr. Also, Mittwoch, zehn Uhr. Auf Wiederhören!",
+    "Herr Weiß: Guten Tag, Frau Demir, hier ist die Praxis von Doktor Lenz. Ihr Termin am Donnerstag um neun Uhr geht leider nicht. Bitte kommen Sie am Mittwoch um neun Uhr. Nein, Entschuldigung: am Mittwoch um zehn Uhr. Also, Mittwoch, zehn Uhr. Auf Wiederhören!",
   ],
 );
 
 const bus = clip(
-  "course-a1-1-a-l-bus",
+  "course-a1-1-a-l-bus-v2",
   "Durchsage im Bus",
   "Verkehr",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Achtung, liebe Fahrgäste! Der Bus Linie zwölf fährt heute nicht über den Marktplatz. Bitte steigen Sie an der Haltestelle Schillerstraße aus. Von dort sind es zu Fuß nur fünf Minuten bis zum Marktplatz. Der Bus hält dann wieder am Bahnhof.",
+    "Ansage: Achtung, liebe Fahrgäste! Der Bus Linie zwölf hält heute nicht am Marktplatz. Bitte steigen Sie am Bahnhof aus. Nein, Entschuldigung: an der Haltestelle Schillerstraße. Von dort sind es zu Fuß nur fünf Minuten bis zum Marktplatz.",
   ],
 );
 
 const party = clip(
-  "course-a1-1-a-l-party",
+  "course-a1-1-a-l-party-v2",
   "Gespräch: Eine Einladung",
   "Geburtstag und Freunde",
   [
@@ -240,19 +240,18 @@ const party = clip(
   ],
   [
     "Mira: Hallo, Jonas! Wie geht's?",
-    "Jonas: Hallo, Mira! Gut, danke. Und dir?",
-    "Mira: Auch gut, danke. Du, am Samstag habe ich Geburtstag. Ich mache eine kleine Party. Kommst du?",
-    "Jonas: Oh, herzlichen Glückwunsch! Wann ist die Party?",
+    "Jonas: Gut, danke. Und dir?",
+    "Mira: Auch gut. Du, am Samstag habe ich Geburtstag. Ich mache eine kleine Party. Kommst du?",
+    "Jonas: Herzlichen Glückwunsch! Wann ist die Party?",
     "Mira: Um sieben Uhr, bei mir zu Hause.",
-    "Jonas: Hm. Am Samstag arbeite ich bis sechs Uhr. Aber ich kann um halb acht kommen. Ist das okay?",
-    "Mira: Ja, super! Das ist kein Problem. Wir essen erst um acht.",
-    "Jonas: Gut. Kann ich etwas mitbringen? Kuchen oder Salat?",
-    "Mira: Einen Salat, gern. Den Kuchen kaufe ich schon.",
-    "Jonas: Okay. Ich mache einen Nudelsalat. Wie viele Gäste kommen denn?",
-    "Mira: Zehn Personen. Meine Schwester kommt auch, und zwei Freunde aus dem Deutschkurs.",
-    "Jonas: Toll! Dann sehe ich alle wieder. Also, bis Samstag!",
+    "Jonas: Hm. Am Samstag arbeite ich bis sieben Uhr. Ich kann erst um halb acht kommen. Ist das okay?",
+    "Mira: Ja, super! Wir essen erst um acht.",
+    "Jonas: Gut. Kann ich etwas mitbringen? Einen Kuchen?",
+    "Mira: Oh, lieber einen Salat. Den Kuchen kaufe ich schon.",
+    "Jonas: Okay. Ich mache einen Nudelsalat. Wie viele Gäste kommen denn? Zwölf?",
+    "Mira: Nein, zehn. Mein Bruder kann leider nicht kommen.",
+    "Jonas: Schade! Also, bis Samstag!",
     "Mira: Bis Samstag, Jonas. Tschüss!",
-    "Jonas: Tschüss!",
   ],
 );
 
@@ -262,10 +261,10 @@ const listening = [
     "detail",
     "EASY",
     "Was kostet ein Kilo Erdbeeren heute?",
-    "2,50 Euro",
-    ["3,50 Euro", "1,90 Euro"],
+    "2,30 Euro",
+    ["2,50 Euro", "3,50 Euro"],
     1,
-    "Heute kosten die Erdbeeren 2,50 Euro, sonst 3,50 Euro. 1,90 Euro kosten die Äpfel.",
+    "Zuerst sagt die Ansage 2,50 Euro, dann korrigiert sie: heute nur 2,30 Euro. 3,50 Euro kosten die Erdbeeren sonst. 1,90 Euro kosten die Äpfel.",
   ),
   announcementPick(
     praxis.key,
@@ -273,9 +272,9 @@ const listening = [
     "MID",
     "Wann hat Frau Demir jetzt einen Termin?",
     "am Mittwoch um 10 Uhr",
-    ["am Dienstag um 9 Uhr", "am Mittwoch um 9 Uhr"],
+    ["am Donnerstag um 9 Uhr", "am Mittwoch um 9 Uhr"],
     2,
-    "Der alte Termin (Dienstag, neun Uhr) geht nicht. Der neue Termin ist am Mittwoch um zehn Uhr, die Nachricht wiederholt ihn.",
+    "Der alte Termin (Donnerstag, neun Uhr) geht nicht. Zuerst nennt Herr Weiß Mittwoch um neun Uhr, korrigiert sich aber: Der neue Termin ist am Mittwoch um zehn Uhr.",
   ),
   announcementPick(
     bus.key,
@@ -283,20 +282,20 @@ const listening = [
     "MID",
     "Sie möchten zum Marktplatz. Wo steigen Sie aus?",
     "an der Schillerstraße",
-    ["am Marktplatz", "am Bahnhof"],
+    ["an der Haltestelle Marktplatz", "am Bahnhof"],
     0,
-    "Der Bus fährt heute nicht über den Marktplatz. Man steigt an der Haltestelle Schillerstraße aus und geht zu Fuß. Am Bahnhof hält der Bus erst danach wieder.",
+    "Der Bus hält heute nicht am Marktplatz. Die Ansage nennt zuerst den Bahnhof, korrigiert sich dann aber: Man steigt an der Schillerstraße aus und geht fünf Minuten zu Fuß.",
   ),
   listeningTfng(
     party.key,
     "detail",
     "MID",
     [
-      ["Mira macht am Freitag eine Party.", "F"],
-      ["Jonas kann um halb acht kommen.", "R"],
-      ["Jonas bringt einen Kuchen mit.", "F"],
+      ["Jonas kommt später als die anderen Gäste, weil er arbeiten muss.", "R"],
+      ["Zur Party kommen zwölf Gäste.", "F"],
+      ["Jonas bringt einen Nudelsalat und einen Kuchen mit.", "F"],
     ],
-    "Mira hat am Samstag Geburtstag, nicht am Freitag. Jonas arbeitet bis sechs Uhr und kommt um halb acht. Er bringt einen Salat mit; den Kuchen kauft Mira.",
+    "Jonas arbeitet bis sieben Uhr und kommt erst um halb acht. Er fragt nach zwölf Gästen, aber Mira korrigiert: Es sind zehn. Jonas macht einen Nudelsalat; den Kuchen kauft Mira.",
   ),
 ];
 
