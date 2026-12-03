@@ -16,7 +16,7 @@ const a = authorFor("C1");
 // ---------------------------------------------------------------- LISTENING
 
 // Clip 1: a transport announcement corrects a printed leaflet, played once. A last note on the hospital stop
-// offers three ways that sound equally helpful; only one is open during the works.
+// names three ways that sound equally helpful; the special shuttle is the one that does not run.
 const lErsatzbus = a.clip(
   "ersatzbus-faltblatt-v2",
   "Ansage: Ersatzverkehr auf der Linie 8",
@@ -27,7 +27,7 @@ const lErsatzbus = a.clip(
     "Ansage: Also, erstens die Dauer. Im Faltblatt steht zwei Wochen. Bei den Gleisarbeiten hat man aber einen Schaden an den Weichen entdeckt, mit dem niemand gerechnet hatte. Deshalb dauert der Ersatzverkehr jetzt drei Wochen.",
     "Ansage: Zweitens der Einstieg. Die Busse fahren nicht am Bahnhofsvorplatz ab, wie gedruckt, sondern am Marktplatz, weil der Vorplatz wegen eines Krans gesperrt ist. Der Takt bleibt übrigens, wie er ist: alle zehn Minuten.",
     "Ansage: Drittens die letzte Fahrt am Abend. Im Faltblatt steht dreiundzwanzig Uhr zehn, aber das stimmt nicht mehr. Der letzte Bus fährt schon um zweiundzwanzig Uhr fünfzig, nein, Moment, um zweiundzwanzig Uhr vierzig. Und noch zum Preis: Eine Einzelfahrt kostet weiter zwei Euro fünfzig, und Monatskarten gelten natürlich auch im Ersatzbus.",
-    "Ansage: Zum Schluss ein Hinweis für alle, die ins Klinikum wollen. Die Ersatzbusse halten nicht am Haupteingang, sondern an der Parkstraße, von dort sind es gut zehn Minuten zu Fuß. Wer nicht gut zu Fuß ist, steigt an der Parkstraße in den Klinik-Shuttle um, der ist im Fahrschein inbegriffen. Die Linie drei, die sonst direkt vor dem Haupteingang hält, fährt während der Bauzeit leider nicht. Wir bitten um Ihr Verständnis.",
+    "Ansage: Zum Schluss ein Hinweis für alle, die ins Klinikum wollen. Die Ersatzbusse halten nicht am Haupteingang, sondern an der Parkstraße, von dort sind es gut zehn Minuten zu Fuß. Der Klinik-Shuttle, den das Faltblatt für diese Strecke nennt, fährt während der Bauzeit leider nicht. Wer nicht gut zu Fuß ist, steigt deshalb an der Parkstraße in die Linie drei um, die hält direkt vor dem Haupteingang. Bitte beachten Sie: Die Linie drei fährt in diesen Wochen erst ab der Parkstraße, nicht schon ab dem Marktplatz. Wir bitten um Ihr Verständnis.",
   ],
   1,
 );
@@ -73,14 +73,14 @@ const listeningItems = [
     "inference",
     "MID",
     "Wie kommen Fahrgäste, die nicht gut zu Fuß sind, laut Ansage am besten ins Klinikum?",
-    "mit dem Ersatzbus bis Parkstraße, dort weiter im Klinik-Shuttle",
+    "mit dem Ersatzbus bis Parkstraße, dort weiter mit der Linie drei",
     [
-      "mit dem Ersatzbus bis Parkstraße, dort weiter mit der Linie drei",
+      "mit dem Ersatzbus bis Parkstraße, dort weiter mit dem Klinik-Shuttle",
       "mit dem Ersatzbus ohne Umsteigen direkt bis zum Haupteingang",
       "ab dem Marktplatz mit der Linie drei bis vor den Haupteingang",
     ],
-    2,
-    "„Wer nicht gut zu Fuß ist, steigt an der Parkstraße in den Klinik-Shuttle um.“ Am Haupteingang halten die Ersatzbusse nicht (von der Parkstraße sind es gut zehn Minuten zu Fuß); die Linie drei, die sonst vor dem Haupteingang hält, „fährt während der Bauzeit leider nicht“, weder ab Marktplatz noch ab Parkstraße.",
+    0,
+    "„Wer nicht gut zu Fuß ist, steigt deshalb an der Parkstraße in die Linie drei um, die hält direkt vor dem Haupteingang.“ Der Klinik-Shuttle aus dem Faltblatt „fährt während der Bauzeit leider nicht“; die Ersatzbusse halten nicht am Haupteingang, sondern an der Parkstraße; die Linie drei fährt „erst ab der Parkstraße, nicht schon ab dem Marktplatz“.",
   ),
 
   herbstfest.notes(

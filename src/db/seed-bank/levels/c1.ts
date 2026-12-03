@@ -1008,7 +1008,7 @@ function forClip(stimulusKey: string) {
 }
 
 // Clip 1: expert interview (Goethe C1 Hören Teil 2 style). The moderator's two guesses (fresh view, mentor)
-// are deflated with figures; the sober reason is the common one, the surprising factor decides who stays.
+// are deflated; the boss's anecdote and the final advice each turn against the expected reading.
 const L_QUEREINSTIEG = clip("quereinstieg-v4", "Interview: Quereinstieg in einen neuen Beruf", "Arbeit und Arbeitsmarkt",
   [
     { label: "Moderator", voice: "B" },
@@ -1016,19 +1016,19 @@ const L_QUEREINSTIEG = clip("quereinstieg-v4", "Interview: Quereinstieg in einen
   ],
   [
     "Moderator: Willkommen zu „Arbeitswelt aktuell“. Unser Thema: Quereinsteiger, also Menschen, die in einem Beruf arbeiten, den sie nie gelernt haben. Bei mir ist die Arbeitsmarktforscherin Svenja Hartmann. Frau Hartmann, man liest überall, die Betriebe holten Quereinsteiger wegen ihres frischen Blicks. Stimmt das?",
-    "Frau Hartmann: In Stellenanzeigen steht das gern. Wenn wir Personalleiter aber fragen, warum sie konkret jemanden ohne Ausbildung eingestellt haben, hören wir vom frischen Blick erstaunlich wenig. Meistens heißt es ganz nüchtern: Es hatte sich sonst niemand beworben. Dass Quereinsteiger billiger seien, sagt fast keiner, und dass sie dem Betrieb treuer blieben, behaupten einige, belegen kann es niemand.",
+    "Frau Hartmann: In Stellenanzeigen steht das gern. Wenn wir Personalleiter aber fragen, warum sie konkret jemanden ohne Ausbildung eingestellt haben, hören wir vom frischen Blick erstaunlich wenig. Meistens heißt es ganz schlicht: Jemand aus dem Team kannte die Person und hat sie empfohlen. Dass sich sonst niemand beworben hatte, kommt auch vor, aber seltener, als man denkt. Und die Erfahrung mit Kunden aus dem alten Beruf nennen einige, vor allem im Handel.",
     "Moderator: Das klingt ernüchternd. Lohnt es sich für die Betriebe trotzdem?",
-    "Frau Hartmann: Auf längere Sicht oft schon. Ein Beispiel aus unserer Studie: Eine frühere Erzieherin arbeitet heute in der Softwareentwicklung. Ihr Chef hat uns ganz offen gesagt, im ersten Jahr habe sie den Betrieb mehr gekostet, als sie eingebracht habe. Entlassen wollte er sie trotzdem nie, und heute erklärt sie den Kunden die Programme besser als jeder andere im Team.",
+    "Frau Hartmann: Oft schon, und manchmal schneller als gedacht. Ein Beispiel aus unserer Studie: Eine frühere Erzieherin arbeitet heute in der Softwareentwicklung. Ihr Chef hat uns ganz offen erzählt, er hätte sie beinahe gar nicht eingestellt, weil ihr Lebenslauf so gar nicht passte. Im Team hatten alle erwartet, dass sie im ersten Jahr mehr kostet, als sie einbringt. Das stimmte nicht: Schon nach wenigen Monaten erklärte sie den Kunden die Programme besser als jeder andere. Verdient hat sie übrigens von Anfang an mehr als in der Kita.",
     "Moderator: Und wer bleibt am Ende? Die mit einem Mentor, nehme ich an.",
     "Frau Hartmann: Das hatten wir auch vermutet. Eine feste Ansprechperson hilft, aber der Unterschied war kleiner als gedacht. Auch ob jemand aus einem verwandten Beruf kam oder wie viel er anfangs verdiente, spielte kaum eine Rolle. Viel deutlicher war nicht das Geld, sondern etwas anderes: Wer die ersten Monate in Teilzeit begonnen hatte, war nach drei Jahren fast immer noch da, wer gleich voll eingestiegen war, nur in gut der Hälfte der Fälle.",
     "Moderator: Würden Sie also jedem raten, den Schritt zu wagen?",
-    "Frau Hartmann: Wer sich für ein Fach wirklich interessiert, soll es versuchen, auch wenn das Geld anfangs knapp ist. Wer sich vor allem bessere Aufstiegschancen erhofft, kann das durchaus schaffen, gerade in der IT. Aber wer in erster Linie aus dem alten Job weg will, dem sage ich: Weglaufen ist kein Berufsziel.",
+    "Frau Hartmann: Wer aus dem alten Job weg will, dem rate ich nicht ab, das ist oft der ehrlichste Anfang. Wer anfangs mit wenig Geld auskommen muss, schafft das auch, wenn er es einplant. Und ohne Ausbildung in die IT? Das geht, wenn man das Fach wirklich mag. Wer sich aber vor allem bessere Aufstiegschancen erhofft, dem wünsche ich viel Geduld. Sehr viel Geduld. Quereinsteiger fangen fast immer unten an.",
   ],
 );
 
 // Clip 2: lecture with two questions from the audience (Goethe C1 Hören Teil 4 style). The lecturer's own
-// expectation (strangers talk more openly) turns out wrong; the student's two ideas and the textbook advice for
-// leaders are each tested and found weaker than a plain measure.
+// expectations (teams beat strangers, more time means more of the same) turn out wrong; of the measures tested,
+// the well-known ones (devil's advocate, writing down first, leader speaks last) are not the ones that helped.
 const L_GRUPPEN = clip("gruppenentscheidungen-v4", "Vortrag: Wann Gruppen gut entscheiden", "Psychologie und Arbeit",
   [
     { label: "Dozent", voice: "B" },
@@ -1036,18 +1036,18 @@ const L_GRUPPEN = clip("gruppenentscheidungen-v4", "Vortrag: Wann Gruppen gut en
   ],
   [
     "Dozent: Guten Morgen. Heute nehme ich mir eine Annahme vor, die in fast jeder Organisation gilt: dass Gruppen klüger entscheiden als Einzelne. Mehr Köpfe wissen mehr, das stimmt. Nur kommt dieses Wissen oft gar nicht auf den Tisch.",
-    "Dozent: Dazu eine Reihe von Experimenten. Jedes Mitglied bekam vorab andere Informationen, und die beste Lösung fand nur, wer alles zusammentrug. Die Gruppen redeten aber fast nur über das, was ohnehin alle wussten. Ich hatte erwartet, dass das vor allem eingespielten Teams passiert und dass Fremde offener reden. Das war nicht so: Gruppen aus Fremden machten es genauso.",
+    "Dozent: Dazu eine Reihe von Experimenten. Die Aufgabe war, aus drei Wohnungen die beste für eine Familie auszuwählen. Jedes Mitglied bekam vorab andere Informationen, und die beste Wohnung fand nur, wer alles zusammentrug. Bezahlt wurde nach Ergebnis: Wer die beste Wohnung wählte, bekam mehr Geld. Geholfen hat das nicht. Die Gruppen redeten fast nur über das, was ohnehin alle wussten. Ich hatte erwartet, dass eingespielte Teams das besser machen als Fremde. Das war nicht so: Fremde und eingespielte Teams machten es genau gleich.",
     "Studentin: Darf ich kurz einhaken? Hätten sie mit mehr Zeit nicht doch alles zusammengetragen?",
-    "Dozent: Das haben wir geprüft. Mit doppelter Zeit kam tatsächlich mehr auf den Tisch, auch das, was nur Einzelne wussten. Es wurde angehört und dann übergangen. Am Ergebnis änderte sich kaum etwas, und gestritten wurde übrigens auch nicht mehr als vorher.",
+    "Dozent: Das haben wir geprüft. Ich hatte vermutet, sie reden dann einfach länger über das Bekannte. Auch das war falsch. Mit doppelter Zeit kam tatsächlich mehr auf den Tisch, auch das, was nur Einzelne wussten. Nur wurde dann vor allem gestritten, wessen Information stimmt, und viele Gruppen kamen gar nicht mehr zu einer gemeinsamen Lösung. Die beste Wohnung fanden sie jedenfalls nicht häufiger.",
     "Studentin: Dann bestimmt man eben jemanden, der grundsätzlich widerspricht.",
-    "Dozent: Ach ja, der berühmte Gegenredner. Haben wir ausprobiert. Die Gruppe wusste, dass er nur eine Rolle spielt, und hat ihn freundlich ignoriert. Eine Moderatorin von außen hat etwas geholfen, aber weniger als erhofft. Deutlich mehr gebracht hat etwas ganz Schlichtes: Jeder schreibt seine Einschätzung auf, bevor überhaupt jemand spricht. Was schwarz auf weiß vorliegt, lässt sich nicht so leicht übergehen.",
-    "Dozent: Und die Leitung? Die übliche Empfehlung lautet, die Chefin solle ihre Meinung erst am Schluss sagen. In unseren Daten half das wenig, denn die anderen ahnten ohnehin, was sie denkt. Ganz schweigen hilft auch nicht, dann wird nur gerätselt. Besser lief es, wenn sie bei der ersten Runde gar nicht im Raum war und erst zur Entscheidung dazukam.",
+    "Dozent: Ach ja, der berühmte Gegenredner. Haben wir ausprobiert. Die Gruppe wusste, dass er nur eine Rolle spielt, und hat ihn freundlich ignoriert. Dass jeder vorher seine Einschätzung aufschreibt, hat etwas geholfen, aber weniger als erhofft: Wer etwas schwarz auf weiß hatte, verteidigte es dann nur hartnäckiger. Deutlich mehr gebracht hat eine Moderatorin von außen, die nach jeder neuen Information fragte: Wer wusste das schon?",
+    "Dozent: Und die Leitung? Die übliche Empfehlung lautet, die Chefin solle ihre Meinung erst am Schluss sagen. In unseren Daten half das wenig, denn die anderen ahnten ohnehin, was sie denkt. Sie für die erste Runde vor die Tür zu schicken, brachte auch nichts, dann wurde nur auf sie gewartet. Ob sie die Runde selbst leitete oder nicht, machte kaum einen Unterschied. Besser lief es, wenn sie ihre Meinung gar nicht sagte und nur nachfragte, bis zur Entscheidung.",
     "Dozent: Damit kein falscher Eindruck entsteht: Ich halte Gruppen nicht für überschätzt, nur für schlecht organisiert. Nächste Woche geht es um Online-Besprechungen.",
   ],
 );
 
 // Clip 3: radio discussion in two voices (Goethe C1 Hören Teil 3 style). Each side concedes a point to the
-// other; the sceptical owner ends open to one offer and cool to the other.
+// other; the sceptical owner takes the extra time and turns down the help.
 const L_GEHALT = clip("gehaltstransparenz-v4", "Diskussion: Sollen Gehälter offengelegt werden?", "Arbeit und Gesellschaft",
   [
     { label: "Frau Demir", voice: "A" },
@@ -1063,10 +1063,10 @@ const L_GEHALT = clip("gehaltstransparenz-v4", "Diskussion: Sollen Gehälter off
     "Frau Demir: Treue als Kriterium? Dann hält sich bald jeder für treu. Und wer bisher geschickt verhandelt hat, soll dann Geld abgeben?",
     "Herr Lorenz: Abgeben muss niemand etwas. Manche Firmen frieren solche Gehälter ein, bis das Band sie einholt. Das halte ich für unnötig. Verhandeln dürfen die Leute weiter, nur eben innerhalb ihres Bandes.",
     "Frau Demir: Ich fürchte trotzdem Unruhe. Wer erfährt, dass er am unteren Ende liegt, ist frustriert.",
-    "Herr Lorenz: Am Anfang sicher. Es heißt immer, das lege sich nach einem Jahr. In den Firmen, die wir begleitet haben, dauerte es eher zwei. Was sich aber schnell geändert hat: Es wurde weniger gekündigt. Die Gehälter insgesamt sind übrigens kaum gestiegen.",
+    "Herr Lorenz: Am Anfang sicher. Es heißt immer, das lege sich nach einem Jahr. In den Firmen, die wir begleitet haben, dauerte es eher zwei. Dass weniger gekündigt wird, hoffen alle, gesehen haben wir das in den ersten Jahren nicht. Was sich aber schnell geändert hat: Es kamen deutlich mehr Bewerbungen, weil die Bänder in den Anzeigen standen. Die Gehälter insgesamt sind übrigens kaum gestiegen.",
     "Frau Demir: Ich denke an eine Mitarbeiterin, die seit acht Jahren bei mir ist und nie nach mehr Geld gefragt hat. Die hätte wohl am meisten davon, das gebe ich zu. Ob freiwillig oder Pflicht, darum geht es mir gar nicht. Mir geht es um die Tabelle selbst.",
     "Herr Lorenz: Freiwillig machen so etwas ohnehin nur die, die schon fair zahlen. Kleinere Betriebe könnten aber mehr Zeit bekommen und Hilfe bei der Einführung.",
-    "Frau Demir: Eine Ausnahme für kleine Betriebe will ich gar nicht. Mehr Zeit allein bringt mir aber nichts, dann fülle ich die Tabelle eben in drei Jahren widerwillig aus. Wenn mir jemand hilft, die Kriterien aufzustellen, darüber ließe sich reden.",
+    "Frau Demir: Eine Ausnahme für kleine Betriebe will ich gar nicht, das sähe aus, als hätten wir etwas zu verbergen. Hilfe bei den Kriterien? Die stelle ich lieber selbst auf, da soll mir keine Beratungsfirma hineinreden. Aber mehr Zeit, die nehme ich gern. Dann sehe ich erst einmal, wie es bei den Großen läuft.",
   ],
 );
 
@@ -1087,7 +1087,7 @@ const L_PHYSIO = clip("laerm-schlaf-v2", "Kurzvortrag: Lärm und Schlaf", "Gesun
 );
 
 // Clip 5: radio commentary. The commentator is blunt, not hedged: she rejects both readings of the full trains
-// that the moderator offers and says the funding goes to the wrong place.
+// that the moderator offers and says the funding goes to the wrong place (staff, not tracks or wagons).
 const L_NACHTZUG = clip("nachtzug-kommentar-v2", "Radiokommentar: Nachtzüge", "Reisen und Verkehr",
   [
     { label: "Moderator", voice: "B" },
@@ -1099,14 +1099,14 @@ const L_NACHTZUG = clip("nachtzug-kommentar-v2", "Radiokommentar: Nachtzüge", "
     "Moderator: Das spricht doch für einen Erfolg. Oder dafür, dass es einfach zu wenige Betten gibt.",
     "Frau Wolf: Beides höre ich oft. Nur fahren dieselben Züge im November halb leer. An Sonderpreisen liegt der Andrang im Sommer auch nicht, ein Bett kostet oft mehr als der Flug. Mir zeigt das vor allem eins: Mit dem Nachtzug fährt, wer Urlaub macht. Wer beruflich reist, sitzt weiter im Flugzeug.",
     "Moderator: Aber die Politik fördert doch kräftig.",
-    "Frau Wolf: Gut gemeint ist das. Das Problem ist aber nicht die Menge, sondern die Stelle, an der das Geld landet. Bezahlt werden neue Wagen. Was fehlt, sind Gleise, die nachts frei sind, denn nachts wird gebaut. Personal fehlt auch, aber das ist nicht der Kern. Ein neuer Wagen, der im Bahnhof steht, bringt niemanden nach Rom.",
+    "Frau Wolf: Gut gemeint ist das. Das Problem ist aber nicht die Menge, sondern die Stelle, an der das Geld landet. Bezahlt werden neue Wagen. Man hört oft, es fehlten Gleise, die nachts frei sind. Das stimmt, lässt sich aber mit besserer Planung der Baustellen lösen. Manche sagen auch, man solle erst neue Strecken planen und dann fördern. Das halte ich für eine Ausrede. Der Kern ist das Personal: Wer will schon jede Nacht im Schlafwagen arbeiten? Ein neuer Wagen ohne Schaffner bringt niemanden nach Rom.",
     "Moderator: Also wird der Nachtzug den Flug nicht ersetzen?",
     "Frau Wolf: Ersetzen? Wer das verspricht, verkauft Fahrkarten für Züge, die noch gar nicht fahren können. Ergänzen, ja, auf ein paar Urlaubsstrecken. Mehr nicht.",
   ],
 );
 
-// Clip 6: advice call. The adviser mocks the friend's "always" but finds his figure fitting for this case,
-// turns down both the caller's plans and the overcautious standard advice, and names a middle way.
+// Clip 6: advice call. The adviser mocks the friend's "always" but finds his figure rather low for this case,
+// and backs the caller's bold plan once the defect is reported in writing, against the cautious standard advice.
 const L_HEIZUNG = clip("mietminderung-beratung-v2", "Beratungsgespräch: Heizungsausfall und Miete", "Wohnen und Recht",
   [
     { label: "Herr Berger", voice: "B" },
@@ -1118,16 +1118,16 @@ const L_HEIZUNG = clip("mietminderung-beratung-v2", "Beratungsgespräch: Heizung
     "Herr Berger: Nur angerufen. Zweimal.",
     "Frau Kramer: Dann schicken Sie noch heute eine E-Mail und führen die Anrufe mit Datum auf.",
     "Herr Berger: Und wie viel darf ich abziehen? Ein Freund meinte, bei einem Heizungsausfall seien es immer fünfzig Prozent.",
-    "Frau Kramer: „Immer“ ist bei Ihrem Freund ein mutiges Wort. Eine feste Zahl gibt es nicht. Aber ganz ehrlich: Eine komplett kalte Wohnung im Dezember, da liegt er mit fünfzig Prozent nicht daneben, manche Gerichte sind sogar darüber gegangen. Bei einem kühlen Bad im Oktober wäre es nur ein Bruchteil.",
-    "Herr Berger: Dann ziehe ich die fünfzig Prozent einfach ab.",
-    "Frau Kramer: Davon rate ich ab, nicht weil die Zahl falsch wäre, sondern weil Sie sie im Streit erst belegen müssten. Viele zahlen in so einem Fall die volle Miete unter Vorbehalt. Das ist sicher, aber bei Ihnen übervorsichtig. Ziehen Sie erst einmal ein Viertel ab und zahlen Sie den Rest unter Vorbehalt. Gibt Ihnen ein Gericht später mehr, bekommen Sie es zurück.",
+    "Frau Kramer: „Immer“ ist bei Ihrem Freund ein mutiges Wort, eine feste Zahl gibt es nicht. Gewagt ist seine Zahl trotzdem nicht. Eine komplett kalte Wohnung im Dezember? Da sind fünfzig Prozent eher bescheiden, manche Gerichte sind bis zur vollen Miete gegangen. Bei einem Bad, das nur nicht mehr richtig warm wird, wären fünfzig Prozent dagegen klar zu viel.",
+    "Herr Berger: Dann ziehe ich die fünfzig Prozent also ab?",
+    "Frau Kramer: Ja, aber nicht sofort. Erst wenn die E-Mail mit den Anrufen raus ist, vorher nicht. Viele zahlen in so einem Fall die volle Miete unter Vorbehalt und lassen die Höhe später prüfen. Das ist sicher, aber bei Ihnen übervorsichtig. Manche raten auch, erst einmal nur ein Viertel abzuziehen. Damit verschenken Sie in Ihrem Fall Geld.",
     "Herr Berger: Und wenn ich die Miete auf ein eigenes Konto zahle, bis repariert ist?",
     "Frau Kramer: Das kennt man aus anderen Ländern. Hier hilft es Ihnen nicht, für den Vermieter ist das einfach nicht gezahlt.",
   ],
 );
 
 // Clip 7: interview with a table to complete, played once (new format: table completion). The archaeologist
-// rejects the press reading of the comb (a trader from the north) for a local copy.
+// for once agrees with the press reading of the comb (a trader from the north) and rejects the local-copy idea.
 const L_AUSGRABUNG = clip("ausgrabung-tabelle-v2", "Interview: Eine Ausgrabung am Fluss", "Geschichte und Archäologie",
   [
     { label: "Moderator", voice: "B" },
@@ -1139,7 +1139,7 @@ const L_AUSGRABUNG = clip("ausgrabung-tabelle-v2", "Interview: Eine Ausgrabung a
     "Moderator: Eine Brücke an dieser Stelle, das heißt, hier führte eine wichtige Straße entlang?",
     "Frau Seidel: Ja, vermutlich eine Handelsstraße. Dafür spricht der zweite Fund, nämlich Münzen. Wir haben siebenundvierzig Silbermünzen gefunden, in einem kleinen Tonkrug, der unter einem Brückenpfeiler stand. Ach, wie soll ich sagen, man vermutet, dass jemand sein Geld in einer Notlage dort versteckt hat und nie zurückgekommen ist. Siebenundvierzig Münzen, das war damals ein ordentliches Vermögen.",
     "Moderator: Und was hat Sie am meisten überrascht?",
-    "Frau Seidel: Ein Kamm aus Knochen. Er ist verziert, und zwar mit einem Muster, das man vor allem aus Skandinavien kennt. Die Zeitungen haben daraus gleich einen Händler aus dem Norden gemacht. Ich halte das für unwahrscheinlich: Der Knochen stammt von einem Rind aus der Gegend, und solche Muster wurden damals vielerorts nachgeahmt. Ich vermute eher, dass ein Handwerker hier am Fluss eine Mode aus dem Norden kopiert hat. Der Kamm ist übrigens nur vierzehn Zentimeter lang, nein, Entschuldigung, zwölf Zentimeter, ich muss mich korrigieren.",
+    "Frau Seidel: Ein Kamm aus Knochen. Er ist verziert, und zwar mit einem Muster, das man vor allem aus Skandinavien kennt. Die Zeitungen haben daraus gleich einen Händler aus dem Norden gemacht, und ausnahmsweise glaube ich, sie haben recht. Zuerst dachten wir an ein Rind aus der Gegend. Die Untersuchung hat aber gezeigt: Der Knochen stammt von einem Rentier, und Rentiere gab es hier nie. Dass ein Handwerker am Fluss das Muster nur nachgeahmt hat, wie einige Kollegen meinen, halte ich deshalb für unwahrscheinlich. Der Kamm ist übrigens nur vierzehn Zentimeter lang, nein, Entschuldigung, zwölf Zentimeter, ich muss mich korrigieren.",
     "Moderator: Was geschieht jetzt mit den Funden?",
     "Frau Seidel: Die Hölzer müssen konserviert werden, das dauert allein etwa drei Jahre, weil sie sehr langsam getrocknet werden müssen, sonst reißen sie. Die Münzen und der Kamm sollen im Frühjahr im Kreismuseum gezeigt werden.",
   ],
@@ -1163,7 +1163,7 @@ const L_WOHNFORMEN = clip("wohnformen-tabelle-v2", "Vortrag: Gemeinsam wohnen", 
 );
 
 // Clip 9: interview with a table to complete, played once. The moderator's figure from an old sign is
-// corrected by the baker; her own first guess about the customers turns out wrong.
+// corrected by the baker; the common reading (nutty taste, better digestion) is set aside each time.
 const L_GETREIDE = clip("getreide-tabelle-v2", "Interview: Brot aus alten Getreidesorten", "Ernährung und Handwerk",
   [
     { label: "Moderator", voice: "B" },
@@ -1173,13 +1173,13 @@ const L_GETREIDE = clip("getreide-tabelle-v2", "Interview: Brot aus alten Getrei
     "Moderator: Frau Kern, in Ihrer Bäckerei liegen neben Weizenbrot auch Brote aus Dinkel, Emmer und Einkorn. Warum backen Sie mit diesen alten Getreidesorten?",
     "Frau Kern: Na ja, zuerst aus Neugier, ehrlich gesagt, aber dann haben mich die Eigenschaften überzeugt. Nehmen wir den Dinkel: Ein Dinkelbrot bleibt deutlich länger frisch als Weizenbrot.",
     "Moderator: Vier Tage, habe ich auf der Tafel in Ihrem Laden gelesen.",
-    "Frau Kern: Die Tafel ist alt. Da stand vier, weil ich vorsichtig war. Inzwischen weiß ich: Es bleibt bis zu fünf Tage frisch. Dafür kostet es etwa zwanzig Prozent mehr, weil das Korn aufwendiger zu verarbeiten ist.",
+    "Frau Kern: Die Tafel ist alt. Da stand vier, weil ich vorsichtig war. Inzwischen weiß ich: Es bleibt bis zu sechs Tage frisch. Dafür kostet es etwa fünfzehn Prozent mehr, weil das Korn aufwendiger zu verarbeiten ist.",
     "Moderator: Und der Emmer?",
-    "Frau Kern: Der schmeckt nussig, fast ein bisschen süßlich. Aber der Teig ist klebrig und braucht Geduld. Er muss zwölf Stunden ruhen, also einen halben Tag, bevor man ihn backen kann.",
+    "Frau Kern: Man liest oft, er schmecke nussig. Das stimmt eher beim Einkorn. Der Emmer schmeckt herb, fast ein bisschen rauchig. Und der Teig ist klebrig und braucht Geduld. Er muss sechzehn Stunden ruhen, also über Nacht und noch den halben Vormittag.",
     "Moderator: Dann bleibt noch der Einkorn.",
-    "Frau Kern: Der ist der Exot. Der Ertrag pro Hektar ist nur etwa halb so hoch wie bei Weizen. Deshalb verkaufe ich das Brot nur in meinem Hofladen und nicht über Supermärkte.",
+    "Frau Kern: Der ist der Exot. Der Ertrag pro Hektar liegt nur bei etwa fünfunddreißig Prozent von dem, was Weizen bringt. Deshalb backe ich das Brot nur einmal in der Woche, freitags, und nicht jeden Tag.",
     "Moderator: Und warum kaufen die Leute das? Weil sie es besser vertragen?",
-    "Frau Kern: Tatsächlich, das sagen die meisten, auch wenn ich als Bäckerin lieber etwas über den Geschmack hören würde. Ob es medizinisch stimmt, ist eine andere Frage. Der Geschmack kommt bei vielen erst an zweiter Stelle, und dass das Getreide aus der Gegend stammt, erwähnt kaum jemand.",
+    "Frau Kern: Das dachte ich auch, das sagen aber nur wenige. Die meisten sagen: weil das Korn hier aus dem Landkreis kommt. Der Geschmack kommt erst an zweiter Stelle, und dass es länger frisch bleibt, erwähnt kaum jemand, obwohl gerade das mir am wichtigsten wäre.",
     "Moderator: Lohnt sich das denn?",
     "Frau Kern: Reich werde ich damit nicht. Aber manche fahren für ein Brot eine Stunde. Das hätte ich am Anfang nicht gedacht.",
   ],
@@ -1195,22 +1195,22 @@ const L_TOURISMUS = clip("touristen-diskussion-v2", "Radiodiskussion: Wohin mit 
   ],
   [
     "Moderatorin: Guten Abend. In unserer Altstadt werden es jedes Jahr mehr Besucher, und nicht alle freuen sich darüber. Bei mir sind Herr Bauer von der Anwohnerinitiative „Altstadt lebt“ und Herr Yilmaz vom Tourismusverband. Herr Bauer, was stört Sie genau?",
-    "Herr Bauer: Stören ist fast zu harmlos. Wir haben im Sommer Tage, an denen man mit dem Einkaufswagen nicht mehr durch die Gasse kommt. Die Bäckerei an der Ecke hat zugemacht, und jetzt sitzt dort ein Eisladen. Und die Mieten, na ja, Sie wissen ja, was Ferienwohnungen mit den Mieten machen.",
-    "Herr Yilmaz: Das Problem will ich gar nicht kleinreden. Aber zur Bäckerei: An Kundschaft hat es ihr nicht gefehlt, auch nicht wegen der Touristen. Der Besitzer ist in den Ruhestand gegangen und hatte sogar eine Nachfolgerin. Die ist abgesprungen, als der Eigentümer die Miete kräftig erhöht hat. Der Eisladen kam erst ein Jahr später. Das habe ich selbst mit dem Besitzer besprochen.",
-    "Herr Bauer: Sehen Sie, die Miete. Und das ist kein Einzelfall, das Muster ist doch eindeutig: Läden für den täglichen Bedarf verschwinden, Souvenirgeschäfte ziehen ein.",
+    "Herr Bauer: Stören ist fast zu harmlos. Wir haben im Sommer Tage, an denen man mit dem Einkaufswagen nicht mehr durch die Gasse kommt. Die Bäckerei an der Ecke hat zugemacht, und jetzt sitzt dort ein Eisladen. Das ist doch kein Zufall.",
+    "Herr Yilmaz: Bei der Bäckerei schon. An Kundschaft hat es ihr nicht gefehlt, auch nicht wegen der Touristen. Der Besitzer ist in den Ruhestand gegangen und hat schlicht niemanden gefunden, der um vier Uhr aufstehen will. Der Eigentümer hatte die Miete sogar gesenkt, damit jemand weitermacht. Der Eisladen kam erst ein Jahr später. Das habe ich selbst mit dem Besitzer besprochen.",
+    "Herr Bauer: Mag sein. Aber das Muster ist doch eindeutig: Läden für den täglichen Bedarf verschwinden, Souvenirgeschäfte ziehen ein.",
+    "Herr Yilmaz: Das Muster bestreite ich gar nicht, leider. Nur passt die Bäckerei nicht hinein.",
     "Moderatorin: Herr Yilmaz, was schlagen Sie vor?",
-    "Herr Yilmaz: Dieses Muster sehe ich nicht, im letzten Jahr haben in der Altstadt zwei Lebensmittelläden neu aufgemacht. Aber wir müssen die Besucher besser verteilen. Heute drängen sich neunzig Prozent auf zwei Straßen, obwohl es in den Vierteln dahinter genauso schöne Ecken gibt. Wir arbeiten an einer App, die zeigt, wo gerade viel los ist und wo nicht. Und wir wollen Reisebusse nur noch am Stadtrand halten lassen.",
-    "Herr Bauer: Die App ist ein Anfang, ehrlich gesagt, aber sie löst nichts, wenn trotzdem alle zur selben Kirche wollen. Ich wäre für eine Begrenzung der Ferienwohnungen. In unserem Viertel gibt es inzwischen mehr Schlüsselkästen an den Haustüren als Namensschilder.",
-    "Herr Yilmaz: Eine Begrenzung halte ich für richtig, solange sie nicht alle trifft. Wer sein Zimmer an einzelnen Wochenenden vermietet, ist nicht das Problem. Das Problem sind Eigentümer, die zehn Wohnungen nur für Touristen halten.",
-    "Moderatorin: Da sind Sie sich also näher, als man denkt?",
-    "Herr Bauer: In dem Punkt ja. Beim Thema Eintritt für Tagesgäste nicht: Ich würde jeden Tagesbesucher zahlen lassen, so wie in anderen Städten.",
-    "Herr Yilmaz: Dagegen habe ich Bedenken. Eine Gebühr schreckt vor allem Familien mit wenig Geld ab, die Hotelgäste dagegen zahlen sie ohne Murren. Das wäre sozial nicht gerecht.",
+    "Herr Yilmaz: Wir müssen die Besucher besser verteilen. Heute drängen sich neunzig Prozent auf zwei Straßen, obwohl es in den Vierteln dahinter genauso schöne Ecken gibt. Reisebusse sollen nur noch am Stadtrand halten. Und ich wäre, ehrlich gesagt, für einen Eintritt für Tagesgäste, so wie in anderen Städten. Das Geld würde direkt in die Altstadt fließen.",
+    "Herr Bauer: Eintritt? Dann wohne ich in einem Museum, mit Drehkreuz vor der Haustür. Nein, danke. Und Busse am Stadtrand? Das ist mir zu wenig, die gehören ganz aus der Stadt.",
+    "Moderatorin: Und die Ferienwohnungen? Da erwartet man von Ihnen, Herr Bauer, eine klare Forderung.",
+    "Herr Bauer: Erwartet man, ja. Aber eine Begrenzung bringt wenig, dann weichen die Leute eben auf Hotels aus. Mich stören die Massen am Tag, nicht die, die hier übernachten.",
+    "Herr Yilmaz: Da sind wir uns ausnahmsweise einig. Wer sein Zimmer an einzelnen Wochenenden vermietet, ist nicht das Problem, und eine Begrenzung träfe vor allem die.",
     "Moderatorin: Damit haben Sie schon einiges auf den Tisch gelegt. Wir hören nach der Musik, wie die Stadt darauf reagiert.",
   ],
 );
 
 // Clip 11: three-voice discussion, played once.
-const L_PFLEGE = clip("pflege-technik-diskussion-v2", "Gesprächsrunde: Technik in der häuslichen Pflege", "Gesundheit und Pflege",
+const L_PFLEGE = clip("pflege-technik-diskussion-v3", "Gesprächsrunde: Technik in der häuslichen Pflege", "Gesundheit und Pflege",
   [
     { label: "Moderator", voice: "B" },
     { label: "Frau Dr. Roth", voice: "A" },
@@ -1218,21 +1218,22 @@ const L_PFLEGE = clip("pflege-technik-diskussion-v2", "Gesprächsrunde: Technik 
   ],
   [
     "Moderator: Willkommen zu „Forum Gesundheit“. Heute geht es um Technik in der häuslichen Pflege: Sensoren, Notrufarmbänder, Videosprechstunden. Frau Dr. Roth, Sie forschen dazu. Wie ist Ihr Eindruck?",
-    "Frau Dr. Roth: Gemischt, um ehrlich zu sein. Es gibt Geräte, die wirklich helfen, zum Beispiel Sturzmelder. Wer allein lebt und stürzt, liegt oft über eine Stunde am Boden, bevor jemand kommt, nein, das war eine andere Untersuchung, ich korrigiere mich. In unserer Studie waren es im Mittel fünfunddreißig Minuten. Das lässt sich mit Technik deutlich verkürzen.",
-    "Herr Klein: Das kann ich bestätigen. Meine Mutter trägt seit einem Jahr so ein Armband, und ich schlafe ruhiger. Aber ich sage Ihnen auch, was mich stört: Bei einem Fehlalarm kommt erst mal ein Anruf aus einem Callcenter, und meine Mutter weiß gar nicht, wer da spricht.",
-    "Frau Dr. Roth: Das ist ein typisches Problem. Technik funktioniert dann gut, wenn sie in einen menschlichen Ablauf eingebettet ist. Ein Armband ersetzt keinen Besuch.",
+    "Frau Dr. Roth: Überwiegend gut, um ehrlich zu sein. Nehmen Sie Stürze: Wer allein lebt und ohne jede Technik stürzt, liegt in unserer Studie im Mittel über eine Stunde am Boden, bevor Hilfe kommt. Oft hört man, es sei nur eine gute halbe Stunde. Diese Zahl stammt aber von Menschen, die einen Hausnotruf am Bett haben. Mit einem Sturzmelder am Handgelenk war nach knapp zehn Minuten jemand da, und das beruhigt auch die Angehörigen enorm.",
+    "Herr Klein: Bei mir ist es eher umgekehrt. Meine Mutter trägt seit einem Jahr so ein Armband. Seit dem ersten Fehlalarm schlafe ich schlechter, nicht besser: Da kam ein Anruf aus einem Callcenter, meine Mutter wusste nicht, wer da spricht, und ich stand nachts um drei vor ihrer Tür.",
+    "Frau Dr. Roth: Das kommt vor. Trotzdem sage ich ganz offen: Einen Kontrollbesuch am Tag kann ein Sensor durchaus ersetzen. Das entlastet Angehörige, die jeden Tag eine Stunde fahren.",
     "Moderator: Herr Klein, hat das Armband Ihre Besuche denn ersetzt?",
-    "Herr Klein: Nein, im Gegenteil! Ich komme eher öfter, weil ich weniger Angst habe. Was ich aber auch erlebt habe: Eine Nachbarin hat sich eine Kamera ins Wohnzimmer stellen lassen. Die wollte das gar nicht, die Kinder haben darauf bestanden. Da kippt es für mich. Technik, die man aus Sorge installiert, aber ohne Einwilligung, das geht nicht.",
-    "Frau Dr. Roth: Da bin ich ganz bei Ihnen. Einwilligung ist der entscheidende Punkt. Wer die Technik nicht will, sollte sie nicht bekommen, auch nicht zu seinem Besten.",
-    "Moderator: Gibt es denn Technik, die Sie uneingeschränkt empfehlen?",
-    "Frau Dr. Roth: Uneingeschränkt ist ein großes Wort. Videosprechstunden zeigen gute Ergebnisse, vor allem auf dem Land, wo der nächste Hausarzt dreißig Kilometer entfernt ist. Aber auch da gilt: Wer schlecht hört oder sieht, hat davon wenig.",
-    "Herr Klein: Und noch etwas: Wer nie ein Tablet in der Hand hatte, braucht jemanden, der es zeigt. Dafür bräuchte es mehr Hilfe von den Kassen, nicht nur für das Gerät, sondern auch für die Einweisung.",
+    "Herr Klein: Nein, im Gegenteil! Ich komme eher öfter. Und noch etwas: Eine Nachbarin hat sich eine Kamera ins Wohnzimmer stellen lassen. Die wollte das gar nicht, die Kinder haben darauf bestanden. Technik ohne Einwilligung, das geht für mich grundsätzlich nicht.",
+    "Frau Dr. Roth: Grundsätzlich? Da bin ich vorsichtiger. Bei fortgeschrittener Demenz kann niemand mehr wirklich einwilligen. Dann müssen Angehörige entscheiden, und manchmal ist ein Sensor die bessere Wahl als ein Heim.",
+    "Moderator: Gibt es denn Technik, bei der Sie beide zustimmen?",
+    "Frau Dr. Roth: Videosprechstunden zeigen gute Ergebnisse, vor allem auf dem Land, wo der nächste Hausarzt dreißig Kilometer entfernt ist.",
+    "Herr Klein: Da kann ich nur zustimmen. Meine Mutter wohnt auf dem Dorf, und seit sie die Sprechstunde am Tablet hat, spart sie sich die halbe Tagesreise zum Arzt. Nur: Wer nie ein Tablet in der Hand hatte, braucht jemanden, der es zeigt.",
     "Moderator: Das ist ein gutes Schlusswort. Danke Ihnen beiden.",
   ],
   1,
 );
 
-// Clip 12: three-voice discussion with a moderator and two guests.
+// Clip 12: three-voice discussion with a moderator and two guests. Positions run against type: the food bank
+// worker is against the duty, the supermarket manager wants it with fines.
 const L_TAFEL = clip("lebensmittel-diskussion-v3", "Diskussion: Genießbares abgeben statt wegwerfen", "Ernährung und Umwelt",
   [
     { label: "Moderator", voice: "B" },
@@ -1241,14 +1242,14 @@ const L_TAFEL = clip("lebensmittel-diskussion-v3", "Diskussion: Genießbares abg
   ],
   [
     "Moderator: Jedes Jahr landen in Deutschland Millionen Tonnen Lebensmittel im Müll, auch aus dem Handel. Ein neues Gesetz soll Supermärkte verpflichten, genießbare Ware abzugeben. Frau Lang, Sie arbeiten für eine Tafel, Herr Voss leitet einen Supermarkt. Frau Lang, begrüßen Sie das Gesetz?",
-    "Frau Lang: Grundsätzlich ja, aber mit Fragezeichen. Wir bekommen schon heute viel von den Märkten, und wir sagen nicht Nein. Das Problem ist die Logistik. Wir haben ehrenamtliche Fahrer und ein Auto, und das nur an drei Tagen. Wenn plötzlich jeder Markt täglich Ware abgibt, brechen wir zusammen.",
-    "Herr Voss: Ich verstehe das, und ich will das Gesetz nicht schlechtreden. Aber wir geben schon ab, was wir können. Was übrig bleibt, ist oft gar nicht mehr verwertbar, zum Beispiel Salat, der einen Tag zu lang in der Kühlung stand. Und wenn wir verpflichtet werden, haften wir, falls jemand krank wird. Das ist es, was mir Sorgen macht.",
-    "Frau Lang: Da muss ich kurz einhaken: Im neuen Gesetz ist die Haftung ausdrücklich geregelt. Wer Lebensmittel in gutem Glauben abgibt, haftet nicht. Das ist leider eines dieser Gerüchte, die sich hartnäckig halten.",
-    "Herr Voss: Das mag auf dem Papier so stehen. Unsere Versicherung sieht das anders, und auf die höre ich im Zweifel. Und dann bleibt noch die Frage der Kosten. Jemand muss die Ware sortieren, und das kostet Arbeitszeit. Wenn die Pflicht kommt, brauchen gerade kleine Märkte einen Ausgleich dafür, sonst schaffen sie das nicht.",
+    "Frau Lang: Ehrlich gesagt, nein, auch wenn das von einer Tafel überraschend klingt. Wir bekommen schon heute viel von den Märkten. Wir haben ehrenamtliche Fahrer und ein Auto, und das nur an drei Tagen. Wenn plötzlich jeder Markt täglich abgeben muss, brechen wir zusammen.",
+    "Herr Voss: Und ich bin dafür, obwohl ich einen Supermarkt leite. Wir geben seit Jahren ab. Der Discounter gegenüber hat damit aufgehört, nachdem die Tafel einmal zwei Wochen lang nicht abgeholt hat. Seitdem landet dort alles im Container. Mit einer Pflicht gilt es für alle, und wer dann trotzdem Genießbares wegwirft, soll ein Bußgeld zahlen.",
+    "Moderator: Viele Händler fürchten aber die Haftung, falls jemand krank wird.",
+    "Herr Voss: Das ist geregelt. Wer in gutem Glauben abgibt, haftet nicht. Das ist eines dieser Gerüchte, die sich hartnäckig halten.",
+    "Frau Lang: Da hat er recht, das wissen leider viele nicht. Unsere Versicherung hat es uns schriftlich bestätigt.",
     "Moderator: Gibt es einen Weg, den beide mitgehen könnten?",
-    "Frau Lang: Ich könnte mir vorstellen, dass die Städte uns Fahrzeuge und Kühlräume bezahlen. Dann wäre die Abgabe für den Handel kein Problem mehr, und wir könnten die Ware auch annehmen.",
-    "Herr Voss: Und ich würde als Gegenleistung gern steuerlich entlastet werden, wenn ich spende. Das wäre ein Anreiz statt einer Pflicht. Pflicht und Strafe, das halte ich für den falschen Ton.",
-    "Frau Lang: Einen Anreiz finde ich gut, aber ganz ohne Pflicht? Dass dann nur die Großen mitmachen, glaube ich gar nicht, die machen heute schon mit. Mein Problem ist ein anderes: Freiwillig bekommen wir die Ware dann, wenn es dem Markt passt, und nicht, wenn wir ein Auto frei haben. Nur mit einer Pflicht lassen sich feste Abholzeiten vereinbaren. Ich bleibe dabei: Eine Pflicht ist nötig, aber sie muss mit Hilfe verbunden sein.",
+    "Frau Lang: Mir wäre ein Anreiz lieber: Wer regelmäßig abgibt und mit uns feste Abholzeiten vereinbart, wird steuerlich entlastet. Freiwillig, aber belohnt. Dass dann weniger Märkte mitmachen, nehme ich in Kauf. Und ohne Fahrzeuge und Kühlräume, die uns die Städte bezahlen, geht es so oder so nicht.",
+    "Herr Voss: Einen Steuervorteil nehme ich gern, aber er ersetzt die Pflicht nicht. Freiwillig machen nur die mit, die es heute schon tun. Und dass kleine Märkte für das Sortieren einen Ausgleich bräuchten, glaube ich nicht, sortieren müssen die heute schon.",
     "Moderator: Danke Ihnen beiden. Wie es weitergeht, hören Sie in den Nachrichten.",
   ],
 );
@@ -1269,21 +1270,21 @@ const lTafel = forClip(L_TAFEL.key);
 const listeningItems: SeedItem[] = [
   // Quereinstieg
   lQuer.choice("gist", "EASY", "Welchen Grund nennen Personalleiter laut Frau Hartmann am häufigsten?",
-    "Für die Stelle gab es keine anderen Bewerbungen.",
+    "Jemand aus dem Team hatte die Person empfohlen.",
     [
       "Quereinsteiger bringen einen frischen Blick ins Team.",
-      "Quereinsteiger sind günstiger als ausgebildete Kräfte.",
-      "Quereinsteiger bleiben dem Betrieb meist länger treu.",
-    ], 2,
-    "„Meistens heißt es ganz nüchtern: Es hatte sich sonst niemand beworben.“ Der frische Blick steht laut ihr in Stellenanzeigen, von Personalleitern hört man ihn „erstaunlich wenig“; dass Quereinsteiger billiger seien, „sagt fast keiner“; die Treue behaupten einige, „belegen kann es niemand“."),
+      "Für die Stelle gab es keine anderen Bewerbungen.",
+      "Sie haben Erfahrung im Umgang mit Kunden.",
+    ], 1,
+    "„Meistens heißt es ganz schlicht: Jemand aus dem Team kannte die Person und hat sie empfohlen.“ Der frische Blick steht laut ihr in Stellenanzeigen, von Personalleitern hört man ihn „erstaunlich wenig“; dass sich sonst niemand beworben hatte, kommt vor, „aber seltener, als man denkt“; die Erfahrung mit Kunden nennen nur „einige, vor allem im Handel“."),
   lQuer.choice("detail", "MID", "Was hat der Chef der früheren Erzieherin laut Frau Hartmann gesagt?",
-    "Ihr erstes Jahr war für den Betrieb ein Zuschussgeschäft.",
+    "Beinahe hätte er sie gar nicht erst eingestellt.",
     [
-      "Im ersten Jahr hätte er sie beinahe schon wieder entlassen.",
-      "Schon im ersten Jahr erklärte sie Kunden die Programme.",
-      "Im ersten Jahr verdiente sie weniger als in der Kita.",
-    ], 0,
-    "„Im ersten Jahr habe sie den Betrieb mehr gekostet, als sie eingebracht habe.“ Entlassen wollte er sie „trotzdem nie“; die Programme erklärt sie den Kunden „heute“, nicht schon im ersten Jahr; über ihr Gehalt sagt Frau Hartmann nichts."),
+      "Ihr erstes Jahr war für den Betrieb ein Zuschussgeschäft.",
+      "Kunden beriet sie erst nach dem ersten Jahr gut.",
+      "Anfangs verdiente sie weniger als in der Kita.",
+    ], 2,
+    "„Er hätte sie beinahe gar nicht eingestellt, weil ihr Lebenslauf so gar nicht passte.“ Dass sie im ersten Jahr mehr kostet, als sie einbringt, hatte das Team nur erwartet: „Das stimmte nicht“; Kunden erklärte sie die Programme „schon nach wenigen Monaten“ besser als jeder andere; verdient hat sie „von Anfang an mehr als in der Kita“."),
   lQuer.choice("inference", "MID", "Was hing in der Studie am deutlichsten damit zusammen, ob Quereinsteiger im Betrieb blieben?",
     "ob sie die ersten Monate in Teilzeit gearbeitet hatten",
     [
@@ -1293,47 +1294,47 @@ const listeningItems: SeedItem[] = [
     ], 3,
     "„Viel deutlicher war etwas anderes: Wer die ersten Monate in Teilzeit begonnen hatte, war nach drei Jahren fast immer noch da.“ Die Ansprechperson (der Mentor, den der Moderator vermutet) hilft, „aber der Unterschied war kleiner als gedacht“; verwandter Beruf und Anfangsgehalt „spielten kaum eine Rolle“."),
   lQuer.choice("attitude", "HARD", "Wem rät Frau Hartmann am Ende eher vom Quereinstieg ab?",
-    "Menschen, die vor allem aus ihrem alten Beruf wegwollen",
+    "Menschen, die vor allem auf einen Aufstieg hoffen",
     [
-      "Menschen, die sich vor allem bessere Aufstiegschancen erhoffen",
+      "Menschen, die vor allem aus ihrem alten Beruf wegwollen",
       "Menschen, die anfangs mit wenig Geld auskommen müssten",
       "Menschen, die ohne Ausbildung in die IT wechseln wollen",
-    ], 1,
-    "„Wer in erster Linie aus dem alten Job weg will, dem sage ich: Weglaufen ist kein Berufsziel.“ Das ist eine indirekte, aber deutliche Absage. Wer auf bessere Aufstiegschancen hofft, „kann das durchaus schaffen, gerade in der IT“; wer sich für ein Fach interessiert, soll es versuchen, „auch wenn das Geld anfangs knapp ist“."),
+    ], 0,
+    "„Wer sich aber vor allem bessere Aufstiegschancen erhofft, dem wünsche ich viel Geduld. Sehr viel Geduld. Quereinsteiger fangen fast immer unten an.“ Das ist eine ironische, indirekte Absage. Wer aus dem alten Job weg will, dem rät sie ausdrücklich „nicht ab“; wer mit wenig Geld auskommen muss, „schafft das auch, wenn er es einplant“; der Wechsel in die IT ohne Ausbildung „geht, wenn man das Fach wirklich mag“."),
 
   // Gruppenentscheidungen
   lGruppen.tfng("detail", "HARD",
     [
-      ["In den Experimenten erhielten alle Mitglieder einer Gruppe vorab dieselben Informationen.", "F"],
-      ["Der Dozent hatte sich von Gruppen aus Fremden mehr Offenheit versprochen.", "R"],
-      ["Die Experimente wurden mit Studierenden der eigenen Hochschule durchgeführt.", "NG"],
-      ["Die Gruppen in den Experimenten bestanden aus jeweils vier bis sechs Personen.", "NG"],
+      ["In den Experimenten mussten die Gruppen eine Bewerberin für eine Stelle auswählen.", "F"],
+      ["Die Teilnehmer bekamen für eine gute Entscheidung mehr Geld.", "R"],
+      ["Der Dozent hatte erwartet, dass eingespielte Teams besser abschneiden als Fremde.", "R"],
+      ["In einem Teil der Experimente berieten die Gruppen online.", "NG"],
     ],
-    "1 F: „Jedes Mitglied bekam vorab andere Informationen.“ 2 R: „Ich hatte erwartet, dass das vor allem eingespielten Teams passiert und dass Fremde offener reden.“ Die Erwartung bestätigte sich nicht, er hatte sie aber. 3 NG: Wer an den Experimenten teilnahm, sagt er nicht. 4 NG: Die Gruppengröße wird nicht genannt."),
+    "1 F: Die Aufgabe war, „aus drei Wohnungen die beste für eine Familie auszuwählen“. 2 R: „Bezahlt wurde nach Ergebnis: Wer die beste Wohnung wählte, bekam mehr Geld.“ Dass es nicht half, ändert nichts daran. 3 R: „Ich hatte erwartet, dass eingespielte Teams das besser machen als Fremde.“ Die Erwartung bestätigte sich nicht, er hatte sie aber. 4 NG: Online-Besprechungen sind erst das Thema der nächsten Woche; ob in den Experimenten jemand online beriet, sagt er nicht."),
   lGruppen.choice("gist", "MID", "Was zeigte sich, als die Gruppen doppelt so viel Zeit bekamen?",
-    "Mehr Wissen wurde genannt, die Entscheidungen wurden kaum besser.",
+    "Sie stritten mehr und einigten sich deshalb seltener auf eine Lösung.",
     [
       "Sie redeten länger, aber weiterhin fast nur über das, was alle wussten.",
       "Sie fanden häufiger die beste Lösung, brauchten dafür aber länger.",
-      "Sie stritten mehr und einigten sich deshalb seltener auf eine Lösung.",
-    ], 2,
-    "„Mit doppelter Zeit kam tatsächlich mehr auf den Tisch, auch das, was nur Einzelne wussten. Es wurde angehört und dann übergangen. Am Ergebnis änderte sich kaum etwas.“ Dass nur über Bekanntes geredet wurde, gilt für die Grundversuche; eine bessere Lösung fanden sie nicht („Am Ergebnis änderte sich kaum etwas“); gestritten wurde „auch nicht mehr als vorher“."),
+      "Mehr Wissen wurde genannt, und sie einigten sich schneller als vorher.",
+    ], 3,
+    "„Nur wurde dann vor allem gestritten, wessen Information stimmt, und viele Gruppen kamen gar nicht mehr zu einer gemeinsamen Lösung.“ Dass sie nur länger über Bekanntes reden, hatte der Dozent vermutet: „Auch das war falsch“; die beste Wohnung fanden sie „nicht häufiger“; mehr Wissen kam zwar auf den Tisch, schneller einig wurden sie aber gerade nicht."),
   lGruppen.choice("detail", "MID", "Was hat in den Experimenten laut Dozent am meisten gebracht?",
-    "dass jeder vor dem Gespräch seine Sicht notiert",
+    "dass eine Moderatorin von außen das Gespräch leitet",
     [
       "dass jemand die Rolle des Gegenredners übernimmt",
-      "dass eine Moderatorin von außen das Gespräch leitet",
+      "dass jeder vor dem Gespräch seine Sicht notiert",
       "dass die Gruppe aus einander Fremden besteht",
-    ], 0,
-    "„Deutlich mehr gebracht hat etwas ganz Schlichtes: Jeder schreibt seine Einschätzung auf, bevor überhaupt jemand spricht.“ Den Gegenredner hat die Gruppe „freundlich ignoriert“; die Moderatorin von außen half „weniger als erhofft“; Gruppen aus Fremden „machten es genauso“."),
+    ], 2,
+    "„Deutlich mehr gebracht hat eine Moderatorin von außen, die nach jeder neuen Information fragte.“ Den Gegenredner hat die Gruppe „freundlich ignoriert“; das Aufschreiben vorher half „etwas, aber weniger als erhofft“; Fremde und eingespielte Teams „machten es genau gleich“."),
   lGruppen.choice("detail", "EASY", "Was empfiehlt der Dozent für die Leitung einer Gruppe?",
-    "erst nach der ersten Runde dazuzukommen",
+    "ihre eigene Meinung ganz für sich zu behalten",
     [
       "ihre Meinung erst ganz am Schluss zu äußern",
-      "ihre eigene Meinung ganz für sich zu behalten",
+      "erst nach der ersten Gesprächsrunde dazuzukommen",
       "die Runde von Anfang an selbst zu leiten",
-    ], 3,
-    "„Besser lief es, wenn sie bei der ersten Runde gar nicht im Raum war und erst zur Entscheidung dazukam.“ Die Meinung erst am Schluss zu sagen ist „die übliche Empfehlung“, die in seinen Daten „wenig half“; ganz zu schweigen hilft auch nicht, „dann wird nur gerätselt“; dass die Leitung die Runde selbst leiten soll, empfiehlt er nicht."),
+    ], 1,
+    "„Besser lief es, wenn sie ihre Meinung gar nicht sagte und nur nachfragte, bis zur Entscheidung.“ Die Meinung erst am Schluss zu sagen ist „die übliche Empfehlung“, die in seinen Daten „wenig half“; sie für die erste Runde vor die Tür zu schicken, „brachte auch nichts“; ob sie die Runde selbst leitete, „machte kaum einen Unterschied“."),
 
   // Gehaltstransparenz
   lGehalt.match("attitude", "HARD",
@@ -1356,21 +1357,21 @@ const listeningItems: SeedItem[] = [
     ], 1,
     "„Verhandeln dürfen die Leute weiter, nur eben innerhalb ihres Bandes.“ Das Einfrieren machen „manche Firmen“, er hält es „für unnötig“; „abgeben muss niemand etwas“; dass nicht mehr verhandelt wird, sagt er gerade nicht."),
   lGehalt.choice("detail", "EASY", "Was hat sich laut Herrn Lorenz in den begleiteten Firmen schnell geändert?",
-    "Es haben weniger Beschäftigte gekündigt.",
+    "Die Betriebe erhielten mehr Bewerbungen.",
     [
       "Die Unruhe hat sich nach einem Jahr gelegt.",
       "Die Gehälter sind insgesamt deutlich gestiegen.",
-      "Der Frust am unteren Ende war bald vorbei.",
-    ], 3,
-    "„Was sich aber schnell geändert hat: Es wurde weniger gekündigt.“ Dass sich die Unruhe nach einem Jahr legt, „heißt es immer“, in seinen Firmen dauerte es „eher zwei“ (also auch der Frust nicht bald vorbei); die Gehälter „sind übrigens kaum gestiegen“."),
+      "Es haben weniger Beschäftigte gekündigt.",
+    ], 1,
+    "„Was sich aber schnell geändert hat: Es kamen deutlich mehr Bewerbungen.“ Dass sich die Unruhe nach einem Jahr legt, „heißt es immer“, in seinen Firmen dauerte es „eher zwei“; weniger Kündigungen „hoffen alle“, gesehen hat er sie in den ersten Jahren nicht; die Gehälter „sind übrigens kaum gestiegen“."),
   lGehalt.choice("gist", "HARD", "Wie reagiert Frau Demir am Ende auf das Angebot für kleinere Betriebe?",
-    "Hilfe bei den Kriterien würde sie erwägen, mehr Zeit allein nicht.",
+    "Mehr Zeit nimmt sie gern, Hilfe bei den Kriterien will sie nicht.",
     [
-      "Mehr Zeit nimmt sie gern an, Hilfe bei der Einführung braucht sie nicht.",
+      "Hilfe bei den Kriterien würde sie erwägen, mehr Zeit allein nicht.",
       "Sie lehnt das Gesetz weiter ab, auch mit mehr Zeit und mit Hilfe.",
       "Sie will, dass kleine Betriebe von der Pflicht ausgenommen werden.",
-    ], 0,
-    "„Mehr Zeit allein bringt mir aber nichts ... Wenn mir jemand hilft, die Kriterien aufzustellen, darüber ließe sich reden.“ Das ist keine Zustimmung, aber eine Öffnung für die Hilfe. Mehr Zeit lehnt sie als allein nutzlos ab; eine Ausnahme für kleine Betriebe „will ich gar nicht“."),
+    ], 2,
+    "„Aber mehr Zeit, die nehme ich gern.“ Die Hilfe bei den Kriterien lehnt sie ab: „Die stelle ich lieber selbst auf, da soll mir keine Beratungsfirma hineinreden.“ Da sie die Zeit annimmt, lehnt sie nicht beides ab; eine Ausnahme für kleine Betriebe „will ich gar nicht“."),
 
   // Lärm und Schlaf: note taking
   lPhysio.notes("detail", "HARD",
@@ -1393,31 +1394,31 @@ const listeningItems: SeedItem[] = [
     ], 2,
     "„Mit dem Nachtzug fährt, wer Urlaub macht. Wer beruflich reist, sitzt weiter im Flugzeug.“ Erfolg und zu wenige Betten sind die beiden Deutungen des Moderators, die sie zurückweist („Nur fahren dieselben Züge im November halb leer“); an Sonderpreisen liegt es nicht, „ein Bett kostet oft mehr als der Flug“."),
   lNachtzug.choice("inference", "HARD", "Wie bewertet Frau Wolf die Förderung durch die Politik?",
-    "Sie hält sie für falsch verteilt, weil nachts freie Gleise fehlen.",
+    "Sie hält sie für falsch angelegt, weil vor allem Personal fehlt.",
     [
       "Sie hält sie für gut gemeint, aber insgesamt viel zu knapp bemessen.",
-      "Sie hält sie für richtig, weil es vor allem an neuen Wagen fehlt.",
-      "Sie hält sie für ausreichend, weil es vor allem am Personal fehlt.",
-    ], 0,
-    "„Das Problem ist aber nicht die Menge, sondern die Stelle, an der das Geld landet. Bezahlt werden neue Wagen. Was fehlt, sind Gleise, die nachts frei sind.“ „Gut gemeint“ sagt sie, die Menge hält sie aber nicht für das Problem; die neuen Wagen sind gerade die falsche Stelle; Personal fehlt auch, „aber das ist nicht der Kern“."),
+      "Sie hält sie für falsch angelegt, weil nachts freie Gleise fehlen.",
+      "Sie hält sie für verfrüht, weil erst neue Strecken geplant werden müssen.",
+    ], 1,
+    "„Das Problem ist aber nicht die Menge, sondern die Stelle, an der das Geld landet ... Der Kern ist das Personal.“ „Gut gemeint“ sagt sie, die Menge hält sie aber nicht für das Problem; fehlende freie Gleise gibt sie zu, die ließen sich aber „mit besserer Planung der Baustellen lösen“, sie sind also nicht der Kern; erst Strecken zu planen hält sie „für eine Ausrede“."),
 
   // Mietminderung
   lHeizung.choice("attitude", "HARD", "Wie reagiert Frau Kramer auf die Zahl, die Herrn Bergers Freund genannt hat?",
-    "Sie hält sie für Herrn Bergers Fall nicht für übertrieben.",
+    "Sie hält sie bei einer ganz kalten Wohnung für eher niedrig.",
     [
       "Sie hält sie für gewagt, weil es dafür keine feste Zahl gibt.",
-      "Sie hält sie für eine ganz kalte Wohnung für zu niedrig.",
+      "Sie hält sie für zu hoch, weil nur das Bad kalt ist.",
       "Sie bestätigt sie als feste Regel für jeden Ausfall.",
-    ], 3,
-    "Sie spottet nur über das „immer“ und sagt, eine feste Zahl gebe es nicht, dann aber: „Eine komplett kalte Wohnung im Dezember, da liegt er mit fünfzig Prozent nicht daneben.“ Dass manche Gerichte darüber gingen, macht die Zahl nicht zu niedrig; als feste Regel bestätigt sie die Zahl gerade nicht („Eine feste Zahl gibt es nicht“)."),
+    ], 0,
+    "„Eine komplett kalte Wohnung im Dezember? Da sind fünfzig Prozent eher bescheiden, manche Gerichte sind bis zur vollen Miete gegangen.“ Über das „immer“ spottet sie und sagt, eine feste Zahl gebe es nicht, aber „gewagt ist seine Zahl trotzdem nicht“; „klar zu viel“ wären fünfzig Prozent nur bei einem Bad, das nicht mehr richtig warm wird, bei Herrn Berger ist aber die ganze Wohnung kalt; als feste Regel bestätigt sie die Zahl gerade nicht."),
   lHeizung.choice("inference", "HARD", "Was rät Frau Kramer Herrn Berger schließlich?",
-    "vorerst einen Teil abzuziehen und den Rest unter Vorbehalt zu zahlen",
+    "die fünfzig Prozent abzuziehen, sobald die E-Mail verschickt ist",
     [
       "die volle Miete unter Vorbehalt zu zahlen und die Höhe prüfen zu lassen",
-      "die fünfzig Prozent abzuziehen, sobald die E-Mail verschickt ist",
+      "vorerst nur ein Viertel abzuziehen und den Rest unter Vorbehalt zu zahlen",
       "die Miete auf ein eigenes Konto zu zahlen, bis repariert ist",
-    ], 1,
-    "„Ziehen Sie erst einmal ein Viertel ab und zahlen Sie den Rest unter Vorbehalt.“ Die volle Miete unter Vorbehalt nennt sie „sicher, aber bei Ihnen übervorsichtig“; von den vollen fünfzig Prozent rät sie ab, weil er sie im Streit erst belegen müsste; das eigene Konto „hilft Ihnen nicht“."),
+    ], 2,
+    "„Ja, aber nicht sofort. Erst wenn die E-Mail mit den Anrufen raus ist.“ Die volle Miete unter Vorbehalt nennt sie „sicher, aber bei Ihnen übervorsichtig“; nur ein Viertel abzuziehen raten „manche“, damit „verschenken Sie in Ihrem Fall Geld“; das eigene Konto „hilft Ihnen nicht“."),
 
   // Ausgrabung: table completion, played once
   lAusgrabung.notes("detail", "MID",
@@ -1436,13 +1437,13 @@ const listeningItems: SeedItem[] = [
     ],
     "g1 „zwischen elfhundertneunzig und zwölfhundertzehn“ (also 1210). g2 „etwa drei Jahre“ für die Konservierung. g3 „siebenundvierzig Silbermünzen“ (zweimal genannt). g4 „in einem kleinen Tonkrug“. g5 Selbstkorrektur: erst vierzehn, dann „nein, zwölf Zentimeter“, richtig ist zwölf. g6 „im Frühjahr im Kreismuseum“: Jahreszeit und Ort stehen direkt hintereinander, beide Wörter passen in die Zelle und werden akzeptiert."),
   lAusgrabung.choice("inference", "HARD", "Was vermutet Frau Seidel zur Herkunft des Kamms?",
-    "Er wurde hier am Ort nach einem nordischen Vorbild gefertigt.",
+    "Ein Händler aus dem Norden hat ihn an den Fluss mitgebracht.",
     [
-      "Ein Händler aus dem Norden hat ihn an den Fluss mitgebracht.",
+      "Er wurde hier am Ort nach einem nordischen Vorbild gefertigt.",
       "Jemand hat ihn in einer Notlage unter der Brücke versteckt.",
-      "Er wurde aus dem Knochen eines Tiers aus dem hohen Norden gemacht.",
-    ], 2,
-    "„Ich vermute eher, dass ein Handwerker hier am Fluss eine Mode aus dem Norden kopiert hat.“ Den Händler aus dem Norden haben „die Zeitungen“ daraus gemacht, sie hält das „für unwahrscheinlich“; der Knochen stammt „von einem Rind aus der Gegend“; versteckt wurden in einer Notlage die Münzen, nicht der Kamm."),
+      "Er wurde aus dem Knochen eines Rinds aus der Gegend gemacht.",
+    ], 1,
+    "Die Zeitungen machten daraus einen Händler aus dem Norden, „und ausnahmsweise glaube ich, sie haben recht“: Der Knochen stammt von einem Rentier, „und Rentiere gab es hier nie“. Die Nachahmung am Ort meinen „einige Kollegen“, sie hält das „für unwahrscheinlich“; an ein Rind aus der Gegend dachte man nur „zuerst“; versteckt wurden in einer Notlage die Münzen, nicht der Kamm."),
 
   // Wohnformen: table completion, two plays
   lWohnformen.notes("detail", "HARD",
@@ -1478,24 +1479,24 @@ const listeningItems: SeedItem[] = [
       "Getreide | Besonderheit | Weiteres\n" +
       "Dinkel | bleibt bis zu {{g1}} Tage frisch | etwa {{g2}} Prozent teurer\n" +
       "Emmer | schmeckt {{g3}} | Teig muss {{g4}} Stunden ruhen\n" +
-      "Einkorn | Ertrag pro Hektar nur etwa {{g5}} so hoch wie bei Weizen | Verkauf nur im {{g6}}",
+      "Einkorn | Ertrag pro Hektar nur etwa {{g5}} Prozent von Weizen | Brot gibt es nur am {{g6}}",
     [
-      ["fünf", "5"],
-      ["zwanzig", "20"],
-      ["nussig", "süßlich"],
-      ["zwölf", "12"],
-      ["halb"],
-      ["Hofladen"],
+      ["sechs", "6"],
+      ["fünfzehn", "15"],
+      ["herb", "rauchig"],
+      ["sechzehn", "16"],
+      ["fünfunddreißig", "35"],
+      ["Freitag", "freitags"],
     ],
-    "g1 Der Moderator nennt vier Tage von der alten Tafel im Laden; Frau Kern korrigiert: „Es bleibt bis zu fünf Tage frisch.“ g2 „etwa zwanzig Prozent mehr“. g3 „nussig, fast ein bisschen süßlich“, beide Wörter werden akzeptiert. g4 „zwölf Stunden ruhen“. g5 „nur etwa halb so hoch“. g6 „nur in meinem Hofladen“."),
+    "g1 Der Moderator nennt vier Tage von der alten Tafel im Laden; Frau Kern korrigiert: „Es bleibt bis zu sechs Tage frisch.“ g2 „etwa fünfzehn Prozent mehr“. g3 „Der Emmer schmeckt herb, fast ein bisschen rauchig“, beide Wörter werden akzeptiert; „nussig“ gilt laut ihr eher für den Einkorn. g4 „sechzehn Stunden ruhen“. g5 „etwa fünfunddreißig Prozent“ des Weizenertrags. g6 „nur einmal in der Woche, freitags“."),
   lGetreide.choice("detail", "MID", "Was ist laut Frau Kern für die meisten Kunden der Hauptgrund für den Kauf?",
-    "dass sie es nach eigenem Eindruck besser vertragen",
+    "dass das Getreide aus der eigenen Gegend stammt",
     [
       "dass es ihnen einfach besser schmeckt als Weizenbrot",
       "dass es länger frisch bleibt als Weizenbrot",
-      "dass das Getreide aus der eigenen Gegend stammt",
-    ], 2,
-    "Der Moderator fragt, ob die Leute es besser vertragen, und Frau Kern bestätigt: „Tatsächlich, das sagen die meisten“, ob es medizinisch stimmt, lässt sie offen. Den Geschmack würde sie als Bäckerin lieber hören, er kommt aber „erst an zweiter Stelle“; die Herkunft aus der Gegend „erwähnt kaum jemand“; die längere Frische gilt für Dinkel, als Kaufgrund nennt sie sie nicht."),
+      "dass sie es nach eigenem Eindruck besser vertragen",
+    ], 3,
+    "„Die meisten sagen: weil das Korn hier aus dem Landkreis kommt.“ Die bessere Verträglichkeit vermutet der Moderator, Frau Kern dachte das auch, „das sagen aber nur wenige“; der Geschmack kommt „erst an zweiter Stelle“; dass es länger frisch bleibt, „erwähnt kaum jemand“, obwohl es ihr am wichtigsten wäre."),
 
   // Touristen: discussion with three voices
   lTouristen.match("attitude", "HARD",
@@ -1507,16 +1508,16 @@ const listeningItems: SeedItem[] = [
       "Die Zahl der Ferienwohnungen sollte begrenzt werden.",
     ],
     ["Herr Bauer", "Herr Yilmaz", "beide", "keiner von beiden"],
-    [1, 1, 4, 3],
-    "1 Herr Bauer: „Ich würde jeden Tagesbesucher zahlen lassen“; Herr Yilmaz lehnt das als sozial ungerecht ab. 2 Herr Bauer: „Läden für den täglichen Bedarf verschwinden, Souvenirgeschäfte ziehen ein.“ Herr Yilmaz sieht dieses Muster nicht (zwei neue Lebensmittelläden), obwohl er bei der Bäckerei die Miete als Grund nennt. 3 keiner: Herr Yilmaz will Busse nur am Stadtrand halten lassen, Herr Bauer äußert sich nicht dazu. 4 beide: Herr Bauer fordert eine Begrenzung, Herr Yilmaz hält sie „für richtig, solange sie nicht alle trifft“."),
+    [2, 3, 1, 4],
+    "1 Herr Yilmaz: „Ich wäre, ehrlich gesagt, für einen Eintritt für Tagesgäste.“ Herr Bauer lehnt ab („Dann wohne ich in einem Museum“). 2 beide: Herr Bauer nennt das Muster, Herr Yilmaz „bestreitet es gar nicht, leider“, nur die Bäckerei passt für ihn nicht hinein. 3 Herr Bauer: Busse „gehören ganz aus der Stadt“; Herr Yilmaz will sie nur am Stadtrand halten lassen. 4 keiner: Herr Bauer hält eine Begrenzung für wirkungslos, Herr Yilmaz ist „ausnahmsweise einig“ mit ihm, weil sie die Falschen träfe."),
   lTouristen.choice("detail", "MID", "Was sagt Herr Yilmaz über die geschlossene Bäckerei?",
-    "Eine Nachfolgerin sprang wegen der höheren Miete ab.",
+    "Der Besitzer fand für den Laden keinen Nachfolger.",
     [
-      "Der Besitzer fand für den Laden keinen Nachfolger.",
+      "Eine Nachfolgerin sprang wegen der höheren Miete ab.",
       "Wegen der vielen Touristen fehlte ihr die Kundschaft.",
       "Ein Eisladen bot dem Eigentümer mehr Miete an.",
-    ], 0,
-    "Der Besitzer „hatte sogar eine Nachfolgerin. Die ist abgesprungen, als der Eigentümer die Miete kräftig erhöht hat.“ Einen Nachfolger hatte er also; an Kundschaft „hat es ihr nicht gefehlt“; der Eisladen „kam erst ein Jahr später“, von einem höheren Angebot ist keine Rede."),
+    ], 1,
+    "Der Besitzer „hat schlicht niemanden gefunden, der um vier Uhr aufstehen will“. Die Miete hatte der Eigentümer „sogar gesenkt“, eine Nachfolgerin, die wegen der Miete absprang, gab es nicht; an Kundschaft „hat es ihr nicht gefehlt“; der Eisladen „kam erst ein Jahr später“."),
 
   // Pflege: discussion with three voices, played once
   lPflege.match("attitude", "HARD",
@@ -1524,20 +1525,20 @@ const listeningItems: SeedItem[] = [
     [
       "Ein Notrufarmband kann Angehörige beruhigen.",
       "Technik sollte grundsätzlich nur mit Einwilligung der betroffenen Person eingesetzt werden.",
-      "Geräte sollten den persönlichen Besuch bei Pflegebedürftigen weitgehend ersetzen.",
+      "Ein Gerät kann einen täglichen Kontrollbesuch durchaus ersetzen.",
       "Videosprechstunden sind auf dem Land besonders nützlich.",
     ],
     ["Frau Dr. Roth", "Herr Klein", "beide", "keiner von beiden"],
-    [2, 3, 4, 1],
-    "1 Herr Klein: „Ich schlafe ruhiger.“ 2 beide: Herr Klein („ohne Einwilligung, das geht nicht“) und Frau Dr. Roth („Einwilligung ist der entscheidende Punkt“). 3 keiner: Frau Dr. Roth sagt „Ein Armband ersetzt keinen Besuch“, Herr Klein besucht seine Mutter eher öfter. 4 Frau Dr. Roth: Videosprechstunden zeigen vor allem auf dem Land gute Ergebnisse."),
+    [1, 2, 1, 3],
+    "1 Frau Dr. Roth: Der Sturzmelder „beruhigt auch die Angehörigen enorm“; Herr Klein schläft seit dem Fehlalarm „schlechter, nicht besser“. 2 Herr Klein: „Technik ohne Einwilligung, das geht für mich grundsätzlich nicht“; Frau Dr. Roth ist „vorsichtiger“ (Demenz, Angehörige entscheiden). 3 Frau Dr. Roth: „Einen Kontrollbesuch am Tag kann ein Sensor durchaus ersetzen“; Herr Klein kommt eher öfter. 4 beide: Frau Dr. Roth nennt gute Ergebnisse auf dem Land, Herr Klein stimmt zu (seine Mutter auf dem Dorf)."),
   lPflege.choice("detail", "HARD", "Wie lange dauert es laut Frau Dr. Roths Studie im Mittel, bis ein Gestürzter ohne Technik Hilfe bekommt?",
-    "gut eine halbe Stunde",
+    "mehr als eine Stunde",
     [
-      "über eine Stunde",
-      "knapp dreißig Minuten",
+      "gut eine halbe Stunde",
+      "knapp zehn Minuten",
       "fast eine ganze Stunde",
-    ], 2,
-    "Sie nennt zuerst „über eine Stunde“, korrigiert sich aber, das war eine andere Untersuchung: „In unserer Studie waren es im Mittel fünfunddreißig Minuten“, also gut eine halbe Stunde. Dreißig ist die Zahl der Kilometer bis zum nächsten Hausarzt."),
+    ], 0,
+    "„Wer allein lebt und ohne jede Technik stürzt, liegt in unserer Studie im Mittel über eine Stunde am Boden.“ Die „gute halbe Stunde“, die man oft hört, gilt für Menschen mit Hausnotruf am Bett; knapp zehn Minuten gelten mit Sturzmelder; eine Stunde fahren Angehörige täglich zum Besuch, das ist keine Wartezeit nach einem Sturz."),
 
   // Tafel: discussion with three voices
   lTafel.match("attitude", "HARD",
@@ -1545,20 +1546,20 @@ const listeningItems: SeedItem[] = [
     [
       "Wer Lebensmittel in gutem Glauben abgibt, muss nicht für Folgen einstehen.",
       "Die Abgabe sollte freiwillig bleiben und steuerlich belohnt werden.",
-      "Das Wegwerfen von Lebensmitteln im Handel sollte mit Strafen belegt werden.",
+      "Das Wegwerfen von Genießbarem im Handel sollte mit Strafen belegt werden.",
       "Ohne zusätzliche Unterstützung wäre eine Abgabepflicht schwer umzusetzen.",
     ],
     ["Frau Lang", "Herr Voss", "beide", "keiner von beiden"],
-    [1, 2, 4, 3],
-    "1 Frau Lang: Die Haftung sei im neuen Gesetz geregelt; Herr Voss bleibt skeptisch („Das mag auf dem Papier so stehen. Unsere Versicherung sieht das anders“). 2 Herr Voss: „Anreiz statt einer Pflicht“, steuerliche Entlastung. 3 keiner: Herr Voss hält „Pflicht und Strafe“ für den falschen Ton, Frau Lang fordert eine Pflicht, von Strafen spricht sie nicht. 4 beide: Frau Lang nennt die Logistik („brechen wir zusammen“), Herr Voss verlangt für kleine Märkte einen Ausgleich, „sonst schaffen sie das nicht“."),
-  lTafel.choice("attitude", "MID", "Wie begründet Frau Lang, dass sie eine Pflicht für nötig hält?",
-    "Sonst ließen sich keine festen Abholzeiten regeln.",
+    [3, 1, 2, 1],
+    "1 beide: Herr Voss („Wer in gutem Glauben abgibt, haftet nicht“), Frau Lang stimmt zu („Da hat er recht“). 2 Frau Lang: „Freiwillig, aber belohnt“; Herr Voss nimmt den Steuervorteil, „aber er ersetzt die Pflicht nicht“. 3 Herr Voss: Wer trotzdem wegwirft, „soll ein Bußgeld zahlen“; Frau Lang ist gegen die Pflicht. 4 Frau Lang: Ohne Fahrzeuge und Kühlräume „brechen wir zusammen“, „so oder so“; Herr Voss glaubt nicht, dass kleine Märkte einen Ausgleich bräuchten."),
+  lTafel.choice("detail", "MID", "Warum gibt der Markt gegenüber laut Herrn Voss nichts mehr ab?",
+    "Die Tafel hatte dort einmal länger nichts abgeholt.",
     [
-      "Sonst würden allein die großen Märkte mitmachen.",
-      "Sonst fehlten den Tafeln Fahrer, Autos und Kühlräume.",
-      "Sonst bliebe die Frage der Haftung weiter offen.",
+      "Die Versicherung hatte dem Markt davon abgeraten.",
+      "Das Sortieren kostete den Markt zu viel Arbeitszeit.",
+      "Der Tafel fehlte der Platz in ihren Kühlräumen.",
     ], 1,
-    "„Nur mit einer Pflicht lassen sich feste Abholzeiten vereinbaren“; freiwillig kommt die Ware, „wenn es dem Markt passt“. Dass nur die Großen mitmachen, „glaube ich gar nicht“; Fahrzeuge und Kühlräume sollen die Städte bezahlen, das ist ihre Forderung an die Städte, keine Begründung der Pflicht; die Haftung ist laut ihr im Gesetz schon geregelt."),
+    "Der Discounter hörte auf, „nachdem die Tafel einmal zwei Wochen lang nicht abgeholt hat“. Die Versicherung kommt nur bei der Haftung vor, und dort bestätigt sie, dass niemand haftet; das Sortieren nennt Herr Voss für kleine Märkte und hält einen Ausgleich dafür nicht für nötig; Kühlräume wünscht sich Frau Lang von den Städten, mit dem Markt gegenüber hat das nichts zu tun."),
 ];
 
 // ---------------------------------------------------------------- WRITING
