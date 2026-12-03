@@ -80,7 +80,7 @@ const lSports = a.clip(
   "Werbung und Sport",
   [{ label: "Sprecherin", voice: "A" }],
   [
-    "Sprecherin: Sie laufen gern oder fahren Rad? Dann ist jetzt die beste Zeit für das Sporthaus Lang in der Bahnhofstraße! Diese Woche gibt es Laufschuhe mit dreißig Prozent Rabatt, und Rucksäcke bekommen Sie schon ab neunzehn Euro neunzig. Die Aktion dauert nicht nur bis Freitag, sondern wir haben sie bis Sonntag verlängert! Und am Samstag bekommen alle Kinder eine kleine Überraschung. Sporthaus Lang, Bahnhofstraße zwölf. Noch einmal: Bahnhofstraße zwölf!",
+    "Sprecherin: Sie laufen gern oder fahren Rad? Dann ist jetzt die beste Zeit für das Sporthaus Lang in der Bahnhofstraße! Diese Woche gibt es Laufschuhe mit dreißig Prozent Rabatt, und Rucksäcke bekommen Sie schon ab neunzehn Euro neunzig. Die Aktion dauert nicht nur bis Freitag, sondern wir haben sie bis Sonntag verlängert! Und am Samstag bekommen alle Kinder eine kleine Überraschung. Am Montag haben wir geschlossen, und ab Dienstag gelten wieder die normalen Preise. Sporthaus Lang, Bahnhofstraße zwölf. Noch einmal: Bahnhofstraße zwölf!",
   ],
 );
 const sports = a.forClip(lSports);
@@ -110,9 +110,9 @@ const listeningItems = [
     "EASY",
     "Wo treffen sich die Besucher zur Führung?",
     "Dort, wo man Jacken abgibt.",
-    ["Direkt vor dem Haupteingang.", "An der Kasse im Erdgeschoss.", "Bei den alten Spielsachen."],
+    ["Dort, wo man ins Haus kommt.", "Dort, wo man Karten kauft.", "Dort, wo die Spielsachen sind."],
     3,
-    "\"Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe.\" Der Eingang ist der ersetzte Ort; die Kasse liegt im Erdgeschoss, ist aber nicht der Treffpunkt, und der Ausstellungsraum wird nicht genannt.",
+    "\"Wir treffen uns nicht am Eingang, sondern am Informationsstand neben der Garderobe\", also dort, wo man Jacken abgibt. Der Eingang ist der ersetzte Ort; die Kasse liegt im Erdgeschoss, ist aber nicht der Treffpunkt; die Spielsachen sind das Thema der Ausstellung, nicht der Treffpunkt.",
   ),
   museum.tfng(
     "detail",
@@ -150,10 +150,10 @@ const listeningItems = [
     "detail",
     "MID",
     "Wie lange gilt die Aktion im Sporthaus Lang?",
-    "Bis Sonntag, zwei Tage länger geplant.",
-    ["Bis Freitag, so wie zuerst geplant.", "Bis Samstag, dem Tag der Kinder.", "Bis Montag, eine Woche mehr."],
-    0,
-    "Die Aktion sollte bis Freitag dauern und wurde bis Sonntag verlängert, also um zwei Tage. Freitag ist der alte Termin; der Samstag ist nur der Tag der Überraschung für Kinder; eine Woche mehr wird nicht genannt.",
+    "Bis Sonntag.",
+    ["Bis Freitag.", "Bis Samstag.", "Bis Dienstag."],
+    2,
+    "Die Aktion sollte bis Freitag dauern und wurde bis Sonntag verlängert. Freitag ist der alte Termin; der Samstag ist nur der Tag der Überraschung für Kinder; am Montag ist das Geschäft zu, ab Dienstag gelten wieder die normalen Preise.",
   ),
   sports.tfng(
     "detail",
