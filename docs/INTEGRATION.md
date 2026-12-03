@@ -1,0 +1,90 @@
+# CRM entegrasyonu (makine API'si)
+
+Okulun CRM'i (Seviye ve Belge ekranı) bir kişi için sınav linkini buradan ister, linki kendi e-postasıyla
+gönderir, durumu ve sonucu webhook ya da yoklama ile alır. Kademe e-posta göndermez (outbox satırı yazılır ama
+gönderilmez). Kod: `src/lib/exam/integration.ts` (saf), `src/server/exam-integration.ts`, `src/server/exam-integration-webhook.ts`,
+`src/app/api/integration/*`, `src/app/api/integration/cron/webhooks`. Göç 0032 `integration_candidates`.
+
+## Ortam değişkenleri
+
+| Değişken | Zorunlu | Anlamı |
+|---|---|---|
+| `INTEGRATION_API_KEY` | evet | CRM'in anahtarı. Yoksa `/api/integration/*` 503. Sabit zamanlı karşılaştırılır (iki taraf sha256). |
+| `INTEGRATION_ORG_ID` | hayır | Davetlerin okulu. Boşsa tek okul (birden çok okul varsa 503). |
+| `INTEGRATION_USER_ID` | hayır | Davetin "davet eden"i ve denetim kaydı. Boşsa okulun ilk OWNER'ı. |
+| `INTEGRATION_WEBHOOK_URL` | hayır | CRM'in webhook adresi (ör. `https://crm.../api/webhooks/kademe`). |
+| `INTEGRATION_WEBHOOK_SECRET` | hayır | Webhook HMAC anahtarı; CRM'deki `KADEME_WEBHOOK_SECRET` ile aynı. |
+
+Webhook için sunucuya dakikalık bir zamanlayıcı daha gerekir: `POST /api/integration/cron/webhooks`,
+`Authorization: Bearer $CRON_SECRET` (diğer cron uçları gibi).
+
+## Kimlik doğrulama
+
+`Authorization: Bearer <INTEGRATION_API_KEY>` ya da `X-Api-Key: <INTEGRATION_API_KEY>`. Yanlış anahtar 401.
+
+## POST /api/integration/candidates
+
+```json
+{
+  "externalId": "lead:clx123",          // CRM'in kimliği, zorunlu
+  "firstName": "Ayşe", "lastName": "Yılmaz",
+  "email": "ayse@example.com",
+  "language": "de",                     // tr | en | de | es | ar (öğrencinin arayüzü), yoksa en
+  "claimedLevel": "B1",                 // A1..C1: o seviyenin doğrulaması ("level-check")
+  "mode": "placement",                  // ya da "verification"; yoksa claimedLevel varsa verification, yoksa placement
+  "expiresInDays": 14                   // 1..60, varsayılan 14
+}
+```
+
+- `placement` hazır "Yerleştirme sınavı" (~77 dk, dört beceri), `verification` "Dört beceride seviye kontrolü"
+  (beyan edilen seviye). Şablon okulda yayımlı değilse ilk çağrıda yayımlanır (panelin davet sihirbazı gibi).
+- Aynı `externalId` + sınav (`placement` ya da `level-check:<seviye>`) tek davettir: tekrar çağrı aynı
+  `candidateId`'yi ve link hâlâ açıksa aynı linki döner (200). Başlamadan süresi dolmuş link yerine aynı
+  `candidateId` üstünde yeni davet açılır (201). Başlamış ya da bitmiş sınavda link `null`.
+- Yanıt: 201 yeni, 200 mevcut; gövde aşağıdaki durum gövdesi + `"created": true|false`.
+- Hatalar: 400 `invalid_request` (`details[]`), 401, 409 `coverage` (soru bankası bu sınavı karşılamıyor),
+  503 (anahtar ya da okul ayarlı değil).
+
+## GET /api/integration/candidates/{candidateId}
+
+```json
+{
+  "candidateId": "uuid", "externalId": "lead:clx123",
+  "status": "invited | started | submitted | graded | reviewed | expired",
+  "link": "https://kademe.campusgerman.com/a/<token>",   // yalnız invited/started
+  "expiresAt": "ISO", "startedAt": "ISO|null", "completedAt": "ISO|null",
+  "result": null | {
+    "mode": "placement | verification | course",
+    "claimedLevel": "B1|null",
+    "final": false,                       // true: öğretmen kesinleştirdi (Review)
+    "level": "B1|null",                   // yalnız yerleştirme; doğrulama harf göstermez
+    "sublevel": "B1.1|null",              // yerleştirme alt seviyesi
+    "outcome": "PASS | FAIL | INCONCLUSIVE | null",  // doğrulama
+    "reached": true | false | null,       // doğrulama: seviye ulaşıldı / ulaşılmadı / öğretmen karar verecek
+    "skills": { "READING": { "level": null, "reached": true, "verdict": "PASS" } }
+  },
+  "reportUrl": "https://kademe.../exam/students/<assessmentId>"   // panel girişi gerekir
+}
+```
+
+Durumlar: `invited` link açık, `started` sınavda, `submitted` bitti ve yazma/konuşma puanlanıyor, `graded` her
+bölümün seviyesi var ama öğretmen kesinleştirmedi (değerler geçici), `reviewed` öğretmen kesinleştirdi,
+`expired` başlamadan süresi doldu.
+
+## Webhook
+
+Durum `started`, `submitted`, `graded`, `reviewed` ya da `expired` olarak değiştiğinde bir kez:
+
+```
+POST <INTEGRATION_WEBHOOK_URL>
+content-type: application/json
+x-kademe-event: candidate.status
+x-kademe-signature: t=<unix saniye>,v1=<hex HMAC-SHA256(secret, "<t>.<ham gövde>")>
+
+{ "event": "candidate.status", "sentAt": "ISO", "candidate": { ...GET gövdesi } }
+```
+
+Alıcı imzayı ham gövde üzerinden sabit zamanlı doğrular ve 5 dakikadan eski `t`'yi reddeder
+(`verifyWebhookSignature`). 2xx dışı yanıt ya da ağ hatası: 1, 2, 4, ... dakika sonra (en çok 6 saat) yeniden,
+10 denemeden sonra bırakılır; CRM GET ile yoklamaya devam eder. Aynı durum ikinci kez gönderilmez; `reviewed`
+ve `expired` son durumlardır (kesinleştirme geri alınırsa webhook gelmez, GET doğru durumu verir).
