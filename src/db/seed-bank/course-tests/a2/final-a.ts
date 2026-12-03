@@ -274,19 +274,19 @@ const sentences = [
 // ================================================================ LISTENING
 
 const strassenbahn = s.clip("strassenbahn-v2", "Durchsage in der Straßenbahn", "Verkehr in der Stadt", [{ label: "Durchsage", voice: "A" }], [
-  "Durchsage: Liebe Fahrgäste, eine Information zur Linie vier. Wegen einer Baustelle fährt die Bahn heute nicht bis zum Hauptbahnhof. Fahrgäste zum Hauptbahnhof steigen bitte am Rathausplatz aus. Dort nehmen Sie nicht wie sonst den Bus zwölf, sondern den Bus vierzehn, weil der Bus zwölf heute einen anderen Weg fährt. Der Bus vierzehn fährt alle zehn Minuten direkt bis zum Hauptbahnhof. Fahrgäste zum Stadion bleiben bitte in der Bahn, Sie müssen nicht umsteigen. Vielen Dank für Ihr Verständnis.",
+  "Durchsage: Liebe Fahrgäste, eine Information zur Linie vier. Wegen einer Baustelle fährt die Bahn heute nicht bis zum Hauptbahnhof. Fahrgäste zum Hauptbahnhof steigen bitte am Rathausplatz aus. Heute Morgen haben wir gesagt, dass Sie dort den Bus zwölf nehmen können. Das geht leider nicht mehr, denn der Bus zwölf fährt heute einen anderen Weg. Nehmen Sie bitte die S-Bahn eins, sie fährt alle zehn Minuten direkt bis zum Hauptbahnhof. Der Bus vierzehn hält auch am Rathausplatz, er fährt aber nur bis zum Stadion. Fahrgäste zum Stadion können aber auch in der Bahn bleiben. Vielen Dank für Ihr Verständnis.",
 ]);
 
 const volleyball = s.clip("volleyball-v2", "Nachricht vom Volleyballtrainer", "Sport im Verein", [{ label: "Kemal", voice: "B" }], [
-  "Kemal: Hallo Leute, hier ist Kemal vom Volleyballteam. Kurze Info: Das Training am Mittwoch fällt aus, die Halle ist geschlossen. Wir trainieren dafür am Freitag, und zwar um halb acht, nicht um sieben wie sonst. Am Donnerstag hatten wir kurz überlegt, aber da ist die Halle schon besetzt. Ach ja, und bringt bitte eure Hallenschuhe mit. Am Sonntag ist dann unser Spiel in Bergheim, Treffpunkt um neun am Parkplatz. Bis Freitag!",
+  "Kemal: Hallo Leute, hier ist Kemal vom Volleyballteam. Kurze Info: Das Training am Mittwoch fällt aus, die Halle ist geschlossen. Wir trainieren dafür am Freitag. In der Gruppe habe ich halb acht geschrieben, aber das war ein Fehler: Wir fangen wie immer um sieben an. Am Donnerstag um halb acht hätten wir auch gern trainiert, aber da ist die Halle schon besetzt. Ach ja, und bringt bitte eure Hallenschuhe mit. Am Sonntag ist dann unser Spiel in Bergheim, Treffpunkt um neun am Parkplatz. Bis Freitag!",
 ]);
 
 const konzert = s.clip("konzert-v2", "Kulturtipp im Radio", "Musik und Kultur", [{ label: "Moderatorin", voice: "D" }], [
-  "Moderatorin: Und jetzt unser Kulturtipp für das Wochenende: Am Samstag spielt die Band „Nordlicht“ im Stadtpark. Das Konzert beginnt um zwanzig Uhr, und der Eintritt ist frei. Aber Achtung: Wenn es regnet, ist das Konzert nicht im Stadtpark, sondern in der Stadthalle. Dort beginnt es schon um neunzehn Uhr, und der Einlass ist um achtzehn Uhr. Die Karten kosten dann zehn Euro. Sie gibt es dann nur an der Abendkasse. Kommen Sie am besten mit dem Fahrrad, Parkplätze gibt es nur wenige.",
+  "Moderatorin: Und jetzt unser Kulturtipp für das Wochenende: Am Samstag spielt die Band „Nordlicht“ im Stadtpark. Das Konzert beginnt um zwanzig Uhr, und der Eintritt ist frei. Aber Achtung: Wenn es regnet, ist das Konzert nicht im Stadtpark, sondern in der Stadthalle. Die Uhrzeit bleibt aber gleich. Der Einlass ist dort schon um neunzehn Uhr, und die Karten kosten dann zehn Euro. Sie gibt es nur an der Abendkasse, und die öffnet um achtzehn Uhr. Kommen Sie am besten mit dem Fahrrad, Parkplätze gibt es nur wenige.",
 ]);
 
 const sprachschule = s.clip("sprachschule-v2", "Nachricht von der Sprachschule", "Kurs und Prüfung", [{ label: "Herr Albrecht", voice: "C" }], [
-  "Herr Albrecht: Guten Tag, Frau Nguyen, hier spricht Albrecht von der Sprachschule Lingua. Sie haben sich ja für die Prüfung am zwölften Mai angemeldet. Zuerst dachte ich, dass auch das Formular für die Anmeldung fehlt, aber das haben wir schon. Das Geld für die Prüfung ist schon da, das ist alles in Ordnung. Es fehlt nur noch eine Kopie von Ihrem Personalausweis. Bitte bringen Sie die Kopie bis Freitag ins Sekretariat. Das Sekretariat ist am Freitag aber geschlossen, kommen Sie also spätestens am Donnerstag. Bei Fragen rufen Sie mich einfach an. Auf Wiederhören!",
+  "Herr Albrecht: Guten Tag, Frau Nguyen, hier spricht Albrecht von der Sprachschule Lingua. Sie haben sich ja für die Prüfung am zwölften Mai angemeldet. Die Kopie von Ihrem Personalausweis haben wir schon. Zuerst dachte ich, dass auch das Formular für die Anmeldung fehlt, aber das ist auch da. Es fehlt nur noch das Geld für die Prüfung. Bitte bezahlen Sie bis Donnerstag im Sekretariat. Am Freitag ist das Sekretariat geschlossen, weil wir einen Ausflug machen. Bei Fragen rufen Sie mich einfach an. Auf Wiederhören!",
 ]);
 
 const nachbar = s.clip("nachbar-v2", "Nachricht vom Nachbarn", "Nachbarschaft", [{ label: "Lukas", voice: "B" }], [
@@ -307,9 +307,9 @@ const landleben = s.clip(
     "Aylin: Und du? Vermisst du die Stadt nicht?",
     "Marco: Na ja, manchmal schon. Das Kino und die Cafés fehlen mir. Und der Weg zur Arbeit ist viel länger. Ich brauche fast eine Stunde mit dem Zug.",
     "Aylin: Eine Stunde? Das wäre nichts für mich.",
-    "Marco: Ach, im Zug lese ich oder höre Musik, das ist eigentlich ganz entspannt. Und zweimal pro Woche arbeite ich von zu Hause, früher waren es drei Tage.",
+    "Marco: Im Zug lese ich oder höre Musik. Aber ehrlich gesagt nervt mich die lange Fahrt nach der Arbeit schon. Und zweimal pro Woche arbeite ich von zu Hause, früher waren es drei Tage.",
     "Aylin: Und wie sind die Nachbarn?",
-    "Marco: Sehr nett! Am ersten Wochenende haben sie uns sogar zum Grillen eingeladen. In der Stadt kannten wir unsere Nachbarn kaum.",
+    "Marco: Nett, aber wir kennen sie noch kaum. In der Stadt hatten wir mehr Kontakt, da haben wir sogar zusammen gegrillt.",
     "Aylin: Klingt schön. Vielleicht besuche ich euch mal im Sommer.",
     "Marco: Ja, unbedingt! Komm doch im Juni, dann feiern wir Lenas Geburtstag im Garten.",
     "Aylin: Im Juni habe ich leider Prüfungen. Im Juli kann ich.",
@@ -325,40 +325,40 @@ const listening = [
     "detail",
     "MID",
     "Welches Verkehrsmittel sollen die Fahrgäste zum Hauptbahnhof nehmen?",
-    "Den Bus vierzehn.",
-    ["Den Bus zwölf.", "Die Bahn der Linie vier."],
+    "Die S-Bahn eins.",
+    ["Den Bus zwölf.", "Die Straßenbahn vier."],
     1,
-    "Die Linie vier fährt wegen der Baustelle nicht bis zum Hauptbahnhof. Der Bus zwölf ist der Bus wie sonst, fährt heute aber einen anderen Weg. Gebraucht wird der Bus vierzehn. In der Bahn bleiben nur die Fahrgäste zum Stadion.",
+    "Den Bus zwölf hat man heute Morgen empfohlen, er fährt aber heute einen anderen Weg. Der Bus vierzehn fährt nur bis zum Stadion, und die Linie vier endet heute vor dem Hauptbahnhof. Zum Hauptbahnhof nehmen die Fahrgäste die S-Bahn eins.",
   ),
   choice3(
     volleyball,
     "detail",
     "MID",
     "Wann ist das nächste Training?",
-    "Freitag, 19.30 Uhr.",
-    ["Donnerstag, 19.30 Uhr.", "Freitag, 19.00 Uhr."],
-    1,
-    "Das Training am Mittwoch fällt aus. Trainiert wird am Freitag um halb acht, nicht um sieben wie sonst. Der Donnerstag war nur eine Idee, die Halle ist dann besetzt.",
+    "Freitag um sieben Uhr.",
+    ["Donnerstag um halb acht.", "Freitag um halb acht."],
+    0,
+    "Das Training am Mittwoch fällt aus. Halb acht am Freitag war ein Fehler in der Gruppe, das Training beginnt wie immer um sieben. Donnerstag um halb acht ginge nicht, die Halle ist dann besetzt.",
   ),
   choice3(
     konzert,
     "detail",
     "MID",
     "Wann beginnt das Konzert, wenn es am Samstag regnet?",
-    "Um neunzehn Uhr.",
-    ["Schon um achtzehn Uhr.", "Um zwanzig Uhr."],
-    2,
-    "Um zwanzig Uhr beginnt das Konzert bei gutem Wetter im Stadtpark. Bei Regen ist es in der Stadthalle und beginnt schon um neunzehn Uhr. Um achtzehn Uhr ist nur der Einlass.",
+    "Um zwanzig Uhr.",
+    ["Um achtzehn Uhr.", "Um neunzehn Uhr."],
+    0,
+    "Bei Regen ist das Konzert in der Stadthalle, die Uhrzeit bleibt aber gleich: zwanzig Uhr. Um neunzehn Uhr ist dort der Einlass, um achtzehn Uhr öffnet die Abendkasse.",
   ),
   choice3(
     sprachschule,
     "detail",
     "MID",
-    "Was muss Frau Nguyen noch abgeben?",
-    "Eine Kopie von ihrem Ausweis.",
-    ["Das Geld für die Prüfung.", "Das Formular für die Anmeldung."],
-    1,
-    "Das Formular fehlt nicht, es ist schon da (\"zuerst dachte ich ... aber\"). Bezahlt hat Frau Nguyen schon. Es fehlt nur die Kopie vom Ausweis, die sie bis Donnerstag (nicht bis Freitag) abgeben soll.",
+    "Was fehlt bei der Anmeldung von Frau Nguyen noch?",
+    "Die Gebühr für die Prüfung.",
+    ["Eine Kopie von ihrem Ausweis.", "Das Anmeldeformular."],
+    2,
+    "Die Kopie vom Ausweis hat die Schule schon. Das Formular fehlt nicht, es ist auch da (\"zuerst dachte ich ... aber\"). Es fehlt nur das Geld für die Prüfung, Frau Nguyen soll bis Donnerstag im Sekretariat bezahlen.",
   ),
   choice3(
     nachbar,
@@ -374,13 +374,13 @@ const listening = [
     "detail",
     "MID",
     [
-      ["Den Kindern gefällt das Leben auf dem Land, weil sie draußen spielen können.", "R"],
-      ["Marco fährt jeden Tag mit dem Zug zur Arbeit, und der Weg dauert fast eine Stunde.", "F"],
-      ["Im Zug liest Marco oder hört Musik, aber er findet die Fahrt anstrengend.", "F"],
-      ["In der Stadt hat Marco seine Nachbarn gut gekannt, auf dem Land haben sie ihn zum Grillen eingeladen.", "F"],
-      ["Aylin kann Marco im Juli besuchen.", "R"],
+      ["Marco wohnt seit März auf dem Land, und seine Kinder spielen dort gern draußen.", "R"],
+      ["Marco arbeitet jetzt öfter von zu Hause als früher.", "F"],
+      ["Im Zug liest Marco oder hört Musik, deshalb stört ihn die lange Fahrt nicht.", "F"],
+      ["In der Stadt hatte Marco mehr Kontakt mit den Nachbarn als jetzt auf dem Land.", "R"],
+      ["Aylin kann wegen ihrer Prüfungen erst im Juli kommen.", "R"],
     ],
-    "1 R: Die Kinder sind glücklich, weil sie einen Garten haben. 2 F: Die Stunde im Zug stimmt, aber er fährt nicht jeden Tag, denn er arbeitet zweimal pro Woche von zu Hause. 3 F: Er findet die Fahrt ganz entspannt. 4 F: Die Einladung zum Grillen stimmt, aber in der Stadt kannte er seine Nachbarn kaum. 5 R: Im Juni hat Aylin Prüfungen, im Juli kann sie kommen.",
+    "1 R: Seit März wohnt die Familie auf dem Land, die Kinder haben einen Garten und spielen jeden Tag draußen. 2 F: Jetzt arbeitet er zweimal pro Woche von zu Hause, früher waren es drei Tage. 3 F: Lesen und Musik stimmen, aber die lange Fahrt nervt ihn nach der Arbeit. 4 R: In der Stadt haben sie mit den Nachbarn gegrillt, die neuen Nachbarn kennen sie noch kaum. 5 R: Im Juni hat Aylin Prüfungen, im Juli kann sie kommen.",
   ),
 ];
 

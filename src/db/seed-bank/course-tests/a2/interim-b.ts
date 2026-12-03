@@ -191,7 +191,7 @@ const sentences = [
 // ================================================================ LISTENING
 
 const bank = s.clip("bank-v2", "Nachricht von der Bank", "Bank und Karte", [{ label: "Herr Schmidt", voice: "C" }], [
-  "Herr Schmidt: Guten Tag, Herr Okonkwo, hier spricht die Stadtbank, Filiale am Markt, mein Name ist Schmidt. Ihre neue Bankkarte ist da. Sie können sie ab morgen bei uns abholen. Bitte bringen Sie nicht Ihren Führerschein mit, sondern Ihren Personalausweis. Den Brief von uns müssen Sie nicht mitbringen. Wir haben von Montag bis Donnerstag bis siebzehn Uhr geöffnet, am Freitag nur bis dreizehn Uhr. Wenn Sie nicht kommen können, schicken wir die Karte auch per Post, das kostet aber drei Euro. Unsere Filiale finden Sie direkt neben der Post. Bis bald!",
+  "Herr Schmidt: Guten Tag, Herr Okonkwo, hier spricht die Stadtbank, Filiale am Markt, mein Name ist Schmidt. Ihre neue Bankkarte ist da. Sie können sie ab morgen bei uns abholen, bitte mit Ihrem Personalausweis. Wir haben von Montag bis Donnerstag bis siebzehn Uhr geöffnet, am Freitag nur bis dreizehn Uhr. Diesen Donnerstag schließen wir wegen einer Schulung auch schon um dreizehn Uhr. Ach nein, Entschuldigung, die Schulung ist erst nächste Woche. Diesen Donnerstag ist alles wie immer. Ab Januar haben wir am Donnerstag übrigens sogar bis achtzehn Uhr geöffnet. Wenn Sie nicht kommen können, schicken wir die Karte auch per Post, das kostet aber drei Euro. Unsere Filiale finden Sie direkt neben der Post. Bis bald!",
 ]);
 
 const elektro = s.clip("elektro-v2", "Radiowerbung eines Elektrogeschäfts", "Medien und Einkaufen", [{ label: "Sprecherin", voice: "A" }], [
@@ -224,8 +224,8 @@ const gespraech = s.clip(
     "Frau Lang: Am Anfang bezahlen wir vierzehn Euro pro Stunde. Nach drei Monaten bekommen Sie einen Euro mehr.",
     "Herr Aydin: Danke. Und wann kann ich anfangen?",
     "Frau Lang: Am ersten Juli.",
-    "Herr Aydin: Am ersten Juli geht es leider nicht, da habe ich noch die Prüfung im Deutschkurs. Geht auch der zweite?",
-    "Frau Lang: Ja, das geht. Dann fangen Sie am zweiten Juli an. Sie bekommen noch einen Brief mit dem Vertrag.",
+    "Herr Aydin: Am ersten Juli habe ich eigentlich die Prüfung im Deutschkurs. Ach nein, die ist ja schon am dreißigsten Juni. Der erste Juli geht also.",
+    "Frau Lang: Gut, dann fangen Sie am ersten Juli an. Sie bekommen noch einen Brief mit dem Vertrag.",
     "Herr Aydin: Danke, Frau Lang! Auf Wiedersehen!",
   ],
 );
@@ -237,11 +237,11 @@ const listening = [
     bank,
     "detail",
     "MID",
-    "Was soll Herr Okonkwo zur Bank mitbringen?",
-    "Seinen Personalausweis.",
-    ["Seinen Führerschein.", "Den Brief von der Stadtbank."],
+    "Bis wann kann Herr Okonkwo die Karte an diesem Donnerstag abholen?",
+    "Bis fünf Uhr nachmittags.",
+    ["Bis ein Uhr mittags.", "Bis sechs Uhr abends."],
     1,
-    "\"Nicht Ihren Führerschein, sondern Ihren Personalausweis.\" Den Brief muss Herr Okonkwo nicht mitbringen. Die drei Euro kostet nur der Versand per Post.",
+    "Bis dreizehn Uhr ist die Bank am Freitag offen; die Schulung mit dreizehn Uhr am Donnerstag ist erst nächste Woche. Bis achtzehn Uhr ist am Donnerstag erst ab Januar geöffnet. Diesen Donnerstag ist alles wie immer: bis siebzehn Uhr.",
   ),
   choice3(
     elektro,
@@ -267,11 +267,11 @@ const listening = [
     "detail",
     "MID",
     [
-      ["Herr Aydin möchte vormittags arbeiten, weil er am Nachmittag etwas anderes vorhat.", "R"],
-      ["Die Arbeit beginnt um sechs Uhr, und am Wochenende muss Herr Aydin nie arbeiten.", "F"],
-      ["Herr Aydin bekommt vierzehn Euro pro Stunde und fängt am ersten Juli an.", "F"],
+      ["Herr Aydin sucht eine neue Stelle, weil sein Supermarkt geschlossen hat.", "R"],
+      ["Die Arbeit beginnt um sechs Uhr, und Herr Aydin fährt mit dem Auto zur Firma.", "F"],
+      ["Herr Aydin bekommt am Anfang vierzehn Euro pro Stunde und fängt am ersten Juli an.", "R"],
     ],
-    "1 R: Er hat am Nachmittag einen Deutschkurs. 2 F: Die Arbeit beginnt um sechs Uhr, aber einmal im Monat muss er am Samstag arbeiten. 3 F: Die vierzehn Euro stimmen, aber er fängt erst am zweiten Juli an, weil er am ersten noch die Prüfung im Deutschkurs hat.",
+    "1 R: Der Supermarkt hat zugemacht (dazu möchte er vormittags arbeiten). 2 F: Die Arbeit beginnt um sechs Uhr, aber Herr Aydin hat kein Auto, er fährt mit der Straßenbahn, Linie vier. 3 R: Am Anfang gibt es vierzehn Euro, nach drei Monaten einen Euro mehr. Herr Aydin denkt zuerst, dass er am ersten Juli die Prüfung hat, aber die ist schon am dreißigsten Juni; er fängt also am ersten Juli an.",
   ),
 ];
 

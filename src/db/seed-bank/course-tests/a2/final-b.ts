@@ -270,7 +270,7 @@ const sentences = [
 // ================================================================ LISTENING
 
 const verkehr = s.clip("verkehr-v2", "Verkehrsmeldungen im Radio", "Verkehr und Reisen", [{ label: "Moderator", voice: "B" }], [
-  "Moderator: Und hier die Verkehrsmeldungen. Auf der A3 zwischen Köln und Frankfurt gibt es nach einem Unfall zehn Kilometer Stau. Wenn Sie nach Frankfurt wollen, fahren Sie nicht über die Autobahn A61, sondern über die Autobahn A5. Auf der A61 ist wegen einer Baustelle auch viel los. In Köln ist außerdem die Brückenstraße wegen einer Baustelle bis Freitag gesperrt. Und auch bei der Bahn gibt es Probleme: Die S-Bahn zum Flughafen fährt heute nur alle dreißig Minuten. Gute Fahrt!",
+  "Moderator: Und hier die Verkehrsmeldungen. Auf der A3 zwischen Köln und Frankfurt gibt es nach einem Unfall zehn Kilometer Stau. Wenn Sie nach Frankfurt wollen, fahren Sie nicht über die Autobahn A61, sondern über die Autobahn A5. Auf der A61 ist wegen einer Baustelle auch viel los. In Köln ist außerdem die Brückenstraße seit Mittwoch wegen einer Baustelle gesperrt, und zwar bis Freitag. Heute Morgen haben wir gemeldet, dass die Arbeiten bis Montag dauern. Das war aber falsch: Es bleibt bei Freitag. Ab Dienstag ist dann die Hafenstraße gesperrt. Und auch bei der Bahn gibt es Probleme: Die S-Bahn zum Flughafen fährt heute nur alle dreißig Minuten. Gute Fahrt!",
 ]);
 
 const schwimmbad = s.clip("schwimmbad-v2", "Durchsage im Schwimmbad", "Sport und Freizeit", [{ label: "Durchsage", voice: "D" }], [
@@ -278,11 +278,11 @@ const schwimmbad = s.clip("schwimmbad-v2", "Durchsage im Schwimmbad", "Sport und
 ]);
 
 const theater = s.clip("theater-v2", "Telefonansage des Theaters", "Theater und Kultur", [{ label: "Ansage", voice: "C" }], [
-  "Ansage: Herzlich willkommen beim Stadttheater Ulm. Unsere Theaterkasse ist von Dienstag bis Samstag von elf bis achtzehn Uhr geöffnet. An den anderen Tagen öffnet die Abendkasse eine Stunde vor der Vorstellung. Am Sonntag ist die Kasse aber nicht wie sonst von elf bis achtzehn Uhr offen, sondern erst zwei Stunden vor der Vorstellung. Die Sonntagsvorstellung beginnt um sechzehn Uhr. Am Montag ist das Theater geschlossen. Karten können Sie auch jederzeit im Internet kaufen. Schüler und Studenten bezahlen nur die Hälfte. Für Informationen zum Programm drücken Sie bitte die Eins.",
+  "Ansage: Herzlich willkommen beim Stadttheater Ulm. Unsere Theaterkasse ist von Dienstag bis Samstag von elf bis achtzehn Uhr geöffnet. Am Sonntag öffnet die Kasse nicht um elf Uhr, sondern erst zwei Stunden vor der Vorstellung. Die Sonntagsvorstellung beginnt um sechzehn Uhr. An Feiertagen öffnet die Kasse nur eine Stunde vor der Vorstellung. Am Montag ist das Theater geschlossen. Karten können Sie auch jederzeit im Internet kaufen. Schüler und Studenten bezahlen nur die Hälfte. Für Informationen zum Programm drücken Sie bitte die Eins.",
 ]);
 
 const kursleiterin = s.clip("kursleiterin-v2", "Nachricht der Kursleiterin", "Kurs und Lernen", [{ label: "Frau Vogel", voice: "A" }], [
-  "Frau Vogel: Hallo, hier ist Katrin Vogel, Ihre Kursleiterin. Eine Info für morgen: Wir treffen uns nicht in Raum zwölf, sondern in Raum zwanzig im zweiten Stock, weil wir dort am Computer arbeiten. Bringen Sie bitte Ihre Kopfhörer mit. Einen Laptop brauchen Sie nicht, die Computer sind im Raum. Die Hausaufgabe auf Seite fünfundvierzig machen wir erst am Donnerstag zusammen, die müssen Sie also noch nicht fertig haben. Bis morgen!",
+  "Frau Vogel: Hallo, hier ist Katrin Vogel, Ihre Kursleiterin. Eine Info für morgen: Wir treffen uns nicht in Raum zwölf, sondern in Raum zwanzig im zweiten Stock, weil wir dort Filme sehen und am Computer arbeiten. Die Computer im Raum sind aber gerade kaputt, bringen Sie also bitte einen Laptop mit. Kopfhörer brauchen Sie nicht, die bekommen Sie im Raum. Die Hausaufgabe auf Seite fünfundvierzig machen wir erst am Donnerstag zusammen, die müssen Sie also noch nicht fertig haben. Bis morgen!",
 ]);
 
 const umzug = s.clip("umzug-v2", "Nachricht einer Freundin", "Umzug und Freunde", [{ label: "Sara", voice: "D" }], [
@@ -321,11 +321,11 @@ const listening = [
     verkehr,
     "detail",
     "MID",
-    "Welche Autobahn sollen Autofahrer nach Frankfurt nehmen?",
-    "Die Autobahn A5.",
-    ["Die Autobahn A3.", "Die Autobahn A61."],
-    1,
-    "Auf der A3 ist nach dem Unfall Stau. Die A61 gilt nicht als Umweg, dort ist wegen einer Baustelle auch viel los. Empfohlen wird die A5.",
+    "Bis wann ist die Brückenstraße in Köln gesperrt?",
+    "Bis Freitag.",
+    ["Bis Montag.", "Bis Dienstag."],
+    0,
+    "Montag war eine falsche Meldung vom Morgen, es bleibt bei Freitag. Ab Dienstag ist eine andere Straße gesperrt, die Hafenstraße.",
   ),
   choice3(
     schwimmbad,
@@ -342,20 +342,20 @@ const listening = [
     "detail",
     "MID",
     "Wann kann man am Sonntag an der Kasse Karten kaufen?",
-    "Zwei Stunden vor der Vorstellung.",
-    ["Eine Stunde vor der Vorstellung.", "Von elf bis achtzehn Uhr, wie sonst."],
+    "Zwei Stunden vor Beginn.",
+    ["Eine Stunde vor Beginn.", "Von elf bis achtzehn Uhr."],
     1,
-    "Von elf bis achtzehn Uhr gilt von Dienstag bis Samstag, eine Stunde vor der Vorstellung öffnet die Abendkasse an den anderen Tagen. Am Sonntag öffnet die Kasse zwei Stunden vorher.",
+    "Von elf bis achtzehn Uhr gilt von Dienstag bis Samstag, eine Stunde vor der Vorstellung öffnet die Kasse an Feiertagen. Am Sonntag öffnet die Kasse zwei Stunden vor der Vorstellung.",
   ),
   choice3(
     kursleiterin,
     "detail",
     "MID",
     "Was sollen die Kursteilnehmer morgen mitbringen?",
-    "Ihre Kopfhörer.",
-    ["Einen Laptop.", "Die Hausaufgabe."],
-    2,
-    "Einen Laptop brauchen die Teilnehmer nicht: Die Computer sind im Raum. Die Hausaufgabe machen alle erst am Donnerstag zusammen. Mitbringen sollen die Teilnehmer nur die Kopfhörer.",
+    "Einen Laptop.",
+    ["Ihre Kopfhörer.", "Die Hausaufgabe."],
+    0,
+    "Die Computer im Raum sind kaputt, deshalb sollen die Teilnehmer einen Laptop mitbringen. Kopfhörer bekommen sie im Raum. Die Hausaufgabe machen alle erst am Donnerstag zusammen.",
   ),
   choice3(
     umzug,

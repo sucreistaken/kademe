@@ -189,11 +189,11 @@ const sentences = [
 // ================================================================ LISTENING
 
 const buergeramt = s.clip("buergeramt-v2", "Nachricht vom Bürgeramt", "Behörde und Termin", [{ label: "Frau Weber", voice: "A" }], [
-  "Frau Weber: Guten Tag, Frau Yilmaz, hier ist das Bürgeramt Nord, Weber am Apparat. Sie haben einen Termin für Ihren neuen Pass, am Dienstag um zehn Uhr. Leider ist meine Kollegin krank, deshalb müssen wir den Termin verschieben. Sie können am Mittwoch um halb zwölf kommen. Das geht leider nicht, da ist schon jemand eingetragen. Aber um zwölf Uhr ist am Mittwoch noch frei. Wenn auch das nicht geht, rufen Sie mich bitte bis Montag an. Bitte bringen Sie ein Foto mit, aber nicht Ihr altes Foto, sondern ein neues. Das Bürgeramt ist am Mittwoch übrigens bis achtzehn Uhr geöffnet, an den anderen Tagen nur bis sechzehn Uhr. Vielen Dank und auf Wiederhören!",
+  "Frau Weber: Guten Tag, Frau Yilmaz, hier ist das Bürgeramt Nord, Weber am Apparat. Sie haben einen Termin für Ihren neuen Pass, am Dienstag um zehn Uhr. Leider ist meine Kollegin krank, deshalb müssen wir den Termin verschieben. Ich kann Ihnen Mittwoch um halb zwölf anbieten. Ach nein, Moment, da ist schon jemand eingetragen. Aber um zwölf Uhr ist am Mittwoch noch frei. Wenn auch das nicht geht, rufen Sie mich bitte bis Montag an. Bitte bringen Sie ein Foto mit, aber nicht Ihr altes Foto, sondern ein neues. Das Bürgeramt ist am Mittwoch übrigens bis achtzehn Uhr geöffnet, an den anderen Tagen nur bis sechzehn Uhr. Vielen Dank und auf Wiederhören!",
 ]);
 
 const kino = s.clip("kino-v2", "Durchsage im Kino", "Kino und Film", [{ label: "Durchsage", voice: "B" }], [
-  "Durchsage: Guten Abend, liebe Gäste, und herzlich willkommen im Kino Rex! Zuerst eine Änderung im Programm: Der Krimi um zweiundzwanzig Uhr läuft heute leider nicht, weil der Film nicht rechtzeitig angekommen ist. Wir zeigen ihn dafür morgen, und zwar nicht wie sonst um einundzwanzig Uhr, sondern um einundzwanzig Uhr dreißig. Wer schon eine Karte gekauft hat, kann sie morgen benutzen oder das Geld an der Kasse zurückbekommen. Die Komödie „Das Geburtstagsgeschenk“ beginnt wie geplant um zwanzig Uhr in Saal drei. Am Samstag und am Sonntag gibt es Popcorn und Getränke zum halben Preis. Wir wünschen Ihnen einen schönen Abend!",
+  "Durchsage: Guten Abend, liebe Gäste, und herzlich willkommen im Kino Rex! Zuerst eine Änderung im Programm: Der Krimi um zweiundzwanzig Uhr läuft heute leider nicht, weil der Film nicht rechtzeitig angekommen ist. Wir zeigen ihn dafür morgen. Auf unserer Webseite steht noch einundzwanzig Uhr dreißig, das stimmt aber nicht mehr: Der Krimi beginnt morgen schon um zwanzig Uhr, die Komödie läuft morgen dafür später. Am Donnerstag gibt es keine Vorstellung, da ist der Saal für eine Firma reserviert. Wer schon eine Karte gekauft hat, kann sie morgen benutzen oder das Geld an der Kasse zurückbekommen. Heute beginnt die Komödie „Das Geburtstagsgeschenk“ wie geplant um zwanzig Uhr in Saal drei. Am Samstag und am Sonntag gibt es Popcorn und Getränke zum halben Preis. Wir wünschen Ihnen einen schönen Abend!",
 ]);
 
 const bahnhof = s.clip("bahnhof-v2", "Ansage am Bahnhof", "Reisen mit der Bahn", [{ label: "Ansage", voice: "D" }], [
@@ -213,13 +213,15 @@ const geburtstag = s.clip(
     "Jonas: Hallo Selin! Ja, klar. Ich sitze gerade im Bus.",
     "Selin: Du hast ja bald Geburtstag. Wie feierst du denn?",
     "Jonas: Am Samstag, mit sechs Freunden. Zu Hause ist die Wohnung zu klein, also gehen wir essen. Ich habe schon einen Tisch im „Da Luigi“ reserviert, für sieben Uhr.",
-    "Selin: Hm, ich war letzte Woche dort. Das Essen war gut, aber es war sehr laut, und die Pizza war nicht billig. Ich habe fast zwanzig Euro bezahlt!",
-    "Jonas: Echt? Aber ich habe den Tisch schon angezahlt. Wir bleiben doch beim „Da Luigi“.",
-    "Selin: Okay. Und ihr seid sechs? Dein Cousin und seine Frau kommen doch auch.",
-    "Jonas: Stimmt, die habe ich vergessen. Dann sind wir acht. Ich rufe dort noch einmal an.",
-    "Selin: Gut. Und es bleibt bei sieben Uhr? Kommt dein Bruder auch?",
-    "Selin: Leider nicht, er muss am Samstag arbeiten. Aber ich komme gern, und ich bringe einen Kuchen mit.",
-    "Jonas: Super, danke dir! Dann bis Samstag.",
+    "Selin: Hm, ich war letzte Woche dort. Das Essen war gut, aber es war sehr laut, und ich habe fast zwanzig Euro für eine Pizza bezahlt!",
+    "Jonas: Echt? Dann rufe ich lieber im „Café Mondo“ an. Ach nein, das hat am Samstagabend gar nicht offen. Wir bleiben beim „Da Luigi“.",
+    "Selin: Okay. Und ihr seid sechs? Dein Cousin und seine Frau kommen doch auch, oder?",
+    "Jonas: Nein, die sind im Urlaub. Es bleibt bei sechs.",
+    "Selin: Ach so. Und sieben Uhr, bleibt das auch so?",
+    "Jonas: Nein, ich habe den Tisch auf halb acht verschoben. Mein Bruder arbeitet bis sieben. Kommst du denn auch?",
+    "Selin: Ja, gern! Soll ich einen Kuchen mitbringen?",
+    "Jonas: Lieber nicht, das Restaurant macht einen Nachtisch. Bring einfach gute Laune mit!",
+    "Selin: Gut, dann bis Samstag!",
   ],
 );
 
@@ -241,10 +243,10 @@ const listening = [
     "detail",
     "MID",
     "Wann läuft der Krimi stattdessen?",
-    "Morgen um 21.30 Uhr.",
-    ["Morgen um 21.00 Uhr.", "Heute Abend um 22.00 Uhr."],
-    1,
-    "Heute um 22 Uhr war der alte Termin, er fällt aus. Morgen um einundzwanzig Uhr wäre die übliche Zeit, der Krimi läuft aber morgen um einundzwanzig Uhr dreißig.",
+    "Morgen um 20.00 Uhr.",
+    ["Morgen um 21.30 Uhr.", "Am Donnerstag um 22.00 Uhr."],
+    0,
+    "Heute um 22 Uhr war der alte Termin, er fällt aus. Morgen um 21.30 Uhr steht noch auf der Webseite, das stimmt aber nicht mehr. Am Donnerstag gibt es keine Vorstellung. Der Krimi läuft morgen schon um zwanzig Uhr.",
   ),
   choice3(
     bahnhof,
@@ -260,11 +262,11 @@ const listening = [
     "detail",
     "MID",
     [
-      ["Jonas sagt den Tisch im „Da Luigi“ ab, weil es dort zu laut ist.", "F"],
-      ["Es kommen mehr Gäste, als Jonas zuerst gesagt hat, und Selin bringt etwas mit.", "R"],
-      ["Die Feier beginnt um sieben Uhr, und Selins Bruder kommt auch.", "F"],
+      ["Jonas will zuerst ein anderes Lokal anrufen, aber die Feier bleibt im „Da Luigi“.", "R"],
+      ["Jonas' Cousin und seine Frau feiern auch mit.", "F"],
+      ["Die Feier beginnt später als geplant, und Selin muss nichts mitbringen.", "R"],
     ],
-    "1 F: Selin findet das Lokal laut, aber Jonas hat schon angezahlt und bleibt beim „Da Luigi“. 2 R: Selin erinnert an Jonas' Cousin und seine Frau, also sind es acht statt sechs, und Selin bringt einen Kuchen mit. 3 F: Die Zeit stimmt, aber Selins Bruder muss am Samstag arbeiten.",
+    "1 R: Nach Selins Kritik will Jonas im „Café Mondo“ anrufen, aber das hat am Samstagabend zu, also bleibt es beim „Da Luigi“. 2 F: Selin glaubt, dass der Cousin und seine Frau kommen, aber sie sind im Urlaub; es bleibt bei sechs. 3 R: Der Tisch ist jetzt um halb acht statt um sieben (der Bruder arbeitet bis sieben), und den Kuchen soll Selin nicht mitbringen, das Restaurant macht einen Nachtisch.",
   ),
 ];
 
