@@ -151,11 +151,11 @@ const grammar = [
 
 // ================================================================ LISTENING (10)
 
-const L1 = "course-b2-a-l1";
-const L2 = "course-b2-a-l2";
-const L3 = "course-b2-a-l3";
-const L4 = "course-b2-a-l4";
-const L5 = "course-b2-a-l5";
+const L1 = "course-b2-a-l1-v2";
+const L2 = "course-b2-a-l2-v2";
+const L3 = "course-b2-a-l3-v2";
+const L4 = "course-b2-a-l4-v2";
+const L5 = "course-b2-a-l5-v2";
 const L6 = "course-b2-a-l6";
 
 const listening1 = clip(
@@ -164,8 +164,8 @@ const listening1 = clip(
   "Dienstleistungen: Behörde und Termine",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Sie haben das Bürgeramt Süd erreicht. Unsere Telefonzeiten sind montags bis freitags von acht bis zwölf Uhr. Bitte beachten Sie: Termine für Reisepässe und Personalausweise vergeben wir ausschließlich im Internet, auf der Seite der Stadt. Telefonisch können wir leider keine Termine mehr vereinbaren.",
-    "Ansage: Für dringende Fälle, zum Beispiel wenn Ihr Pass innerhalb von zwei Tagen abläuft, gibt es eine offene Sprechstunde, montags bis mittwochs von acht bis zehn Uhr, ohne Termin. Fragen zur Anmeldung Ihres Wohnsitzes beantwortet Ihnen gern unser Team unter der Durchwahl zwei, drei, vier. Bitte halten Sie Ihren Personalausweis bereit.",
+    "Ansage: Sie haben das Bürgeramt Süd erreicht. Unsere Telefonzeiten sind montags bis freitags von acht bis zwölf Uhr. Termine für Reisepässe und Personalausweise buchen Sie bitte online, auf der Seite der Stadt. Telefonisch vergeben wir dafür keine Termine mehr.",
+    "Ansage: Für dringende Fälle, zum Beispiel wenn Ihr Pass innerhalb von zwei Tagen abläuft, gab es bisher eine offene Sprechstunde. Diese fällt im März wegen Personalmangels aus. Wenn es bei Ihnen eilt, rufen Sie deshalb bitte unter der Durchwahl zwei, drei, vier an. Wir geben Ihnen dann einen Notfalltermin, denn online sind solche Termine nicht zu finden. Kommen Sie bitte nicht ohne Termin vorbei. Bitte halten Sie Ihren Personalausweis bereit.",
   ],
   2,
 );
@@ -176,8 +176,8 @@ const listening2 = clip(
   "Klima und Wetter: Wettervorhersage",
   [{ label: "Sprecherin", voice: "D" }],
   [
-    "Sprecherin: Und nun das Wetter für morgen. Im Norden bleibt es regnerisch, bei Temperaturen um zwölf Grad. In der Mitte Deutschlands wechseln sich Wolken und Sonne ab, hier werden bis zu achtzehn Grad erreicht. Im Süden scheint dagegen den ganzen Tag die Sonne, die Höchstwerte liegen bei zweiundzwanzig Grad.",
-    "Sprecherin: Am Abend zieht dann von Westen her ein Gewitter auf. Den Süden erreicht es aber erst am Donnerstag. Der Wind weht überwiegend schwach. Am Freitag ist schließlich im ganzen Land mit Regen zu rechnen.",
+    "Sprecherin: Und nun das Wetter für morgen. Im Nordwesten bleibt es regnerisch, bei höchstens zwölf Grad. Für die Mitte Deutschlands hatten wir gestern noch viel Sonne und bis zu zwanzig Grad angekündigt. Daraus wird leider nichts: Dort ziehen schon am Vormittag dichte Wolken auf, und statt zwanzig werden höchstens fünfzehn Grad erreicht. Im Süden bleibt es dagegen beim Sonnenschein, mit Höchstwerten um zweiundzwanzig Grad.",
+    "Sprecherin: Am Abend zieht dann von Westen her ein Gewitter auf, das den Süden aber erst am Donnerstag erreicht. Der Wind weht überwiegend schwach. Am Freitag ist schließlich im ganzen Land mit Regen zu rechnen.",
   ],
   2,
 );
@@ -188,8 +188,8 @@ const listening3 = clip(
   "Bildung und Freizeit: Bibliothek",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Liebe Besucherinnen und Besucher der Stadtbibliothek, in zwanzig Minuten schließen wir. Bitte bringen Sie Ihre Medien jetzt zur Ausleihe, damit wir sie noch buchen können.",
-    "Ansage: Eine Neuerung ab kommendem Montag: Bücher, CDs und Spiele können Sie dann rund um die Uhr an unserem neuen Rückgabeautomaten vor dem Eingang zurückgeben, auch wenn die Bibliothek geschlossen ist. Die Leihfrist bleibt bei vier Wochen, Verlängerungen sind weiterhin im Internet möglich. Und noch ein Hinweis: Am Samstag ist die Bibliothek wegen einer Veranstaltung erst ab zwölf Uhr geöffnet.",
+    "Ansage: Liebe Besucherinnen und Besucher der Stadtbibliothek, in zwanzig Minuten schließen wir. Bitte bringen Sie Ihre Medien jetzt zur Ausleihe. Ab kommendem Montag können Sie Bücher, CDs und Spiele rund um die Uhr an unserem neuen Rückgabeautomaten vor dem Eingang zurückgeben. Unter der Woche öffnen wir weiterhin um neun Uhr.",
+    "Ansage: Und noch ein Hinweis zum Samstag: Auf unseren Plakaten steht, dass wir wegen einer Lesung erst um zwölf Uhr öffnen. Die Lesung wurde aber auf den Abend verschoben. Wir öffnen also wie gewohnt um zehn Uhr, und die Lesung beginnt um neunzehn Uhr im Lesesaal. Karten dafür bekommen Sie an der Information.",
   ],
   2,
 );
@@ -200,8 +200,8 @@ const listening4 = clip(
   "Konsum: Rückruf eines Lebensmittels",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Eine Verbraucherinformation. Der Hersteller Bergquell ruft Fruchtjoghurt der Sorte Kirsche mit dem Mindesthaltbarkeitsdatum zwölfter November zurück. In einzelnen Bechern können kleine Plastikteile enthalten sein. Betroffen sind nur Becher aus Supermärkten in Bayern und Baden-Württemberg. Verletzungen sind bisher nicht bekannt.",
-    "Sprecher: Wer den Joghurt gekauft hat, isst ihn bitte nicht mehr. Sie können den Becher in jeder Filiale zurückgeben und bekommen den Kaufpreis erstattet, auch ohne Kassenbon. Alle anderen Sorten sind nicht betroffen.",
+    "Sprecher: Eine Verbraucherinformation. Der Hersteller Bergquell ruft Fruchtjoghurt zurück, weil in einzelnen Bechern kleine Plastikteile enthalten sein können. Heute Morgen hatten wir gemeldet, betroffen sei die Sorte Kirsche mit dem Mindesthaltbarkeitsdatum zwölfter November. Der Hersteller hat das inzwischen korrigiert: Die Sorte stimmt, das Datum aber nicht. Betroffen ist Kirsche mit dem einundzwanzigsten November.",
+    "Sprecher: Joghurt der Sorte Zitrone mit dem zwölften November ist ebenfalls nicht betroffen, auch wenn das in einigen Zeitungen stand. Wer betroffenen Joghurt gekauft hat, kann ihn in jeder Filiale zurückgeben, auch ohne Kassenbon.",
   ],
   2,
 );
@@ -212,8 +212,8 @@ const listening5 = clip(
   "Freizeit: Kino und Kundenservice",
   [{ label: "Ansage", voice: "D" }],
   [
-    "Ansage: Guten Abend, meine Damen und Herren. Die Vorstellung im Kino Zwei beginnt mit etwa fünfzehn Minuten Verspätung. Der Grund ist ein technischer Defekt am Projektor, der gerade repariert wird.",
-    "Ansage: Wer nicht warten möchte, kann sein Ticket an der Kasse zurückgeben und bekommt das Geld zurück. Wer wartet, erhält am Tresen ein kostenloses Getränk. Einen Gutschein für einen weiteren Kinobesuch können wir leider nicht anbieten. Die Vorstellung endet dadurch erst gegen dreiundzwanzig Uhr. Wir bitten um Ihr Verständnis.",
+    "Ansage: Guten Abend, meine Damen und Herren. Die Vorstellung im Kino Zwei beginnt mit etwa zwanzig Minuten Verspätung, weil der Projektor gerade repariert wird. Wer nicht warten möchte, kann sein Ticket an der Kasse zurückgeben und bekommt das Geld zurück.",
+    "Ansage: Allen, die warten, hatten wir vorhin einen Gutschein für einen weiteren Film versprochen. Das geht leider nicht, denn unser Gutscheinsystem funktioniert heute nicht. Stattdessen bekommen Sie gleich ein kostenloses Getränk an der Bar, bitte zeigen Sie dort Ihr Ticket. Die Vorstellung endet dadurch erst gegen dreiundzwanzig Uhr. Wir bitten um Ihr Verständnis.",
   ],
   2,
 );
@@ -361,54 +361,54 @@ export const FINAL_A: SeedCourseForm = {
       stimuli: [listening1, listening2, listening3, listening4, listening5, listening6],
       items: [
         announcementQuestion(L1, "detail", "MID",
-          "Wie bekommen Bürger einen Termin für einen neuen Reisepass?",
+          "Was sollen Bürger tun, deren Reisepass in den nächsten zwei Tagen abläuft?",
           [
-            "Sie buchen den Termin im Internet.",
-            "Sie rufen unter der Durchwahl zwei, drei, vier an.",
+            "Sie buchen online einen Termin.",
+            "Sie rufen unter der Durchwahl an.",
             "Sie kommen in die offene Sprechstunde.",
-          ], 0,
-          "Termine für Pässe gibt es „ausschließlich im Internet“. Die Durchwahl gilt für Fragen zur Anmeldung des Wohnsitzes, die offene Sprechstunde nur für dringende Fälle ohne Termin."),
-        announcementQuestion(L2, "detail", "MID",
-          "Wann erreicht das Gewitter den Süden Deutschlands?",
-          [
-            "Schon morgen Abend.",
-            "Am Donnerstag.",
-            "Am Freitag.",
           ], 1,
-          "Morgen Abend zieht das Gewitter von Westen auf, den Süden erreicht es „erst am Donnerstag“. Für Freitag ist Regen im ganzen Land angekündigt."),
+          "Die offene Sprechstunde „fällt im März wegen Personalmangels aus“. Eilige Fälle rufen unter der Durchwahl zwei, drei, vier an und bekommen einen Notfalltermin; online sind solche Termine „nicht zu finden“, dort gibt es nur normale Termine."),
+        announcementQuestion(L2, "detail", "MID",
+          "Wo wird es morgen am wärmsten?",
+          [
+            "Im Nordwesten.",
+            "Im Süden.",
+            "In der Mitte.",
+          ], 1,
+          "Im Süden bleibt es beim Sonnenschein mit etwa zweiundzwanzig Grad. Die zwanzig Grad für die Mitte waren die Vorhersage von gestern, dort werden höchstens fünfzehn Grad erreicht. Im Nordwesten höchstens zwölf Grad."),
         announcementQuestion(L3, "detail", "MID",
-          "Was ändert sich ab Montag in der Stadtbibliothek?",
+          "Wann öffnet die Bibliothek am kommenden Samstag?",
           [
-            "Medien können rund um die Uhr zurückgegeben werden.",
-            "Die Leihfrist wird auf vier Wochen verlängert.",
-            "Die Bibliothek öffnet samstags später.",
-          ], 0,
-          "Ab Montag gibt es einen Rückgabeautomaten. Die Leihfrist bleibt bei vier Wochen, und die späte Öffnung am Samstag betrifft nur eine einzelne Veranstaltung."),
+            "Um zwölf Uhr.",
+            "Um zehn Uhr.",
+            "Um neun Uhr.",
+          ], 1,
+          "Die Plakate nennen zwölf Uhr, die Lesung ist aber auf den Abend verschoben, deshalb öffnet die Bibliothek „wie gewohnt um zehn Uhr“. Um neun Uhr öffnet sie unter der Woche."),
         announcementQuestion(L4, "detail", "MID",
-          "Was sollen Kunden mit dem betroffenen Joghurt tun?",
+          "Welcher Joghurt ist vom Rückruf betroffen?",
           [
-            "Sie sollen ihn bis zum Haltbarkeitsdatum aufbrauchen.",
-            "Sie sollen ihn nur mit Kassenbon umtauschen.",
-            "Sie sollen ihn in einer Filiale zurückgeben.",
+            "Zitrone, 12. November",
+            "Kirsche, 12. November",
+            "Kirsche, 21. November",
           ], 2,
-          "Der Joghurt soll nicht mehr gegessen werden; man kann ihn in jeder Filiale zurückgeben, auch ohne Kassenbon."),
+          "Die Sorte Kirsche stimmt, das Datum der ersten Meldung (zwölfter November) nicht: betroffen ist Kirsche mit dem einundzwanzigsten November. Zitrone mit dem zwölften November ist nicht betroffen, auch wenn es in Zeitungen stand."),
         announcementQuestion(L5, "detail", "MID",
           "Was bekommen Besucher, die auf den Beginn der Vorstellung warten?",
           [
-            "Einen Gutschein für einen weiteren Kinobesuch.",
-            "Den Preis des Tickets zurück.",
-            "Ein kostenloses Getränk.",
-          ], 2,
-          "Wer wartet, erhält am Tresen ein kostenloses Getränk. Das Geld zurück bekommt nur, wer das Ticket zurückgibt; einen Gutschein gibt es nicht."),
+            "Ein kostenloses Getränk an der Bar.",
+            "Das Geld für ihr Ticket zurück.",
+            "Einen Gutschein für einen weiteren Film.",
+          ], 0,
+          "Der versprochene Gutschein fällt aus, weil das Gutscheinsystem heute nicht funktioniert; stattdessen bekommen die Wartenden gleich ein kostenloses Getränk an der Bar. Das Geld zurück bekommt nur, wer nicht wartet und das Ticket zurückgibt."),
         tfng("LISTENING", L6, "detail", "MID",
           [
-            ["Tomasz lernt seit drei Monaten täglich mit einer App Spanisch.", "R"],
-            ["Tomasz kann sich schon gut auf Spanisch unterhalten.", "F"],
-            ["Elena meint, dass ein Kurs mehr Sprechpraxis bringt als eine App allein.", "R"],
-            ["Elena hat ihren Italienischkurs mit einer Prüfung abgeschlossen.", "NG"],
-            ["Elena hält feste Termine mit einem Tandempartner für überflüssig.", "F"],
+            ["Tomasz lernt jeden Morgen eine halbe Stunde mit der App.", "F"],
+            ["Beim Gespräch mit seiner Kollegin kam Tomasz vor allem mit ihrem Sprechtempo nicht zurecht.", "R"],
+            ["Die ständigen Korrekturen ihrer Lehrerin haben Elena zunächst gestört.", "R"],
+            ["Tomasz war schon einmal in Andalusien im Urlaub.", "NG"],
+            ["Tomasz will sich erst nach seinem Urlaub einen Tandempartner suchen.", "F"],
           ],
-          "1: „seit drei Monaten ... jeden Morgen zwanzig Minuten mit einer App“. 2: „Na ja, eher nicht.“ 3: „Der Unterschied war riesig“, weil man im Kurs mit Menschen redet. 4: Von einer Prüfung am Ende des Kurses ist nicht die Rede. 5: „Setzt euch feste Termine, sonst versandet das.“"),
+          "1: „Jeden Morgen zwanzig Minuten mit einer App“, nicht eine halbe Stunde. 2: „Sie spricht viel schneller, als ich es aus der App kenne.“ 3: „Das hat anfangs genervt, aber es hat mich weitergebracht.“ 4: Tomasz plant einen Urlaub im Mai in Andalusien, ob er schon einmal dort war, sagt er nicht. 5: „Ich schreibe heute Abend gleich ein Profil.“"),
       ],
     },
     { section: "WRITING", stimuli: [], items: [writing] },

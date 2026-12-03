@@ -118,10 +118,10 @@ const grammar = [
 
 // ================================================================ LISTENING (6)
 
-const L1 = "course-b2-1-b-l1";
-const L2 = "course-b2-1-b-l2";
-const L3 = "course-b2-1-b-l3";
-const L4 = "course-b2-1-b-l4";
+const L1 = "course-b2-1-b-l1-v2";
+const L2 = "course-b2-1-b-l2-v2";
+const L3 = "course-b2-1-b-l3-v2";
+const L4 = "course-b2-1-b-l4-v2";
 
 const listening1 = clip(
   L1,
@@ -129,9 +129,8 @@ const listening1 = clip(
   "Dienstleistungen: Reparatur und Kosten",
   [{ label: "Werkstatt", voice: "C" }],
   [
-    "Werkstatt: Guten Tag, hier ist die Fahrradwerkstatt Mensah. Ihr Rad ist fertig. Es war am Ende etwas mehr zu tun, als wir am Telefon geschätzt hatten. Die Bremsbeläge haben wir wie besprochen erneuert, das kostet fünfunddreißig Euro.",
-    "Werkstatt: Dazu kam aber die Kette. Die war so stark gelängt, dass wir sie ebenfalls austauschen mussten. Das Licht haben wir nur geprüft, es ist in Ordnung. Insgesamt macht das sechsundneunzig Euro statt der geschätzten sechzig.",
-    "Werkstatt: Abholen können Sie das Rad ab morgen, montags bis freitags von neun bis achtzehn Uhr. Wenn Sie mit dem Preis nicht einverstanden sind, rufen Sie mich bitte zurück, dann besprechen wir das.",
+    "Werkstatt: Guten Tag, hier ist die Fahrradwerkstatt Mensah. Ihr Rad ist fertig. Die Bremsbeläge haben wir wie besprochen erneuert, das allein macht fünfunddreißig Euro. Dazu kam die Kette. Die war so stark gelängt, dass wir sie austauschen mussten. Eigentlich käme die Rechnung damit auf sechsundneunzig Euro.",
+    "Werkstatt: Am Telefon hatte ich Ihnen aber sechzig Euro genannt, und dabei bleibt es. Die Kette hätten wir schon bei der ersten Durchsicht sehen müssen, das geht auf unsere Kappe. Abholen können Sie das Rad ab morgen, montags bis freitags von neun bis achtzehn Uhr. Samstags haben wir in diesem Monat leider nicht geöffnet.",
   ],
   2,
 );
@@ -142,8 +141,8 @@ const listening2 = clip(
   "Freizeit und Kultur: Museumsführung",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Liebe Besucherinnen und Besucher, willkommen im Stadtmuseum. Die Führung durch die Sonderausstellung beginnt heute um elf Uhr. Entschuldigung, ich muss mich korrigieren: Wegen einer angemeldeten Schulklasse beginnt sie erst um halb zwölf. Treffpunkt ist wie immer an der Kasse im Erdgeschoss.",
-    "Ansage: Die Führung dauert etwa eine Stunde und kostet nichts, Sie zahlen nur den normalen Eintritt. Falls Sie später dazukommen möchten: Die nächste Führung gibt es um dreizehn Uhr dreißig. Garderobe und Schließfächer finden Sie im Untergeschoss, das Museumscafé ist bis siebzehn Uhr geöffnet.",
+    "Ansage: Liebe Besucherinnen und Besucher, willkommen im Stadtmuseum. Die Führung durch die Sonderausstellung beginnt heute um elf Uhr. Weil an der Kasse gerade eine Schulklasse ihre Karten abholt, treffen wir uns ausnahmsweise vor der Garderobe im Untergeschoss. Entschuldigung, wie ich gerade höre, ist die Klasse schon in der Ausstellung. Wir treffen uns also nicht an der Garderobe, sondern wie immer an der Kasse im Erdgeschoss.",
+    "Ansage: Die Führung dauert etwa eine Stunde und kostet nichts, Sie zahlen nur den normalen Eintritt. Wer später kommt, kann sich der nächsten Führung um dreizehn Uhr dreißig anschließen. Diese beginnt am Eingang zum Museumscafé. Das Café ist bis siebzehn Uhr geöffnet.",
   ],
   2,
 );
@@ -154,8 +153,8 @@ const listening3 = clip(
   "Dienstleistungen: Versicherung und Service",
   [{ label: "Ansage", voice: "B" }],
   [
-    "Ansage: Willkommen bei der Gesundheitskasse Nordland. Unsere Servicezeiten sind montags bis donnerstags von acht bis sechzehn Uhr und freitags von acht bis dreizehn Uhr. Bitte wählen Sie jetzt: Für Fragen zu Ihrem Beitrag drücken Sie die Eins.",
-    "Ansage: Wenn Sie eine Rechnung einreichen möchten oder Ihre Bescheinigung für den Arbeitgeber verloren haben, drücken Sie die Zwei. Für Fragen zur Familienversicherung drücken Sie die Drei. Für alle anderen Anliegen bleiben Sie bitte in der Leitung, wir verbinden Sie mit dem nächsten freien Mitarbeiter. Noch ein Hinweis: Anträge auf Krankengeld können Sie auch online stellen, das geht schneller.",
+    "Ansage: Willkommen bei der Gesundheitskasse Nordland. Bitte hören Sie genau zu, denn unser Menü hat sich geändert. Für Fragen zu Ihrem Beitrag drücken Sie wie bisher die Eins. Wenn Sie eine Rechnung einreichen möchten, drücken Sie die Zwei.",
+    "Ansage: Bescheinigungen für Ihren Arbeitgeber finden Sie nicht mehr unter der Zwei, sondern unter der Drei, zusammen mit allen Fragen zur Familienversicherung. Für alle anderen Anliegen bleiben Sie bitte in der Leitung, wir verbinden Sie mit dem nächsten freien Mitarbeiter. Unsere Servicezeiten sind montags bis donnerstags von acht bis sechzehn Uhr und freitags bis dreizehn Uhr. Anträge auf Krankengeld können Sie übrigens auch online stellen, das geht schneller.",
   ],
   2,
 );
@@ -170,17 +169,19 @@ const listening4 = clip(
   ],
   [
     "Mara: Hey Karim, na, wie war dein Gespräch mit der Studienberatung?",
-    "Karim: Ehrlich gesagt ernüchternd. Die Beraterin hat mir erklärt, dass ich noch mindestens vier Semester brauche, und realistisch gesehen wird es eher ein Jahr länger.",
-    "Mara: Und willst du das noch durchziehen? Du hast doch schon im zweiten Semester gesagt, dass dir das Fach nicht liegt.",
-    "Karim: Stimmt, Informatik ist nicht das, was ich mir vorgestellt habe. Zu viel Theorie, zu wenig Praxis. Aber ich bin auch nicht sicher, ob ein Abbruch klug ist. Meine Eltern würden das nicht gut finden.",
-    "Mara: Hast du mit ihnen darüber gesprochen?",
-    "Karim: Noch nicht. Erst wollte ich mir selbst klar werden. Die Beraterin hat mir übrigens vorgeschlagen, ein Praktikum in einer Firma zu machen, bevor ich entscheide.",
-    "Mara: Das klingt vernünftig. Mein Cousin hat damals genauso angefangen. Er hat im Studium gemerkt, dass er lieber mit den Händen arbeitet, und hat dann eine Ausbildung als Mechatroniker gemacht. Heute ist er froh, dass er nicht bis zum Abschluss durchgehalten hat.",
-    "Karim: Der Vorteil bei einer Ausbildung ist ja auch, dass man von Anfang an Geld verdient. Das reizt mich schon. Aber ich weiß nicht, ob ich mit einundzwanzig noch bei null anfangen will.",
-    "Mara: Bei null fängst du ja nicht an. Mit Abitur und zwei Jahren Studium bekommst du in manchen Betrieben die Ausbildung verkürzt.",
-    "Karim: Ach, das wusste ich gar nicht. Das muss ich unbedingt nachfragen.",
-    "Mara: Und ein Studium kannst du später immer noch wieder aufnehmen, zum Beispiel berufsbegleitend.",
-    "Karim: Stimmt. Okay, ich mache erst mal das Praktikum, dann sehe ich weiter. Danke, Mara, das hat mir wirklich geholfen.",
+    "Karim: Ehrlich gesagt ernüchternd. Die Beraterin meint, ich brauche noch mindestens vier Semester, realistisch eher sechs.",
+    "Mara: Und willst du das noch durchziehen? Du hast doch schon im zweiten Semester gesagt, dass dir Informatik nicht liegt.",
+    "Karim: Das stimmt so nicht ganz. Das Programmieren mag ich sogar, mir ist nur die Mathematik zu theoretisch. Trotzdem frage ich mich, ob ein Abbruch nicht klüger wäre.",
+    "Mara: Hast du mit deinen Eltern darüber gesprochen?",
+    "Karim: Noch nicht. Die Beraterin hat vorgeschlagen, erst ein Praktikum in einer Firma zu machen und dann zu entscheiden.",
+    "Mara: Das klingt vernünftig. Mein Cousin hat im Studium gemerkt, dass er lieber mit den Händen arbeitet, und hat dann eine Ausbildung als Mechatroniker gemacht. Er sagt heute, das war die beste Entscheidung seines Lebens.",
+    "Karim: Bei einer Ausbildung verdient man von Anfang an Geld, das reizt mich schon. Aber mit einundzwanzig noch mal bei null anfangen?",
+    "Mara: Bei null fängst du ja nicht an. Mit Abitur und ein paar Semestern Studium bekommst du die Ausbildung in manchen Betrieben verkürzt.",
+    "Karim: Ach, das wusste ich gar nicht. Das muss ich nachfragen.",
+    "Mara: Ich würde das Praktikum aber nicht zu lange machen. Drei Monate reichen, sonst verlierst du noch ein Semester.",
+    "Karim: Da bin ich anderer Meinung. In drei Monaten lernt man doch höchstens die Kaffeemaschine kennen. Ich mache lieber ein halbes Jahr, auch wenn das Semester dann weg ist.",
+    "Mara: Na ja, das ist deine Entscheidung. Aber sprich vorher mit deinen Eltern.",
+    "Karim: Mach ich, gleich am Wochenende. Danke, Mara.",
   ],
   1,
 );
@@ -278,36 +279,36 @@ export const INTERIM_B: SeedCourseForm = {
       stimuli: [listening1, listening2, listening3, listening4],
       items: [
         announcementQuestion(L1, "detail", "MID",
-          "Warum ist die Reparatur teurer geworden als geschätzt?",
+          "Wie viel muss der Kunde für die Reparatur bezahlen?",
           [
-            "Weil die Bremsbeläge mehr gekostet haben als besprochen.",
-            "Weil auch die Lichtanlage repariert werden musste.",
-            "Weil zusätzlich die Kette ausgetauscht werden musste.",
+            "96 Euro",
+            "35 Euro",
+            "60 Euro",
           ], 2,
-          "Die Bremsbeläge wurden „wie besprochen“ erneuert (fünfunddreißig Euro), das Licht „nur geprüft“. Teurer wurde es, weil auch die Kette ausgetauscht werden musste."),
+          "Die Rechnung käme „eigentlich“ auf sechsundneunzig Euro, die Werkstatt bleibt aber bei den sechzig Euro vom Telefon, weil sie die Kette schon bei der ersten Durchsicht hätte sehen müssen. Fünfunddreißig Euro kosten allein die Bremsbeläge."),
         announcementQuestion(L2, "detail", "MID",
-          "Wann beginnt die Führung durch die Sonderausstellung heute?",
+          "Wo beginnt die Führung um elf Uhr?",
           [
-            "Sie beginnt erst um halb zwölf.",
-            "Sie beginnt wie angekündigt um elf Uhr.",
-            "Sie beginnt am Nachmittag um halb zwei.",
-          ], 0,
-          "Der Sprecher korrigiert sich: Wegen einer Schulklasse beginnt die Führung erst um halb zwölf. Um dreizehn Uhr dreißig gibt es die nächste Führung."),
-        announcementQuestion(L3, "detail", "MID",
-          "Was müssen Anrufer tun, die ihre Bescheinigung für den Arbeitgeber verloren haben?",
-          [
-            "Sie drücken die Eins.",
-            "Sie drücken die Zwei.",
-            "Sie bleiben in der Leitung.",
+            "Am Eingang zum Museumscafé.",
+            "An der Kasse im Erdgeschoss.",
+            "Vor der Garderobe im Untergeschoss.",
           ], 1,
-          "Die Zwei gilt für Rechnungen und verlorene Bescheinigungen. Die Eins betrifft den Beitrag, in der Leitung bleiben nur Anrufer mit anderen Anliegen."),
+          "Der Treffpunkt an der Garderobe war nur geplant, weil die Schulklasse an der Kasse stand. Die Klasse ist schon in der Ausstellung, also bleibt es bei der Kasse im Erdgeschoss. Am Museumscafé beginnt erst die Führung um dreizehn Uhr dreißig."),
+        announcementQuestion(L3, "detail", "MID",
+          "Welche Taste drücken Anrufer, die eine Bescheinigung für ihren Arbeitgeber brauchen?",
+          [
+            "Die Zwei.",
+            "Die Eins.",
+            "Die Drei.",
+          ], 2,
+          "Die Bescheinigungen gibt es „nicht mehr unter der Zwei, sondern unter der Drei“. Die Zwei gilt jetzt nur für Rechnungen, die Eins für Fragen zum Beitrag."),
         tfng("LISTENING", L4, "detail", "MID",
           [
-            ["Karim hat sich schon entschieden, sein Studium abzubrechen.", "F"],
-            ["Karims Cousin arbeitet heute bei einem großen Industrieunternehmen.", "NG"],
-            ["Mit Abitur und Studienerfahrung kann die Ausbildung in manchen Betrieben verkürzt werden.", "R"],
+            ["Nach Einschätzung der Studienberatung dauert Karims Studium wahrscheinlich noch drei Jahre.", "R"],
+            ["Karim findet das Programmieren in seinem Studium zu theoretisch.", "F"],
+            ["Karim will das Praktikum länger machen, als Mara ihm rät, auch wenn er dadurch ein Semester verliert.", "R"],
           ],
-          "1: „Ich bin auch nicht sicher, ob ein Abbruch klug ist.“ 2: Der Cousin hat eine Ausbildung als Mechatroniker gemacht, wo er heute arbeitet, sagt Mara nicht. 3: „Mit Abitur und zwei Jahren Studium bekommst du in manchen Betrieben die Ausbildung verkürzt.“"),
+          "1: „mindestens vier Semester, realistisch eher sechs“, also etwa drei Jahre. 2: Das Programmieren mag Karim, ihm ist die Mathematik zu theoretisch. 3: Mara rät zu drei Monaten, Karim will „lieber ein halbes Jahr, auch wenn das Semester dann weg ist“."),
       ],
     },
     { section: "WRITING", stimuli: [], items: [writing] },

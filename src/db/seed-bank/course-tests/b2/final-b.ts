@@ -151,11 +151,11 @@ const grammar = [
 
 // ================================================================ LISTENING (10)
 
-const L1 = "course-b2-b-l1";
-const L2 = "course-b2-b-l2";
-const L3 = "course-b2-b-l3";
-const L4 = "course-b2-b-l4";
-const L5 = "course-b2-b-l5";
+const L1 = "course-b2-b-l1-v2";
+const L2 = "course-b2-b-l2-v2";
+const L3 = "course-b2-b-l3-v2";
+const L4 = "course-b2-b-l4-v2";
+const L5 = "course-b2-b-l5-v2";
 const L6 = "course-b2-b-l6";
 
 const listening1 = clip(
@@ -164,8 +164,8 @@ const listening1 = clip(
   "Bildung und Arbeit: Weiterbildungskurs",
   [{ label: "Nachricht", voice: "A" }],
   [
-    "Nachricht: Guten Tag, hier ist Petra Hoffmann von der Volkshochschule. Ich rufe wegen des Kurses „Bewerbungstraining“ an, für den Sie sich angemeldet haben. Der Kurs beginnt wie geplant am Dienstag, dem vierten März, um achtzehn Uhr. Wir mussten ihn allerdings verlegen: Er findet nicht im Hauptgebäude statt, sondern in der Schillerschule, Raum zwölf, gleich gegenüber vom Bahnhof.",
-    "Nachricht: Bitte bringen Sie zum ersten Termin Ihren Lebenslauf mit, gern auf einem USB-Stick. Die Kursgebühr bleibt unverändert, und Sie müssen auch nichts weiter tun, Ihre Anmeldung gilt weiterhin. Bei Fragen erreichen Sie mich unter null vier zwei eins, fünf fünf, drei null.",
+    "Nachricht: Guten Tag, hier ist Petra Hoffmann von der Volkshochschule. Es geht um den Kurs „Bewerbungstraining“, für den Sie sich angemeldet haben. Letzte Woche haben wir Ihnen geschrieben, dass der Kurs wegen der Renovierung in die Schillerschule gegenüber vom Bahnhof umzieht. Das ist inzwischen überholt. Die Arbeiten im Hauptgebäude sind früher fertig geworden, der Kurs findet also nicht in der Schillerschule statt, sondern doch bei uns im Hauptgebäude, Raum zwölf.",
+    "Nachricht: Beginn ist wie geplant am Dienstag, dem vierten März, um achtzehn Uhr. Den Infoabend am Montag davor verlegen wir allerdings in die Stadtbibliothek, weil dort mehr Platz ist. Bitte bringen Sie zum ersten Termin Ihren Lebenslauf mit. Die Kursgebühr bleibt unverändert. Bei Fragen erreichen Sie mich unter null vier zwei eins, fünf fünf, drei null.",
   ],
   2,
 );
@@ -176,8 +176,8 @@ const listening2 = clip(
   "Verkehr: Unfall und Umleitung",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Und jetzt die Verkehrslage. Auf der A sieben in Richtung Hamburg ist nach einem Unfall zwischen Soltau-Ost und Bispingen die Fahrbahn voll gesperrt. Die Polizei rechnet damit, dass die Sperrung bis etwa vierzehn Uhr dauert. Bitte fahren Sie schon in Soltau-Ost ab und folgen Sie der Umleitung U zwölf.",
-    "Sprecher: Auf die A eins sollten Sie nicht ausweichen, dort staut es sich wegen einer Baustelle bereits auf acht Kilometern. Und noch ein Hinweis für Pendler: Die Bahnstrecke zwischen Lüneburg und Hamburg ist wieder frei, die Züge fahren nach Plan.",
+    "Sprecher: Und jetzt die Verkehrslage. Auf der A sieben in Richtung Hamburg ist nach einem Unfall zwischen Soltau-Ost und Bispingen die Fahrbahn voll gesperrt, voraussichtlich bis vierzehn Uhr. Vor einer halben Stunde haben wir Ihnen noch geraten, über die A eins auszuweichen. Davon rät die Polizei inzwischen ab, denn dort staut es sich wegen einer Baustelle schon auf acht Kilometern.",
+    "Sprecher: Fahren Sie stattdessen in Soltau-Ost ab und folgen Sie der Umleitung U zwölf. Und für Pendler, die auf die Bahn umsteigen wollten: Die Strecke zwischen Lüneburg und Hamburg bleibt wegen einer Signalstörung bis zum Abend gesperrt.",
   ],
   2,
 );
@@ -188,8 +188,8 @@ const listening3 = clip(
   "Reise: Fähre und Wetter",
   [{ label: "Durchsage", voice: "B" }],
   [
-    "Durchsage: Liebe Fahrgäste, wegen des starken Sturms fällt die Fähre nach Norderney um fünfzehn Uhr leider aus. Ob die Fähre um siebzehn Uhr fahren kann, entscheiden wir gegen sechzehn Uhr, je nachdem, wie sich der Wind entwickelt.",
-    "Durchsage: Ihre Fahrkarten müssen Sie nicht umtauschen. Sie gelten automatisch für die nächste Fähre, die fährt. Wer heute nicht mehr reisen möchte, kann sich den Fahrpreis am Schalter erstatten lassen. Im Hafenrestaurant bekommen wartende Fahrgäste bis dahin einen kostenlosen Kaffee.",
+    "Durchsage: Liebe Fahrgäste, wegen des starken Sturms fällt die Fähre nach Norderney um fünfzehn Uhr leider aus. Ob die Fähre um siebzehn Uhr fahren kann, entscheiden wir gegen sechzehn Uhr. Normalerweise gelten Ihre Fahrkarten in so einem Fall automatisch für die nächste Fähre. Heute ist das anders, denn die Fähre um siebzehn Uhr ist bereits voll besetzt.",
+    "Durchsage: Wer heute noch nach Norderney möchte, lässt seine Karte deshalb bitte am Schalter auf die Abendfähre um neunzehn Uhr umbuchen. Bitte warten Sie nicht bis sechzehn Uhr damit, die Plätze sind begrenzt. Wer nicht mehr reisen möchte, bekommt am Schalter den Fahrpreis erstattet. Im Hafenrestaurant erhalten wartende Fahrgäste einen kostenlosen Kaffee.",
   ],
   2,
 );
@@ -200,8 +200,8 @@ const listening4 = clip(
   "Umwelt und Wohnen: Müllabfuhr",
   [{ label: "Sprecherin", voice: "D" }],
   [
-    "Sprecherin: Eine Information der Stadtreinigung. Wegen des Feiertags am Freitag, dem dritten Oktober, werden die Tonnen, die sonst freitags geleert werden, erst am Samstag abgeholt. Für alle anderen Wochentage ändert sich nichts.",
-    "Sprecherin: Bitte stellen Sie die Tonnen am Samstag bis sieben Uhr an die Straße. Der Sperrmüll im Stadtteil Ost wird dagegen nicht verschoben, er wird wie geplant am zehnten Oktober abgeholt. Gelbe Säcke erhalten Sie weiterhin kostenlos im Bürgerbüro.",
+    "Sprecherin: Eine Information der Stadtreinigung. Wegen des Feiertags am Freitag, dem dritten Oktober, werden die Tonnen, die sonst freitags geleert werden, am Samstag abgeholt, so wie es im Abfallkalender steht. In der Zeitung war gestern zu lesen, die Leerung werde auf Donnerstag vorgezogen. Das ist nicht richtig. Bitte stellen Sie Ihre Tonnen nicht schon am Donnerstag an die Straße.",
+    "Sprecherin: Für alle anderen Wochentage ändert sich nichts. Der Sperrmüll im Stadtteil Ost wird dagegen verschoben, er wird erst am Dienstag, dem siebten Oktober, abgeholt. Gelbe Säcke erhalten Sie weiterhin kostenlos im Bürgerbüro.",
   ],
   2,
 );
@@ -212,8 +212,8 @@ const listening5 = clip(
   "Konsum: Einkaufen und Öffnungszeiten",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Kundinnen und Kunden, wegen unserer jährlichen Inventur schließt unser Kaufhaus heute bereits um achtzehn Uhr. Morgen sind wir wieder wie gewohnt bis zwanzig Uhr für Sie da.",
-    "Durchsage: Bitte beachten Sie außerdem, dass die Rolltreppe in den zweiten Stock wegen Wartungsarbeiten außer Betrieb ist. Benutzen Sie bitte die Aufzüge neben dem Haupteingang. Und vergessen Sie nicht: Unsere Rabattaktion in der Sportabteilung läuft noch bis Samstag.",
+    "Durchsage: Liebe Kundinnen und Kunden, unser Kaufhaus schließt heute bereits um achtzehn Uhr. Auf unseren Plakaten steht, wir schließen wegen der jährlichen Inventur. Die haben wir allerdings auf nächste Woche verschoben. Heute schließen wir früher wegen einer Betriebsversammlung aller Mitarbeiterinnen und Mitarbeiter. Morgen sind wir wieder wie gewohnt bis zwanzig Uhr für Sie da.",
+    "Durchsage: Bitte beachten Sie außerdem, dass die Rolltreppe in den zweiten Stock wegen Arbeiten außer Betrieb ist. Benutzen Sie bitte die Aufzüge neben dem Haupteingang. Und vergessen Sie nicht: Unsere Rabattaktion in der Sportabteilung läuft noch bis Samstag.",
   ],
   2,
 );
@@ -363,54 +363,54 @@ export const FINAL_B: SeedCourseForm = {
       stimuli: [listening1, listening2, listening3, listening4, listening5, listening6],
       items: [
         announcementQuestion(L1, "detail", "MID",
-          "Was ändert sich am Kurs „Bewerbungstraining“?",
+          "Wo findet der Kurs „Bewerbungstraining“ statt?",
           [
-            "Der Kurs beginnt an einem anderen Tag.",
-            "Der Kurs findet an einem anderen Ort statt.",
-            "Die Kursgebühr wird erhöht.",
-          ], 1,
-          "Der Kurs ist in die Schillerschule verlegt. Er beginnt „wie geplant“ am vierten März, und die Kursgebühr „bleibt unverändert“."),
+            "In der Schillerschule am Bahnhof.",
+            "In der Stadtbibliothek.",
+            "Im Hauptgebäude, Raum zwölf.",
+          ], 2,
+          "Der Umzug in die Schillerschule ist „überholt“, der Kurs findet „doch bei uns im Hauptgebäude, Raum zwölf“ statt. In die Stadtbibliothek wird nur der Infoabend am Montag davor verlegt."),
         announcementQuestion(L2, "detail", "MID",
           "Was empfiehlt der Sprecher den Autofahrern auf der A sieben?",
           [
-            "Sie sollen auf die A eins ausweichen.",
-            "Sie sollen auf die Bahn umsteigen.",
-            "Sie sollen der Umleitung folgen.",
-          ], 2,
-          "„Fahren Sie schon in Soltau-Ost ab und folgen Sie der Umleitung U zwölf.“ Von der A eins rät er ab (Stau), der Hinweis zur Bahn gilt den Pendlern."),
-        announcementQuestion(L3, "detail", "MID",
-          "Was gilt für die Fahrkarten der ausgefallenen Fähre?",
-          [
-            "Sie gelten für die nächste Fähre, die fährt.",
-            "Sie müssen am Schalter umgetauscht werden.",
-            "Der Fahrpreis wird automatisch zurückgezahlt.",
+            "Der Umleitung U zwölf folgen.",
+            "In Lüneburg auf die Bahn umsteigen.",
+            "Über die A eins fahren.",
           ], 0,
-          "„Sie gelten automatisch für die nächste Fähre, die fährt.“ Umtauschen muss man sie nicht, und erstattet wird der Fahrpreis nur am Schalter für alle, die nicht mehr reisen möchten."),
-        announcementQuestion(L4, "detail", "MID",
-          "Was ändert sich für Haushalte, deren Tonnen sonst am Freitag geleert werden?",
+          "Die A eins war die Empfehlung von vor einer halben Stunde, davon rät die Polizei jetzt ab, weil es dort wegen einer Baustelle staut. Die Bahnstrecke zwischen Lüneburg und Hamburg bleibt gesperrt. Empfohlen wird die Umleitung U zwölf ab Soltau-Ost."),
+        announcementQuestion(L3, "detail", "MID",
+          "Was müssen Fahrgäste der Fähre um fünfzehn Uhr tun, wenn sie heute noch fahren wollen?",
           [
-            "Ihr Sperrmüll wird später abgeholt.",
-            "Ihre Tonnen werden erst am Samstag geleert.",
-            "Sie bekommen ab jetzt kostenlose gelbe Säcke.",
+            "Bis sechzehn Uhr am Hafen warten.",
+            "Mit derselben Karte um siebzehn Uhr fahren.",
+            "Die Karte am Schalter umbuchen lassen.",
+          ], 2,
+          "Normalerweise gilt die Karte automatisch für die nächste Fähre, heute aber nicht, weil die Fähre um siebzehn Uhr voll ist. Man lässt die Karte am Schalter auf neunzehn Uhr umbuchen und soll damit nicht bis sechzehn Uhr warten."),
+        announcementQuestion(L4, "detail", "MID",
+          "Wann werden die Tonnen abgeholt, die sonst am Freitag geleert werden?",
+          [
+            "Am Donnerstag.",
+            "Am Samstag.",
+            "Am Dienstag.",
           ], 1,
-          "Die Freitagstonnen werden „erst am Samstag abgeholt“. Der Sperrmüll wird nicht verschoben, und gelbe Säcke gibt es „weiterhin“ kostenlos, das ist keine Änderung."),
+          "Es bleibt beim Abfallkalender: Samstag. Die Meldung in der Zeitung (Donnerstag) war falsch. Am Dienstag wird nur der Sperrmüll im Stadtteil Ost abgeholt."),
         announcementQuestion(L5, "gist", "MID",
           "Warum schließt das Kaufhaus heute früher?",
           [
-            "Wegen Wartungsarbeiten.",
-            "Weil eine Rabattaktion endet.",
-            "Wegen der Inventur.",
-          ], 2,
-          "„Wegen unserer jährlichen Inventur schließt unser Kaufhaus heute bereits um achtzehn Uhr.“ Die Wartung betrifft nur die Rolltreppe, die Rabattaktion läuft noch bis Samstag."),
+            "Wegen der jährlichen Inventur.",
+            "Wegen einer Betriebsversammlung.",
+            "Wegen Arbeiten an der Rolltreppe.",
+          ], 1,
+          "Die Plakate nennen die Inventur, die ist aber auf nächste Woche verschoben. Heute schließt das Kaufhaus wegen einer Betriebsversammlung. Die Arbeiten betreffen nur die Rolltreppe in den zweiten Stock."),
         tfng("LISTENING", L6, "detail", "MID",
           [
-            ["Emre hat sein Auto verkauft, weil er es kaum noch benutzt hat.", "R"],
-            ["Emre hat sein Auto an einen Nachbarn verkauft.", "NG"],
-            ["Mit Carsharing gibt Emre heute mehr Geld aus als früher für sein eigenes Auto.", "F"],
-            ["Sofia fährt ein Elektroauto.", "NG"],
-            ["Emre plant Ausflüge mit dem Carsharing-Auto inzwischen einige Tage im Voraus.", "R"],
+            ["Emre hat sein Auto vor allem am Wochenende genutzt.", "F"],
+            ["Emre ist in wenigen Minuten zu Fuß an einer Carsharing-Station.", "R"],
+            ["Emre gibt heute für Carsharing mehr als hundert Euro im Monat aus.", "F"],
+            ["Sofia hat Carsharing schon einmal ausprobiert.", "NG"],
+            ["Sofia findet es lästig, Ausflüge mehrere Tage im Voraus zu planen.", "R"],
           ],
-          "1: „Ich habe es kaum noch gebraucht.“ 2: An wen Emre das Auto verkauft hat, wird nicht gesagt. 3: Früher fast dreihundert Euro im Monat, jetzt „vielleicht fünfzig“. 4: Sofia fährt täglich aufs Land, über ihr Auto sagt sie nichts. 5: „Seitdem plane ich solche Ausflüge ein paar Tage im Voraus.“"),
+          "1: Am Wochenende „stand es meistens nur vor dem Haus“. 2: Die nächste Station ist „fünf Minuten zu Fuß entfernt“. 3: Früher fast dreihundert Euro, jetzt „vielleicht fünfzig“. 4: Ob Sofia Carsharing schon einmal benutzt hat, sagt sie nicht. 5: „Das wäre mir zu umständlich. Ich bin gern spontan.“"),
       ],
     },
     { section: "WRITING", stimuli: [], items: [writing] },

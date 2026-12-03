@@ -122,10 +122,10 @@ const grammar = [
 
 // ================================================================ LISTENING (6)
 
-const L1 = "course-b2-1-a-l1";
-const L2 = "course-b2-1-a-l2";
-const L3 = "course-b2-1-a-l3";
-const L4 = "course-b2-1-a-l4";
+const L1 = "course-b2-1-a-l1-v2";
+const L2 = "course-b2-1-a-l2-v2";
+const L3 = "course-b2-1-a-l3-v2";
+const L4 = "course-b2-1-a-l4-v2";
 
 const listening1 = clip(
   L1,
@@ -133,9 +133,9 @@ const listening1 = clip(
   "Gesundheit: Praxis und Termine",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Praxis Doktor Lindner, guten Tag. Sie sind außerhalb unserer Sprechzeiten verbunden. Vorab eine Änderung: Vom ersten bis zum fünfzehnten November ist die Praxis nachmittags geschlossen, weil sich das ganze Team fortbildet.",
-    "Ansage: Vormittags sind wir wie gewohnt für Sie da, montags bis freitags von acht bis zwölf Uhr. Und noch etwas zur Grippeimpfung: Sie war für den zwölften November angekündigt, findet aber erst am neunzehnten statt.",
-    "Ansage: Wenn Sie schon einen Termin für den zwölften haben, müssen Sie nicht zurückrufen. Wir melden uns bei Ihnen und nennen Ihnen eine neue Uhrzeit. In dringenden Fällen wählen Sie bitte die Nummer des ärztlichen Bereitschaftsdienstes: einhundertsechzehn einhundertsiebzehn.",
+    "Ansage: Praxis Doktor Lindner, guten Tag. Sie rufen außerhalb unserer Sprechzeiten an. Vom ersten bis zum fünfzehnten November ist die Praxis nachmittags geschlossen, weil sich das ganze Team fortbildet. Vormittags sind wir wie gewohnt von acht bis zwölf Uhr für Sie da.",
+    "Ansage: Zur Grippeimpfung: Sie war für den zwölften November geplant, wird aber auf den neunzehnten verschoben, weil der Impfstoff später geliefert wird. Wer schon für den zwölften eingetragen ist, muss nichts tun. Wir melden uns bei Ihnen und nennen Ihnen eine neue Uhrzeit.",
+    "Ansage: Wer am neunzehnten keine Zeit hat, schreibt uns bitte eine E-Mail über unsere Internetseite. Rufen Sie dafür bitte nicht vormittags in der Praxis an, damit die Leitung für kranke Patienten frei bleibt. In dringenden Fällen wählen Sie die Nummer des ärztlichen Bereitschaftsdienstes: einhundertsechzehn einhundertsiebzehn.",
   ],
   2,
 );
@@ -146,8 +146,8 @@ const listening2 = clip(
   "Reise: Zugverkehr",
   [{ label: "Durchsage", voice: "B" }],
   [
-    "Durchsage: Meine Damen und Herren, eine Information für die Reisenden nach Hamburg. Der Intercity um vierzehn Uhr zwölf fährt pünktlich ab, die zuvor gemeldete Verspätung hat sich erledigt. Allerdings fährt der Zug nicht, wie angekündigt, von Gleis acht, sondern von Gleis elf. Ich wiederhole: von Gleis elf.",
-    "Durchsage: Bitte beachten Sie, dass der Weg dorthin etwas länger dauert, weil der Aufzug zurzeit nicht in Betrieb ist. Reisende mit Gepäck benutzen bitte die Rolltreppe am Ende des Bahnsteigs. Einen Ersatzverkehr mit Bussen gibt es nicht, der Zug fährt ganz normal. Wir bitten um Entschuldigung für die Unannehmlichkeiten.",
+    "Durchsage: Meine Damen und Herren, eine Information für die Reisenden nach Hamburg. Der Intercity um vierzehn Uhr zwölf hat heute etwa zehn Minuten Verspätung. In einer früheren Durchsage hieß es, er werde deshalb auf Gleis elf umgeleitet. Diese Meldung ist überholt: Der Zug fährt wie im Fahrplan vorgesehen von Gleis acht ab. Auf Gleis elf steht stattdessen der Regionalexpress nach Bremen.",
+    "Durchsage: Reisende, die in Hamburg den Anschluss nach Kiel erreichen müssen, können auch den Sprinter um vierzehn Uhr zwanzig von Gleis sechzehn nehmen, ihre Fahrkarte gilt dort ohne Aufpreis. Der Aufzug zu den Bahnsteigen ist zurzeit außer Betrieb, bitte benutzen Sie die Rolltreppe am Ende der Halle. Wir bitten um Entschuldigung.",
   ],
   2,
 );
@@ -158,37 +158,37 @@ const listening3 = clip(
   "Wohnen: Wasserversorgung",
   [{ label: "Sprecherin", voice: "D" }],
   [
-    "Sprecherin: Und noch eine Meldung für alle Haushalte im Stadtteil Nordend. Wegen Bauarbeiten an einer Hauptleitung wird morgen zwischen neun und fünfzehn Uhr das Wasser abgestellt. Die Stadtwerke empfehlen, sich schon am Abend vorher einen Vorrat anzulegen, zum Beispiel zehn Liter pro Person zum Kochen und Trinken.",
-    "Sprecherin: Wer aus gesundheitlichen Gründen auf Wasser angewiesen ist, kann sich unter der Nummer null vier null drei, acht acht, sieben sieben melden. Dann wird eine Notversorgung organisiert. Nach dem Ende der Arbeiten kann das Wasser eine Zeit lang bräunlich aussehen. Das ist ungefährlich, und abkochen müssen Sie es auch nicht. Lassen Sie es einfach einige Minuten laufen.",
+    "Sprecherin: Und noch eine Meldung für alle Haushalte im Stadtteil Nordend. Wegen Bauarbeiten an einer Hauptleitung wird morgen zwischen neun und fünfzehn Uhr das Wasser abgestellt. Die Stadtwerke empfehlen, sich am Abend vorher einen Vorrat anzulegen, etwa zehn Liter pro Person. Wer aus gesundheitlichen Gründen auf Wasser angewiesen ist, meldet sich bitte unter null vier null drei, acht acht, sieben sieben. Dann wird eine Notversorgung organisiert.",
+    "Sprecherin: Nach den Arbeiten kann das Wasser eine Zeit lang bräunlich aussehen. Eigentlich reicht es dann, den Hahn einige Minuten laufen zu lassen. Diesmal wird die Leitung aber zusätzlich gereinigt. Deshalb bitten die Stadtwerke, Trinkwasser bis Freitag abzukochen. Zum Duschen und Waschen können Sie das Wasser ganz normal nutzen.",
   ],
   2,
 );
 
 const listening4 = clip(
   L4,
-  "Gespräch: Eine Woche ohne soziale Netzwerke",
+  "Gespräch: Eine Pause von sozialen Netzwerken",
   "Medien: Digital Detox",
   [
     { label: "Leyla", voice: "D" },
     { label: "Jonas", voice: "C" },
   ],
   [
-    "Leyla: Sag mal, Jonas, du bist seit einer Woche kaum online. Hast du mein Foto gar nicht gesehen?",
-    "Jonas: Doch, doch, aber erst heute. Ich mache gerade einen Test: eine Woche lang keine sozialen Netzwerke, nur Nachrichten per Mail oder Anruf.",
-    "Leyla: Echt? Und warum?",
+    "Leyla: Sag mal, Jonas, du bist seit Tagen kaum online. Hast du mein Foto gar nicht gesehen?",
+    "Jonas: Doch, aber erst heute. Ich mache gerade einen Versuch: zwei Wochen lang keine sozialen Netzwerke, nur Mail und Telefon.",
+    "Leyla: Zwei Wochen? Letzten Sonntag hast du noch von einer Woche gesprochen.",
+    "Jonas: Ja, ursprünglich war eine Woche geplant. Aber die erste Woche lief so gut, dass ich verlängert habe.",
+    "Leyla: Und warum das Ganze?",
     "Jonas: Mir ist aufgefallen, dass ich morgens als Erstes zum Handy greife, noch vor dem Zähneputzen. Und abends wird es oft Mitternacht, weil ich einfach weiterscrolle.",
-    "Leyla: Kenn ich. Aber ist das nicht ein bisschen extrem, gleich alles zu löschen?",
-    "Jonas: Ich habe gar nichts gelöscht, ich habe nur die Apps vom Handy genommen. Wenn ich unbedingt etwas sehen will, kann ich mich am Laptop einloggen. Das ist so umständlich, dass ich es fast nie tue.",
+    "Leyla: Kenn ich. Aber gleich alles zu löschen, ist das nicht ein bisschen extrem?",
+    "Jonas: Gelöscht habe ich gar nichts. Die Apps sind nur vom Handy runter. Am Laptop könnte ich mich einloggen, aber das ist so umständlich, dass ich es lasse.",
     "Leyla: Und, bringt es was?",
-    "Jonas: Überraschend viel. Ich schlafe besser, und ich habe gestern zum ersten Mal seit Monaten ein ganzes Buch zu Ende gelesen. Allerdings ...",
-    "Leyla: Allerdings?",
-    "Jonas: Na ja, ich merke auch, wie viel ich verpasse. Meine Kollegen verabreden vieles in der Gruppe, zum Beispiel das Mittagessen. Gestern saß ich plötzlich allein in der Kantine.",
-    "Leyla: Das kann ich mir vorstellen. Ich selbst könnte nicht ganz verzichten, weil ich über meine Konten Aufträge bekomme. Als Fotografin brauche ich die Sichtbarkeit.",
-    "Jonas: Eben, bei dir ist das Arbeit. Bei mir ist es eher eine Gewohnheit. Deshalb behalte ich nach der Woche nur noch eine App, nämlich die für den Fotokurs.",
-    "Leyla: Mutig. Ich würde mir eher feste Zeiten setzen, zum Beispiel eine Stunde am Tag.",
-    "Jonas: Habe ich auch überlegt. Aber ich weiß genau, aus einer Stunde werden drei.",
-    "Leyla: Okay, dann bin ich gespannt. Erzählst du mir in zwei Wochen, ob du durchgehalten hast?",
-    "Jonas: Klar, und dann gehen wir zusammen essen. Persönlich, ohne Handy auf dem Tisch.",
+    "Jonas: Beim Schlafen merke ich ehrlich gesagt keinen Unterschied. Aber ich lese wieder: Gestern habe ich zum ersten Mal seit Monaten ein Buch zu Ende gelesen. Allerdings verpasse ich auch einiges. Meine Kollegen verabreden das Mittagessen in der Gruppe, und gestern saß ich plötzlich allein in der Kantine.",
+    "Leyla: Ich könnte nicht ganz verzichten, ich bekomme als Fotografin über meine Konten Aufträge. Ich würde mir eher feste Zeiten setzen, zum Beispiel eine Stunde am Tag.",
+    "Jonas: Das habe ich auch überlegt. Aber bei mir werden aus einer Stunde drei.",
+    "Leyla: Und die Gruppe mit den Kollegen? Die gehört doch eigentlich zur Arbeit.",
+    "Jonas: Da hast du nicht ganz unrecht. Die Gruppe lese ich ab Montag wieder, aber nur am Laptop im Büro. Alles andere bleibt aus.",
+    "Leyla: Na gut. Erzählst du mir danach, ob du durchgehalten hast?",
+    "Jonas: Klar, und dann gehen wir zusammen essen. Ohne Handy auf dem Tisch.",
   ],
   1,
 );
@@ -286,36 +286,36 @@ export const INTERIM_A: SeedCourseForm = {
       stimuli: [listening1, listening2, listening3, listening4],
       items: [
         announcementQuestion(L1, "detail", "MID",
-          "Was sollen Patienten tun, die für den zwölften November einen Impftermin haben?",
+          "Was sollen Patienten tun, die am neunzehnten November keine Zeit haben?",
           [
-            "Sie sollen in der Praxis anrufen und einen neuen Termin vereinbaren.",
-            "Sie müssen nichts unternehmen, die Praxis meldet sich bei ihnen.",
-            "Sie sollen sich an den ärztlichen Bereitschaftsdienst wenden.",
+            "Vormittags in der Praxis anrufen.",
+            "Der Praxis per E-Mail Bescheid geben.",
+            "Warten, bis sich die Praxis bei ihnen meldet.",
           ], 1,
-          "„Wenn Sie schon einen Termin für den zwölften haben, müssen Sie nicht zurückrufen. Wir melden uns bei Ihnen.“ Der Bereitschaftsdienst gilt nur für dringende Fälle."),
-        announcementQuestion(L2, "gist", "MID",
-          "Was ändert sich für die Reisenden nach Hamburg?",
+          "„Wer am neunzehnten keine Zeit hat, schreibt uns bitte eine E-Mail.“ Anrufen sollen sie ausdrücklich nicht, damit die Leitung frei bleibt; „Wir melden uns bei Ihnen“ gilt nur für alle, die schon für den zwölften eingetragen sind."),
+        announcementQuestion(L2, "detail", "MID",
+          "Von welchem Gleis fährt der Intercity nach Hamburg heute ab?",
           [
-            "Der Zug fährt später ab als angekündigt.",
-            "Die Reisenden müssen in einen Ersatzbus umsteigen.",
-            "Der Zug fährt von einem anderen Gleis ab.",
+            "Von Gleis sechzehn.",
+            "Von Gleis elf.",
+            "Von Gleis acht.",
           ], 2,
-          "Der Zug fährt von Gleis elf statt von Gleis acht. Die Verspätung hat sich erledigt, einen Ersatzverkehr gibt es nicht."),
+          "Die frühere Meldung (Gleis elf) ist überholt, der Intercity fährt wie im Fahrplan von Gleis acht. Auf Gleis elf steht der Regionalexpress nach Bremen, Gleis sechzehn gilt für den Sprinter um vierzehn Uhr zwanzig."),
         announcementQuestion(L3, "detail", "MID",
-          "Was empfehlen die Stadtwerke den Haushalten für den Abend vor den Bauarbeiten?",
+          "Was sollen die Haushalte nach den Bauarbeiten mit dem Trinkwasser tun?",
           [
-            "Sie sollen sich einen Vorrat an Trinkwasser anlegen.",
-            "Sie sollen das Wasser vor dem Trinken abkochen.",
-            "Sie sollen bei den Stadtwerken eine Notversorgung anmelden.",
-          ], 0,
-          "„Sich schon am Abend vorher einen Vorrat anzulegen.“ Die Notversorgung betrifft nur Haushalte, die aus gesundheitlichen Gründen auf Wasser angewiesen sind; das Wasser abzukochen ist laut Meldung nicht nötig."),
-        tfng("LISTENING", L4, "detail", "MID",
+            "Den Hahn erst einige Minuten laufen lassen.",
+            "Es bis Freitag vor dem Trinken abkochen.",
+            "Bis Freitag weiter aus dem Vorrat trinken.",
+          ], 1,
+          "Laufenlassen reicht „eigentlich“, diesmal wird die Leitung aber gereinigt, deshalb soll man Trinkwasser bis Freitag abkochen. Der Vorrat ist für die Zeit der Bauarbeiten gedacht, nicht für die Tage danach."),
+        tfng("LISTENING", L4, "inference", "MID",
           [
-            ["Jonas hat seine Konten in den sozialen Netzwerken gelöscht.", "F"],
-            ["Jonas schläft seit dem Verzicht besser.", "R"],
-            ["Leyla kann nicht ganz auf soziale Netzwerke verzichten, weil sie sie für ihre Arbeit braucht.", "R"],
+            ["Jonas hat seinen Versuch inzwischen länger angesetzt als ursprünglich geplant.", "R"],
+            ["Seit dem Verzicht schläft Jonas besser.", "F"],
+            ["Leyla überzeugt Jonas, die Gruppe der Kollegen ab Montag wieder auf dem Handy zu lesen.", "F"],
           ],
-          "1: „Ich habe gar nichts gelöscht, ich habe nur die Apps vom Handy genommen.“ 2: „Ich schlafe besser.“ 3: Leyla bekommt über ihre Konten Aufträge und braucht als Fotografin die Sichtbarkeit."),
+          "1: Geplant war eine Woche, jetzt sind es zwei („dass ich verlängert habe“). 2: „Beim Schlafen merke ich ehrlich gesagt keinen Unterschied.“ 3: Jonas gibt Leyla teilweise recht und liest die Gruppe wieder, aber „nur am Laptop im Büro“, nicht auf dem Handy."),
       ],
     },
     { section: "WRITING", stimuli: [], items: [writing] },
