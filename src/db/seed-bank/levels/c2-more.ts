@@ -14,13 +14,13 @@ const a = authorFor("C2");
 // ------------------------------------------------------------------ listening
 
 const lLiteratur = a.clip(
-  "literaturtage-aenderungen",
+  "literaturtage-aenderungen-v2",
   "Durchsage: Änderungen im Programm der Literaturtage",
   "Kultur, Literaturfest",
   [{ label: "Festivalleiterin", voice: "A" }],
   [
     "Festivalleiterin: Guten Morgen, liebe Gäste der Literaturtage Hallenfeld. Das gedruckte Programm stimmt leider nicht mehr in allen Punkten, deshalb sage ich Ihnen kurz, was sich geändert hat. Am besten schreiben Sie mit.",
-    "Festivalleiterin: Die Eröffnung im Foyer bleibt, wie sie ist, also um zehn Uhr. Dann zur Lesung von Katharina Brenner. Die war nach zwei Tagen ausgebucht, und, na ja, damit hatten wir ehrlich gesagt nicht gerechnet. Wir wechseln deshalb den Raum: nicht mehr Saal zwei, sondern Saal drei, nein, Entschuldigung, Saal vier. Da passen doppelt so viele Leute hinein.",
+    "Festivalleiterin: Die Eröffnung im Foyer bleibt, wie sie ist, also um zehn Uhr. Dann zur Lesung von Katharina Brenner. Ehrlich gesagt hatten wir mit halb so vielen Gästen gerechnet und deshalb bewusst den kleinen Saal zwei genommen, damit es nicht leer aussieht. Saal vier wäre frei gewesen, und Frau Brenner selbst war jeder Raum recht. Jetzt war die Lesung nach zwei Tagen ausgebucht. Wir wechseln deshalb den Raum: nicht mehr Saal zwei, sondern Saal drei, nein, Entschuldigung, Saal vier. Da passen doppelt so viele Leute hinein.",
     "Festivalleiterin: Für den Schreibworkshop am Samstag, der jetzt nicht mehr um vierzehn Uhr, sondern erst um fünfzehn Uhr beginnt, können Sie sich noch bis Freitag am Infotisch anmelden. Die Leiterin kommt nämlich mit einem späteren Zug an.",
     "Festivalleiterin: Die Abendlesung fängt eine halbe Stunde später an als gedruckt, damit nach dem Podiumsgespräch genug Zeit zum Umbauen bleibt. Und bitte merken Sie sich noch den Eintritt zur Abendlesung. Weil die Stadthalle ihre Saalmiete angehoben hat, beträgt er nicht mehr zwölf, sondern vierzehn Euro. Wer schon eine Karte hat, muss aber nichts nachzahlen.",
     "Festivalleiterin: Alles, was ich nicht erwähnt habe, findet wie gedruckt statt. Ich danke Ihnen und wünsche Ihnen schöne Tage bei uns.",
@@ -29,7 +29,7 @@ const lLiteratur = a.clip(
 );
 
 const lBuerger = a.clip(
-  "buergerwerkstatt-hochwasser",
+  "buergerwerkstatt-hochwasser-v2",
   "Nachricht: Änderungen zur Bürgerwerkstatt Hochwasserschutz",
   "Stadt, Bürgerbeteiligung",
   [{ label: "Reimers", voice: "B" }],
@@ -37,7 +37,7 @@ const lBuerger = a.clip(
     "Reimers: Guten Tag, hier spricht Jonas Reimers vom Bürgerbüro Rosenhain. Zur Bürgerwerkstatt über den Hochwasserschutz am Mühlbach gibt es ein paar Änderungen gegenüber dem Programm, das Sie per Post bekommen haben. Ich gehe sie der Reihe nach durch.",
     "Reimers: Der Informationsmarkt öffnet früher als gedruckt, nämlich nicht um halb sechs, sondern schon um siebzehn Uhr, weil zwei Fachleute vom Wasserverband eher kommen können.",
     "Reimers: Bitte denken Sie an festes Schuhwerk, denn der Rundgang am Mühlbach, der nicht mehr an der Mühlenbrücke, sondern am Sportplatz beginnt, führt über unbefestigte Wege. Die Brücke wird ja gerade saniert. Den Vortrag der Gutachterin hören Sie wie angekündigt im Bürgersaal, da ändert sich nichts.",
-    "Reimers: Wir hatten mit etwa achtzig Anmeldungen gerechnet, jetzt sind es über zweihundert. Das freut uns natürlich sehr, auch wenn es uns organisatorisch einiges abverlangt. Deshalb arbeiten wir in den Arbeitsgruppen nicht wie geplant in vier Gruppen, sondern in sechs, nein, Moment, in fünf Gruppen. Sechs Räume haben wir gar nicht.",
+    "Reimers: Wir hatten mit etwa achtzig Anmeldungen gerechnet, jetzt sind es über zweihundert. Ich würde das gern als Begeisterung für die Bürgerbeteiligung verbuchen, aber wenn ich die Mails lese, klingt vieles eher nach Ärger über die bisherige Planung. Dass am Ende viele Angemeldete gar nicht kommen, glaube ich übrigens nicht, dafür liegt das Thema zu nah an den eigenen Kellern. Deshalb arbeiten wir in den Arbeitsgruppen nicht wie geplant in vier Gruppen, sondern in sechs, nein, Moment, in fünf Gruppen. Sechs Räume haben wir gar nicht.",
     "Reimers: Wir hatten kurz überlegt, die Fragerunde auf sechzig Minuten zu verlängern. Davon sind wir aber wieder abgekommen, sonst bleibt für die Arbeitsgruppen zu wenig Zeit. Es bleibt also bei fünfundvierzig Minuten.",
     "Reimers: Und noch etwas zur Anmeldung: Wer noch dabei sein möchte, kann sich, weil wir die Frist verlängert haben, nicht nur bis Mittwoch, sondern noch bis Freitag anmelden, telefonisch oder online. Vielen Dank, wir sehen uns.",
   ],
@@ -72,15 +72,15 @@ const listeningItems = [
   literatur.choice(
     "inference",
     "MID",
-    "Was lässt sich der Durchsage über die Lesung von Katharina Brenner entnehmen?",
-    "Das Interesse an der Lesung war deutlich größer, als die Veranstalter vermutet hatten.",
+    "Warum hatten die Veranstalter für die Lesung von Katharina Brenner zuerst Saal zwei gewählt?",
+    "Sie fürchteten, ein großer Saal könnte leer aussehen.",
     [
-      "Die Autorin hat kurzfristig einen längeren Vortrag angekündigt, der mehr Platz braucht.",
-      "Der ursprünglich vorgesehene Saal ist wegen eines Defekts nicht mehr nutzbar.",
-      "Die Lesung findet jetzt am Abend statt, weil viele Gäste tagsüber keine Zeit haben.",
+      "Saal vier war zu diesem Zeitpunkt noch gar nicht frei.",
+      "Frau Brenner hatte sich selbst einen kleinen Raum gewünscht.",
+      "Saal zwei liegt am nächsten am Foyer der Eröffnung.",
     ],
-    1,
-    "Die Lesung war \"nach zwei Tagen ausgebucht\", und die Sprecherin räumt ein: \"damit hatten wir ehrlich gesagt nicht gerechnet\"; der größere Saal soll \"doppelt so viele Leute\" fassen. Daraus folgt, dass die Veranstalter die Nachfrage unterschätzt hatten. Ein längerer Vortrag, ein Defekt und eine Verlegung in den Abend werden nicht erwähnt (die Abendlesung ist eine andere Veranstaltung).",
+    2,
+    "Man hatte \"mit halb so vielen Gästen gerechnet und deshalb bewusst den kleinen Saal zwei genommen, damit es nicht leer aussieht\". Saal vier \"wäre frei gewesen\", und Frau Brenner \"war jeder Raum recht\"; die Lage am Foyer wird nicht genannt (im Foyer findet nur die Eröffnung statt).",
   ),
 
   buerger.notes(
@@ -107,15 +107,15 @@ const listeningItems = [
   buerger.choice(
     "attitude",
     "HARD",
-    "Wie äußert sich Herr Reimers über die Zahl der Anmeldungen?",
-    "Er freut sich über das große Interesse, räumt aber ein, dass es die Organisation erschwert.",
+    "Wie deutet Herr Reimers die hohe Zahl der Anmeldungen?",
+    "Er vermutet dahinter eher Unmut über die bisherige Planung.",
     [
-      "Er ist enttäuscht, weil weniger Anmeldungen eingegangen sind, als die Stadt erwartet hatte.",
-      "Er hält das große Interesse für ein Zeichen, dass viele Anwohner mit der Planung unzufrieden sind.",
-      "Er bedauert, dass die Fragerunde wegen des Andrangs verkürzt werden muss.",
+      "Er verbucht sie als Begeisterung für die Bürgerbeteiligung.",
+      "Er rechnet damit, dass viele Angemeldete gar nicht kommen.",
+      "Er nennt als Grund, dass die Frist bis Freitag verlängert wurde.",
     ],
-    3,
-    "\"Das freut uns natürlich sehr, auch wenn es uns organisatorisch einiges abverlangt\": Freude mit einer Einschränkung. Die Zahlen (achtzig erwartet, über zweihundert angemeldet) widerlegen die Enttäuschung; eine Unzufriedenheit der Anwohner wird nicht angedeutet; die Fragerunde wird gerade nicht verkürzt, sondern bleibt bei fünfundvierzig Minuten.",
+    1,
+    "\"Ich würde das gern als Begeisterung für die Bürgerbeteiligung verbuchen, aber wenn ich die Mails lese, klingt vieles eher nach Ärger über die bisherige Planung.\" Die Begeisterung nennt er nur als Wunschdeutung; dass viele nicht kommen, \"glaube ich übrigens nicht\"; die Frist wird erst am Ende verlängert, als Angebot für weitere Anmeldungen, nicht als Grund für die Zahl.",
   ),
 ];
 
