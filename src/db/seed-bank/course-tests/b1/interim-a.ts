@@ -207,59 +207,56 @@ const sentences = [
 // ================================================================ LISTENING
 
 const lRaststaette = listeningClip(
-  "course-b1-interim-a-l-reisebus",
+  "course-b1-interim-a-l-reisebus-v2",
   "Durchsage im Reisebus",
   "Reisen und Ausflüge",
   [{ label: "Reiseleiter", voice: "B" }],
   [
-    "Reiseleiter: Liebe Gäste, in fünf Minuten erreichen wir die Raststätte. Dort machen wir eine Pause. Eigentlich wollten wir eine halbe Stunde bleiben, aber wegen des Staus vor Rosenheim haben wir etwas Verspätung. Deshalb haben wir heute nur zwanzig Minuten Zeit. Bitte seien Sie pünktlich um Viertel nach zwölf wieder hier am Bus. Das Restaurant ist mittags immer sehr voll, kaufen Sie sich also lieber etwas im Shop. Nehmen Sie bitte Ihre Wertsachen mit, denn der Bus bleibt während der Pause offen. In Salzburg kommen wir dann gegen fünfzehn Uhr an.",
+    "Reiseleiter: Liebe Gäste, in fünf Minuten erreichen wir die Raststätte. Eigentlich wollten wir dort eine halbe Stunde Pause machen. Wegen des Staus vor Rosenheim wollte ich die Pause auf zwanzig Minuten kürzen, aber unser Fahrer hat mit der Zentrale gesprochen: Wir bleiben doch eine halbe Stunde, denn er muss nach so vielen Stunden am Steuer eine längere Pause machen. Das Restaurant ist mittags immer sehr voll, kaufen Sie sich also lieber etwas im Shop, aber rechnen Sie auch dort mit einer Viertelstunde Wartezeit. Nehmen Sie bitte Ihre Wertsachen mit, denn der Bus bleibt während der Pause offen. In Salzburg kommen wir dann gegen fünfzehn Uhr an.",
   ],
 );
 
 const lHotel = listeningClip(
-  "course-b1-interim-a-l-hotelzimmer",
+  "course-b1-interim-a-l-hotelzimmer-v2",
   "Nachricht vom Hotel",
   "Reisen und Unterkunft",
   [{ label: "Frau Nowak", voice: "D" }],
   [
-    "Frau Nowak: Guten Tag, Herr Mensah, hier spricht Nowak vom Hotel Seeblick. Sie haben bei uns vom zwölften bis zum fünfzehnten August ein Doppelzimmer mit Blick auf den See gebucht. Leider gibt es in diesen Zimmern gerade einen Wasserschaden, und die Reparatur dauert noch bis Ende August. Wir können Ihnen aber ein Zimmer zum Garten anbieten. Das Zimmer ist etwas kleiner, deshalb bekommen Sie zwanzig Prozent Rabatt. Das Frühstück ist wie immer im Preis inklusive. Wenn Sie lieber stornieren möchten, ist das natürlich kostenlos. Bitte rufen Sie uns kurz zurück. Vielen Dank und auf Wiederhören.",
+    "Frau Nowak: Guten Tag, Herr Mensah, hier spricht Nowak vom Hotel Seeblick. Sie haben bei uns vom zwölften bis zum fünfzehnten August ein Doppelzimmer mit Blick auf den See gebucht. Leider gibt es in diesen Zimmern gerade einen Wasserschaden, und die Reparatur dauert noch bis Ende August. Wir können Ihnen stattdessen ein Zimmer zum Garten anbieten. Es ist etwas kleiner und hat keinen Seeblick. Deshalb bekommen Sie zwanzig Prozent Rabatt, und zwar nicht wegen des Wasserschadens, sondern wegen des kleineren Zimmers. Das Frühstück ist wie immer im Preis inklusive. Wenn Sie lieber stornieren möchten, ist das natürlich kostenlos. Bitte rufen Sie uns bis Freitag kurz zurück. Vielen Dank und auf Wiederhören.",
   ],
 );
 
 const lUfer = listeningClip(
-  "course-b1-interim-a-l-umweltaktion",
+  "course-b1-interim-a-l-umweltaktion-v2",
   "Tipp im Radio",
   "Umwelt und Engagement",
   [{ label: "Moderator", voice: "C" }],
   [
-    "Moderator: Und hier noch ein Tipp für alle, die am Wochenende etwas für die Umwelt tun möchten: Am Samstag findet am Flussufer die Aktion „Sauberes Ufer“ statt. Treffpunkt ist um zehn Uhr an der alten Brücke. Gemeinsam sammeln wir dort Plastik und anderen Müll. Handschuhe und Müllsäcke bekommen alle am Treffpunkt, die müssen Sie also nicht mitbringen. Denken Sie aber bitte an feste Schuhe, denn am Ufer ist es oft rutschig. Zum Schluss gibt es für alle Helferinnen und Helfer eine warme Suppe, natürlich kostenlos. Eine Anmeldung ist nicht nötig. Nur bei Gewitter fällt die Aktion aus.",
+    "Moderator: Und hier noch ein Tipp für alle, die am Wochenende etwas für die Umwelt tun möchten: Am Samstag findet am Flussufer die Aktion „Sauberes Ufer“ statt. Treffpunkt ist um zehn Uhr an der alten Brücke. Gemeinsam sammeln wir dort Plastik und anderen Müll. Handschuhe und Müllsäcke müssen Sie nicht mitbringen, die bekommen alle am Treffpunkt. Eigentlich sollte jeder auch eine Flasche Wasser mitnehmen, aber der Veranstalter hat mir gerade gesagt, dass die Stadt Getränke bereitstellt. Wichtig sind feste Schuhe, denn am Ufer ist es oft rutschig. Zum Schluss gibt es für alle Helferinnen und Helfer eine warme Suppe. Eine Anmeldung ist nicht nötig. Nur bei Gewitter fällt die Aktion aus.",
   ],
 );
 
 const lVorsaetze = listeningClip(
-  "course-b1-interim-a-l-vorsaetze",
+  "course-b1-interim-a-l-vorsaetze-v2",
   "Gespräch über gute Vorsätze",
   "Pläne und Vorsätze",
-  [
-    { label: "Leonie", voice: "A" },
-    { label: "Amir", voice: "B" },
-  ],
+  [{ label: "Leonie", voice: "A" }, { label: "Amir", voice: "B" }],
   [
     "Leonie: Na, Amir, wie war dein Wochenende?",
-    "Amir: Gut, danke! Am Samstag war ich wieder beim Lauftreff im Stadtpark.",
+    "Amir: Gut, danke! Gestern Abend war ich wieder beim Lauftreff im Stadtpark.",
     "Leonie: Beim Lauftreff? Seit wann läufst du denn?",
     "Amir: Seit Januar. Das war mein Vorsatz für dieses Jahr: mehr Sport und weniger Zeit vor dem Computer.",
     "Leonie: Und, klappt das? Ich habe jedes Jahr gute Vorsätze, aber nach zwei Wochen ist alles vorbei.",
-    "Amir: Bis jetzt klappt es sehr gut. Allein hätte ich wahrscheinlich schon aufgehört, aber in der Gruppe macht es einfach mehr Spaß. Wir laufen jeden Samstag um acht Uhr.",
-    "Leonie: Um acht Uhr am Samstag? Das wäre nichts für mich. Am Wochenende schlafe ich gern lange.",
-    "Amir: Es gibt auch eine Gruppe am Mittwochabend. Die läuft etwas langsamer, das ist gut für Anfänger.",
-    "Leonie: Hm, das klingt schon besser. Ich habe mir übrigens auch etwas vorgenommen: Ich fahre nicht mehr mit dem Auto ins Büro.",
+    "Amir: Bis jetzt klappt es sehr gut. Allein hätte ich wahrscheinlich schon aufgehört, aber in der Gruppe macht es einfach mehr Spaß.",
+    "Leonie: Ihr lauft bestimmt samstags früh, das machen doch alle Lauftreffs.",
+    "Amir: Am Anfang schon, um acht Uhr. Das war mir bald zu früh, deshalb laufe ich seit Februar mittwochs am Abend. Die Gruppe ist etwas langsamer, das ist gut für Anfänger.",
+    "Leonie: Samstag um acht Uhr wäre nichts für mich, am Wochenende schlafe ich gern lange. Mittwochabend klingt schon besser. Ich habe mir übrigens auch etwas vorgenommen: Ich fahre nicht mehr mit dem Auto ins Büro.",
     "Amir: Wirklich? Wie kommst du denn jetzt zur Arbeit?",
     "Leonie: Mit der Straßenbahn. Das dauert zwar zehn Minuten länger, aber ich kann unterwegs lesen. Und ich spare viel Geld für Benzin und den Parkplatz.",
     "Amir: Das finde ich super. Und gut für die Umwelt ist es auch.",
     "Leonie: Genau. Am Anfang habe ich das Auto ein bisschen vermisst, aber jetzt will ich es gar nicht mehr anders.",
-    "Amir: Vielleicht kommst du ja auch mal am Mittwoch mit zum Laufen?",
-    "Leonie: Mal sehen. Diese Woche habe ich keine Zeit, aber nächste Woche vielleicht.",
+    "Amir: Vielleicht kommst du ja diese Woche am Mittwoch mit zum Laufen?",
+    "Leonie: Diese Woche leider nicht, da habe ich keine Zeit. Aber nächste Woche vielleicht.",
   ],
 );
 
@@ -268,36 +265,36 @@ const listening = [
     lRaststaette,
     "detail",
     "Wie lange dauert die Pause an der Raststätte?",
-    ["eine halbe Stunde", "fünf Minuten", "zwanzig Minuten"],
-    2,
-    "Zwanzig Minuten: „Deshalb haben wir heute nur zwanzig Minuten Zeit.“ Eine halbe Stunde war nur geplant, in fünf Minuten erreicht der Bus die Raststätte.",
+    ["eine halbe Stunde", "zwanzig Minuten", "eine Viertelstunde"],
+    0,
+    "Eine halbe Stunde: Die Kürzung auf zwanzig Minuten war nur eine Überlegung, der Fahrer hat sie mit der Zentrale geklärt („wir bleiben doch eine halbe Stunde“). Die Viertelstunde ist die Wartezeit im Shop.",
   ),
   listeningChoice(
     lHotel,
     "detail",
     "Warum bekommt Herr Mensah einen Rabatt?",
-    ["Das Frühstück ist nicht inklusive.", "Das neue Zimmer ist kleiner.", "Er bleibt drei Nächte im Hotel."],
-    1,
-    "Das Zimmer zum Garten „ist etwas kleiner, deshalb bekommen Sie zwanzig Prozent Rabatt“. Das Frühstück ist inklusive, die drei Nächte sind kein Grund für den Rabatt.",
+    ["Es gibt einen Wasserschaden im Zimmer.", "Das Frühstück ist nicht im Preis inklusive.", "Das Zimmer ist etwas kleiner."],
+    2,
+    "Der Rabatt gilt „nicht wegen des Wasserschadens, sondern wegen des kleineren Zimmers“. Der Wasserschaden ist nur der Grund für den Zimmerwechsel, das Frühstück ist wie immer inklusive.",
   ),
   listeningChoice(
     lUfer,
     "detail",
     "Was sollen die Teilnehmer zu der Aktion mitbringen?",
-    ["feste Schuhe", "Handschuhe und Müllsäcke", "etwas zu essen"],
-    0,
-    "Feste Schuhe: „Denken Sie aber bitte an feste Schuhe.“ Handschuhe und Müllsäcke gibt es am Treffpunkt, eine Suppe bekommen alle zum Schluss kostenlos.",
+    ["Handschuhe und Müllsäcke", "feste Schuhe", "eine Flasche Wasser"],
+    1,
+    "Feste Schuhe: „Wichtig sind feste Schuhe.“ Handschuhe und Müllsäcke gibt es am Treffpunkt, die Wasserflasche war nur zuerst vorgesehen, jetzt stellt die Stadt Getränke bereit.",
   ),
   listeningTfng(
     lVorsaetze,
     "detail",
     "Hören Sie das Gespräch. Sind die Aussagen richtig oder falsch? Kreuzen Sie an.",
     [
-      ["Amir läuft schon seit mehreren Jahren regelmäßig.", "F"],
-      ["Der Lauftreff am Samstagmorgen ist Leonie zu früh.", "R"],
-      ["Mit der Straßenbahn kommt Leonie schneller ins Büro als mit dem Auto.", "F"],
+      ["Amir läuft jetzt unter der Woche statt am Wochenende.", "R"],
+      ["Leonie spart mit der Straßenbahn Geld und ist zehn Minuten schneller im Büro.", "F"],
+      ["Leonie hat zugesagt, nächste Woche am Mittwoch mitzulaufen.", "F"],
     ],
-    "1 Falsch: Amir läuft „seit Januar“, es ist sein Vorsatz für dieses Jahr. 2 Richtig: „Um acht Uhr am Samstag? Das wäre nichts für mich. Am Wochenende schlafe ich gern lange.“ 3 Falsch: „Das dauert zwar zehn Minuten länger“.",
+    "1 Richtig: Samstag um acht war ihm „bald zu früh“, deshalb läuft er „seit Februar mittwochs“. 2 Falsch: Sie spart Geld, aber die Fahrt „dauert zwar zehn Minuten länger“. 3 Falsch: Für diese Woche hat sie keine Zeit, nächste Woche „vielleicht“.",
   ),
 ];
 

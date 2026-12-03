@@ -263,42 +263,42 @@ const lGleis = listeningClip(
 );
 
 const lKundendienst = listeningClip(
-  "course-b1-final-a-l-waschmaschine",
+  "course-b1-final-a-l-waschmaschine-v2",
   "Nachricht vom Kundendienst",
   "Technik und Reklamation",
   [{ label: "Frau Okafor", voice: "D" }],
   [
-    "Frau Okafor: Guten Tag, Frau Petrović, hier spricht Okafor vom Kundendienst der Firma Elektro Lang. Es geht um Ihre Waschmaschine. Unser Techniker kann leider nicht am Dienstag kommen, wie wir es besprochen hatten, sondern erst am Donnerstag. Er ist dann zwischen acht und zwölf Uhr bei Ihnen. Die Reparatur kostet nichts, denn die Maschine hat noch Garantie. Damit der Techniker das gleich prüfen kann, legen Sie bitte die Rechnung vom Kauf bereit. Die Garantiekarte haben wir schon im System, und seinen Ausweis zeigt Ihnen der Techniker an der Tür. Wenn der Termin nicht passt, rufen Sie uns zurück: null, sieben, eins, eins, vier, zwei, sechs. Auf Wiederhören.",
+    "Frau Okafor: Guten Tag, Frau Petrović, hier spricht Okafor vom Kundendienst der Firma Elektro Lang. Es geht um Ihre Waschmaschine. Unser Techniker kann leider nicht am Dienstag kommen, wie wir es besprochen hatten, sondern erst am Donnerstag, weil er einen Notfall bei einem anderen Kunden hat. Er ist dann zwischen acht und zwölf Uhr bei Ihnen. Die Reparatur kostet nichts, denn die Maschine hat noch Garantie. Bitte legen Sie die Rechnung vom Kauf bereit. Die Garantiekarte brauchen Sie nicht, die haben wir schon im System. Auch Ihren Ausweis müssen Sie nicht zeigen, der Techniker zeigt Ihnen seinen an der Tür. Wenn der Termin nicht passt, rufen Sie uns zurück: null, sieben, eins, eins, vier, zwei, sechs. Auf Wiederhören.",
   ],
 );
 
 const lBewerbung = listeningClip(
-  "course-b1-final-a-l-vorstellungsgespraech",
+  "course-b1-final-a-l-vorstellungsgespraech-v2",
   "Nachricht aus der Personalabteilung",
   "Arbeit und Bewerbung",
   [{ label: "Herr Brandt", voice: "B" }],
   [
-    "Herr Brandt: Guten Tag, Frau Aydin, hier ist Brandt von der Firma Neumeier Logistik. Vielen Dank für Ihre Bewerbung als Lagerleiterin. Wir möchten Sie gern kennenlernen. Das Vorstellungsgespräch wäre am Mittwoch um neun Uhr möglich oder, wenn Ihnen das lieber ist, am Freitag um halb elf. Es dauert etwa eine Stunde, danach zeigen wir Ihnen noch die Lagerhalle. Bitte rufen Sie mich bis morgen Mittag zurück und sagen Sie mir, welcher Termin Ihnen passt. Meine Durchwahl ist die vier, sieben. Ich bin heute noch bis siebzehn Uhr erreichbar.",
+    "Herr Brandt: Guten Tag, Frau Aydin, hier ist Brandt von der Firma Neumeier Logistik. Vielen Dank für Ihre Bewerbung als Lagerleiterin. Wir möchten Sie gern kennenlernen. Das Vorstellungsgespräch wäre am Mittwoch um neun Uhr möglich oder, wenn Ihnen das lieber ist, am Freitag um halb elf. Es dauert etwa eine Stunde, danach zeigen wir Ihnen noch die Lagerhalle. Bitte rufen Sie mich bis morgen Mittag zurück. Eigentlich hätte ich gern schon heute Bescheid, aber heute bin ich nur bis siebzehn Uhr erreichbar, und das ist Ihnen vielleicht zu knapp. Morgen um zehn Uhr habe ich einen Termin, danach bin ich wieder am Telefon. Morgen Mittag reicht mir also völlig. Meine Durchwahl ist die vier, sieben.",
   ],
 );
 
 const lWetter = listeningClip(
-  "course-b1-final-a-l-wochenendwetter",
+  "course-b1-final-a-l-wochenendwetter-v2",
   "Wetter am Wochenende",
   "Wetter und Umwelt",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Und nun zum Wetter am Wochenende. Am Samstag ist es im Norden trocken und sonnig, im Süden dagegen regnet es immer wieder, bei höchstens zwölf Grad. Am Sonntag bleibt es überall trocken, aber es wird deutlich kühler: Wir erwarten nur noch acht Grad, in der Nacht sogar Frost. Ab Montag steigen die Temperaturen wieder, dann kommt allerdings starker Wind auf. Und noch ein Hinweis für alle, die etwas für die Umwelt tun möchten: Am Samstag gibt es im Rathaus von zehn bis vierzehn Uhr einen Tauschmarkt für Kleidung und Bücher.",
+    "Sprecher: Und nun zum Wetter am Wochenende. Am Samstag ist es im Norden trocken und sonnig, im Süden dagegen regnet es immer wieder, bei höchstens zwölf Grad. Am Sonntag bleibt es nicht regnerisch wie am Samstag, sondern überall trocken. Dafür wird es deutlich kälter: Wir erwarten nur noch acht Grad, in der Nacht sogar Frost. Ab Montag steigen die Temperaturen wieder, dann kommt allerdings starker Wind auf. Und noch ein Hinweis für alle, die etwas für die Umwelt tun möchten: Am Samstag gibt es im Rathaus von zehn bis vierzehn Uhr einen Tauschmarkt für Kleidung und Bücher.",
   ],
 );
 
 const lErsatzbus = listeningClip(
-  "course-b1-final-a-l-ersatzbus",
+  "course-b1-final-a-l-ersatzbus-v2",
   "Durchsage der Verkehrsbetriebe",
   "Stadt und Verkehr",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Fahrgäste, wegen einer Baustelle am Marktplatz fahren die Straßenbahnlinien zwölf und vierzehn bis zum fünfzehnten Mai nicht durch die Innenstadt. Bitte steigen Sie am Hauptbahnhof in den Ersatzbus um. Die Haltestelle des Ersatzbusses finden Sie hinter dem Theater. Die Fahrt dauert etwa zehn Minuten länger als sonst. Wer eine Monatskarte hat, fährt im Ersatzbus kostenlos. Alle anderen Fahrgäste kaufen beim Busfahrer ein Zusatzticket für einen Euro zwanzig. Eine Erstattung für die längere Fahrzeit ist leider nicht möglich. Aktuelle Informationen finden Sie auf unserer Internetseite.",
+    "Durchsage: Liebe Fahrgäste, wegen einer Baustelle am Marktplatz fahren die Straßenbahnlinien zwölf und vierzehn bis zum fünfzehnten Mai nicht wie sonst durch die Innenstadt, sondern enden am Hauptbahnhof. Bitte steigen Sie dort in den Ersatzbus um. Die Haltestelle finden Sie hinter dem Theater. Die Fahrt dauert etwa zehn Minuten länger als sonst. Alle Fahrgäste kaufen beim Busfahrer ein Zusatzticket für einen Euro zwanzig, nur Fahrgäste mit einer Monatskarte nicht: Sie fahren im Ersatzbus kostenlos und zeigen dem Fahrer nur die Karte. Eine Erstattung für die längere Fahrzeit ist leider nicht möglich. Aktuelle Informationen finden Sie auf unserer Internetseite.",
   ],
 );
 
@@ -342,34 +342,34 @@ const listening = [
   listeningChoice(
     lKundendienst,
     "detail",
-    "Was soll Frau Petrović für den Termin bereitlegen?",
-    ["die Garantiekarte des Geräts", "die Rechnung vom Kauf", "ihren Personalausweis"],
+    "Welches Dokument braucht der Techniker am Donnerstag?",
+    ["die Garantiekarte der Maschine", "die Rechnung vom Kauf", "ihren Ausweis für den Techniker"],
     1,
-    "Die Rechnung vom Kauf: „legen Sie bitte die Rechnung vom Kauf bereit“. Die Garantiekarte hat die Firma schon im System, den Ausweis zeigt der Techniker.",
+    "Die Rechnung vom Kauf: „Bitte legen Sie die Rechnung vom Kauf bereit.“ Die Garantiekarte hat die Firma schon im System, und den Ausweis zeigt der Techniker, nicht Frau Petrović.",
   ),
   listeningChoice(
     lBewerbung,
     "detail",
     "Bis wann soll Frau Aydin zurückrufen?",
-    ["bis heute um 17 Uhr", "bis Mittwoch um 9 Uhr", "bis morgen Mittag"],
-    2,
-    "Bis morgen Mittag: „Bitte rufen Sie mich bis morgen Mittag zurück.“ 17 Uhr ist nur die Erreichbarkeit heute, Mittwoch um 9 Uhr ist ein möglicher Termin.",
+    ["bis heute um siebzehn Uhr", "bis morgen Mittag", "bis morgen um zehn Uhr"],
+    1,
+    "Bis morgen Mittag: Das wird zuerst genannt und bleibt gültig. Siebzehn Uhr ist nur die Erreichbarkeit heute, um zehn Uhr hat Herr Brandt morgen einen anderen Termin.",
   ),
   listeningChoice(
     lWetter,
     "detail",
     "Wie wird das Wetter am Sonntag?",
-    ["Im Süden regnet es immer wieder, bei zwölf Grad.", "Es bleibt trocken, wird aber kühler.", "Es wird wärmer, aber windig."],
+    ["Im Süden regnet es weiter, bei zwölf Grad.", "Es bleibt überall trocken, aber kühler.", "Es wird wärmer, aber starker Wind kommt auf."],
     1,
-    "Sonntag: überall trocken, nur noch acht Grad. Regen im Süden gilt für Samstag, wärmer und windig ab Montag.",
+    "Sonntag: nicht regnerisch wie am Samstag, sondern überall trocken, aber nur noch acht Grad. Regen im Süden und zwölf Grad gelten für Samstag, wärmer und windig wird es erst ab Montag.",
   ),
   listeningChoice(
     lErsatzbus,
     "detail",
     "Was gilt für Fahrgäste mit einer Monatskarte?",
-    ["Sie fahren im Ersatzbus ohne Zusatzkosten.", "Sie kaufen beim Busfahrer ein Zusatzticket.", "Sie bekommen Geld für die längere Fahrzeit zurück."],
-    0,
-    "Mit Monatskarte ist der Ersatzbus kostenlos. Das Zusatzticket kaufen alle anderen Fahrgäste, eine Erstattung für die längere Fahrzeit ist nicht möglich.",
+    ["Sie kaufen beim Fahrer ein Zusatzticket.", "Sie zeigen ihre Karte und zahlen nichts extra.", "Sie bekommen eine Erstattung für die längere Fahrzeit."],
+    1,
+    "Mit Monatskarte ist der Ersatzbus kostenlos. Das Zusatzticket für 1,20 Euro kaufen alle anderen Fahrgäste, eine Erstattung für die längere Fahrzeit gibt es für niemanden.",
   ),
   listeningTfng(
     lTheater,

@@ -254,12 +254,12 @@ const sentences = [
 // ================================================================ LISTENING (new)
 
 const lFlughafen = listeningClip(
-  "course-b1-final-b-l-boarding",
+  "course-b1-final-b-l-boarding-v2",
   "Durchsage am Flughafen",
   "Reisen und Flughafen",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Guten Tag, meine Damen und Herren. Eine Information für die Passagiere des Fluges nach Lissabon, planmäßiger Abflug um zwölf Uhr dreißig. Der Flug geht heute nicht von Gate B sieben ab, sondern von Gate B zwölf. Ich wiederhole: von Gate B zwölf. Das Boarding beginnt um zwölf Uhr. Die Gepäckabgabe schließt schon um elf Uhr dreißig, bitte beeilen Sie sich. Halten Sie Ihre Bordkarte und Ihren Ausweis bereit. Passagiere nach Madrid warten bitte weiter an Gate A drei. Vielen Dank.",
+    "Durchsage: Guten Tag, meine Damen und Herren. Eine Information für die Passagiere des Fluges nach Lissabon, planmäßiger Abflug um dreizehn Uhr. Der Flug geht heute von Gate B zwölf ab. Ich wiederhole: von Gate B zwölf. Das Boarding sollte eigentlich um zwölf Uhr beginnen. Weil das Flugzeug später landet, beginnt es heute aber erst um zwölf Uhr zehn. Die Gepäckabgabe schließt wie geplant um elf Uhr dreißig, bitte beeilen Sie sich. Halten Sie Ihre Bordkarte und Ihren Ausweis bereit. Passagiere nach Madrid warten bitte weiter an Gate A drei. Vielen Dank.",
   ],
 );
 
@@ -274,32 +274,32 @@ const lReparatur = listeningClip(
 );
 
 const lServicetelefon = listeningClip(
-  "course-b1-final-b-l-servicetelefon",
+  "course-b1-final-b-l-servicetelefon-v2",
   "Telefonansage der Arbeitsagentur",
   "Arbeit und Behörde",
   [{ label: "Ansage", voice: "A" }],
   [
-    "Ansage: Willkommen bei der Agentur für Arbeit, Servicetelefon für die Region Süd. Wenn Sie sich arbeitslos melden möchten, drücken Sie die Eins. Wenn Sie einen Termin ändern möchten, drücken Sie die Zwei. Für Fragen zu Ihrem Geld drücken Sie die Drei. Für alle anderen Anliegen bleiben Sie bitte in der Leitung. Unser Telefon ist montags bis donnerstags von acht bis sechzehn Uhr besetzt, freitags nur von acht bis zwölf Uhr. Das Büro vor Ort ist freitags bis vierzehn Uhr geöffnet.",
+    "Ansage: Willkommen bei der Agentur für Arbeit, Servicetelefon für die Region Süd. Wenn Sie sich arbeitslos melden möchten, drücken Sie die Eins. Einen Termin ändern Sie mit der Zwei. Für Fragen zu Ihrem Geld drücken Sie die Drei. Für alle anderen Anliegen bleiben Sie bitte in der Leitung. Unser Telefon ist montags bis donnerstags von acht bis sechzehn Uhr besetzt. Freitags ist es seit diesem Monat nicht mehr bis vierzehn Uhr besetzt, sondern nur noch bis zwölf Uhr. Das Büro vor Ort ist freitags weiterhin bis vierzehn Uhr geöffnet.",
   ],
 );
 
 const lKonzert = listeningClip(
-  "course-b1-final-b-l-wochenendtipp",
+  "course-b1-final-b-l-wochenendtipp-v2",
   "Wochenendtipp im Radio",
   "Musik und Freizeit",
   [{ label: "Sprecher", voice: "C" }],
   [
-    "Sprecher: Und zum Schluss unser Wochenendtipp. Am Sonntag spielt um sechzehn Uhr die Schulband im Stadtpark, der Eintritt ist frei. Bitte beachten Sie: Bei Regen findet das Konzert nicht im Park statt, sondern in der Stadthalle. Dort kostet der Eintritt drei Euro. Schon ab vierzehn Uhr gibt es auf dem Rathausplatz einen Flohmarkt mit Kinderkleidung und Spielzeug. Wer einen Kuchen für den Flohmarkt backen möchte, kann sich im Rathaus melden. Das Wetter am Sonntag? Laut Vorhersage bleibt es trocken, aber ein bisschen kühl.",
+    "Sprecher: Und zum Schluss unser Wochenendtipp. Am Sonntag spielt um sechzehn Uhr die Schulband im Stadtpark, der Eintritt ist frei. Bitte beachten Sie: Bei Regen findet das Konzert nicht im Park statt, sondern in der Stadthalle. Dort kostet der Eintritt drei Euro. Manche glauben, die Halle sei am Sonntag wegen eines Handballturniers belegt. Das stimmt aber nicht, das Turnier ist erst nächste Woche. Schon ab vierzehn Uhr gibt es auf dem Rathausplatz einen Flohmarkt mit Kinderkleidung und Spielzeug. Wer einen Kuchen für den Flohmarkt backen möchte, kann sich im Rathaus melden. Das Wetter am Sonntag? Laut Vorhersage bleibt es trocken, aber ein bisschen kühl.",
   ],
 );
 
 const lTueten = listeningClip(
-  "course-b1-final-b-l-tragetaschen",
+  "course-b1-final-b-l-tragetaschen-v2",
   "Durchsage im Supermarkt",
   "Einkaufen und Umwelt",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Liebe Kundinnen und Kunden, ab dem ersten Oktober gibt es bei uns keine Plastiktüten mehr. Eine stabile Stofftasche kostet einen Euro fünfzig, eine Papiertüte kostet zwanzig Cent. Wer seine eigene Tasche oder seinen eigenen Korb mitbringt, bekommt an der Kasse zehn Cent zurück. Das gilt für jeden Einkauf, auch für kleine. Die Aktion läuft zunächst bis Ende des Jahres. Leere Mehrwegflaschen nehmen wir weiterhin am Eingang zurück. Bei Fragen helfen Ihnen unsere Mitarbeiterinnen und Mitarbeiter gern weiter.",
+    "Durchsage: Liebe Kundinnen und Kunden, ab dem ersten Oktober gibt es bei uns keine Plastiktüten mehr. Eine stabile Stofftasche kostet einen Euro fünfzig, eine Papiertüte kostet zwanzig Cent. Wer seine eigene Tasche oder seinen eigenen Korb mitbringt, bekommt an der Kasse zehn Cent zurück. Nein, Entschuldigung, das war ein Fehler im Text: Es sind fünf Cent pro Einkauf, auch für kleine Einkäufe. Die Aktion läuft zunächst bis Ende des Jahres. Leere Mehrwegflaschen nehmen wir weiterhin am Eingang zurück. Bei Fragen helfen Ihnen unsere Mitarbeiterinnen und Mitarbeiter gern weiter.",
   ],
 );
 
@@ -337,9 +337,9 @@ const listening = [
     lFlughafen,
     "detail",
     "Wann beginnt das Boarding für den Flug nach Lissabon?",
-    ["um 11.30 Uhr", "um 12.00 Uhr", "um 12.30 Uhr"],
-    1,
-    "Um 12.00 Uhr: „Das Boarding beginnt um zwölf Uhr.“ 11.30 Uhr ist der Schluss der Gepäckabgabe, 12.30 Uhr der planmäßige Abflug.",
+    ["um elf Uhr dreißig", "um zwölf Uhr", "um zwölf Uhr zehn"],
+    2,
+    "Um 12.10 Uhr: Geplant war zwölf Uhr, aber das Flugzeug landet später. 11.30 Uhr ist der Schluss der Gepäckabgabe.",
   ),
   listeningChoice(
     lReparatur,
@@ -353,25 +353,25 @@ const listening = [
     lServicetelefon,
     "detail",
     "Bis wann ist das Servicetelefon freitags besetzt?",
-    ["bis 12 Uhr", "bis 14 Uhr", "bis 16 Uhr"],
+    ["bis zwölf Uhr", "bis vierzehn Uhr", "bis sechzehn Uhr"],
     0,
-    "Bis 12 Uhr: „freitags nur von acht bis zwölf Uhr“. 16 Uhr gilt montags bis donnerstags, 14 Uhr für das Büro vor Ort.",
+    "Bis 12 Uhr: Seit diesem Monat nicht mehr bis vierzehn Uhr, „sondern nur noch bis zwölf Uhr“. 14 Uhr gilt noch für das Büro vor Ort, 16 Uhr für montags bis donnerstags.",
   ),
   listeningChoice(
     lKonzert,
     "detail",
     "Wo findet das Konzert statt, wenn es regnet?",
-    ["im Stadtpark", "auf dem Rathausplatz", "in der Stadthalle"],
-    2,
-    "In der Stadthalle: „Bei Regen findet das Konzert nicht im Park statt, sondern in der Stadthalle.“ Auf dem Rathausplatz ist der Flohmarkt.",
+    ["im Stadtpark", "in der Stadthalle", "auf dem Rathausplatz"],
+    1,
+    "In der Stadthalle: Das Gerücht vom belegten Saal stimmt nicht, das Handballturnier ist erst nächste Woche. Im Stadtpark spielt die Band nur ohne Regen, auf dem Rathausplatz ist der Flohmarkt.",
   ),
   listeningChoice(
     lTueten,
     "detail",
     "Was gilt für Kundinnen und Kunden, die ihre eigene Tasche mitbringen?",
-    ["Sie bekommen an der Kasse zehn Cent zurück.", "Sie kaufen eine Stofftasche für 1,50 Euro.", "Sie müssen eine Papiertüte für 20 Cent kaufen."],
-    0,
-    "Wer eine eigene Tasche mitbringt, bekommt zehn Cent zurück. Stofftasche und Papiertüte kaufen die anderen Kundinnen und Kunden.",
+    ["Sie bekommen für jeden Einkauf zehn Cent zurück.", "Sie bekommen an der Kasse fünf Cent zurück.", "Sie kaufen eine Stofftasche für 1,50 Euro."],
+    1,
+    "Fünf Cent: Die zehn Cent im ersten Satz sind ein Fehler im Text, die Durchsage korrigiert sich. Die Stofftasche für 1,50 Euro und die Papiertüte kaufen die Kundinnen und Kunden ohne eigene Tasche.",
   ),
   listeningTfng(
     lBank,

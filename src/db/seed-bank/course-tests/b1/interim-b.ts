@@ -185,12 +185,12 @@ const sentences = [
 // ================================================================ LISTENING
 
 const lElektromarkt = listeningClip(
-  "course-b1-interim-b-l-elektromarkt",
+  "course-b1-interim-b-l-elektromarkt-v2",
   "Durchsage im Elektromarkt",
   "Technik und Werbung",
   [{ label: "Durchsage", voice: "A" }],
   [
-    "Durchsage: Liebe Kundinnen und Kunden, aufgepasst! Nur heute bis zwanzig Uhr bekommen Sie in unserer Abteilung für Haushaltsgeräte dreißig Prozent Rabatt auf alle Kaffeemaschinen. Auch Staubsauger sind heute günstiger, hier sparen Sie zehn Prozent. Fernseher und Handys sind leider nicht im Angebot. Und noch ein Tipp: Bringen Sie Ihr altes Gerät mit, wir entsorgen es kostenlos für Sie. Unsere Mitarbeiterinnen und Mitarbeiter beraten Sie gern im ersten Stock. Vielen Dank für Ihren Einkauf!",
+    "Durchsage: Liebe Kundinnen und Kunden, aufgepasst! Nur heute bis zwanzig Uhr bekommen Sie in unserer Abteilung für Haushaltsgeräte dreißig Prozent Rabatt auf alle Staubsauger. Entschuldigung, auf meinem Zettel war ein Fehler: Die dreißig Prozent gelten nicht für Staubsauger, sondern für alle Kaffeemaschinen. Staubsauger sind heute nur zehn Prozent günstiger. Fernseher und Handys sind leider nicht im Angebot. Und noch ein Tipp: Bringen Sie Ihr altes Gerät mit, wir entsorgen es kostenlos für Sie. Unsere Mitarbeiterinnen und Mitarbeiter beraten Sie gern im ersten Stock. Vielen Dank für Ihren Einkauf!",
   ],
 );
 
@@ -205,37 +205,34 @@ const lBesprechung = listeningClip(
 );
 
 const lSchiff = listeningClip(
-  "course-b1-interim-b-l-schiffsfahrt",
+  "course-b1-interim-b-l-schiffsfahrt-v2",
   "Durchsage auf dem Schiff",
   "Reisen und Wetter",
   [{ label: "Durchsage", voice: "D" }],
   [
-    "Durchsage: Liebe Fahrgäste, herzlich willkommen an Bord der „Seestern“. Wegen des starken Windes können wir heute leider nicht wie geplant nach Lindau fahren. Wir fahren stattdessen nur bis Meersburg und von dort zurück nach Konstanz. Wer eine Fahrkarte nach Lindau hat, bekommt den Unterschied an der Kasse im Hafen zurück. Bitte bleiben Sie während der Fahrt im Inneren des Schiffes, das obere Deck ist heute geschlossen. Warme und kalte Getränke bekommen Sie im Restaurant auf dem Hauptdeck. Wir wünschen Ihnen trotz des Wetters eine angenehme Fahrt.",
+    "Durchsage: Liebe Fahrgäste, herzlich willkommen an Bord der „Seestern“. Wegen des starken Windes können wir heute leider nicht wie geplant nach Lindau fahren. Wir fahren stattdessen nur bis Meersburg und von dort zurück nach Konstanz. Wer eine Fahrkarte nach Lindau hat, bekommt den Unterschied an der Kasse im Hafen zurück. Bitte bleiben Sie während der Fahrt im Inneren des Schiffes, das obere Deck ist geschlossen. Das Restaurant auf dem Hauptdeck bleibt wegen eines kranken Kochs leider zu, Essen gibt es heute also nicht. Getränke bekommen Sie aber wie immer an der Bar. Wir wünschen Ihnen trotz des Wetters eine angenehme Fahrt.",
   ],
 );
 
 const lNeueStelle = listeningClip(
-  "course-b1-interim-b-l-neue-stelle",
+  "course-b1-interim-b-l-neue-stelle-v2",
   "Gespräch über eine neue Stelle",
   "Arbeit und Veränderungen",
-  [
-    { label: "Sofia", voice: "D" },
-    { label: "Daniel", voice: "B" },
-  ],
+  [{ label: "Sofia", voice: "D" }, { label: "Daniel", voice: "B" }],
   [
     "Sofia: Hallo Daniel! Lange nicht gesehen. Wie geht's dir?",
     "Daniel: Hallo Sofia! Mir geht's richtig gut. Ich habe doch vor zwei Monaten die Stelle gewechselt.",
-    "Sofia: Ach ja, stimmt. Du warst doch vorher bei dieser großen Versicherung, oder?",
-    "Daniel: Genau, acht Jahre lang. Jetzt arbeite ich in einer kleinen Firma mit fünfzehn Leuten. Wir entwickeln eine App für Carsharing.",
+    "Sofia: Ach ja, stimmt. Du warst doch vorher zehn Jahre bei dieser großen Versicherung, oder?",
+    "Daniel: Fast, acht Jahre lang. Jetzt arbeite ich in einer kleinen Firma mit fünfzehn Leuten. Wir entwickeln eine App für Carsharing. Ehrlich gesagt hatte ich anfangs Zweifel, ob eine so kleine Firma sicher genug ist.",
     "Sofia: Und? Gefällt es dir?",
     "Daniel: Sehr! Das Team ist jung und total nett, und ich kann viel mehr selbst entscheiden als früher.",
     "Sofia: Und das Gehalt? Bei der Versicherung hast du doch gut verdient.",
-    "Daniel: Ja, das stimmt. Jetzt verdiene ich etwas weniger. Aber dafür kann ich zweimal pro Woche von zu Hause arbeiten. Und ins Büro fahre ich nur zehn Minuten mit dem Fahrrad. Früher stand ich jeden Tag eine Stunde im Stau.",
-    "Sofia: Das klingt toll. Ich würde auch gern mal etwas Neues machen. In meinem Job passiert seit Jahren immer das Gleiche.",
+    "Daniel: Jetzt verdiene ich etwas weniger. Aber dafür kann ich zweimal pro Woche von zu Hause arbeiten, und ins Büro fahre ich nur zehn Minuten mit dem Fahrrad. Früher stand ich jeden Tag eine Stunde im Stau. Meine Zweifel sind längst weg.",
+    "Sofia: Das klingt toll. Eigentlich wollte ich nie wechseln, aber in meinem Job passiert seit Jahren immer das Gleiche.",
     "Daniel: Dann bewirb dich doch bei uns! Wir suchen gerade jemanden für das Marketing.",
-    "Sofia: Wirklich? Aber ich habe keine Erfahrung mit Apps.",
+    "Sofia: Aber ich habe keine Erfahrung mit Apps. Ich glaube, das ist nichts für mich.",
     "Daniel: Das ist kein Problem, das lernt man schnell. Wichtig ist, dass du gern im Team arbeitest und gute Ideen hast.",
-    "Sofia: Das klingt fast zu schön, um wahr zu sein. Wie viele Tage Urlaub habt ihr denn?",
+    "Sofia: Na gut, vielleicht hast du recht. Schick mir die Anzeige doch mal. Wie viele Tage Urlaub habt ihr denn?",
     "Daniel: Dreißig, genauso viele wie bei der Versicherung. Ich schicke dir heute Abend die Stellenanzeige.",
     "Sofia: Danke, das ist lieb! Dann lese ich sie mir am Wochenende in Ruhe durch.",
   ],
@@ -246,9 +243,9 @@ const listening = [
     lElektromarkt,
     "detail",
     "Was ist heute um dreißig Prozent billiger?",
-    ["Staubsauger", "Kaffeemaschinen", "Fernseher"],
+    ["Staubsauger und Handys", "alle Kaffeemaschinen", "Fernseher und Handys"],
     1,
-    "Kaffeemaschinen: „dreißig Prozent Rabatt auf alle Kaffeemaschinen“. Staubsauger sind nur zehn Prozent günstiger, Fernseher sind nicht im Angebot.",
+    "Kaffeemaschinen: Die Durchsage nennt zuerst Staubsauger, korrigiert sich aber („nicht für Staubsauger, sondern für alle Kaffeemaschinen“). Staubsauger sind nur zehn Prozent günstiger, Fernseher und Handys sind nicht im Angebot.",
   ),
   listeningChoice(
     lBesprechung,
@@ -261,21 +258,21 @@ const listening = [
   listeningChoice(
     lSchiff,
     "detail",
-    "Was ist heute auf dem Schiff nicht möglich?",
-    ["nach Meersburg fahren", "Getränke kaufen", "auf das obere Deck gehen"],
+    "Was ist heute auf dem Schiff möglich?",
+    ["bis nach Lindau weiterfahren", "oben auf dem Deck sitzen", "an der Bar etwas trinken"],
     2,
-    "Das obere Deck „ist heute geschlossen“. Das Schiff fährt nach Meersburg, Getränke gibt es im Restaurant auf dem Hauptdeck.",
+    "An der Bar etwas trinken: „Getränke bekommen Sie aber wie immer an der Bar.“ Nach Lindau fährt das Schiff wegen des Windes nicht, das obere Deck ist geschlossen, und Essen gibt es nicht, weil der Koch krank ist.",
   ),
   listeningTfng(
     lNeueStelle,
     "detail",
     "Hören Sie das Gespräch. Sind die Aussagen richtig oder falsch? Kreuzen Sie an.",
     [
-      ["Daniel arbeitet seit zwei Monaten in einer kleinen Firma.", "R"],
-      ["Daniel verdient in der neuen Firma mehr als früher.", "F"],
-      ["Für die Stelle im Marketing muss man schon Erfahrung mit Apps haben.", "F"],
+      ["Daniel arbeitet seit zwei Monaten in einer kleinen Firma und verdient dort etwas mehr als früher.", "F"],
+      ["Sofia hielt die Stelle zuerst für ungeeignet, will sich die Anzeige aber ansehen.", "R"],
+      ["Daniel hat in der neuen Firma weniger Urlaubstage als bei der Versicherung.", "F"],
     ],
-    "1 Richtig: „vor zwei Monaten die Stelle gewechselt“, „in einer kleinen Firma mit fünfzehn Leuten“. 2 Falsch: „Jetzt verdiene ich etwas weniger.“ 3 Falsch: „Das ist kein Problem, das lernt man schnell.“",
+    "1 Falsch: Kleine Firma und zwei Monate stimmen, aber „Jetzt verdiene ich etwas weniger“. 2 Richtig: Erst „das ist nichts für mich“, dann „Schick mir die Anzeige doch mal“. 3 Falsch: „Dreißig, genauso viele wie bei der Versicherung.“",
   ),
 ];
 
