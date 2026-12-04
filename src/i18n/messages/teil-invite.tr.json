@@ -5,7 +5,7 @@
     "moduleMeta": "{section} · {minutes} dk",
     "empty": "Boş: {parts}",
     "emptyAt": "{level} boş: {parts}",
-    "deferred": "Diyalog bölümleri sonra gelecek, bu sınavda yok: {parts}.",
+    "deferred": "Henüz görevi olmayan diyalog bölümleri bu sınavda yok: {parts}.",
     "preferOld": "Önceki sınavı kullan",
     "preferOldHint": "{exam}. Bir seviyede beş modülün hepsi hazır olunca bu seçenek o seviye için kalkar.",
     "planRow": "Seviyeye göre sınav",

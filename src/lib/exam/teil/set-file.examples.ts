@@ -15,7 +15,7 @@ export type ExampleItem = {
   rubric?: unknown;
 };
 
-export const BUILT_FORMATS = ["MC3", "MC2", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO"] as const satisfies readonly TeilFormat[];
+export const BUILT_FORMATS = ["MC3", "MC2", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO", "DIALOG"] as const satisfies readonly TeilFormat[];
 export type BuiltFormat = (typeof BUILT_FORMATS)[number];
 
 /**
@@ -31,6 +31,62 @@ const FORM_ITEM = {
   key: {
     kind: "GAP",
     answers: { f1: ["Lena"], f2: ["Hoffmann"], f3: ["Bremen"], f4: ["24", "vierundzwanzig"], f5: ["Schwimmen", "Schwimmkurs"] },
+  },
+} satisfies ExampleItem;
+
+/**
+ * A dialogue (A2 Sprechen 3, plan 2026-12-04 step 6): the card as the prompt, what the candidate may know in
+ * `content.dialog`, the partner's script in the DIALOG key (alternatives on turns 2 and 4). The doc shows it inside its
+ * whole set (DIALOG_SET_EXAMPLE).
+ */
+const DIALOG_ITEM = {
+  type: "SPEAKING_PROMPT",
+  skillTag: "speaking.dialogue",
+  prompt:
+    "Sie möchten mit Ihrem Freund Jonas am Wochenende einen Ausflug machen. Planen Sie zusammen: Wohin fahren Sie, wann treffen Sie sich und wie kommen Sie dorthin? Jonas arbeitet am Samstagvormittag und möchte nicht viel Geld ausgeben. Machen Sie Vorschläge, reagieren Sie auf Jonas und finden Sie zusammen eine Lösung.",
+  content: {
+    kind: "SPEAKING",
+    thinkSeconds: 60,
+    answerSeconds: 150,
+    maxTakes: 1,
+    dialog: {
+      partner: "Jonas",
+      turns: [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }],
+    },
+  },
+  key: {
+    kind: "DIALOG",
+    voice: "C",
+    turns: [
+      { line: { say: "Hallo! Ich habe am Wochenende Zeit. Wollen wir zusammen einen Ausflug machen? Wohin möchtest du fahren?" } },
+      {
+        line: { say: "Das klingt gut. Aber am Samstagvormittag muss ich arbeiten. Wann wollen wir uns treffen?" },
+        alt: {
+          line: { say: "Okay, dann mache ich einen Vorschlag. Wir fahren an den See. Am Samstagvormittag muss ich aber arbeiten. Wann wollen wir uns treffen?" },
+          when: { any: ["weiß nicht", "keine ahnung", "keine idee", "egal", "entscheide du", "du entscheidest"] },
+        },
+      },
+      { line: { say: "Gut, das passt mir. Wie fahren wir dorthin? Ich habe kein Auto, und ein Taxi ist mir zu teuer." } },
+      {
+        line: { say: "Ja, das ist eine gute Idee. Was nehmen wir zum Essen und Trinken mit?" },
+        alt: {
+          line: { say: "Oh, du hast ein Auto? Super, dann fahren wir zusammen. Was nehmen wir zum Essen und Trinken mit?" },
+          when: { any: ["auto", "mein wagen", "meinem wagen"], none: ["kein auto", "ohne auto", "nicht mit dem auto"] },
+        },
+      },
+      { line: { say: "Prima, dann ist alles klar. Und was machen wir, wenn es am Sonntag regnet?" } },
+    ],
+  },
+  rubric: {
+    contentPoints: [
+      "Schritt 1: ein Ziel für den Ausflug vorschlagen",
+      "Schritt 2: einen Tag oder eine Uhrzeit nennen, die für Jonas passt",
+      "Schritt 3: ein günstiges Verkehrsmittel vorschlagen",
+      "Schritt 4: sagen, was man zum Essen und Trinken mitnimmt",
+      "Schritt 5: einen Plan für schlechtes Wetter vorschlagen",
+    ],
+    register: "informell (du)",
+    studentPoints: ["ein Ziel vorschlagen", "einen Termin finden", "über die Fahrt sprechen", "auf Jonas reagieren"],
   },
 } satisfies ExampleItem;
 
@@ -188,6 +244,7 @@ export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
     key: { kind: "NONE" },
     rubric: { contentPoints: ["Name und Herkunft", "Wohnort", "mindestens ein Hobby"] },
   },
+  DIALOG: DIALOG_ITEM,
 };
 
 /**
@@ -246,7 +303,7 @@ export const SET_FILE_EXAMPLE = {
 };
 
 /** Formats the doc shows as a whole set file (the item needs its stimulus or its sub-questions to make sense). */
-export const SHOWN_AS_SET: readonly BuiltFormat[] = ["FORM"];
+export const SHOWN_AS_SET: readonly BuiltFormat[] = ["FORM", "DIALOG"];
 
 /**
  * A whole invented FORM set (A1 Schreiben 1): an info card and a form with five typed fields, two points each by the
@@ -314,6 +371,30 @@ export const SPEAKING_STEPS_SET_EXAMPLE = {
       rubric: { contentPoints: ["Name und Herkunft", "Wohnort und mit wem", "mindestens ein Hobby"] },
     },
   ],
+  answerSource: "No key: rated by the rubric.",
+  blind: { agreed: true, solver: "second reader" },
+};
+
+/**
+ * A whole invented DIALOG set (A2 Sprechen 3, plan 2026-12-04 step 6): one dialogue with partner Jonas, voice C, five
+ * turns of 30 seconds, 60 seconds of preparation, alternatives on turns 2 and 4. Written by the school (`source: "AI"`),
+ * so no `card`. Shown in the doc; the lead imports it into a review database as a fixture and voices it with
+ * `pnpm bank:tts`.
+ */
+export const DIALOG_SET_EXAMPLE = {
+  schema: 1,
+  key: "ai/example/a2-s3-dialog-ausflug",
+  level: "A2",
+  part: "S3",
+  format: "DIALOG",
+  source: "AI",
+  provider: null,
+  sourceRef: { file: "docs/TEIL-SETS.md", exam: "Campus German", part: "Sprechen 3" },
+  licenseNote: "Invented example, not an exam.",
+  title: "Sprechen 3: Einen Ausflug planen",
+  instruction: "Planen Sie mit Jonas einen Ausflug. Machen Sie Vorschläge und finden Sie zusammen eine Lösung.",
+  stimuli: [],
+  items: [{ stimulus: null, ...DIALOG_ITEM }],
   answerSource: "No key: rated by the rubric.",
   blind: { agreed: true, solver: "second reader" },
 };

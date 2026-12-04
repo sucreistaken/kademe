@@ -315,9 +315,11 @@ describe("integrationTeil: which exam a CRM verification gets", () => {
     teilParts(level).flatMap((p) => p.components.filter((c) => c.format !== "DIALOG").map((c) => ({ level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
   const req = (claimedLevel: "A1" | "B1" | "C1" | null, mode: "verification" | "placement" = "verification") => ({ mode, claimedLevel });
 
-  it("a fully stocked level: the Teil exam with all five modules", () => {
+  it("a fully stocked level: the Teil exam with all five modules, its unstocked dialogue parts deferred (D10)", () => {
     const teil = integrationTeil(req("B1"), teilLevelsStock(full("B1")));
-    expect(teil).toEqual(freezeTeil("VERIFICATION", "B1", ["L", "SB", "H", "W", "S"]));
+    expect(teil).toEqual(freezeTeil("VERIFICATION", "B1", ["L", "SB", "H", "W", "S"], { defer: ["S3", "S4"] }));
+    const withDialogue = [...full("B1"), ...["S3", "S4"].map((part) => ({ level: "B1" as const, part, format: "DIALOG" as const, sets: 1, bySource: { AI: 1 } }))];
+    expect(integrationTeil(req("B1"), teilLevelsStock(withDialogue))).toEqual(freezeTeil("VERIFICATION", "B1", ["L", "SB", "H", "W", "S"]));
   });
 
   it("a level with one module unstocked, an empty bank and a placement test: today's exam", () => {

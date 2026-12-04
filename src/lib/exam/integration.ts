@@ -4,7 +4,7 @@ import { CANDIDATE_LOCALES, DEFAULT_CANDIDATE_LOCALE, type CandidateLocale } fro
 import type { ComputedResult } from "@/lib/exam/result";
 import { freezeTeil, TEIL_MODULE_ORDER, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
 import { displayScore, type TeilBand, type TeilResult } from "@/lib/exam/teil/scoring";
-import { teilRoute, type TeilModuleStock } from "@/lib/exam/teil/stock";
+import { teilDeferredParts, teilRoute, type TeilModuleStock } from "@/lib/exam/teil/stock";
 import { TEIL_SECTION, type TeilLevel } from "@/lib/exam/teil/types";
 import type { Cefr, ExamMode } from "@/lib/exam/types";
 
@@ -103,7 +103,7 @@ export function integrationTeil(req: Pick<CandidateRequest, "mode" | "claimedLev
   if (req.mode !== "verification" || !req.claimedLevel) return null;
   const level = req.claimedLevel;
   const route = teilRoute({ purpose: "VERIFICATION", level, modules: TEIL_MODULE_ORDER, stock: stock[level] ?? [], preferOld: false });
-  return route.engine === "TEIL" ? freezeTeil("VERIFICATION", level, route.modules) : null;
+  return route.engine === "TEIL" ? freezeTeil("VERIFICATION", level, route.modules, { defer: teilDeferredParts(stock[level] ?? []) }) : null;
 }
 
 /**

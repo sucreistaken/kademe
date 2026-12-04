@@ -55,6 +55,11 @@ export type TeilSetFile = {
   answerSource: string;
   blind?: { agreed: boolean; solver: string; notes?: string };
   /**
+   * A dialogue on an official card (format DIALOG only, plan 2026-12-04 step 6, D9): the key of the imported card set
+   * whose prompt, instruction and pictures this dialogue repeats, and for an A/B card pair the partner's card set.
+   */
+  card?: { set: string; partnerSet?: string };
+  /**
    * Item problem codes (validateItem) the lead accepted for this set, and for an OFFICIAL or PUBLISHER set the
    * template issue FORMAT_NOT_IN_PART: the set then goes into the bank unserved (`isServedTeilSet`).
    */
@@ -81,7 +86,21 @@ const contentSchema = z.discriminatedUnion("kind", [
   z.looseObject({ kind: z.literal("SPEAKING"), images: z.array(mediaRef).optional() }),
 ]);
 
-const keySchema = z.looseObject({ kind: z.enum(["CHOICE", "TFNG", "GAP", "MATCHING", "SHORT_TEXT", "NONE"]) });
+const keySchema = z.looseObject({ kind: z.enum(["CHOICE", "TFNG", "GAP", "MATCHING", "SHORT_TEXT", "NONE", "DIALOG"]) });
+
+const SET_KEY = /^[a-z0-9][a-z0-9/-]*$/;
+const SET_KEY_MESSAGE = "must be lower case letters, digits, '-' and '/', starting with a letter or digit";
+
+/** Where a DIALOG key in a file carries partner audio (`audioKey`, `audioMs`): only `pnpm bank:tts` writes those. */
+function voicedLinePaths(key: unknown): Array<Array<string | number>> {
+  const turns = (key as { kind?: unknown; turns?: unknown }).turns;
+  if ((key as { kind?: unknown }).kind !== "DIALOG" || !Array.isArray(turns)) return [];
+  const voiced = (line: unknown) => !!line && typeof line === "object" && ("audioKey" in line || "audioMs" in line);
+  return turns.flatMap((t: { line?: unknown; alt?: { line?: unknown } } | null, k) => [
+    ...(voiced(t?.line) ? [["turns", k, "line"]] : []),
+    ...(voiced(t?.alt?.line) ? [["turns", k, "alt", "line"]] : []),
+  ]);
+}
 
 const speakerSchema = z.strictObject({ label, voice: z.enum(["A", "B", "C", "D"]) });
 
@@ -127,7 +146,7 @@ const itemSchema = z.strictObject({
 export const teilSetFileSchema: z.ZodType<TeilSetFile> = z
   .strictObject({
     schema: z.literal(1),
-    key: z.string().regex(/^[a-z0-9][a-z0-9/-]*$/, "must be lower case letters, digits, '-' and '/', starting with a letter or digit"),
+    key: z.string().regex(SET_KEY, SET_KEY_MESSAGE),
     level: z.enum(TEIL_LEVELS),
     part: z.string().min(1),
     format: z.enum(TEIL_FORMATS),
@@ -142,8 +161,15 @@ export const teilSetFileSchema: z.ZodType<TeilSetFile> = z
     answerSource: z.string().min(1),
     blind: z.strictObject({ agreed: z.boolean(), solver: z.string().min(1), notes: z.string().optional() }).optional(),
     waive: z.array(z.enum([...ITEM_PROBLEM_CODES, ...TEIL_WAIVABLE_ISSUES])).optional(),
+    card: z.strictObject({ set: z.string().regex(SET_KEY, SET_KEY_MESSAGE), partnerSet: z.string().regex(SET_KEY, SET_KEY_MESSAGE).optional() }).optional(),
   })
   .superRefine((f, ctx) => {
+    if (f.card && f.format !== "DIALOG") ctx.addIssue({ code: "custom", path: ["card"], message: "card belongs to a DIALOG set only" });
+    f.items.forEach((item, i) => {
+      for (const at of voicedLinePaths(item.key)) {
+        ctx.addIssue({ code: "custom", path: ["items", i, "key", ...at], message: "a partner line has audioKey or audioMs: audio is made by bank:tts, never written in a set file" });
+      }
+    });
     if ((f.source === "AI" || f.source === "SCHOOL") && f.waive?.some((c) => (TEIL_WAIVABLE_ISSUES as readonly string[]).includes(c))) {
       ctx.addIssue({ code: "custom", path: ["waive"], message: `a ${f.source} set cannot waive FORMAT_NOT_IN_PART: only an OFFICIAL or PUBLISHER set goes into the bank unserved` });
     }
@@ -225,6 +251,7 @@ export function toCheckable(file: TeilSetFile, audioSeconds: Record<string, numb
     part: file.part,
     format: file.format,
     source: file.source,
+    card: !!file.card,
     stimuli: file.stimuli.map((s) => ({
       ref: s.ref,
       body: s.body,

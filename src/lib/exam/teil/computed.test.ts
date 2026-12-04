@@ -122,7 +122,8 @@ const graded = (itemResponseId: string, status: TeilGradingRow["status"], p: Tei
 
 function input(modules: TeilSkill[], over: Partial<TeilComputedInput> = {}, purpose: "VERIFICATION" | "FINAL" = "VERIFICATION"): TeilComputedInput {
   return {
-    teil: freezeTeil(purpose, "A1", modules),
+    // An invitation without A1 dialogue stock (or one made before step 6): Sprechen 3 is frozen deferred.
+    teil: freezeTeil(purpose, "A1", modules, { defer: ["S3"] }),
     runs: modules.map((m) => run(m)),
     responses: [],
     gradings: [],

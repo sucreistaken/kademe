@@ -1,5 +1,6 @@
 import type { ItemContent, ItemKey, ItemType } from "../types";
 import { describeWritingLength, writingLength } from "../writing-length";
+import { dialogShape } from "./dialog";
 import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
 import { isTeilLevel, teilPart } from "./template";
 import type { TeilFormat } from "./types";
@@ -9,6 +10,8 @@ export type CheckableSet = {
   part: string;
   format: string;
   source: "OFFICIAL" | "PUBLISHER" | "SCHOOL" | "AI";
+  /** A DIALOG set names the official card it is written on (`TeilSetFile.card`). */
+  card?: boolean;
   stimuli: Array<{
     ref: string;
     body: string;
@@ -31,7 +34,12 @@ export type TeilIssueCode =
   | "UNITS"
   | "WORDS"
   | "PLAYS"
-  | "CLIP_SECONDS";
+  | "CLIP_SECONDS"
+  | "DIALOG_ITEMS"
+  | "DIALOG_SHAPE"
+  | "DIALOG_BRANCH"
+  | "DIALOG_LINE_WORDS"
+  | "DIALOG_CARD";
 
 export type TeilIssue = { code: TeilIssueCode; message: string };
 
@@ -111,6 +119,9 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
     }
   }
 
+  // The turns are always the school's own writing, so the shape binds every DIALOG set, whatever its source (D8).
+  if (format === "DIALOG") dialogIssues(set, add);
+
   // Official and publisher sets keep their own counts, lengths and plays; the template binds AI and school sets.
   if (set.source !== "AI" && set.source !== "SCHOOL") return issues;
   if (!component) return issues;
@@ -167,4 +178,46 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
   }
 
   return issues;
+}
+
+/**
+ * A DIALOG set (plan 2026-12-04 step 6, F5): exactly one item; its turns, every turn's seconds, its preparation and its
+ * single take as the part's shape says; no alternative on turn 1 or in a part that does not branch; every partner line
+ * (default and alternative) within the shape's words; and a card exactly when the source is official or a publisher.
+ */
+function dialogIssues(set: CheckableSet, add: (code: TeilIssueCode, message: string) => void) {
+  const official = set.source === "OFFICIAL" || set.source === "PUBLISHER";
+  if (official && !set.card) add("DIALOG_CARD", `An ${set.source} dialogue names the card set it is written on (card.set)`);
+  if (!official && set.card) add("DIALOG_CARD", `An ${set.source} dialogue has its own card: no card.set`);
+  if (set.items.length !== 1) add("DIALOG_ITEMS", `A dialogue set holds exactly one item, this one ${set.items.length}`);
+
+  const shape = dialogShape(set.level, set.part);
+  if (!shape) return;
+  const where = `${set.level} ${set.part}`;
+  set.items.forEach((item, i) => {
+    const c = item.content;
+    const key = item.key;
+    // A malformed dialogue is the item rules' finding (validate.ts DIALOG_*); the shape is read from what is there.
+    if (c.kind !== "SPEAKING" || !c.dialog || key.kind !== "DIALOG") return;
+    const turns = Array.isArray(c.dialog.turns) ? c.dialog.turns : [];
+    const differs: string[] = [];
+    if (turns.length !== shape.turns) differs.push(`${turns.length} turns, ${where} has ${shape.turns}`);
+    const seconds = turns.map((t) => t?.answerSeconds).filter((s) => s !== shape.answerSeconds);
+    if (seconds.length) differs.push(`turns of ${[...new Set(seconds)].join(", ")} s, ${where} has ${shape.answerSeconds} s`);
+    if (c.thinkSeconds !== shape.thinkSeconds) differs.push(`preparation ${c.thinkSeconds} s, ${where} has ${shape.thinkSeconds} s`);
+    if (c.maxTakes !== 1) differs.push(`${c.maxTakes} takes, a dialogue has 1`);
+    if (differs.length) add("DIALOG_SHAPE", `Item ${i + 1}: ${differs.join("; ")}`);
+
+    (Array.isArray(key.turns) ? key.turns : []).forEach((t, k) => {
+      if (t?.alt && k === 0) add("DIALOG_BRANCH", `Item ${i + 1}, turn 1: the first turn never branches`);
+      else if (t?.alt && !shape.branching) add("DIALOG_BRANCH", `Item ${i + 1}, turn ${k + 1}: ${where} does not branch`);
+      const lines: Array<[string, unknown]> = [["default", t?.line?.say], ...(t?.alt ? ([["alternative", t.alt.line?.say]] as Array<[string, unknown]>) : [])];
+      for (const [which, say] of lines) {
+        const n = wordCount(typeof say === "string" ? say : "");
+        if (n < shape.lineWords.min || n > shape.lineWords.max) {
+          add("DIALOG_LINE_WORDS", `Item ${i + 1}, turn ${k + 1}, ${which} line: ${n} words, ${where} takes ${shape.lineWords.min}-${shape.lineWords.max}`);
+        }
+      }
+    });
+  });
 }

@@ -5,7 +5,7 @@
     "moduleMeta": "{section} · {minutes} Min.",
     "empty": "Leer: {parts}",
     "emptyAt": "{level} leer: {parts}",
-    "deferred": "Dialogteile folgen später und sind nicht Teil dieser Prüfung: {parts}.",
+    "deferred": "Dialogteile ohne Aufgaben sind nicht Teil dieser Prüfung: {parts}.",
     "preferOld": "Bisherige Prüfung verwenden",
     "preferOldHint": "{exam}. Diese Wahl entfällt für ein Niveau, sobald dort alle fünf Module bereitstehen.",
     "planRow": "Prüfung je Niveau",

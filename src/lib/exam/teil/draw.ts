@@ -1,4 +1,5 @@
 import type { TeilFrozenPart } from "./config";
+import { dialogShape } from "./dialog";
 import type { DrawableSet, TeilFormat, TeilLevel, TeilPlanRow } from "./types";
 
 /*
@@ -15,7 +16,9 @@ const byKey = (a: DrawableSet, b: DrawableSet): number => (a.key < b.key ? -1 : 
  * Per non-deferred part, per component in component order, one set of that level, part and format. A set the student
  * has not met is drawn at random; when every candidate was met, the one served longest ago (tie: key order) is served
  * again (`reused`). Identity is the set's key, so a new version of a seen set counts as seen. No set is drawn twice in
- * one exam, and no preference is given to a source.
+ * one exam, and no preference is given to a source. A follow-up dialogue part (`dialogShape(...).followUpOf`, D11) is
+ * drawn only when the part it asks about drew a set earlier in the same call; otherwise it draws no set (reported
+ * missing).
  */
 export function drawTeilSets(input: {
   parts: readonly TeilFrozenPart[];
@@ -27,6 +30,11 @@ export function drawTeilSets(input: {
   const taken = new Set<string>();
   for (const part of input.parts) {
     if (part.deferred) continue;
+    const followUpOf = dialogShape(part.level, part.id)?.followUpOf ?? null;
+    if (followUpOf !== null && !draws.some((d) => d.level === part.level && d.part === followUpOf && d.setId !== null)) {
+      for (const component of part.components) draws.push({ part: part.id, level: part.level, format: component.format, setId: null, reused: false });
+      continue;
+    }
     for (const component of part.components) {
       const candidates = input.sets
         .filter((s) => s.level === part.level && s.part === part.id && s.format === component.format && !taken.has(s.id))

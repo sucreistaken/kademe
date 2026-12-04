@@ -62,9 +62,9 @@ describe("the module picker", () => {
     expect(picker("en")).toContain("Empty: Lesen 2");
   });
 
-  it("names the dialogue parts as coming later", () => {
+  it("names the dialogue parts that have no tasks yet", () => {
     expect(picker("tr")).toContain("Sprechen 1, Sprechen 3, Sprechen 4");
-    expect(picker("en")).toContain("Dialogue parts come later");
+    expect(picker("en")).toContain("Dialogue parts without tasks yet are not in this exam: Sprechen 1, Sprechen 3, Sprechen 4.");
   });
 
   it("gives a stocked module its section and minutes", () => {

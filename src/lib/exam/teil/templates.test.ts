@@ -38,8 +38,8 @@ describe("teilExamTemplate", () => {
       expect(s.durationMinutes, s.section).toBe(longest);
       expect(s.enabled).toBe(true);
     }
-    // C1 is the longest level in every module today: 250 minutes in all.
-    expect(estimatedMinutes(t.config)).toBe(250);
+    // C1 is the longest level in every module, its dialogue parts included (step 6): 263 minutes in all.
+    expect(estimatedMinutes(t.config)).toBe(263);
   });
 
   it("passes the bank coverage of publishing (the stock is checked per invitation instead)", () => {

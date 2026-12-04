@@ -642,7 +642,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
   const { NextRequest } = await import("next/server");
   const deviceCheckRoute = await import("../src/app/api/c/[token]/device-check/route");
   const { teilLevelPlans, teilRowLevel, teilTargetOf } = await import("../src/app/(manager)/exam/students/new/teil-plan");
-  const { teilLevelsStock } = await import("../src/lib/exam/teil/stock");
+  const { teilDeferredParts, teilLevelStock, teilLevelsStock } = await import("../src/lib/exam/teil/stock");
   const { teilExamTemplate, TEIL_FINAL_TEMPLATE_KEY } = await import("../src/lib/exam/teil/templates");
   const { ensureTemplateBlueprint, canonicalJson } = await import("../src/server/template-blueprint");
   const { COURSE_TESTS } = await import("../src/lib/exam/course/catalog");
@@ -667,11 +667,13 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     const target = teilTargetOf(choice, purpose === "FINAL" ? { level } : null);
     if (!target) throw new Error(`no Teil target for ${choice}`);
     const levels = [teilRowLevel(target, purpose === "VERIFICATION" ? level : null)];
-    const [plan] = teilLevelPlans({ target, levels, request: { modules, preferOld: false }, stock: teilLevelsStock(await teilStockCounts(org.id)) });
+    const levelStock = teilLevelsStock(await teilStockCounts(org.id));
+    const [plan] = teilLevelPlans({ target, levels, request: { modules, preferOld: false }, stock: levelStock });
     if (plan.route.engine !== "TEIL") throw new Error(`${purpose} ${level}: routed to ${plan.route.engine}`);
     const ensured = await ensureTemplateBlueprint(org.id, teacher.id, teilExamTemplate(purpose), "tr");
     if (!ensured.ok) throw new Error(ensured.code);
-    const teil = freezeTeil(purpose, level, plan.route.modules);
+    // As the action freezes it (step 6, D10): a dialogue part without a servable set is deferred.
+    const teil = freezeTeil(purpose, level, plan.route.modules, { defer: teilDeferredParts(levelStock[level]) });
     const made = await createInvitation({ orgId: org.id, blueprintId: ensured.blueprint.id, fullName, email, claimedLevel: purpose === "VERIFICATION" ? level : null, locale: "de", invitedBy: teacher.id, teil });
     if (!made.ok) throw new Error(made.code);
     return { ...made, teil, blueprint: ensured.blueprint, plan, choice };
@@ -1035,8 +1037,9 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     }
     console.log(`\nTeil ${level}`);
     const servable = (part: string, format: string) => stock.some((x) => x.level === level && x.part === part && x.format === format && x.sets > 0);
+    const deferred = teilDeferredParts(teilLevelStock(stock, level));
     const stocked = TEIL_MODULE_ORDER.filter((m) =>
-      freezeTeil("VERIFICATION", level, [m])
+      freezeTeil("VERIFICATION", level, [m], { defer: deferred })
         .parts.filter((p) => !p.deferred)
         .every((p) => p.components.every((c) => servable(p.id, c.format))),
     );

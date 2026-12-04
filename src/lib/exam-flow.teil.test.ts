@@ -3,6 +3,8 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { defaultBlueprint, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { freezeTeil, teilSnapshot, type TeilPurpose } from "@/lib/exam/teil/config";
+import { isDialogPart } from "@/lib/exam/teil/dialog";
+import { teilParts } from "@/lib/exam/teil/template";
 import { computeTeilResult } from "@/lib/exam/teil/scoring";
 import type { DrawableSet, TeilFormat, TeilLevel, TeilPlanRow, TeilSkill } from "@/lib/exam/teil/types";
 import { policyFromPreset } from "@/lib/proctor/policy";
@@ -66,7 +68,9 @@ function teilCtx(over: { level?: TeilLevel; modules?: TeilSkill[]; purpose?: Tei
   const base = defaultBlueprint("LEVEL_VERIFICATION");
   base.proctoring = policyFromPreset(over.proctored === false ? "OFF" : "STRICT");
   base.resultVisibility = "FULL";
-  const config = teilSnapshot(base, freezeTeil(over.purpose ?? "VERIFICATION", level, over.modules ?? ALL));
+  // Invited without dialogue stock (D10, as every step-4 invitation): the level's dialogue parts are frozen deferred.
+  const defer = teilParts(level).filter(isDialogPart).map((p) => p.id);
+  const config = teilSnapshot(base, freezeTeil(over.purpose ?? "VERIFICATION", level, over.modules ?? ALL, { defer }));
   return ctxWith(config, over.purpose === "FINAL" ? "COURSE_TEST" : "LEVEL_VERIFICATION", level, over);
 }
 

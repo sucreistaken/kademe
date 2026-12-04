@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { itemProblems, problemText } from "../validate";
-import type { ItemContent, ItemKey, ItemRubric, ItemType } from "../types";
+import type { DialogTurnKey, ItemContent, ItemKey, ItemRubric, ItemType } from "../types";
 import { checkTeilSet } from "./check";
+import { chooseDialogLine } from "./dialog";
 import { teilFormatOf, teilUnits } from "./format";
 import { parseTeilSetFile, toCheckable } from "./set-file";
 import {
   BUILT_FORMATS,
+  DIALOG_SET_EXAMPLE,
   FORM_SET_EXAMPLE,
   FORMAT_EXAMPLES,
   SET_FILE_EXAMPLE,
@@ -55,6 +57,7 @@ describe("docs/TEIL-SETS.md examples", () => {
     ["B1 L3 TF", SET_FILE_EXAMPLE],
     ["A1 W1 FORM", FORM_SET_EXAMPLE],
     ["A1 S1 speaking steps", SPEAKING_STEPS_SET_EXAMPLE],
+    ["A2 S3 dialogue", DIALOG_SET_EXAMPLE],
   ] as const)("the whole-file %s example parses, passes the template checker and the item rules, and the doc shows it exactly", (_, example) => {
     const r = parseTeilSetFile(example);
     expect(r.ok).toBe(true);
@@ -72,6 +75,29 @@ describe("docs/TEIL-SETS.md examples", () => {
     const shaped = { type: item.type as ItemType, skillTag: item.skillTag, content: item.content as ItemContent, key: item.key as ItemKey };
     expect(teilFormatOf(shaped)).toBe("FORM");
     expect(teilUnits(shaped)).toBe(5);
+  });
+
+  it("the dialogue set has the A2 S3 shape: Jonas, voice C, five turns of 30 s, 60 s preparation, alternatives on turns 2 and 4", () => {
+    const [item] = DIALOG_SET_EXAMPLE.items;
+    const shaped = { type: item.type as ItemType, skillTag: item.skillTag, content: item.content as ItemContent, key: item.key as ItemKey };
+    expect(teilFormatOf(shaped)).toBe("DIALOG");
+    expect(item.content.dialog.partner).toBe("Jonas");
+    expect(item.key.voice).toBe("C");
+    expect(item.content.dialog.turns.map((t) => t.answerSeconds)).toEqual([30, 30, 30, 30, 30]);
+    expect(item.content.thinkSeconds).toBe(60);
+    expect(item.key.turns.map((t, k) => ("alt" in t ? k + 1 : null)).filter((k) => k !== null)).toEqual([2, 4]);
+    expect(item.rubric.contentPoints.length).toBeGreaterThan(0);
+    expect(item.rubric.studentPoints.length).toBeGreaterThan(0);
+    expect(DIALOG_SET_EXAMPLE.blind.agreed).toBe(true);
+    expect(JSON.stringify(DIALOG_SET_EXAMPLE)).not.toMatch(/audioKey|audioMs/);
+  });
+
+  it("the dialogue's rules route a refusal and a car to the alternatives, other answers to the default", () => {
+    const turns = DIALOG_SET_EXAMPLE.items[0].key.turns as DialogTurnKey[];
+    expect(chooseDialogLine(turns[1], "Ich weiß nicht, du kannst entscheiden.")).toBe("ALT");
+    expect(chooseDialogLine(turns[1], "Wir fahren an den See.")).toBe("DEFAULT");
+    expect(chooseDialogLine(turns[3], "Ich fahre mit meinem Auto.")).toBe("ALT");
+    expect(chooseDialogLine(turns[3], "Ich habe auch kein Auto, nehmen wir den Bus.")).toBe("DEFAULT");
   });
 
   it("the speaking set's three steps of 25 s fill its answer time", () => {

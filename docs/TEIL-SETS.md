@@ -17,11 +17,12 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 - `schema`: always `1`.
 - `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
-- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT` or `AUDIO` (`DIALOG` is not built yet: such a set is refused with `FORMAT_NOT_BUILT`). `MC2` (two options) is no part's format; see "MC2" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT`, `AUDIO` or `DIALOG` (a conversation with a scripted partner, see "DIALOG" below). `MC2` (two options) is no part's format; see "MC2" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
 - `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
 - `waive` (optional): item problem codes this set may keep (see "House rules"), and for an `OFFICIAL` or `PUBLISHER` set `FORMAT_NOT_IN_PART` (see "Sets the part does not serve").
+- `card` (optional, `DIALOG` sets only): `{ "set": "<key>", "partnerSet"?: "<key>" }`, the imported official card a dialogue is written on (see "DIALOG").
 - `stimuli`: the texts and clips the items refer to (empty for sets without any).
 - `items`: the tasks, in the order they are served.
 
@@ -717,6 +718,184 @@ A monologue task that asks several questions in turn ("Wie heißen Sie? ... Wo w
 }
 ```
 
+### DIALOG (two-way speaking with a scripted partner)
+
+The dialogue parts (A1 S3, A2 S3, B1 S3 and S4, B2 S1, S3 and S4, C1 S1 and S4) are conversations with a recorded voice that follows a fixed script. Before each turn the partner's line plays once (made in advance, never during the exam), then the candidate's answer to it is recorded. Every candidate gets the same number of turns. The next line is chosen from what the candidate said in the previous turn: the turn's alternative line when its rule matches, otherwise its default line (also when the answer could not be read in time). The teacher sees the lines that played and the answers, and the whole exchange is rated once with the `S_DIALOGUE` rubric.
+
+A DIALOG set holds exactly one item, a `SPEAKING_PROMPT`:
+
+- `prompt` is the card: the situation, the candidate's role and the points to cover, in German with `Sie`. Pictures of the card go in `content.images` as for any speaking task.
+- `content` is a speaking task with `dialog`, what the candidate may know: `{ "partner": "Jonas", "turns": [{ "answerSeconds": 30 }, ...] }`. The turns' seconds add up to `answerSeconds`; `maxTakes` is 1; no `steps`.
+- `key` is the script, which never reaches the candidate: `{ "kind": "DIALOG", "voice": "C", "turns": [...] }`, one entry per turn of `content.dialog`. Each turn has a default `line` (`{ "say": "..." }`) and at most one `alt`: `{ "line": { "say": "..." }, "when": { "any": [...], "none": [...] } }`. `voice` is one of the TTS voices `A` to `D` (`src/lib/tts.ts`).
+- `rubric.contentPoints` tell the grader what a full answer does in each turn; `rubric.studentPoints` are the short German points the candidate sees.
+
+Every DIALOG set, whatever its source, follows its part's shape (`TEIL_DIALOG_SHAPES`, `src/lib/exam/teil/dialog.ts`): the number of turns, the seconds of every turn, the preparation (`thinkSeconds`), whether a turn may have an alternative, and the words of every partner line (default and alternative). A follow-up part asks about the candidate's presentation in Sprechen 2 and is served only when that presentation was served in the same exam.
+
+| Part | Turns | Preparation (s) | Seconds per turn | Alternatives | Words per line | Follow-up of | Template minutes |
+|---|---|---|---|---|---|---|---|
+| A1 S3 | 4 | 30 | 25 | yes | 3-18 | - | 6 |
+| A2 S3 | 5 | 60 | 30 | yes | 4-25 | - | 7 |
+| B1 S3 | 5 | 60 | 40 | yes | 5-35 | - | 7 |
+| B1 S4 | 3 | 15 | 40 | no | 5-40 | S2 | 4 |
+| B2 S1 | 3 | 45 | 40 | yes | 6-40 | - | 4 |
+| B2 S3 | 5 | 90 | 50 | yes | 8-45 | - | 8 |
+| B2 S4 | 3 | 15 | 45 | no | 6-40 | S2 | 4 |
+| C1 S1 | 3 | 45 | 40 | yes | 8-50 | - | 4 |
+| C1 S4 | 5 | 90 | 60 | yes | 8-55 | - | 9 |
+
+Rules (`when`):
+
+- The default line must fit after any reasonable answer: it is what plays when nothing matches, when the answer was empty and when the answer could not be read in time. The alternative serves one clearly different answer (a refusal, another proposal, a misunderstanding).
+- Turn 1 never has an alternative (nothing was said yet), and the follow-up parts (B1 S4, B2 S4) have none at all.
+- A rule matches when some `any` phrase occurs in the previous answer and no `none` phrase does. Phrases and answers are read the same way: lower case, `ä` as `ae`, `ö` as `oe`, `ü` as `ue`, `ß` as `ss`, every run of characters that are neither letters nor digits as one space. A phrase matches whole words only ("keine zeit" matches "Ich habe leider keine Zeit", not "keinen Zeitplan"); a phrase ending in `*` takes its last word as a stem ("teuer*" matches "teuer" and "teuere", not "teurer"). Use `none` for negations that flip the meaning ("nicht schlecht"). Every phrase has at least two letters or digits.
+
+The item rules (`validate.ts`): `DIALOG_KEY` (content and script come together, with the same number of turns and a known voice), `DIALOG_TURNS_COUNT` (2 to 6 turns), `DIALOG_TURN_TIME` (a whole 10 to 120 seconds per turn), `DIALOG_TURNS_SUM`, `DIALOG_PARTNER` (a name of 1 to 40 characters), `DIALOG_LINE` (every line 3 to 400 characters), `DIALOG_RULE` (no alternative on turn 1, phrases as above), `DIALOG_WITH_STEPS`, `DIALOG_TAKES`. The set rules (`check.ts`, for every source): `DIALOG_ITEMS` (one item), `DIALOG_SHAPE` (turns, seconds, preparation and the single take as in the table), `DIALOG_BRANCH` (an alternative on turn 1 or in a part without alternatives), `DIALOG_LINE_WORDS` (a line outside the part's words), `DIALOG_CARD` (see below).
+
+Official cards: the card itself (prompt, instruction, pictures) is imported first as its own set of the part, the usual way. The dialogue is then a second file next to the card's, outside the repository, with the card's `source`, `provider` and `sourceRef`, the same `prompt`, `instruction` and pictures, and `card: { "set": "<the card set's key>" }` (for an A/B card pair also `"partnerSet"`: the candidate gets card A, the partner's lines come from card B). An `OFFICIAL` or `PUBLISHER` dialogue without `card`, and an `AI` or `SCHOOL` dialogue with one, is refused (`DIALOG_CARD`). The turns are always written for the school, so every DIALOG item is stored as AI-written whatever the set's source. Dialogues on a card the school writes are `source: "AI"` files under `content/teil-sets/ai/<level>/`.
+
+Audio: a set file never holds partner audio; a line with `audioKey` or `audioMs` is refused. After the import `pnpm bank:tts` voices every line (one speaker, the script's `voice`) and writes `audioKey` and `audioMs` into the stored script. A DIALOG set is not served until every line, the alternatives included, has its audio. While the dialogue stock is being written, a new invitation leaves out a dialogue part that has no servable set (the wizard names it) and includes one that has.
+
+A whole set (A2 Sprechen 3, written by the school):
+
+```json
+{
+  "schema": 1,
+  "key": "ai/example/a2-s3-dialog-ausflug",
+  "level": "A2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": null,
+  "sourceRef": {
+    "file": "docs/TEIL-SETS.md",
+    "exam": "Campus German",
+    "part": "Sprechen 3"
+  },
+  "licenseNote": "Invented example, not an exam.",
+  "title": "Sprechen 3: Einen Ausflug planen",
+  "instruction": "Planen Sie mit Jonas einen Ausflug. Machen Sie Vorschläge und finden Sie zusammen eine Lösung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie möchten mit Ihrem Freund Jonas am Wochenende einen Ausflug machen. Planen Sie zusammen: Wohin fahren Sie, wann treffen Sie sich und wie kommen Sie dorthin? Jonas arbeitet am Samstagvormittag und möchte nicht viel Geld ausgeben. Machen Sie Vorschläge, reagieren Sie auf Jonas und finden Sie zusammen eine Lösung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 150,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Jonas",
+          "turns": [
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Ich habe am Wochenende Zeit. Wollen wir zusammen einen Ausflug machen? Wohin möchtest du fahren?"
+            }
+          },
+          {
+            "line": {
+              "say": "Das klingt gut. Aber am Samstagvormittag muss ich arbeiten. Wann wollen wir uns treffen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Okay, dann mache ich einen Vorschlag. Wir fahren an den See. Am Samstagvormittag muss ich aber arbeiten. Wann wollen wir uns treffen?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "keine ahnung",
+                  "keine idee",
+                  "egal",
+                  "entscheide du",
+                  "du entscheidest"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, das passt mir. Wie fahren wir dorthin? Ich habe kein Auto, und ein Taxi ist mir zu teuer."
+            }
+          },
+          {
+            "line": {
+              "say": "Ja, das ist eine gute Idee. Was nehmen wir zum Essen und Trinken mit?"
+            },
+            "alt": {
+              "line": {
+                "say": "Oh, du hast ein Auto? Super, dann fahren wir zusammen. Was nehmen wir zum Essen und Trinken mit?"
+              },
+              "when": {
+                "any": [
+                  "auto",
+                  "mein wagen",
+                  "meinem wagen"
+                ],
+                "none": [
+                  "kein auto",
+                  "ohne auto",
+                  "nicht mit dem auto"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Prima, dann ist alles klar. Und was machen wir, wenn es am Sonntag regnet?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: ein Ziel für den Ausflug vorschlagen",
+          "Schritt 2: einen Tag oder eine Uhrzeit nennen, die für Jonas passt",
+          "Schritt 3: ein günstiges Verkehrsmittel vorschlagen",
+          "Schritt 4: sagen, was man zum Essen und Trinken mitnimmt",
+          "Schritt 5: einen Plan für schlechtes Wetter vorschlagen"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "ein Ziel vorschlagen",
+          "einen Termin finden",
+          "über die Fahrt sprechen",
+          "auf Jonas reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "second reader"
+  }
+}
+```
+
 ## House rules and `waive`
 
 Every item passes the bank's checks (`validateItem`, `src/lib/exam/validate.ts`). Some of them are house rules of the school's own bank, not facts about an exam: at least 3 distractors in a word bank, one whole word per word-bank gap, distinct choices in a cloze gap, a writing task needs at least 10 words, and so on. When an official set breaks one on purpose, the set may keep it by listing the problem code in `waive` (for example `["WORDBANK_FEW_DISTRACTORS"]`); the codes are `ITEM_PROBLEM_CODES` in that file. A problem not listed still refuses the whole set. `OFFICIAL` and `PUBLISHER` sets keep their own counts, word lengths and plays. The import accepts only these two sources for now: a file with source `SCHOOL` or `AI` is refused ("not an intake source"); the template checker would bind such sets to the template's counts.
@@ -759,4 +938,4 @@ pnpm teil:audit [--out <dir>]     # writes teil-audit.tsv (one row per item) and
 pnpm teil:audit --apply           # also writes the sets, one transaction per set; a second run changes nothing
 ```
 
-The rules (`src/lib/exam/teil/audit.ts`): a set holds one format of one part and passes the template checker as a `SCHOOL` set (units, word range, plays, clip seconds). It joins whole pieces (a stimulus with its items of that format, or one gap text, writing or speaking task): one, two for parts made of two texts or recordings, or a row of single-question clips or signs (A1 L1, A1 H1, A1 H3, A2 H1, B1 H1). Pieces are taken in a stable order and joined first-fit. A text with more one-unit questions than the part needs serves its first ones; a question is never cut. A text or clip shorter than every part of its format at its level moves one level down. Not tagged: C2, single grammar sentences, four-option choice, C-tests, open and note gaps, picture matching in reading, "which text says ..." questions and collections of adverts in the detailed-reading parts (L3), speaking tasks that are not the monologue part's task (dialogues are not built), writing tasks whose word range is not exactly the part's. A stimulus that holds several labelled texts ("Anzeige A", "Text 1") is measured text by text against a per-text word range. Refuses a database not named `*_teil` / `*_check` unless `--allow-working-db`, and an `--out` folder inside the repository.
+The rules (`src/lib/exam/teil/audit.ts`): a set holds one format of one part and passes the template checker as a `SCHOOL` set (units, word range, plays, clip seconds). It joins whole pieces (a stimulus with its items of that format, or one gap text, writing or speaking task): one, two for parts made of two texts or recordings, or a row of single-question clips or signs (A1 L1, A1 H1, A1 H3, A2 H1, B1 H1). Pieces are taken in a stable order and joined first-fit. A text with more one-unit questions than the part needs serves its first ones; a question is never cut. A text or clip shorter than every part of its format at its level moves one level down. Not tagged: C2, single grammar sentences, four-option choice, C-tests, open and note gaps, picture matching in reading, "which text says ..." questions and collections of adverts in the detailed-reading parts (L3), speaking tasks that are not the monologue part's task (a dialogue needs a written DIALOG script), writing tasks whose word range is not exactly the part's. A stimulus that holds several labelled texts ("Anzeige A", "Text 1") is measured text by text against a per-text word range. Refuses a database not named `*_teil` / `*_check` unless `--allow-working-db`, and an `--out` folder inside the repository.

@@ -24,7 +24,10 @@ export const TEIL_MODULE_ORDER: readonly TeilSkill[] = ["L", "SB", "H", "W", "S"
 export const SITTING_OF: Record<TeilSkill, 1 | 2> = { L: 1, SB: 1, H: 1, W: 2, S: 2 };
 export const TWO_SITTING_LEVELS: readonly TeilLevel[] = ["B2", "C1"];
 
-/** A template part as frozen into an invitation's snapshot; `deferred` parts are not drawn, timed or counted. */
+/**
+ * A template part as frozen into an invitation's snapshot; `deferred` parts are not drawn, timed or counted (a format
+ * not built when the invitation was made, or a dialogue part without stock then, D10).
+ */
 export type TeilFrozenPart = Pick<TeilPart, "level" | "id" | "skill" | "components" | "rawMax" | "minutes" | "pointsPerUnit" | "plays" | "scoring" | "criteria"> & {
   deferred: boolean;
 };
@@ -62,7 +65,7 @@ export function resolvedTeil(cfg: { teil?: TeilConfig | null } | null | undefine
   return { purpose: t.purpose, level: t.level, modules: t.modules, parts: t.parts, sittings: t.sittings };
 }
 
-/** A part made only of formats the engine does not build yet (today: DIALOG). */
+/** A part made only of formats the engine does not build yet (TEIL_FORMATS_NOT_BUILT; none since step 6). */
 export function isDeferredPart(part: Pick<TeilPart, "components">): boolean {
   return part.components.length > 0 && part.components.every((c) => TEIL_FORMATS_NOT_BUILT.includes(c.format));
 }
@@ -77,7 +80,7 @@ export function teilSittings(level: TeilLevel, modules: readonly TeilSkill[]): 1
 /** The modules once each, in TEIL_MODULE_ORDER. */
 const orderedModules = (modules: readonly TeilSkill[]): TeilSkill[] => TEIL_MODULE_ORDER.filter((m) => modules.includes(m));
 
-const freezePart = (p: TeilPart): TeilFrozenPart => ({
+const freezePart = (p: TeilPart, defer: readonly string[]): TeilFrozenPart => ({
   level: p.level,
   id: p.id,
   skill: p.skill,
@@ -88,17 +91,20 @@ const freezePart = (p: TeilPart): TeilFrozenPart => ({
   plays: p.plays,
   scoring: p.scoring,
   criteria: p.criteria ? { ...p.criteria } : null,
-  deferred: isDeferredPart(p),
+  deferred: isDeferredPart(p) || defer.includes(p.id),
 });
 
 /**
  * What an invitation freezes: the modules deduplicated and in module order, the template parts of those modules in
- * template order (each with its `deferred` flag as of today) and the sittings. Throws without a module.
+ * template order (each with its `deferred` flag as of today) and the sittings. A part is frozen deferred when its format
+ * is not built (`isDeferredPart`) or its id is in `opts.defer` (a dialogue part without stock at invite time, D10:
+ * `teilDeferredParts` of the level's stock). Throws without a module.
  */
-export function freezeTeil(purpose: TeilPurpose, level: TeilLevel, modules: readonly TeilSkill[]): ResolvedTeilConfig {
+export function freezeTeil(purpose: TeilPurpose, level: TeilLevel, modules: readonly TeilSkill[], opts: { defer?: readonly string[] } = {}): ResolvedTeilConfig {
   const ordered = orderedModules(modules);
   if (ordered.length === 0) throw new Error("freezeTeil needs at least one module");
-  const parts = teilParts(level).filter((p) => ordered.includes(p.skill)).map(freezePart);
+  const defer = opts.defer ?? [];
+  const parts = teilParts(level).filter((p) => ordered.includes(p.skill)).map((p) => freezePart(p, defer));
   return { purpose, level, modules: ordered, parts, sittings: teilSittings(level, ordered) };
 }
 
@@ -122,10 +128,11 @@ export function teilModuleMinutes(teil: ResolvedTeilConfig, skill: TeilSkill): n
 /**
  * A speaking module's clock at section start (lead addition to F1): never shorter than the drawn tasks' own timers,
  * so an official talk with a long printed preparation (C1: up to 20 minutes) is never cut by the template minutes.
- * The tasks' think and answer seconds plus one minute per task for moving between them, in whole minutes.
+ * The tasks' think and answer seconds plus one minute per task for moving between them, in whole minutes. A dialogue
+ * passes `extraSeconds` (`dialogExtraSeconds`: partner audio and the per-turn overhead, D12), which replace that minute.
  */
-export function teilSpeakingMinutes(templateMinutes: number, tasks: ReadonlyArray<{ thinkSeconds: number; answerSeconds: number }>): number {
-  const seconds = tasks.reduce((sum, t) => sum + t.thinkSeconds + t.answerSeconds + 60, 0);
+export function teilSpeakingMinutes(templateMinutes: number, tasks: ReadonlyArray<{ thinkSeconds: number; answerSeconds: number; extraSeconds?: number }>): number {
+  const seconds = tasks.reduce((sum, t) => sum + t.thinkSeconds + t.answerSeconds + (t.extraSeconds ?? 60), 0);
   return Math.max(templateMinutes, Math.ceil(seconds / 60));
 }
 

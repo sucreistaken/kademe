@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEIL_MODULE_ORDER } from "./config";
-import { teilLevelsStock, teilLevelStock, teilOldExamExists, teilRoute, type TeilModuleStock } from "./stock";
+import { DEFER_UNSTOCKED_DIALOG, teilDeferredParts, teilLevelsStock, teilLevelStock, teilOldExamExists, teilRoute, type TeilModuleStock } from "./stock";
 import { teilParts } from "./template";
 import type { TeilFormat, TeilLevel, TeilStockCount } from "./types";
 
@@ -8,7 +8,7 @@ import type { TeilFormat, TeilLevel, TeilStockCount } from "./types";
 const sets = (level: TeilLevel, pairs: Array<[string, TeilFormat]>): TeilStockCount[] =>
   pairs.map(([part, format]) => ({ level, part, format, sets: 1, bySource: { OFFICIAL: 1 } }));
 
-/** A set for every non-deferred component of every part of the level (the whole level stocked). */
+/** A set for every component of every part of the level except the dialogue parts (deferred while they have no stock). */
 const full = (level: TeilLevel): TeilStockCount[] =>
   sets(
     level,
@@ -52,6 +52,34 @@ describe("teilLevelStock", () => {
     const stock = teilLevelStock(full("B1"), "B1");
     expect(stock.every((m) => m.offered)).toBe(true);
     expect(stock.map((m) => m.minutes)).toEqual([50, 30, 40, 55, 10]);
+  });
+
+  describe("dialogue parts without stock (D10)", () => {
+    const a2 = (extra: Array<[string, TeilFormat]> = []) => sets("A2", [["S1", "AUDIO"], ["S2", "AUDIO"], ...extra]);
+
+    it("are deferred while DEFER_UNSTOCKED_DIALOG is true, so Sprechen stays offered", () => {
+      expect(DEFER_UNSTOCKED_DIALOG).toBe(true);
+      expect(moduleOf(teilLevelStock(a2(), "A2"), "S")).toEqual({ skill: "S", offered: true, emptyParts: [], deferredParts: ["S3"], minutes: 9 });
+    });
+
+    it("a stocked dialogue part is included, with its minutes", () => {
+      expect(moduleOf(teilLevelStock(a2([["S3", "DIALOG"]]), "A2"), "S")).toEqual({ skill: "S", offered: true, emptyParts: [], deferredParts: [], minutes: 16 });
+    });
+
+    it("with the switch off, an unstocked dialogue part keeps Sprechen from being offered", () => {
+      expect(moduleOf(teilLevelStock(a2(), "A2", { deferUnstockedDialog: false }), "S")).toEqual({ skill: "S", offered: false, emptyParts: ["S3"], deferredParts: [], minutes: 16 });
+      expect(moduleOf(teilLevelStock(a2([["S3", "DIALOG"]]), "A2", { deferUnstockedDialog: false }), "S").offered).toBe(true);
+    });
+
+    it("a monologue part without stock is never deferred: Sprechen is not offered", () => {
+      expect(moduleOf(teilLevelStock(sets("A2", [["S1", "AUDIO"]]), "A2"), "S")).toMatchObject({ offered: false, emptyParts: ["S2"], deferredParts: ["S3"] });
+    });
+
+    it("teilDeferredParts lists every module's deferred parts in module order", () => {
+      expect(teilDeferredParts(teilLevelStock(sets("B2", [["S2", "AUDIO"], ["S3", "DIALOG"]]), "B2"))).toEqual(["S1", "S4"]);
+      expect(teilDeferredParts(teilLevelStock(full("B1"), "B1"))).toEqual(["S3", "S4"]);
+      expect(teilDeferredParts([])).toEqual([]);
+    });
   });
 
   it("teilLevelsStock covers every Teil level", () => {

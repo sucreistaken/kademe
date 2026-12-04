@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapContentImages, mediaFilesOf, mediaProblems, parseTeilSetFile, setContentHash, toCheckable, type TeilSetFile } from "./set-file";
+import { DIALOG_SET_EXAMPLE } from "./set-file.examples";
 
 /** An invented valid set: one reading text with a picture, a choice item with picture options. */
 function validJson(): Record<string, unknown> {
@@ -79,6 +80,40 @@ const parsed = (json: unknown): TeilSetFile => {
 describe("parseTeilSetFile", () => {
   it("accepts a valid invented file", () => {
     expect(parseTeilSetFile(validJson()).ok).toBe(true);
+  });
+
+  describe("DIALOG files (step 6)", () => {
+    const dialogJson = () => structuredClone(DIALOG_SET_EXAMPLE) as unknown as Record<string, unknown> & { items: Array<{ key: { turns: Array<{ line: Record<string, unknown>; alt?: { line: Record<string, unknown> } }> } }> };
+
+    it("takes a DIALOG key and passes it through unchanged", () => {
+      const file = parsed(dialogJson());
+      expect(file.items[0].key).toEqual(DIALOG_SET_EXAMPLE.items[0].key);
+      expect(toCheckable(file, {}).card).toBe(false);
+    });
+
+    it("takes card on a DIALOG file only, and hands it to the checker", () => {
+      const official = { ...dialogJson(), source: "OFFICIAL", provider: "invented", card: { set: "official/invented-a2/sprechen-3", partnerSet: "official/invented-a2/sprechen-3-b" } };
+      expect(toCheckable(parsed(official), {}).card).toBe(true);
+      const r = parseTeilSetFile({ ...validJson(), card: { set: "official/invented-b1/lesen-3" } });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.join("\n")).toContain("card: card belongs to a DIALOG set only");
+      expect(parseTeilSetFile({ ...dialogJson(), card: { set: "Bad Key" } }).ok).toBe(false);
+      expect(parseTeilSetFile({ ...dialogJson(), card: { set: "official/x", extra: 1 } }).ok).toBe(false);
+    });
+
+    it("refuses partner audio written in the file: bank:tts makes it", () => {
+      const json = dialogJson();
+      json.items[0].key.turns[0].line.audioKey = "bank/audio/x.mp3";
+      json.items[0].key.turns[1].alt!.line.audioMs = 2400;
+      const r = parseTeilSetFile(json);
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.errors).toEqual([
+          "items.0.key.turns.0.line: a partner line has audioKey or audioMs: audio is made by bank:tts, never written in a set file",
+          "items.0.key.turns.1.alt.line: a partner line has audioKey or audioMs: audio is made by bank:tts, never written in a set file",
+        ]);
+      }
+    });
   });
 
   it.each([

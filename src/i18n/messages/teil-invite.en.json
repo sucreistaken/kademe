@@ -5,7 +5,7 @@
     "moduleMeta": "{section} · {minutes} min",
     "empty": "Empty: {parts}",
     "emptyAt": "{level} empty: {parts}",
-    "deferred": "Dialogue parts come later and are not in this exam: {parts}.",
+    "deferred": "Dialogue parts without tasks yet are not in this exam: {parts}.",
     "preferOld": "Use the previous exam",
     "preferOldHint": "{exam}. This choice goes away for a level once all five modules are stocked there.",
     "planRow": "Exam per level",

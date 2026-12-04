@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkTeilSet, labelledTexts, wordCount, type CheckableSet, type TeilIssueCode } from "./check";
 import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
 import { parseTeilSetFile, toCheckable } from "./set-file";
-import { FORM_SET_EXAMPLE } from "./set-file.examples";
+import { DIALOG_SET_EXAMPLE, FORM_SET_EXAMPLE } from "./set-file.examples";
 import { FORM_SKILL_TAG, type ItemContent, type ItemKey, type ItemType } from "../types";
 
 type CheckItem = CheckableSet["items"][number];
@@ -142,10 +142,10 @@ describe("checkTeilSet", () => {
     expect(codes(set)).toEqual(["UNKNOWN_PART"]);
   });
 
-  it("flags a format the engine does not build (a DIALOG part)", () => {
+  it("builds every format since step 6: a DIALOG set is checked, not refused", () => {
+    expect(TEIL_FORMATS_NOT_BUILT).toEqual([]);
     const set: CheckableSet = { level: "A1", part: "S3", format: "DIALOG", source: "PUBLISHER", stimuli: [], items: [] };
-    expect(codes(set)).toEqual(["FORMAT_NOT_BUILT"]);
-    expect(TEIL_FORMATS_NOT_BUILT).toEqual(["DIALOG"]);
+    expect(codes(set)).toEqual(["EMPTY", "DIALOG_CARD", "DIALOG_ITEMS"]);
   });
 
   it("takes an official two-option (MC2) set only unserved: its format is no part's", () => {
@@ -346,5 +346,80 @@ describe("teilUnits", () => {
       }),
     ).toBe(1);
     expect(teilUnits({ type: "SINGLE_CHOICE", ...choice(3) })).toBe(1);
+  });
+});
+
+describe("checkTeilSet: DIALOG sets (step 6)", () => {
+  type Dialog = { content: Extract<ItemContent, { kind: "SPEAKING" }>; key: Extract<ItemKey, { kind: "DIALOG" }> };
+  /** The doc's A2 S3 example as the checker reads it, a fresh copy each time. */
+  const example = (): CheckableSet => {
+    const r = parseTeilSetFile(structuredClone(DIALOG_SET_EXAMPLE));
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    return toCheckable(r.file, {});
+  };
+  const dialog = (set: CheckableSet) => set.items[0] as unknown as Dialog;
+
+  it("the example checks clean and its item is a DIALOG", () => {
+    const set = example();
+    expect(checkTeilSet(set)).toEqual([]);
+    expect(teilFormatOf(set.items[0])).toBe("DIALOG");
+    expect(teilUnits(set.items[0])).toBe(1);
+  });
+
+  it("DIALOG_ITEMS: exactly one item", () => {
+    const set = example();
+    set.items.push(structuredClone(set.items[0]));
+    expect(codes(set)).toEqual(["DIALOG_ITEMS", "UNITS"]);
+  });
+
+  it("DIALOG_SHAPE: turns, a turn's seconds, preparation and takes follow the part", () => {
+    const fewer = example();
+    dialog(fewer).content.dialog!.turns.pop();
+    dialog(fewer).key.turns.pop();
+    expect(checkTeilSet(fewer).map((i) => i.message)).toEqual(["Item 1: 4 turns, A2 S3 has 5"]);
+    const seconds = example();
+    dialog(seconds).content.dialog!.turns[2].answerSeconds = 40;
+    dialog(seconds).content.thinkSeconds = 30;
+    dialog(seconds).content.maxTakes = 2;
+    expect(checkTeilSet(seconds).map((i) => i.message)).toEqual(["Item 1: turns of 40 s, A2 S3 has 30 s; preparation 30 s, A2 S3 has 60 s; 2 takes, a dialogue has 1"]);
+  });
+
+  it("DIALOG_BRANCH: never on turn 1, never in a part that does not branch (B2 S4)", () => {
+    const first = example();
+    dialog(first).key.turns[0].alt = structuredClone(dialog(first).key.turns[1].alt);
+    expect(codes(first)).toEqual(["DIALOG_BRANCH"]);
+    const followUp = example();
+    followUp.level = "B2";
+    followUp.part = "S4";
+    const c = dialog(followUp).content;
+    c.thinkSeconds = 15;
+    c.dialog!.turns = c.dialog!.turns.slice(0, 3).map(() => ({ answerSeconds: 45 }));
+    c.answerSeconds = 135;
+    const say = "Was ist für Sie an Ihrem Thema persönlich am wichtigsten, und warum denken Sie so?";
+    dialog(followUp).key.turns = dialog(followUp).key.turns.slice(0, 3).map((t) => ({ line: { say }, ...(t.alt ? { alt: { ...t.alt, line: { say } } } : {}) }));
+    expect(checkTeilSet(followUp).map((i) => i.message)).toEqual(["Item 1, turn 2: B2 S4 does not branch"]);
+  });
+
+  it("DIALOG_LINE_WORDS: every line, the alternative too, within the part's words", () => {
+    const set = example();
+    dialog(set).key.turns[2].line.say = "Wie fahren wir?";
+    dialog(set).key.turns[3].alt!.line.say = Array.from({ length: 26 }, () => "Wort").join(" ");
+    expect(checkTeilSet(set).map((i) => i.message)).toEqual([
+      "Item 1, turn 3, default line: 3 words, A2 S3 takes 4-25",
+      "Item 1, turn 4, alternative line: 26 words, A2 S3 takes 4-25",
+    ]);
+  });
+
+  it("DIALOG_CARD: an official or publisher dialogue names its card, a school or AI one does not", () => {
+    const official = { ...example(), source: "OFFICIAL" as const };
+    expect(codes(official)).toEqual(["DIALOG_CARD"]);
+    expect(codes({ ...official, card: true })).toEqual([]);
+    expect(codes({ ...example(), card: true })).toEqual(["DIALOG_CARD"]);
+  });
+
+  it("the shape binds an official dialogue too (it runs before the official return)", () => {
+    const set = { ...example(), source: "OFFICIAL" as const, card: true };
+    dialog(set).content.thinkSeconds = 120;
+    expect(codes(set)).toEqual(["DIALOG_SHAPE"]);
   });
 });

@@ -1,5 +1,6 @@
 import type { Cefr } from "../types";
 import { isDeferredPart, TEIL_MODULE_ORDER, type TeilPurpose } from "./config";
+import { isDialogPart } from "./dialog";
 import { isTeilLevel, teilParts } from "./template";
 import { TEIL_LEVELS, type TeilLevel, type TeilSkill, type TeilStockCount } from "./types";
 
@@ -7,40 +8,58 @@ import { TEIL_LEVELS, type TeilLevel, type TeilSkill, type TeilStockCount } from
  * The stock rule and the engine switch per invitation (plan 2026-12-04, P6.2, decision D3). Pure: the counts come from
  * `teilStockCounts` (src/server/teil-sets.ts), which counts only sets the exam can serve.
  *
- * A module is offered at a level when it has at least one part the engine builds and every such part has a servable
- * set for each of its components (deferred dialogue parts are left out, see "DIALOG parts until step 6"). An
+ * A module is offered at a level when it has at least one part the engine serves and every such part has a servable
+ * set for each of its components. Deferred parts are left out: a part whose format is not built, and (step 6, D10,
+ * while DEFER_UNSTOCKED_DIALOG is true) a dialogue part no servable set fills, so Sprechen stays offered while the
+ * dialogue stock is written. An invitation freezes those parts as deferred (`teilDeferredParts`, `freezeTeil`). An
  * invitation runs the Teil exam when every chosen module is offered at its level; otherwise it runs the previous exam,
  * whole and unchanged (the two engines score incompatibly, so they are never mixed in one result), or it is refused
  * where there is no previous exam (the C1 Abschlusstest). The previous exam stays selectable for a level until all
  * five modules are stocked there.
  */
 
+/**
+ * Transitional (D10): a dialogue part without a servable set is deferred at invite time instead of keeping its module
+ * from being offered. The lead sets it to false once every level has dialogue stock.
+ */
+export const DEFER_UNSTOCKED_DIALOG = true;
+
 export type TeilModuleStock = {
   skill: TeilSkill;
   offered: boolean;
   /** Non-deferred parts with a component no servable set fills, in template order. */
   emptyParts: string[];
-  /** Parts left out until their format is built (today: the dialogue parts of Sprechen). */
+  /** Parts an invitation leaves out: a format not built, or a dialogue part without stock (D10), in template order. */
   deferredParts: string[];
   /** The module's clock at this level: its non-deferred parts' template minutes. */
   minutes: number;
 };
 
-/** The five modules at one level, in module order. */
-export function teilLevelStock(counts: readonly TeilStockCount[], level: TeilLevel): TeilModuleStock[] {
+/**
+ * The five modules at one level, in module order. `opts.deferUnstockedDialog` overrides DEFER_UNSTOCKED_DIALOG (tests
+ * and the lead's check of the switch).
+ */
+export function teilLevelStock(counts: readonly TeilStockCount[], level: TeilLevel, opts: { deferUnstockedDialog?: boolean } = {}): TeilModuleStock[] {
+  const deferUnstocked = opts.deferUnstockedDialog ?? DEFER_UNSTOCKED_DIALOG;
   const has = (part: string, format: string) => counts.some((c) => c.level === level && c.part === part && c.format === format && c.sets > 0);
   return TEIL_MODULE_ORDER.map((skill) => {
     const parts = teilParts(level, skill);
-    const built = parts.filter((p) => !isDeferredPart(p));
-    const emptyParts = built.filter((p) => p.components.some((c) => !has(p.id, c.format))).map((p) => p.id);
+    const deferred = parts.filter((p) => isDeferredPart(p) || (deferUnstocked && isDialogPart(p) && p.components.some((c) => !has(p.id, c.format))));
+    const served = parts.filter((p) => !deferred.includes(p));
+    const emptyParts = served.filter((p) => p.components.some((c) => !has(p.id, c.format))).map((p) => p.id);
     return {
       skill,
-      offered: built.length > 0 && emptyParts.length === 0,
+      offered: served.length > 0 && emptyParts.length === 0,
       emptyParts,
-      deferredParts: parts.filter((p) => isDeferredPart(p)).map((p) => p.id),
-      minutes: built.reduce((sum, p) => sum + p.minutes, 0),
+      deferredParts: deferred.map((p) => p.id),
+      minutes: served.reduce((sum, p) => sum + p.minutes, 0),
     };
   });
+}
+
+/** The parts an invitation at this level freezes as deferred: every module's `deferredParts`, in module order. */
+export function teilDeferredParts(stock: readonly TeilModuleStock[]): string[] {
+  return stock.flatMap((m) => m.deferredParts);
 }
 
 /** `teilLevelStock` for every Teil level, as the invite page hands it to the wizard. */

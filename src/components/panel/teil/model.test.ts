@@ -195,7 +195,8 @@ describe("teilResultView: open, closed, pending, running", () => {
   });
 
   it("without any computed result the frozen config gives the module rows", () => {
-    const config = freezeTeil("FINAL", "B2", ["S", "L"]);
+    // Invited without B2 dialogue stock (D10): Sprechen 1, 3 and 4 are frozen deferred.
+    const config = freezeTeil("FINAL", "B2", ["S", "L"], { defer: ["S1", "S3", "S4"] });
     const v = view(null, { config });
     expect(v.headline).toBe("RUNNING");
     expect(v.skills.map((s) => [s.name, s.rawMax, s.state])).toEqual([

@@ -22,8 +22,8 @@ import { TEIL_LEVELS, TEIL_SECTION, type TeilLevel, type TeilSkill } from "./typ
 
 const ALL: TeilSkill[] = ["L", "H", "SB", "W", "S"];
 
-/** As if every format were built: no part deferred (step 6). */
-const undeferred = (teil: ResolvedTeilConfig): ResolvedTeilConfig => ({ ...teil, parts: teil.parts.map((p) => ({ ...p, deferred: false })) });
+/** The dialogue parts, as an invitation made before step 6 froze them (deferred by format). */
+const DIALOG_PARTS: Record<TeilLevel, string[]> = { A1: ["S3"], A2: ["S3"], B1: ["S3", "S4"], B2: ["S1", "S3", "S4"], C1: ["S1", "S4"] };
 
 const total = (teil: ResolvedTeilConfig) => TEIL_MODULE_ORDER.reduce((sum, m) => sum + teilModuleMinutes(teil, m), 0);
 
@@ -85,33 +85,49 @@ describe("teilSittings", () => {
   });
 });
 
-describe("deferred parts (dialogue until step 6)", () => {
-  it("are exactly the DIALOG parts", () => {
-    const deferred = TEIL_TEMPLATE.filter(isDeferredPart).map((p) => `${p.level} ${p.id}`);
-    expect(deferred).toEqual(["A1 S3", "A2 S3", "B1 S3", "B1 S4", "B2 S1", "B2 S3", "B2 S4", "C1 S1", "C1 S4"]);
-    const frozen = TEIL_LEVELS.flatMap((l) => freezeTeil("FINAL", l, ALL).parts.filter((p) => p.deferred).map((p) => `${p.level} ${p.id}`));
-    expect(frozen).toEqual(deferred);
+describe("deferred parts (step 6: by stock, never by format)", () => {
+  it("nothing is deferred by format", () => {
+    expect(TEIL_TEMPLATE.filter(isDeferredPart)).toEqual([]);
+    expect(TEIL_LEVELS.flatMap((l) => freezeTeil("FINAL", l, ALL).parts.filter((p) => p.deferred))).toEqual([]);
+  });
+
+  it("opts.defer marks exactly the named parts (a dialogue part without stock, D10)", () => {
+    const a2 = freezeTeil("FINAL", "A2", ALL, { defer: ["S3"] });
+    expect(a2.parts.filter((p) => p.deferred).map((p) => p.id)).toEqual(["S3"]);
+    // A named part outside the chosen modules changes nothing.
+    expect(freezeTeil("FINAL", "A2", ["L"], { defer: ["S3"] })).toEqual(freezeTeil("FINAL", "A2", ["L"]));
   });
 });
 
 describe("module minutes", () => {
-  const minutes = (level: TeilLevel) => Object.fromEntries(TEIL_MODULE_ORDER.map((m) => [m, teilModuleMinutes(freezeTeil("FINAL", level, ALL), m)]));
+  const minutes = (level: TeilLevel, defer?: string[]) => Object.fromEntries(TEIL_MODULE_ORDER.map((m) => [m, teilModuleMinutes(freezeTeil("FINAL", level, ALL, { defer }), m)]));
 
-  it("are the non-deferred parts' template minutes", () => {
-    expect(minutes("A1")).toEqual({ L: 27, SB: 16, H: 24, W: 25, S: 7 });
-    expect(minutes("A2")).toEqual({ L: 35, SB: 20, H: 32, W: 35, S: 9 });
-    expect(minutes("B1")).toEqual({ L: 50, SB: 30, H: 40, W: 55, S: 10 });
-    expect(minutes("B2")).toEqual({ L: 57, SB: 30, H: 45, W: 65, S: 8 });
-    expect(minutes("C1")).toEqual({ L: 65, SB: 34, H: 47, W: 85, S: 19 });
+  it("are the non-deferred parts' template minutes: every part, Sprechen included", () => {
+    expect(minutes("A1")).toEqual({ L: 27, SB: 16, H: 24, W: 25, S: 13 });
+    expect(minutes("A2")).toEqual({ L: 35, SB: 20, H: 32, W: 35, S: 16 });
+    expect(minutes("B1")).toEqual({ L: 50, SB: 30, H: 40, W: 55, S: 21 });
+    expect(minutes("B2")).toEqual({ L: 57, SB: 30, H: 45, W: 65, S: 24 });
+    expect(minutes("C1")).toEqual({ L: 65, SB: 34, H: 47, W: 85, S: 32 });
   });
 
-  it("add up to 99/131/185/205/250 now and to 105/138/196/221/263 with every part built", () => {
-    expect(TEIL_LEVELS.map((l) => total(freezeTeil("FINAL", l, ALL)))).toEqual([99, 131, 185, 205, 250]);
-    expect(TEIL_LEVELS.map((l) => total(undeferred(freezeTeil("FINAL", l, ALL))))).toEqual([105, 138, 196, 221, 263]);
+  it("add up to 105/138/196/221/263, and to the old 99/131/185/205/250 with the dialogue parts deferred", () => {
+    expect(TEIL_LEVELS.map((l) => total(freezeTeil("FINAL", l, ALL)))).toEqual([105, 138, 196, 221, 263]);
+    expect(TEIL_LEVELS.map((l) => total(freezeTeil("FINAL", l, ALL, { defer: DIALOG_PARTS[l] })))).toEqual([99, 131, 185, 205, 250]);
+    expect(minutes("A2", ["S3"]).S).toBe(9);
   });
 });
 
 describe("teilSpeakingMinutes", () => {
+  it("a dialogue's extra seconds replace the minute per task", () => {
+    // 120 + 150 + 90 = 360 s = 6 minutes: the template's 16 stand.
+    expect(teilSpeakingMinutes(16, [{ thinkSeconds: 120, answerSeconds: 150, extraSeconds: 90 }])).toBe(16);
+    // 60 + 150 + 90 = 300 s = 5 minutes; 60 + 150 + 151 = 361 s, rounded up to 7.
+    expect(teilSpeakingMinutes(1, [{ thinkSeconds: 60, answerSeconds: 150, extraSeconds: 90 }])).toBe(5);
+    expect(teilSpeakingMinutes(1, [{ thinkSeconds: 60, answerSeconds: 150, extraSeconds: 151 }])).toBe(7);
+    // A monologue keeps its minute next to a dialogue: (60 + 150 + 60) + (30 + 60 + 0) = 360 s.
+    expect(teilSpeakingMinutes(1, [{ thinkSeconds: 60, answerSeconds: 150 }, { thinkSeconds: 30, answerSeconds: 60, extraSeconds: 0 }])).toBe(6);
+  });
+
   it("never cuts a task whose own timers are longer than the template minutes", () => {
     expect(teilSpeakingMinutes(8, [{ thinkSeconds: 1200, answerSeconds: 300 }])).toBe(26);
   });
@@ -131,8 +147,8 @@ describe("teilSections", () => {
     const c1 = freezeTeil("FINAL", "C1", ALL);
     const sections = teilSections(c1);
     expect(sections.map((s) => s.section)).toEqual(["READING", "GRAMMAR", "LISTENING", "WRITING", "SPEAKING"]);
-    expect(sections.map((s) => s.durationMinutes)).toEqual([65, 34, 47, 85, 19]);
-    expect(sections.map((s) => s.tasks)).toEqual([1, 1, 1, 3, 3]);
+    expect(sections.map((s) => s.durationMinutes)).toEqual([65, 34, 47, 85, 32]);
+    expect(sections.map((s) => s.tasks)).toEqual([1, 1, 1, 3, 5]);
     expect(sections.every((s) => s.enabled && !s.adaptive && s.minItems === 1 && s.maxItems === 80 && s.targetSe === 0.45)).toBe(true);
     expect(sections.map((s) => s.maxTakes)).toEqual([null, null, null, null, 1]);
     expect(sections.every((s) => s.thinkSeconds === null && s.answerSeconds === null)).toBe(true);
@@ -143,9 +159,10 @@ describe("teilSections", () => {
     expect(teilSections(freezeTeil("VERIFICATION", "A1", ["W"])).map((s) => s.tasks)).toEqual([1]);
   });
 
-  it("C1 Sprechen has five tasks once dialogue is built, which the schema accepts", () => {
-    const speaking = teilSections(undeferred(freezeTeil("FINAL", "C1", ["S"])))[0];
-    expect(speaking.tasks).toBe(5);
+  it("C1 Sprechen has three tasks with its dialogue parts deferred (an invitation before step 6)", () => {
+    const speaking = teilSections(freezeTeil("FINAL", "C1", ["S"], { defer: DIALOG_PARTS.C1 }))[0];
+    expect(speaking.tasks).toBe(3);
+    expect(speaking.durationMinutes).toBe(19);
   });
 });
 
@@ -168,8 +185,8 @@ describe("teilSnapshot", () => {
     }
   });
 
-  it("with every part built (C1: five speaking tasks) still parses", () => {
-    const snap = teilSnapshot(defaultBlueprint("LEVEL_VERIFICATION"), undeferred(freezeTeil("VERIFICATION", "C1", ALL)));
+  it("an invitation made before step 6 (dialogue parts deferred) still parses", () => {
+    const snap = teilSnapshot(defaultBlueprint("LEVEL_VERIFICATION"), freezeTeil("VERIFICATION", "C1", ALL, { defer: DIALOG_PARTS.C1 }));
     expect(blueprintConfigSchema.safeParse(snap).success).toBe(true);
   });
 

@@ -10,7 +10,7 @@ import { assignCourseForms, isCourseForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
 import { parseExamChoice } from "@/lib/exam/exam-choice";
 import { freezeTeil } from "@/lib/exam/teil/config";
-import { teilLevelsStock } from "@/lib/exam/teil/stock";
+import { teilDeferredParts, teilLevelsStock } from "@/lib/exam/teil/stock";
 import { isTeilLevel } from "@/lib/exam/teil/template";
 import { isTeilTemplateKey, teilExamTemplate, teilInvitationName } from "@/lib/exam/teil/templates";
 import type { TeilLevel } from "@/lib/exam/teil/types";
@@ -247,7 +247,7 @@ async function inviteTeil(a: {
       continue;
     }
     try {
-      const teil = route.engine === "TEIL" && isTeilLevel(level) ? freezeTeil(target.purpose, level, route.modules) : null;
+      const teil = route.engine === "TEIL" && isTeilLevel(level) ? freezeTeil(target.purpose, level, route.modules, { defer: teilDeferredParts(stock[level]) }) : null;
       const form = old?.forms.get(i);
       const r =
         teil && teilBp

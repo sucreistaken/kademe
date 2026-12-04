@@ -96,10 +96,33 @@ describe("drawTeilSets", () => {
     }
   });
 
-  it("skips deferred parts: B2 Sprechen draws S2 only", () => {
+  it("skips deferred parts: B2 Sprechen with its dialogue parts deferred draws S2 only", () => {
     const sets = [set("b2/s2", "B2", "S2", "AUDIO"), set("b2/s1", "B2", "S1", "DIALOG")];
-    const draws = drawTeilSets({ parts: partsOf("B2", "S"), sets, seen: new Map(), rng: fixed(0) });
+    const parts = freezeTeil("FINAL", "B2", ["S"], { defer: ["S1", "S3", "S4"] }).parts;
+    const draws = drawTeilSets({ parts, sets, seen: new Map(), rng: fixed(0) });
     expect(draws).toEqual([{ part: "S2", level: "B2", format: "AUDIO", setId: "id-b2/s2", reused: false }]);
+  });
+
+  it("draws a dialogue part like any other part", () => {
+    const sets = [set("b2/s1", "B2", "S1", "DIALOG"), set("b2/s2", "B2", "S2", "AUDIO")];
+    const draws = drawTeilSets({ parts: partsOf("B2", "S"), sets, seen: new Map(), rng: fixed(0) });
+    expect(draws.map((d) => [d.part, d.format, d.setId])).toEqual([
+      ["S1", "DIALOG", "id-b2/s1"],
+      ["S2", "AUDIO", "id-b2/s2"],
+      ["S3", "DIALOG", null],
+      ["S4", "DIALOG", null],
+    ]);
+  });
+
+  it("a follow-up part (B1 S4) draws only when its presentation part (S2) drew a set (D11)", () => {
+    const followUp = set("b1/s4", "B1", "S4", "DIALOG");
+    const without = drawTeilSets({ parts: partsOf("B1", "S"), sets: [followUp, set("b1/s1", "B1", "S1", "AUDIO")], seen: new Map(), rng: fixed(0) });
+    expect(without.find((d) => d.part === "S4")).toEqual({ part: "S4", level: "B1", format: "DIALOG", setId: null, reused: false });
+    const withS2 = drawTeilSets({ parts: partsOf("B1", "S"), sets: [followUp, set("b1/s2", "B1", "S2", "AUDIO")], seen: new Map(), rng: fixed(0) });
+    expect(withS2.find((d) => d.part === "S4")).toEqual({ part: "S4", level: "B1", format: "DIALOG", setId: "id-b1/s4", reused: false });
+    // Without its part in the call at all the follow-up draws nothing either.
+    const alone = drawTeilSets({ parts: partsOf("B1", "S").filter((p) => p.id === "S4"), sets: [followUp], seen: new Map(), rng: fixed(0) });
+    expect(alone).toEqual([{ part: "S4", level: "B1", format: "DIALOG", setId: null, reused: false }]);
   });
 });
 

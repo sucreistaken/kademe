@@ -233,7 +233,8 @@ describe("createInvitation: a Teil exam (plan 2026-12-04, P6.3)", () => {
   const audit = () => (state.inserts.find((i) => i.table === "auditLogs")!.values as { meta: Record<string, unknown> }).meta;
 
   it("freezes the level and the modules into the student's copy: B2 final, two sittings, module clocks", async () => {
-    const teil = freezeTeil("FINAL", "B2", ["S", "L", "H", "SB", "W"]);
+    // Invited without B2 dialogue stock (D10): Sprechen 1, 3 and 4 are frozen deferred, Sprechen has 8 minutes.
+    const teil = freezeTeil("FINAL", "B2", ["S", "L", "H", "SB", "W"], { defer: ["S1", "S3", "S4"] });
     state.selects = [[teilRow("FINAL")]];
     const r = await invite(teil);
     expect(r).toMatchObject({ ok: true });
