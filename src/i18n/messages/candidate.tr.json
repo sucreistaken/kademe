@@ -359,6 +359,8 @@
     "matchingPick": "Seçin",
     "words": "{n} kelime",
     "wordsRange": "{min}-{max} kelime",
+    "wordsMin": "en az {min} kelime",
+    "wordsAbout": "yaklaşık {n} kelime",
     "listenPlay": "Kaydı dinle",
     "listenGroupNote": "Cevaplarınız otomatik kaydedilir.",
     "listenHeading": "Dinleme metni {index} / {total}",
@@ -1151,6 +1153,8 @@
     "assessFluency": "Akıcılık",
     "assessPronunciation": "Telaffuz",
     "expectLength": "Uzunluk: {min}-{max} kelime",
+    "expectLengthMin": "Uzunluk: en az {min} kelime",
+    "expectLengthAbout": "Uzunluk: yaklaşık {n} kelime",
     "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn"
   },
   "visual": {

@@ -472,6 +472,38 @@ Gap items (cloze and word bank): the text lives in the `prompt`. Write a marker 
 }
 ```
 
+#### Writing length
+
+Write the length the task prints, never a number it does not print. The range above (`minWords` and `maxWords`) is for a task that gives both ends ("40 bis 60 Wörter"). The other three cases each have one shape of `content`:
+
+- "Schreiben Sie mindestens 150 Wörter": `minWords` alone.
+
+```json
+{
+  "kind": "WRITING",
+  "minWords": 150
+}
+```
+
+- "Schreiben Sie circa 80 Wörter" (also "etwa", "ca."): `aboutWords` alone.
+
+```json
+{
+  "kind": "WRITING",
+  "aboutWords": 80
+}
+```
+
+- No length printed: none of the three fields.
+
+```json
+{
+  "kind": "WRITING"
+}
+```
+
+`maxWords` alone, or `aboutWords` together with `minWords` or `maxWords`, is refused (`WRITING_RANGE`), and so is a number below 10. The candidate sees "at least 150 words", "about 80 words" or no length line; the grader is told the same and that a "circa" length is neither a minimum nor a maximum. `OFFICIAL` and `PUBLISHER` sets keep their printed length; a `SCHOOL` or `AI` set must give exactly the part's range.
+
 ### AUDIO (speaking task, answered by recording)
 
 ```json

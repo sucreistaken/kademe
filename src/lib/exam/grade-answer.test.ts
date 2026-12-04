@@ -164,6 +164,19 @@ describe("gradeAnswer: the model proposes and the code checks", () => {
     expect(spoken.status === "PROPOSED" && spoken.proposal.flags).not.toContain("TOO_SHORT");
   });
 
+  it("measures TOO_SHORT against a minimum alone or a 'circa N' length, and never without a length", async () => {
+    // 8 words.
+    const short = "Hallo Tim, ich habe Zeit. Ich komme gern.";
+    const flags = async (length: Record<string, number | undefined>) => {
+      const r = await gradeAnswer(writing(short, { minWords: undefined, maxWords: undefined, ...length }), reply(modelJson("WRITING", "A1")));
+      return r.status === "PROPOSED" ? r.proposal.flags : [];
+    };
+    expect(await flags({ minWords: 20 })).toContain("TOO_SHORT");
+    expect(await flags({ aboutWords: 20 })).toContain("TOO_SHORT");
+    expect(await flags({ aboutWords: 16 })).not.toContain("TOO_SHORT");
+    expect(await flags({})).not.toContain("TOO_SHORT");
+  });
+
   it("drops quotes that are not in the answer and says so", async () => {
     const result = await gradeAnswer(writing(GOOD), reply(modelJson("WRITING", "A1", { evidence: ["Ich habe am Samstag Zeit", "Ich bin müde"] })));
     expect(result.status).toBe("PROPOSED");

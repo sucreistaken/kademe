@@ -295,6 +295,14 @@ describe("writing and speaking payloads", () => {
       studentPoints,
     });
   });
+
+  it("passes an official task's length as it is printed: a minimum alone, about N words, or none", () => {
+    const writing = (length: Record<string, number>) =>
+      toCandidateItem({ ...productive("WRITING_PROMPT"), content: { kind: "WRITING", ...length }, rubric: null } as ItemSnapshot, {}, null, 1, { maxPlays: 2 }).content;
+    expect(writing({ minWords: 150 })).toEqual({ kind: "WRITING", minWords: 150 });
+    expect(writing({ aboutWords: 80 })).toEqual({ kind: "WRITING", aboutWords: 80 });
+    expect(writing({})).toEqual({ kind: "WRITING" });
+  });
 });
 
 describe("MC cloze and word-bank texts (spec 2026-10-18)", () => {

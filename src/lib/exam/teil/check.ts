@@ -1,4 +1,5 @@
 import type { ItemContent, ItemKey, ItemType } from "../types";
+import { describeWritingLength, writingLength } from "../writing-length";
 import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
 import { isTeilLevel, teilPart } from "./template";
 import type { TeilFormat } from "./types";
@@ -100,8 +101,10 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
     } else {
       set.items.forEach((item, i) => {
         const c = item.content;
-        if (c.kind === "WRITING" && (c.minWords !== min || c.maxWords !== max)) {
-          add("WORDS", `Item ${i + 1} asks for ${c.minWords}-${c.maxWords} words, the range is ${min}-${max}`);
+        if (c.kind !== "WRITING") return;
+        const length = writingLength(c);
+        if (length.kind !== "RANGE" || length.min !== min || length.max !== max) {
+          add("WORDS", `Item ${i + 1} asks for ${describeWritingLength(length)}, the range is ${min}-${max}`);
         }
       });
     }

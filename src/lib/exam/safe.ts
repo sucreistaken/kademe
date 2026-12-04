@@ -1,6 +1,7 @@
 import { playsAllowed } from "./listening-plays";
 import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
 import { textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
+import { writingLengthFields } from "./writing-length";
 
 /**
  * The only way an item reaches the student's browser.
@@ -54,7 +55,8 @@ export type CandidateContent =
       right: Array<{ id: string; text: string; image?: CandidateImage }>;
     }
   | { kind: "SHORT_TEXT"; maxChars: number }
-  | { kind: "WRITING"; minWords: number; maxWords: number; studentPoints?: string[]; images?: CandidateImage[] }
+  /** Length as the task gives it (writing-length.ts): a range, `minWords` alone, `aboutWords` alone or none. */
+  | { kind: "WRITING"; minWords?: number; maxWords?: number; aboutWords?: number; studentPoints?: string[]; images?: CandidateImage[] }
   | { kind: "SPEAKING"; thinkSeconds: number; answerSeconds: number; maxTakes: number; studentPoints?: string[]; images?: CandidateImage[] };
 
 export type CandidateStimulus =
@@ -246,7 +248,7 @@ export function toCandidateItem(
       content = { kind: "SHORT_TEXT", maxChars: c.maxChars };
       break;
     case "WRITING":
-      content = { kind: "WRITING", minWords: c.minWords, maxWords: c.maxWords, ...studentPointsOf(snapshot), ...taskImages(c.images) };
+      content = { kind: "WRITING", ...writingLengthFields(c), ...studentPointsOf(snapshot), ...taskImages(c.images) };
       break;
     case "SPEAKING":
       content = {

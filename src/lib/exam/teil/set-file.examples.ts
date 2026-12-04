@@ -160,6 +160,19 @@ export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
   },
 };
 
+/**
+ * The `content` of a writing task whose official length is not a range, one per shape, as shown in the doc
+ * ("Writing length"). The TEXT example above is the range.
+ */
+export const WRITING_LENGTH_EXAMPLES = {
+  /** "Schreiben Sie mindestens 150 Wörter." */
+  MIN: { kind: "WRITING", minWords: 150 },
+  /** "Schreiben Sie circa 80 Wörter." */
+  ABOUT: { kind: "WRITING", aboutWords: 80 },
+  /** The task prints no length. */
+  NONE: { kind: "WRITING" },
+} as const;
+
 /** A whole invented set file (B1 reading part 3, Richtig / Falsch), as shown in the doc. */
 export const SET_FILE_EXAMPLE = {
   schema: 1,

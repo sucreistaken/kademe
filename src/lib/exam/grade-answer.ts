@@ -25,6 +25,7 @@ import {
 import type { CourseRubricProposal } from "./course/types";
 import { ruleProposal, ruleVerdict, withLengthFlag, type RuleReason } from "./grading-rules";
 import type { ProductiveSection, ResultLevel } from "./types";
+import { lengthReference, writingLength } from "./writing-length";
 
 /**
  * One answer in, one proposal out: the whole grading path except the database.
@@ -67,6 +68,12 @@ export type GradeAnswerResult =
     }
   | { status: "UNPARSEABLE"; error: string; model: string | null; runId: string | null; calls: number };
 
+/**
+ * The length a written answer is measured against (TOO_SHORT, the few-words rule): the minimum, or the stated
+ * length of a "circa N" task; none for a task without a length and for speaking.
+ */
+const minimumOf = (job: GradingJob): number | undefined => (job.section === "WRITING" ? lengthReference(writingLength(job)) : undefined);
+
 /** The text the answer consists of: the written text or the transcript. */
 export function answerText(job: GradingJob): string {
   return job.section === "WRITING" ? job.text : job.transcript;
@@ -80,7 +87,7 @@ export function messagesFor(job: GradingJob): AiMessage[] {
 export function finishProposal(raw: GradingProposal, job: GradingJob): GradingProposal {
   const source = answerText(job);
   const checked = capByTaskLevel(guardPreA1(verifyEvidence(raw, source), source), job.taskLevel);
-  return withLengthFlag(checked, { section: job.section, text: source, minWords: job.section === "WRITING" ? job.minWords : undefined });
+  return withLengthFlag(checked, { section: job.section, text: source, minWords: minimumOf(job) });
 }
 
 export type GradeOptions = {
@@ -98,7 +105,7 @@ export async function gradeAnswer(job: GradingJob, call: ModelCall, options: Gra
     section,
     text: answerText(job),
     taskText: job.task,
-    minWords: job.section === "WRITING" ? job.minWords : undefined,
+    minWords: minimumOf(job),
     register: job.register,
   });
   if (verdict) {

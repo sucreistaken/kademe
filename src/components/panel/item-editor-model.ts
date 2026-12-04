@@ -182,8 +182,10 @@ export function draftFromItem(item: EditableItem): EditorDraft {
     d.accepted = key.kind === "SHORT_TEXT" ? joinBar(key.accepted) : "";
   }
   if (content.kind === "WRITING") {
-    d.minWords = content.minWords;
-    d.maxWords = content.maxWords;
+    // A task without a range (an official one keeps what it prints) opens with 0: the editor saves ranges only and
+    // refuses 0 (WRITING_RANGE), so no number is made up for it.
+    d.minWords = content.minWords ?? 0;
+    d.maxWords = content.maxWords ?? 0;
     d.images = content.images ?? [];
   }
   if (content.kind === "SPEAKING") {
@@ -375,7 +377,8 @@ export function saveInput(d: EditorDraft, itemId: string | null): SaveItemInput 
     level: d.level,
     within: d.within,
     prompt: item.prompt,
-    content: item.content,
+    // The editor writes a writing task as a range only (draftToItem), the shape the save schema takes.
+    content: item.content as SaveItemInput["content"],
     key: item.key,
     rubric: item.rubric,
     explanation: cleanText(d.explanation),

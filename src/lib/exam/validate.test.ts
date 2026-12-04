@@ -95,6 +95,35 @@ describe("validateItem: the other new checks", () => {
   });
 });
 
+describe("validateItem: writing length", () => {
+  const writing = (length: Record<string, unknown>): ValidatableItem =>
+    ({
+      type: "WRITING_PROMPT",
+      prompt: "Schreiben Sie eine E-Mail.",
+      content: { kind: "WRITING", ...length },
+      key: { kind: "NONE" },
+      rubric: { contentPoints: ["Gruß"] },
+    }) as ValidatableItem;
+
+  it("keeps the range rule for a range", () => {
+    expect(codes(writing({ minWords: 40, maxWords: 60 }))).toEqual([]);
+    expect(codes(writing({ minWords: 8, maxWords: 60 }))).toEqual(["WRITING_RANGE"]);
+    expect(codes(writing({ minWords: 60, maxWords: 60 }))).toEqual(["WRITING_RANGE"]);
+  });
+
+  it("takes what an official task prints: a minimum only, about N words, or no length", () => {
+    expect(codes(writing({ minWords: 150 }))).toEqual([]);
+    expect(codes(writing({ aboutWords: 80 }))).toEqual([]);
+    expect(codes(writing({}))).toEqual([]);
+  });
+
+  it("refuses a maximum alone and an approximate length mixed with a minimum", () => {
+    expect(codes(writing({ maxWords: 80 }))).toEqual(["WRITING_RANGE"]);
+    expect(codes(writing({ minWords: 60, aboutWords: 80 }))).toEqual(["WRITING_RANGE"]);
+    expect(codes(writing({ aboutWords: 5 }))).toEqual(["WRITING_RANGE"]);
+  });
+});
+
 describe("validateItem: points shown to the student", () => {
   const speaking = (studentPoints?: string[]): ValidatableItem => ({
     type: "SPEAKING_PROMPT",

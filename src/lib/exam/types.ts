@@ -85,8 +85,13 @@ export type ItemContent =
       right: Array<{ id: string; text: string; image?: ImageRef }>;
     }
   | { kind: "SHORT_TEXT"; maxChars: number }
-  /** `images`: shown above the task, visible the whole time. */
-  | { kind: "WRITING"; minWords: number; maxWords: number; images?: ImageRef[] }
+  /**
+   * `images`: shown above the task, visible the whole time.
+   * Length: a range (`minWords` and `maxWords`, every task of the school's own bank), or as an official task prints
+   * it: `minWords` alone ("mindestens 150 Wörter"), `aboutWords` alone ("circa 80 Wörter") or none of them. Read
+   * through `writingLength` (writing-length.ts).
+   */
+  | { kind: "WRITING"; minWords?: number; maxWords?: number; aboutWords?: number; images?: ImageRef[] }
   | {
       kind: "SPEAKING";
       thinkSeconds: number;

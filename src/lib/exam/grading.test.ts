@@ -256,6 +256,29 @@ describe("prompts", () => {
     expect(msgs[0].content).not.toContain(DESCRIPTORS.FLUENCY.B1);
   });
 
+  it("says the length as the task gives it: a range, a minimum only, about N words, or none", () => {
+    const user = (length: Record<string, number>) =>
+      buildWritingGradingMessages({ task: "t", contentPoints: [], taskLevel: "B1", ...length, text, rationaleLocale: "de" })[1].content;
+    const n = countWords(text);
+    const range = user({ minWords: 20, maxWords: 40 });
+    expect(range).toContain("Required length: 20 to 40 words.");
+    expect(range).toContain(`trust this number): ${n} (${Math.round((n / 20) * 100)}% of the minimum)`);
+    const min = user({ minWords: 150 });
+    expect(min).toContain("Required length: at least 150 words (the task sets no maximum).");
+    expect(min).toContain(`(${Math.round((n / 150) * 100)}% of the minimum)`);
+    const about = user({ aboutWords: 80 });
+    expect(about).toContain("Required length: about 80 words (the task gives an approximate length, not a minimum or a maximum).");
+    expect(about).toContain(`(${Math.round((n / 80) * 100)}% of the stated length)`);
+    const none = user({});
+    expect(none).toContain("Required length: the task states no word count");
+    expect(none).toContain(`trust this number): ${n}\n`);
+    expect(none).not.toContain("% of the");
+    for (const u of [range, min, about, none]) {
+      expect(u).not.toContain("undefined");
+      expect(u).not.toContain(EM_DASH);
+    }
+  });
+
   it("asks for German rationales and summary by default, in the other two languages when told to", () => {
     expect(DEFAULT_RATIONALE_LOCALE).toBe("de");
     const system = (rationaleLocale: "tr" | "en" | "de") =>

@@ -9,7 +9,8 @@ import { splitInstruction, splitPromptBlocks, splitTitle, type PromptBlock } fro
 import { coverPointsFor } from "@/lib/exam/task-prompt";
 import { tfngChoices } from "@/lib/exam/tfng-labels";
 import type { ItemAnswer } from "@/lib/exam/types";
-import { useT } from "@/i18n/candidate-client";
+import { writingLength, writingLengthFields, type WritingLength } from "@/lib/exam/writing-length";
+import { useT, type TypedT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { TaskExpectations } from "./TaskExpectations";
@@ -696,6 +697,23 @@ function ShortTextItem({ item, answer, onChange, disabled }: ItemProps) {
   );
 }
 
+/**
+ * The counter under the answer: the length the task asks for, and whether the count is outside it (then it is
+ * quiet). A minimum alone has no upper end; "circa N" and a task without a length have no bounds to be outside of.
+ */
+export function wordCounter(t: TypedT<"exam">, length: WritingLength, words: number): { target: string | null; outside: boolean } {
+  switch (length.kind) {
+    case "RANGE":
+      return { target: t("wordsRange", { min: length.min, max: length.max }), outside: words < length.min || words > length.max };
+    case "MIN":
+      return { target: t("wordsMin", { min: length.min }), outside: words < length.min };
+    case "ABOUT":
+      return { target: t("wordsAbout", { n: length.about }), outside: false };
+    case "NONE":
+      return { target: null, outside: false };
+  }
+}
+
 export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   const t = useT("exam");
   const ref = useRef<HTMLTextAreaElement | null>(null);
@@ -705,13 +723,14 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   if (item.content.kind !== "WRITING") return null;
   const coverShown = coverPointsFor(item.prompt, item.content.studentPoints).length > 0;
   const words = (answer.text ?? "").trim().split(/\s+/u).filter(Boolean).length;
-  const { minWords, maxWords } = item.content;
+  const length = writingLength(item.content);
+  const counter = wordCounter(t, length, words);
   return (
     <div className={TASK_SPLIT}>
       <div className={TASK_LEFT} data-demo-task="">
         <TaskImages sequence={item.sequence} images={item.content.images} />
         <TaskPromptCard text={item.prompt} id={promptId} points={item.content.studentPoints} pointsId={pointsId} />
-        <TaskExpectations id={expectId} section="WRITING" minWords={minWords} maxWords={maxWords} />
+        <TaskExpectations id={expectId} section="WRITING" {...writingLengthFields(item.content)} />
       </div>
       <div className={TASK_RIGHT}>
       <textarea
@@ -729,8 +748,9 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3" data-demo="writing-tools">
         <UmlautBar onInsert={(ch) => onChange({ text: insertAt(ref.current, ch, answer.text ?? "") })} />
-        <span className={cn("tnum text-[13px]", words < minWords || words > maxWords ? "text-muted" : "text-ink")}>
-          {t("words", { n: words })} · {t("wordsRange", { min: minWords, max: maxWords })}
+        <span className={cn("tnum text-[13px]", counter.outside ? "text-muted" : "text-ink")}>
+          {t("words", { n: words })}
+          {counter.target ? <> · {counter.target}</> : null}
         </span>
       </div>
       </div>

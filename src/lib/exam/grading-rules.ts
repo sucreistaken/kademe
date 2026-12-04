@@ -153,7 +153,7 @@ export type RuleInput = {
   text: string;
   /** The text the candidate was shown: the task prompt. */
   taskText: string;
-  /** Writing only: the task's minimum length. */
+  /** Writing only: the task's minimum length, or the stated length of a "circa N" task (`lengthReference`). */
   minWords?: number;
   /** The task's expected register; a form ("Formular (Stichworte)") is answered in field values, not sentences. */
   register?: string;

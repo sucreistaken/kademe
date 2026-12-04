@@ -359,6 +359,8 @@
     "matchingPick": "Wählen",
     "words": "{n} Wörter",
     "wordsRange": "{min} bis {max} Wörter",
+    "wordsMin": "mindestens {min} Wörter",
+    "wordsAbout": "circa {n} Wörter",
     "listenPlay": "Aufnahme abspielen",
     "listenGroupNote": "Ihre Antworten werden automatisch gespeichert.",
     "listenHeading": "Hörtext {index} von {total}",
@@ -1151,6 +1153,8 @@
     "assessFluency": "Flüssigkeit",
     "assessPronunciation": "Aussprache",
     "expectLength": "Länge: {min} bis {max} Wörter",
+    "expectLengthMin": "Länge: mindestens {min} Wörter",
+    "expectLengthAbout": "Länge: circa {n} Wörter",
     "expectTimes": "{think} s zum Nachdenken, {answer} s zum Sprechen"
   },
   "visual": {

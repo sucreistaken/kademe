@@ -2,6 +2,7 @@ import { BANK_IMAGE_KEY, imageRefsOf } from "./image-refs";
 import { typedMatches } from "./item-scoring";
 import { targetLetter } from "./safe";
 import { textGapKindOf, type ImageRef, type ItemContent, type ItemKey, type ItemRubric, type ItemType } from "./types";
+import { writingLengthSensible } from "./writing-length";
 
 /**
  * Structural checks every item passes before it may enter the bank, whether a
@@ -255,7 +256,8 @@ export function itemProblems(item: ValidatableItem): ItemProblem[] {
   }
 
   if (content.kind === "WRITING") {
-    if (content.minWords < 10 || content.maxWords <= content.minWords) add("WRITING_RANGE");
+    // A range keeps its rule; an official task may give a minimum only, an approximate length or none (writing-length.ts).
+    if (!writingLengthSensible(content)) add("WRITING_RANGE");
     if (!item.rubric || item.rubric.contentPoints.length === 0) add("WRITING_POINTS");
   }
 
@@ -489,7 +491,7 @@ export function problemText(p: ItemProblem): string {
     case "SHORT_LENGTH":
       return `short text length must be 1 to ${SHORT_TEXT_MAX_CHARS} characters`;
     case "WRITING_RANGE":
-      return "writing word range is not sensible";
+      return "writing word range is not sensible (minWords at least 10 and maxWords above it; minWords or aboutWords alone: a whole number of at least 10)";
     case "WRITING_POINTS":
       return "writing needs content points";
     case "SPEAKING_ANSWER_TIME":

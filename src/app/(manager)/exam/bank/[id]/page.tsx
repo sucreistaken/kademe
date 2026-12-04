@@ -18,6 +18,7 @@ import { withinOf } from "@/lib/exam/difficulty";
 import { imageRefsOf } from "@/lib/exam/image-refs";
 import { itemProblems } from "@/lib/exam/validate";
 import { wordBankWords, type ImageRef, type ItemSnapshot } from "@/lib/exam/types";
+import { writingLength, writingLengthLabel } from "@/lib/exam/writing-length";
 import { getStorage } from "@/lib/storage";
 import { requireUser } from "@/server/session";
 import { managerLocale } from "@/i18n/manager-locale";
@@ -175,7 +176,7 @@ export default async function BankItemPage({ params, searchParams }: { params: P
             {(c.kind === "WRITING" || c.kind === "SPEAKING") && c.images?.length ? (
               <div className="mt-3 flex flex-wrap gap-3">{c.images.map((im, i) => <span key={i}>{pictureOf(im, "h-auto max-h-[220px] w-auto max-w-full rounded-[8px]")}</span>)}</div>
             ) : null}
-            {c.kind === "WRITING" ? <p className="mt-3 text-[13px] text-muted">{c.minWords}-{c.maxWords}</p> : null}
+            {c.kind === "WRITING" && writingLengthLabel(writingLength(c)) ? <p className="mt-3 text-[13px] text-muted">{writingLengthLabel(writingLength(c))}</p> : null}
             {c.kind === "SPEAKING" ? (
               <p className="tnum mt-3 text-[13px] text-muted">
                 {c.thinkSeconds}s / {c.answerSeconds}s · {c.maxTakes}×

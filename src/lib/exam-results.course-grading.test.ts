@@ -227,6 +227,14 @@ describe("runGrading for a course test", () => {
     expect(h.updates[0]).toMatchObject({ status: "AI_FAILED" });
   });
 
+  it("hands a writing task without a word range to the teacher instead of making up bands", async () => {
+    h.results = [[gradingRow({ ...writingSnap, content: { kind: "WRITING", aboutWords: 80 } }, { text: TEXT })]];
+    const outcome = await runGrading("grading-1");
+    expect(outcome).toEqual({ status: "FAILED", reason: "course writing task without a word range" });
+    expect(h.callJson).not.toHaveBeenCalled();
+    expect(h.updates[0]).toMatchObject({ status: "AI_FAILED" });
+  });
+
   it("does not touch a grading that is no longer pending", async () => {
     const row = gradingRow(writingSnap, { text: TEXT });
     row.grading.status = "CONFIRMED";

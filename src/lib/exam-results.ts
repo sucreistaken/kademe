@@ -27,6 +27,7 @@ import { blockerErrorCode, finalizeBlockers } from "@/lib/exam/finalize-blockers
 import { hasAnswer } from "@/lib/exam/item-scoring";
 import { autoFinalizes, computeResult, type Decider, type SectionEvidence } from "@/lib/exam/result";
 import { reachedAnswerCap, verificationBands, type TaskEvidence } from "@/lib/exam/verification";
+import { writingLength, writingLengthFields } from "@/lib/exam/writing-length";
 import { isObjectiveSection, type Cefr, type ItemAnswer, type ProductiveSection, type ResultLevel, type Section } from "@/lib/exam/types";
 import { enqueueGrading } from "@/lib/queue";
 import { loadAcceptances } from "@/server/result-review";
@@ -282,8 +283,7 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
       register: rubric.register,
       taskLevel,
       images: snap.content.images,
-      minWords: snap.content.minWords,
-      maxWords: snap.content.maxWords,
+      ...writingLengthFields(snap.content),
       text: answer.text ?? "",
       rationaleLocale,
     };
@@ -387,7 +387,10 @@ async function runCourseGrading(gradingId: string, row: CourseGradingContext): P
   const base = { courseKey: course.key, level: snap.level, task: snap.prompt, leitpunkte: snap.rubric?.contentPoints ?? [], register: snap.rubric?.register };
   let job: CourseRubricJob;
   if (snap.content.kind === "WRITING") {
-    job = { section: "WRITING", ...base, images: snap.content.images, minWords: snap.content.minWords, maxWords: snap.content.maxWords, text: answer.text ?? "" };
+    // The course grading reads its word bands off a range; every course writing task has one.
+    const length = writingLength(snap.content);
+    if (length.kind !== "RANGE") return failed("course writing task without a word range");
+    job = { section: "WRITING", ...base, images: snap.content.images, minWords: length.min, maxWords: length.max, text: answer.text ?? "" };
   } else {
     const spoken = await spokenAnswer(answer);
     if (!spoken) return { status: "SKIPPED", reason: "transcript not ready" };

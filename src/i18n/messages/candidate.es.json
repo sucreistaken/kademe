@@ -359,6 +359,8 @@
     "matchingPick": "Elegir",
     "words": "{n} palabras",
     "wordsRange": "De {min} a {max} palabras",
+    "wordsMin": "Al menos {min} palabras",
+    "wordsAbout": "Unas {n} palabras",
     "listenPlay": "Reproducir la grabación",
     "listenGroupNote": "Sus respuestas se guardan automáticamente.",
     "listenHeading": "Texto de comprensión auditiva {index} de {total}",
@@ -1151,6 +1153,8 @@
     "assessFluency": "Fluidez",
     "assessPronunciation": "Pronunciación",
     "expectLength": "Extensión: de {min} a {max} palabras",
+    "expectLengthMin": "Extensión: al menos {min} palabras",
+    "expectLengthAbout": "Extensión: unas {n} palabras",
     "expectTimes": "{think} s para pensar, {answer} s para hablar"
   },
   "visual": {

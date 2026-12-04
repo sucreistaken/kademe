@@ -359,6 +359,8 @@
     "matchingPick": "Choose",
     "words": "{n} words",
     "wordsRange": "{min} to {max} words",
+    "wordsMin": "at least {min} words",
+    "wordsAbout": "about {n} words",
     "listenPlay": "Play the recording",
     "listenGroupNote": "Your answers are saved automatically.",
     "listenHeading": "Listening text {index} of {total}",
@@ -1151,6 +1153,8 @@
     "assessFluency": "Fluency",
     "assessPronunciation": "Pronunciation",
     "expectLength": "Length: {min} to {max} words",
+    "expectLengthMin": "Length: at least {min} words",
+    "expectLengthAbout": "Length: about {n} words",
     "expectTimes": "{think} s to think, {answer} s to speak"
   },
   "visual": {

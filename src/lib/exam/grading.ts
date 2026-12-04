@@ -15,6 +15,7 @@ import {
 } from "./cefr-descriptors";
 import { structureCounts, structureLine } from "./structure-counts";
 import { CEFR_LEVELS, RESULT_LEVELS, type Cefr, type ProductiveSection, type ResultLevel } from "./types";
+import { writingLength, type WritingLength } from "./writing-length";
 
 /**
  * AI grading of the productive sections: prompts, schema and the checks that
@@ -307,11 +308,32 @@ export type WritingGradingInput = {
   taskLevel: Cefr;
   /** The task's pictures; only their alt text is used. */
   images?: Array<{ alt: string }>;
-  minWords: number;
-  maxWords: number;
+  /** The length as the task gives it: a range, `minWords` alone, `aboutWords` alone or none (writing-length.ts). */
+  minWords?: number;
+  maxWords?: number;
+  aboutWords?: number;
   text: string;
   rationaleLocale: RationaleLocale;
 };
+
+/** The two lines on length: what the task asks for, and the system's word count measured against it. */
+export function writingLengthLines(length: WritingLength, words: number): string[] {
+  const count = `Word count of the answer (counted by the system, trust this number): ${words}`;
+  const share = (of: number) => Math.round((words / Math.max(1, of)) * 100);
+  switch (length.kind) {
+    case "RANGE":
+      return [`Required length: ${length.min} to ${length.max} words.`, `${count} (${share(length.min)}% of the minimum)`];
+    case "MIN":
+      return [`Required length: at least ${length.min} words (the task sets no maximum).`, `${count} (${share(length.min)}% of the minimum)`];
+    case "ABOUT":
+      return [
+        `Required length: about ${length.about} words (the task gives an approximate length, not a minimum or a maximum).`,
+        `${count} (${share(length.about)}% of the stated length)`,
+      ];
+    case "NONE":
+      return ["Required length: the task states no word count; judge from the task itself whether the answer is long enough to do it.", count];
+  }
+}
 
 export function buildWritingGradingMessages(input: WritingGradingInput): AiMessage[] {
   const words = countWords(input.text);
@@ -322,8 +344,7 @@ export function buildWritingGradingMessages(input: WritingGradingInput): AiMessa
   ].join("\n");
   const user = [
     ...taskBlock(input),
-    `Required length: ${input.minWords} to ${input.maxWords} words.`,
-    `Word count of the answer (counted by the system, trust this number): ${words} (${Math.round((words / Math.max(1, input.minWords)) * 100)}% of the minimum)`,
+    ...writingLengthLines(writingLength(input), words),
     `Patterns found by a text search (approximate): ${structureLine(structureCounts(input.text), { sentences: true })}`,
     "",
     "Answer:",

@@ -179,6 +179,23 @@ describe("checkTeilSet", () => {
     set.items = [item(50, 100)];
     expect(codes(set)).toEqual(["WORDS"]);
   });
+
+  it("binds an AI or school writing set to the part's range, and keeps an official set's printed length", () => {
+    const item = (length: Record<string, number>): CheckItem => ({
+      type: "WRITING_PROMPT",
+      skillTag: "writing.task",
+      content: { kind: "WRITING", ...length },
+      key: { kind: "NONE" },
+      stimulus: null,
+    });
+    for (const length of [{ minWords: 150 }, { aboutWords: 80 }, {}] as Array<Record<string, number>>) {
+      const ai: CheckableSet = { level: "B1", part: "W1", format: "TEXT", source: "AI", stimuli: [], items: [item(length)] };
+      expect(checkTeilSet(ai).map((i) => i.message)[0]).toMatch(/^Item 1 asks for (at least 150 words|about 80 words|no word count), the range is 70-100$/);
+      ai.source = "SCHOOL";
+      expect(codes(ai)).toEqual(["WORDS"]);
+      for (const source of ["OFFICIAL", "PUBLISHER"] as const) expect(checkTeilSet({ ...ai, source })).toEqual([]);
+    }
+  });
 });
 
 describe("wordCount", () => {

@@ -359,6 +359,8 @@
     "matchingPick": "اختيار",
     "words": "{n, plural, zero {{n} كلمة} one {كلمة واحدة} two {كلمتان} few {{n} كلمات} many {{n} كلمة} other {{n} كلمة}}",
     "wordsRange": "من {min} إلى {max} كلمة",
+    "wordsMin": "{min} كلمة على الأقل",
+    "wordsAbout": "حوالي {n} كلمة",
     "listenPlay": "تشغيل التسجيل",
     "listenGroupNote": "تُحفظ إجاباتك تلقائيًا.",
     "listenHeading": "نص الاستماع {index} من {total}",
@@ -1151,6 +1153,8 @@
     "assessFluency": "الطلاقة",
     "assessPronunciation": "النطق",
     "expectLength": "الطول: من {min} إلى {max} كلمة",
+    "expectLengthMin": "الطول: {min} كلمة على الأقل",
+    "expectLengthAbout": "الطول: حوالي {n} كلمة",
     "expectTimes": "{think, plural, zero {{think} ثانية} one {ثانية واحدة} two {ثانيتين} few {{think} ثوانٍ} many {{think} ثانية} other {{think} ثانية}} للتفكير، {answer, plural, zero {{answer} ثانية} one {ثانية واحدة} two {ثانيتين} few {{answer} ثوانٍ} many {{answer} ثانية} other {{answer} ثانية}} للتحدث"
   },
   "visual": {
