@@ -2,6 +2,10 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CANDIDATE_LOCALES, DEFAULT_CANDIDATE_LOCALE, type CandidateLocale } from "@/i18n/locale";
 import type { ComputedResult } from "@/lib/exam/result";
+import { freezeTeil, TEIL_MODULE_ORDER, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { displayScore, type TeilBand, type TeilResult } from "@/lib/exam/teil/scoring";
+import { teilRoute, type TeilModuleStock } from "@/lib/exam/teil/stock";
+import { TEIL_SECTION, type TeilLevel } from "@/lib/exam/teil/types";
 import type { Cefr, ExamMode } from "@/lib/exam/types";
 
 /**
@@ -91,6 +95,18 @@ export function parseCandidateRequest(body: unknown): { ok: true; value: Candida
 }
 
 /**
+ * The Teil exam a CRM verification gets (plan 2026-12-04, P6.5), or null for today's level check: all five modules
+ * at the claimed level, and only when every one of them is stocked there (`teilRoute` with no teacher in the loop, so
+ * never the previous exam by choice). A placement test never routes to Teil.
+ */
+export function integrationTeil(req: Pick<CandidateRequest, "mode" | "claimedLevel">, stock: Record<TeilLevel, TeilModuleStock[]>): ResolvedTeilConfig | null {
+  if (req.mode !== "verification" || !req.claimedLevel) return null;
+  const level = req.claimedLevel;
+  const route = teilRoute({ purpose: "VERIFICATION", level, modules: TEIL_MODULE_ORDER, stock: stock[level] ?? [], preferOld: false });
+  return route.engine === "TEIL" ? freezeTeil("VERIFICATION", level, route.modules) : null;
+}
+
+/**
  * The API key check: both sides hashed first so the compare is constant-time
  * whatever their lengths. No key configured refuses everything.
  */
@@ -162,6 +178,21 @@ export type IntegrationResult = {
   /** Verification: claimed level reached (true), not reached (false), undecided (null). */
   reached: boolean | null;
   skills: Record<string, IntegrationSkill>;
+  /**
+   * A Teil exam only (plan 2026-12-04, P6.5): the 200-point rule's numbers, each floored to one decimal. Null while
+   * the total is not known (a writing or speaking task waits for its bands). Absent on every other result, so an
+   * old-engine body keeps every byte.
+   */
+  scores?: IntegrationScores | null;
+};
+
+export type IntegrationScores = {
+  /** Sum of the modules counted, out of `max` (200 with all five modules; the sat modules' weights otherwise). */
+  total: number;
+  max: number;
+  band: TeilBand | null;
+  /** Per section (READING, GRAMMAR, LISTENING, WRITING, SPEAKING), the modules with points only. */
+  skills: Record<string, { points: number; max: number; minimum: number; reached: boolean }>;
 };
 
 const reachedOf = (outcome: string | null | undefined): boolean | null => (outcome === "PASS" ? true : outcome === "FAIL" ? false : null);
@@ -193,6 +224,7 @@ export function integrationResultOf(input: {
   const final = r.status === "FINAL";
   const c = r.computed;
   const mode = input.mode === "LEVEL_VERIFICATION" ? "verification" : input.mode === "COURSE_TEST" ? "course" : "placement";
+  if (c.teil) return teilIntegrationResult(mode, input.claimedLevel, final, r.finalOutcome, c.teil);
   const skills: Record<string, IntegrationSkill> = {};
   for (const [section, s] of Object.entries(c.skills)) {
     if (!s) continue;
@@ -211,6 +243,32 @@ export function integrationResultOf(input: {
   const level = (final ? r.finalOverall : c.overall) ?? null;
   const sublevel = mode === "placement" ? (c.placement?.sublevel ?? null) : null;
   return { mode, claimedLevel: input.claimedLevel, final, level, sublevel, outcome: null, reached: null, skills };
+}
+
+/**
+ * A Teil result for the caller (verification or Abschlusstest): no letters; the outcome PASS or FAIL by the 200-point
+ * rule (the teacher's once final), INCONCLUSIVE while a module was never sat and the teacher has not closed the
+ * result, null while a task waits for its bands. `reached` is "passed"; each section's `reached` is its module at its
+ * minimum. A Teil result is never recomputed after FINAL (plan D16), so the numbers are the ones signed.
+ */
+function teilIntegrationResult(
+  mode: IntegrationResult["mode"],
+  claimedLevel: string | null,
+  final: boolean,
+  finalOutcome: string | null,
+  teil: TeilResult,
+): IntegrationResult {
+  const decided = final ? finalOutcome : teil.outcome;
+  const outcome: IntegrationResult["outcome"] = decided === "PASS" || decided === "FAIL" ? decided : teil.open ? "INCONCLUSIVE" : null;
+  const skills: Record<string, IntegrationSkill> = {};
+  const scored: IntegrationScores["skills"] = {};
+  for (const s of teil.skills) {
+    const section = TEIL_SECTION[s.skill];
+    skills[section] = { level: null, reached: s.reached, verdict: s.reached === null ? null : s.reached ? "PASS" : "FAIL" };
+    if (s.score !== null && s.reached !== null) scored[section] = { points: displayScore(s.score), max: s.weight, minimum: s.minimum, reached: s.reached };
+  }
+  const scores: IntegrationScores | null = teil.total === null ? null : { total: displayScore(teil.total), max: teil.max, band: teil.band, skills: scored };
+  return { mode, claimedLevel, final, level: null, sublevel: null, outcome, reached: reachedOf(outcome), skills, scores };
 }
 
 /** What the GET returns and the webhook carries, one shape for both. */

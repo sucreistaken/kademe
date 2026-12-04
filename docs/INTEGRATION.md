@@ -38,6 +38,10 @@ Webhook için sunucuya dakikalık bir zamanlayıcı daha gerekir: `POST /api/int
 
 - `placement` hazır "Yerleştirme sınavı" (~77 dk, dört beceri), `verification` "Dört beceride seviye kontrolü"
   (beyan edilen seviye). Şablon okulda yayımlı değilse ilk çağrıda yayımlanır (panelin davet sihirbazı gibi).
+- Teil sınavı (plan 2026-12-04): beyan edilen seviyede beş modülün (Lesen, Sprachbausteine, Hören, Schreiben,
+  Sprechen) hepsinin bankada sunulabilir seti varsa `verification` o seviyenin Teil sınavına davet eder (200 puan
+  kuralı, öğretmen onayı şart); bir modül bile eksikse bugünkü seviye kontrolüne. Karar davet anında verilir ve
+  davetin kopyasına yazılır; aynı davet sonradan motor değiştirmez. İstekte değişen bir alan yok.
 - Aynı `externalId` + sınav (`placement` ya da `level-check:<seviye>`) tek davettir: tekrar çağrı aynı
   `candidateId`'yi ve link hâlâ açıksa aynı linki döner (200). Başlamadan süresi dolmuş link yerine aynı
   `candidateId` üstünde yeni davet açılır (201). Başlamış ya da bitmiş sınavda link `null`.
@@ -61,11 +65,31 @@ Webhook için sunucuya dakikalık bir zamanlayıcı daha gerekir: `POST /api/int
     "sublevel": "B1.1|null",              // yerleştirme alt seviyesi
     "outcome": "PASS | FAIL | INCONCLUSIVE | null",  // doğrulama
     "reached": true | false | null,       // doğrulama: seviye ulaşıldı / ulaşılmadı / öğretmen karar verecek
-    "skills": { "READING": { "level": null, "reached": true, "verdict": "PASS" } }
+    "skills": { "READING": { "level": null, "reached": true, "verdict": "PASS" } },
+    "scores": { ... }                     // yalnız Teil sınavında, aşağıya bakın; eski sonuçlarda bu anahtar hiç yok
   },
   "reportUrl": "https://kademe.../exam/students/<assessmentId>"   // panel girişi gerekir
 }
 ```
+
+Teil sınavının sonucu aynı alanlarla gelir, harf yine yoktur:
+
+- `outcome`: `PASS` / `FAIL` (200 puan kuralı: her modül barajında ve toplam en az %70; kesinleşince öğretmenin
+  kararı), `INCONCLUSIVE` davet edilen bir modül hiç yapılmadıysa ve öğretmen sonucu henüz kapatmadıysa, `null`
+  yazma ya da konuşma puanı beklerken. `reached` = geçti.
+- `skills[bölüm]`: `reached` modül barajında mı (yapılmadıysa `null`), `verdict` `PASS` / `FAIL` / `null`.
+- `scores` (toplam bilinmiyorsa `null`); sayılar bir ondalığa aşağı yuvarlanır (139,96 asla 140,0 okunmaz):
+
+```json
+"scores": {
+  "total": 145.6, "max": 200,               // max: yapılan modüllerin ağırlıkları (beşi birden 200)
+  "band": "SEHR_GUT | GUT | BESTANDEN | null",   // yalnız geçince
+  "skills": { "READING": { "points": 26.6, "max": 40, "minimum": 24, "reached": true } }   // puanı olan modüller
+}
+```
+
+Bölüm anahtarları: `READING` Lesen, `GRAMMAR` Sprachbausteine, `LISTENING` Hören, `WRITING` Schreiben,
+`SPEAKING` Sprechen. Eski motorun sonuçları bayt bayt aynı kalır (`src/lib/exam/integration.test.ts` sabitler).
 
 Durumlar: `invited` link açık, `started` sınavda, `submitted` bitti ve yazma/konuşma puanlanıyor, `graded` her
 bölümün seviyesi var ama öğretmen kesinleştirmedi (değerler geçici), `reviewed` öğretmen kesinleştirdi,

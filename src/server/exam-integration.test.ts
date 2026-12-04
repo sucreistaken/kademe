@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { teilParts } from "@/lib/exam/teil/template";
+import type { TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
+
+/**
+ * integrationInvite (the CRM's POST, plan 2026-12-04 P6.5) with the stock, the template publisher, the bank and
+ * createInvitation faked: a verification at a fully stocked level gets the Teil exam, anything else today's exam.
+ */
+const h = vi.hoisted(() => ({
+  stock: [] as unknown[],
+  ensured: [] as string[],
+  ensureOk: true,
+  coverageOk: true,
+  invited: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@/server/teil-sets", () => ({ teilStockCounts: async () => h.stock }));
+vi.mock("@/server/panel", () => ({ bankCounts: async () => [] }));
+vi.mock("@/lib/exam/blueprint", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/exam/blueprint")>()),
+  bankCoverage: () => ({ ok: h.coverageOk, rows: [] }),
+}));
+vi.mock("@/server/template-blueprint", () => ({
+  ensureTemplateBlueprint: async (_org: string, _user: string, template: { key: string; mode: string; config: unknown }) => {
+    h.ensured.push(template.key);
+    return h.ensureOk ? { ok: true, blueprint: { id: `bp-${template.key}`, mode: template.mode, config: template.config }, created: false } : { ok: false, code: "TEMPLATE_COVERAGE" };
+  },
+}));
+vi.mock("@/server/invite", () => ({
+  createInvitation: async (input: Record<string, unknown>) => {
+    h.invited.push(input);
+    return { ok: true, assessmentId: "a-1" };
+  },
+  examLinkUrl: () => "",
+  linkVerdict: () => ({ ok: false }),
+}));
+
+import { parseCandidateRequest, type CandidateRequest } from "@/lib/exam/integration";
+import { integrationInvite } from "./exam-integration";
+
+const ctx = { orgId: "o1", actorId: "u1" };
+const full = (level: TeilLevel): TeilStockCount[] =>
+  teilParts(level).flatMap((p) => p.components.filter((c) => c.format !== "DIALOG").map((c) => ({ level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
+const request = (body: Record<string, unknown>): CandidateRequest => {
+  const r = parseCandidateRequest({ externalId: "lead-1", firstName: "Ayşe", lastName: "Yılmaz", email: "ayse@example.com", ...body });
+  if (!r.ok) throw new Error("bad request");
+  return r.value;
+};
+
+beforeEach(() => {
+  h.stock = [];
+  h.ensured = [];
+  h.ensureOk = true;
+  h.coverageOk = true;
+  h.invited = [];
+});
+
+describe("integrationInvite", () => {
+  it("a verification at a fully stocked level: the Teil exam with all five modules, claimed at that level", async () => {
+    h.stock = full("B1");
+    expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toEqual({ ok: true, assessmentId: "a-1" });
+    expect(h.ensured).toEqual(["teil-verification"]);
+    expect(h.invited).toHaveLength(1);
+    expect(h.invited[0]).toMatchObject({ blueprintId: "bp-teil-verification", claimedLevel: "B1", teil: { purpose: "VERIFICATION", level: "B1", modules: ["L", "SB", "H", "W", "S"] } });
+  });
+
+  it("an unstocked level, a partly stocked one and a placement test: today's exam, exactly as before", async () => {
+    h.stock = full("B1").filter((c) => c.part !== "S2");
+    await integrationInvite(ctx, request({ claimedLevel: "B1" }));
+    h.stock = full("B1");
+    await integrationInvite(ctx, request({ claimedLevel: "A2" }));
+    await integrationInvite(ctx, request({}));
+    expect(h.ensured).toEqual(["level-check", "level-check", "placement"]);
+    expect(h.invited.every((i) => !("teil" in i))).toBe(true);
+    expect(h.invited.map((i) => i.claimedLevel)).toEqual(["B1", "A2", null]);
+  });
+
+  it("today's exam still refuses an uncovered bank; the Teil exam does not ask the old bank", async () => {
+    h.coverageOk = false;
+    expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toEqual({ ok: false, code: "COVERAGE" });
+    h.stock = full("B1");
+    expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toEqual({ ok: true, assessmentId: "a-1" });
+  });
+});

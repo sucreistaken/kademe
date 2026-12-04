@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ComputedResult } from "@/lib/exam/result";
+import { freezeTeil } from "@/lib/exam/teil/config";
+import { computeTeilResult } from "@/lib/exam/teil/scoring";
+import { teilLevelsStock } from "@/lib/exam/teil/stock";
+import { teilParts } from "@/lib/exam/teil/template";
+import type { TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 import {
   apiKeyMatches,
   candidateLocaleOf,
+  integrationTeil,
   integrationResultOf,
   integrationStatusOf,
   offeredApiKey,
@@ -143,7 +149,201 @@ describe("integrationResultOf", () => {
   it("is null before the exam produced anything", () => {
     expect(integrationResultOf({ mode: "PLACEMENT", claimedLevel: null, result: null })).toBeNull();
   });
+
+  /**
+   * The CRM reads these bodies today (docs/INTEGRATION.md): an old-engine result must keep every byte, so no new key
+   * (not even `"scores": null`) appears on it. Pinned from the code before the Teil fields existed.
+   */
+  it("keeps every byte of an old-engine result: verification, placement and course test", () => {
+    const placement = {
+      skills: { GRAMMAR: { level: "B1", decider: "ENGINE", pending: false, insufficient: false }, WRITING: { level: "A2", decider: "AI", pending: false, insufficient: false } },
+      overall: "B1",
+      pooled: null,
+      status: "READY",
+      verification: null,
+      placement: { sublevel: "B1.1", borderline: false, reasons: [], recommended: null },
+      teil: null,
+    } as unknown as ComputedResult;
+    const course = {
+      skills: { READING: { level: null, decider: "ENGINE", pending: false, insufficient: false } },
+      overall: null,
+      pooled: null,
+      status: "AWAITING_REVIEW",
+      verification: null,
+      course: { key: "B1", form: "A", total: 50, max: 74 },
+    } as unknown as ComputedResult;
+    const bodies = [
+      integrationResultOf({ mode: "LEVEL_VERIFICATION", claimedLevel: "B1", result: { status: "AWAITING_REVIEW", computed: verification, finalOverall: null, finalOutcome: null, finalSkills: null } }),
+      integrationResultOf({ mode: "LEVEL_VERIFICATION", claimedLevel: "B1", result: { status: "FINAL", computed: verification, finalOverall: "B1", finalOutcome: "PASS", finalSkills: null } }),
+      integrationResultOf({ mode: "PLACEMENT", claimedLevel: null, result: { status: "FINAL", computed: placement, finalOverall: "B2", finalOutcome: null, finalSkills: { WRITING: { level: "B1" } } } }),
+      integrationResultOf({ mode: "COURSE_TEST", claimedLevel: null, result: { status: "AWAITING_REVIEW", computed: course, finalOverall: null, finalOutcome: null, finalSkills: null } }),
+    ].map((b) => JSON.stringify(b));
+    expect(bodies).toEqual([
+      '{"mode":"verification","claimedLevel":"B1","final":false,"level":null,"sublevel":null,"outcome":"FAIL","reached":false,"skills":{"READING":{"level":null,"reached":true,"verdict":"PASS"},"SPEAKING":{"level":null,"reached":false,"verdict":"FAIL"},"WRITING":{"level":null,"reached":null,"verdict":"SPLIT"}}}',
+      '{"mode":"verification","claimedLevel":"B1","final":true,"level":null,"sublevel":null,"outcome":"PASS","reached":true,"skills":{"READING":{"level":null,"reached":true,"verdict":"PASS"},"SPEAKING":{"level":null,"reached":false,"verdict":"FAIL"},"WRITING":{"level":null,"reached":null,"verdict":"SPLIT"}}}',
+      '{"mode":"placement","claimedLevel":null,"final":true,"level":"B2","sublevel":"B1.1","outcome":null,"reached":null,"skills":{"GRAMMAR":{"level":"B1","reached":null,"verdict":null},"WRITING":{"level":"B1","reached":null,"verdict":null}}}',
+      '{"mode":"course","claimedLevel":null,"final":false,"level":null,"sublevel":null,"outcome":null,"reached":null,"skills":{"READING":{"level":null,"reached":null,"verdict":null}}}',
+    ]);
+  });
 });
+
+describe("integrationResultOf: a Teil exam (plan 2026-12-04, P6.5)", () => {
+  /** A result computed by the 200-point rule: invented tallies, one part per module. */
+  const teilComputed = (over: Partial<Parameters<typeof computeTeilResult>[0]> = {}, status = "AWAITING_REVIEW"): ComputedResult => {
+    const part = (skill: "L" | "SB" | "H" | "W" | "S", points: number | null, max: number) => ({
+      part: `${skill}1`,
+      skill,
+      kind: skill === "W" || skill === "S" ? ("PRODUCTIVE" as const) : ("OBJECTIVE" as const),
+      deferred: false,
+      served: true,
+      right: points ?? 0,
+      wrong: 0,
+      blank: 0,
+      units: max,
+      points,
+      max,
+      unmatchedShort: 0,
+    });
+    const teil = computeTeilResult({
+      purpose: "VERIFICATION",
+      level: "B1",
+      modules: ["L", "SB", "H", "W", "S"],
+      states: { L: "SAT", SB: "SAT", H: "SAT", W: "SAT", S: "SAT" },
+      // The JSON's B1 example: L 20/30, H 24/30, SB 18/24, W 38/50, S 34/50 -> 145.67 of 200, passed.
+      parts: [part("L", 20, 30), part("SB", 18, 24), part("H", 24, 30), part("W", 38, 50), part("S", 34, 50)],
+      close: null,
+      ended: true,
+      ...over,
+    });
+    return { skills: {}, overall: null, pooled: null, status, verification: null, teil } as unknown as ComputedResult;
+  };
+  const of = (computed: ComputedResult, final: { status?: string; finalOutcome?: string | null } = {}) =>
+    integrationResultOf({
+      mode: "LEVEL_VERIFICATION",
+      claimedLevel: "B1",
+      result: { status: final.status ?? "AWAITING_REVIEW", computed, finalOverall: null, finalOutcome: final.finalOutcome ?? null, finalSkills: null },
+    });
+
+  it("gives the 200-point scores, floored to one decimal, the outcome and each module's minimum", () => {
+    const r = of(teilComputed());
+    expect(r).toEqual({
+      mode: "verification",
+      claimedLevel: "B1",
+      final: false,
+      level: null,
+      sublevel: null,
+      outcome: "PASS",
+      reached: true,
+      skills: {
+        READING: { level: null, reached: true, verdict: "PASS" },
+        GRAMMAR: { level: null, reached: true, verdict: "PASS" },
+        LISTENING: { level: null, reached: true, verdict: "PASS" },
+        WRITING: { level: null, reached: true, verdict: "PASS" },
+        SPEAKING: { level: null, reached: true, verdict: "PASS" },
+      },
+      scores: {
+        total: 145.6,
+        max: 200,
+        band: "BESTANDEN",
+        skills: {
+          READING: { points: 26.6, max: 40, minimum: 24, reached: true },
+          GRAMMAR: { points: 15, max: 20, minimum: 10, reached: true },
+          LISTENING: { points: 32, max: 40, minimum: 24, reached: true },
+          WRITING: { points: 38, max: 50, minimum: 30, reached: true },
+          SPEAKING: { points: 34, max: 50, minimum: 30, reached: true },
+        },
+      },
+    });
+  });
+
+  it("a module below its minimum fails the exam and its skill", () => {
+    const failed = computeTeilResult({
+      purpose: "VERIFICATION",
+      level: "B1",
+      modules: ["L", "S"],
+      states: { L: "SAT", S: "SAT" },
+      parts: [
+        { part: "L1", skill: "L", kind: "OBJECTIVE", deferred: false, served: true, right: 30, wrong: 0, blank: 0, units: 30, points: 30, max: 30, unmatchedShort: 0 },
+        { part: "S1", skill: "S", kind: "PRODUCTIVE", deferred: false, served: true, right: 0, wrong: 0, blank: 0, units: 1, points: 29, max: 50, unmatchedShort: 0 },
+      ],
+      close: null,
+      ended: true,
+    });
+    const body = of({ ...teilComputed(), teil: failed } as ComputedResult);
+    expect(body).toMatchObject({ outcome: "FAIL", reached: false, skills: { READING: { reached: true, verdict: "PASS" }, SPEAKING: { reached: false, verdict: "FAIL" } } });
+    expect(body?.scores).toMatchObject({ total: 69, max: 90, band: null, skills: { SPEAKING: { points: 29, minimum: 30, reached: false } } });
+    expect(Object.keys(body!.skills)).toEqual(["READING", "SPEAKING"]);
+  });
+
+  it("an open result (a module never sat) is INCONCLUSIVE: the teacher closes it", () => {
+    const open = teilComputed({ states: { L: "SAT", SB: "SAT", H: "SAT", W: "NOT_SAT", S: "NOT_SAT" } });
+    const body = of(open);
+    expect(body).toMatchObject({ outcome: "INCONCLUSIVE", reached: null, skills: { WRITING: { reached: null, verdict: null }, SPEAKING: { reached: null, verdict: null } } });
+    // The modules sat still carry their points; the maximum counts only those.
+    expect(body?.scores).toMatchObject({ max: 100, band: null });
+    expect(Object.keys(body!.scores!.skills)).toEqual(["READING", "GRAMMAR", "LISTENING"]);
+  });
+
+  it("while writing or speaking waits for its bands: no outcome and no scores yet", () => {
+    const waiting = computeTeilResult(pendingInput());
+    expect(waiting.pending).toBe(true);
+    const body = of({ ...teilComputed(), teil: waiting } as ComputedResult);
+    expect(body).toMatchObject({ outcome: null, reached: null, scores: null, skills: { READING: { reached: true, verdict: "PASS" }, WRITING: { reached: null, verdict: null } } });
+  });
+
+  it("reads the teacher's outcome once final", () => {
+    expect(of(teilComputed(), { status: "FINAL", finalOutcome: "PASS" })).toMatchObject({ final: true, outcome: "PASS", reached: true });
+    expect(of(teilComputed(), { status: "FINAL", finalOutcome: "FAIL" })).toMatchObject({ final: true, outcome: "FAIL", reached: false });
+  });
+
+  it("an Abschlusstest reads as a course result with the same Teil fields", () => {
+    const r = integrationResultOf({ mode: "COURSE_TEST", claimedLevel: null, result: { status: "AWAITING_REVIEW", computed: teilComputed({ purpose: "FINAL" }), finalOverall: null, finalOutcome: null, finalSkills: null } });
+    expect(r).toMatchObject({ mode: "course", level: null, outcome: "PASS", reached: true, scores: { total: 145.6, band: "BESTANDEN" } });
+  });
+
+  it("an old result next to a Teil one has no scores key at all", () => {
+    const oldComputed = { skills: { READING: { level: "B1", verdict: "PASS" } }, overall: "B1", pooled: null, status: "READY", verification: { claimed: "B1", outcome: "PASS", reasons: [] } } as unknown as ComputedResult;
+    const old = integrationResultOf({ mode: "LEVEL_VERIFICATION", claimedLevel: "B1", result: { status: "AWAITING_REVIEW", computed: oldComputed, finalOverall: null, finalOutcome: null, finalSkills: null } });
+    expect(old && "scores" in old).toBe(false);
+    expect("scores" in of(teilComputed())!).toBe(true);
+  });
+});
+
+describe("integrationTeil: which exam a CRM verification gets", () => {
+  /** A set for every non-deferred component of every part of the level. */
+  const full = (level: TeilLevel): TeilStockCount[] =>
+    teilParts(level).flatMap((p) => p.components.filter((c) => c.format !== "DIALOG").map((c) => ({ level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
+  const req = (claimedLevel: "A1" | "B1" | "C1" | null, mode: "verification" | "placement" = "verification") => ({ mode, claimedLevel });
+
+  it("a fully stocked level: the Teil exam with all five modules", () => {
+    const teil = integrationTeil(req("B1"), teilLevelsStock(full("B1")));
+    expect(teil).toEqual(freezeTeil("VERIFICATION", "B1", ["L", "SB", "H", "W", "S"]));
+  });
+
+  it("a level with one module unstocked, an empty bank and a placement test: today's exam", () => {
+    const partly = full("B1").filter((c) => c.part !== "H2");
+    expect(integrationTeil(req("B1"), teilLevelsStock(partly))).toBeNull();
+    expect(integrationTeil(req("C1"), teilLevelsStock([]))).toBeNull();
+    expect(integrationTeil(req(null, "placement"), teilLevelsStock(full("B1")))).toBeNull();
+    expect(integrationTeil(req("A1"), teilLevelsStock(full("B1")))).toBeNull();
+  });
+});
+
+/** Every module sat, the writing task still without bands. */
+function pendingInput(): Parameters<typeof computeTeilResult>[0] {
+  return {
+    purpose: "VERIFICATION",
+    level: "B1",
+    modules: ["L", "W"],
+    states: { L: "SAT", W: "SAT" },
+    parts: [
+      { part: "L1", skill: "L", kind: "OBJECTIVE", deferred: false, served: true, right: 20, wrong: 0, blank: 0, units: 30, points: 20, max: 30, unmatchedShort: 0 },
+      { part: "W1", skill: "W", kind: "PRODUCTIVE", deferred: false, served: true, right: 0, wrong: 0, blank: 0, units: 1, points: null, max: 50, unmatchedShort: 0 },
+    ],
+    close: null,
+    ended: true,
+  };
+}
 
 describe("webhook signature", () => {
   it("verifies its own signature within five minutes and nothing else", () => {

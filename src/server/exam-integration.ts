@@ -8,12 +8,16 @@ import {
   VERIFICATION_TEMPLATE,
   integrationResultOf,
   integrationStatusOf,
+  integrationTeil,
   type CandidateRequest,
   type CandidateStatusBody,
 } from "@/lib/exam/integration";
+import { teilLevelsStock } from "@/lib/exam/teil/stock";
+import { teilExamTemplate } from "@/lib/exam/teil/templates";
 import { resolveSigningSecret } from "@/lib/signing-secret";
 import { createInvitation, examLinkUrl, linkVerdict } from "@/server/invite";
 import { bankCounts } from "@/server/panel";
+import { teilStockCounts } from "@/server/teil-sets";
 import { ensureTemplateBlueprint } from "@/server/template-blueprint";
 
 /**
@@ -113,8 +117,29 @@ export type CreateCandidateResult =
   | { ok: true; created: boolean; body: CandidateStatusBody }
   | { ok: false; code: "COVERAGE" | "EXAM" | "INVITE_FAILED" };
 
-/** Invites one student to the exam the request names, in the integration's name. */
-async function invite(ctx: IntegrationContext, req: CandidateRequest) {
+/**
+ * Invites one student to the exam the request names, in the integration's name. A verification at a level where all
+ * five Teil modules are stocked gets the Teil exam (plan 2026-12-04, P6.5); any other request, today's exam.
+ */
+export async function integrationInvite(ctx: IntegrationContext, req: CandidateRequest) {
+  const teil = integrationTeil(req, teilLevelsStock(await teilStockCounts(ctx.orgId)));
+  if (teil) {
+    const ensured = await ensureTemplateBlueprint(ctx.orgId, ctx.actorId, teilExamTemplate(teil.purpose), "tr");
+    if (!ensured.ok) return { ok: false as const, code: "COVERAGE" as const };
+    const r = await createInvitation({
+      orgId: ctx.orgId,
+      blueprintId: ensured.blueprint.id,
+      fullName: req.fullName,
+      email: req.email,
+      claimedLevel: req.claimedLevel,
+      locale: req.locale,
+      invitedBy: ctx.actorId,
+      ttlDays: req.expiresInDays,
+      teil,
+    });
+    if (!r.ok) return { ok: false as const, code: "INVITE_FAILED" as const };
+    return { ok: true as const, assessmentId: r.assessmentId };
+  }
   const template = readyTemplateByKey(req.mode === "placement" ? PLACEMENT_TEMPLATE : VERIFICATION_TEMPLATE);
   if (!template) return { ok: false as const, code: "EXAM" as const };
   // Template exams carry their name in the panel's language; the school's panel default is Turkish.
@@ -153,7 +178,7 @@ export async function createOrReuseCandidate(ctx: IntegrationContext, req: Candi
   if (existing) {
     const body = await statusBodyOf(existing, now);
     if (body.status !== "expired") return { ok: true, created: false, body };
-    const fresh = await invite(ctx, req);
+    const fresh = await integrationInvite(ctx, req);
     if (!fresh.ok) return fresh;
     const [row] = await db
       .update(integrationCandidates)
@@ -164,7 +189,7 @@ export async function createOrReuseCandidate(ctx: IntegrationContext, req: Candi
     return { ok: true, created: true, body: await statusBodyOf(row, now) };
   }
 
-  const fresh = await invite(ctx, req);
+  const fresh = await integrationInvite(ctx, req);
   if (!fresh.ok) return fresh;
   const inserted = await db
     .insert(integrationCandidates)
