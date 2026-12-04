@@ -693,7 +693,7 @@ export function DialogTask({
   return (
     <div className={TASK_SPLIT}>
       <div className={TASK_LEFT}>
-        {item.part ? <PartHeader part={item.part} /> : null}
+        {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {flow.phase === "PREPARE" ? <DialogInfo /> : null}
         <TaskImages sequence={item.sequence} images={content.images} />
         <TaskPromptCard text={item.prompt} points={content.studentPoints} />
