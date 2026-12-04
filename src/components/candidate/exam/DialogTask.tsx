@@ -34,6 +34,7 @@ import {
   type DialogWhere,
 } from "./dialog-flow";
 import { TaskImages } from "./ExamImage";
+import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
 import { PartHeader } from "./PartHeader";
 import { Clock, LevelMeter, SPEAKING_VIDEO } from "./SpeakingPanel";
@@ -412,7 +413,7 @@ export function DialogTask({
   const mounted = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const cameraRef = useRef<TaskCamera | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   /** The line of the turn being played (the turn route's signed URL). */
   const lineSrc = useRef<string | null>(null);
@@ -449,30 +450,25 @@ export function DialogTask({
     return () => engine?.suppressVoice("dialog", false);
   }, [engine, talking]);
 
-  // The camera picture: the proctoring camera when it runs, else one of its own (as the speaking task does).
+  // The camera picture and the microphone: the proctoring camera, followed as it changes (a resume after a reload
+  // starts it anew while this task is on screen), else one of its own (as the speaking task does).
+  const errorText = useRef(f);
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      let stream = engine?.cameraStream ?? null;
-      if (!stream || stream.getTracks().every((tr) => tr.readyState === "ended")) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        } catch (err) {
-          if (!cancelled) setMediaError(f(MEDIA_ERROR_KEY[mediaErrorKind(err)]));
-          return;
-        }
-      }
-      if (cancelled) return;
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        void videoRef.current.play().catch(() => undefined);
-      }
-    })();
+    errorText.current = f;
+  });
+  useEffect(() => {
+    const camera = followTaskCamera({
+      engine,
+      openOwn: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
+      onStream: (stream) => showStream(videoRef.current, stream),
+      onError: (err) => setMediaError(errorText.current(MEDIA_ERROR_KEY[mediaErrorKind(err)])),
+    });
+    cameraRef.current = camera;
     return () => {
-      cancelled = true;
+      camera.stop();
+      if (cameraRef.current === camera) cameraRef.current = null;
     };
-  }, [engine, f]);
+  }, [engine]);
 
   // Leaving the task (the section's time ran out): the answer being recorded is still sent, the line stops.
   useEffect(() => {
@@ -570,7 +566,7 @@ export function DialogTask({
 
   /** The microphone for the answer: the proctoring stream's audio, else a microphone of its own. */
   async function microphone(): Promise<{ tracks: MediaStreamTrack[]; own: MediaStream | null }> {
-    const live = (streamRef.current?.getAudioTracks() ?? []).filter((tr) => tr.readyState === "live");
+    const live = (cameraRef.current?.current()?.getAudioTracks() ?? []).filter((tr) => tr.readyState === "live");
     if (live.length) return { tracks: live.map((tr) => tr.clone()), own: null };
     const own = await navigator.mediaDevices.getUserMedia({ audio: true });
     return { tracks: own.getAudioTracks(), own };

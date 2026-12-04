@@ -27,6 +27,7 @@ import { initialSpeakingPhase, type SpeakingPhase } from "./speaking-flow";
 import { canAdvance, stepAt } from "./speaking-steps";
 import { PartHeader } from "./PartHeader";
 import { StimulusImages } from "./StimulusImages";
+import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TaskSourceText } from "./TaskSource";
 
 type PlayState = "IDLE" | "LOADING" | "PLAYING" | "FAILED";
@@ -382,7 +383,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const cameraRef = useRef<TaskCamera | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const startedAt = useRef(0);
 
@@ -402,29 +403,25 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
     return () => engine?.suppressVoice("speaking", false);
   }, [engine, phase]);
 
+  // The camera: the proctoring camera, followed as it changes (a resume after a reload starts it anew while this
+  // task is on screen), else one of its own.
+  const errorText = useRef(f);
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      let stream = engine?.cameraStream ?? null;
-      if (!stream || stream.getTracks().every((tr) => tr.readyState === "ended")) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        } catch (err) {
-          if (!cancelled) setError(f(MEDIA_ERROR_KEY[mediaErrorKind(err)]));
-          return;
-        }
-      }
-      if (cancelled) return;
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        void videoRef.current.play().catch(() => undefined);
-      }
-    })();
+    errorText.current = f;
+  });
+  useEffect(() => {
+    const camera = followTaskCamera({
+      engine,
+      openOwn: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
+      onStream: (stream) => showStream(videoRef.current, stream),
+      onError: (err) => setError(errorText.current(MEDIA_ERROR_KEY[mediaErrorKind(err)])),
+    });
+    cameraRef.current = camera;
     return () => {
-      cancelled = true;
+      camera.stop();
+      if (cameraRef.current === camera) cameraRef.current = null;
     };
-  }, [engine, f]);
+  }, [engine]);
 
   // Think time, then recording starts by itself. With a recording as the source, the think time waits for it.
   useEffect(() => {
@@ -445,7 +442,9 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
   }, [phase, heard]);
 
   async function begin() {
-    if (!content || !streamRef.current) {
+    // The camera running now (after a resume it is not the one this task found when it opened).
+    const stream = cameraRef.current?.current() ?? null;
+    if (!content || !stream) {
       setPhase("FAILED");
       return;
     }
@@ -453,7 +452,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
       const mime = pickRecorderMime("video");
       const uploader = await ChunkedUploader.open(token, "/exam/media/init", { sectionPosition, sequence: item.sequence }, mime || "video/webm");
       // Record a copy of the tracks so stopping the recorder never touches the proctoring camera.
-      const recStream = new MediaStream(streamRef.current.getTracks().map((tr) => tr.clone()));
+      const recStream = new MediaStream(stream.getTracks().map((tr) => tr.clone()));
       const recorder = new MediaRecorder(recStream, mime ? { mimeType: mime, videoBitsPerSecond: 600_000 } : undefined);
       recorderRef.current = recorder;
       recorder.ondataavailable = (e) => uploader.push(e.data);
