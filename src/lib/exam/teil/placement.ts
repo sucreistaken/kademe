@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BlueprintConfig, SectionConfig } from "../blueprint";
 import { BAND_CENTER, levelFromTheta } from "../cefr";
 import type { ItemSnapshot, Section } from "../types";
-import { freezePart, isDeferredPart, skillOfSection, teilFrozenPartSchema, type TeilFrozenPart } from "./config";
+import { freezePart, isDeferredPart, skillOfSection, teilFrozenPartSchema, teilSpeakingMinutes, type TeilFrozenPart } from "./config";
 import { TEIL_TEMPLATE, teilPart } from "./template";
 import { TEIL_LEVELS, type TeilFormat, type TeilLevel, type TeilPart, type TeilSkill, type TeilStockCount } from "./types";
 
@@ -215,6 +215,37 @@ export function teilPlacementStage(
   }
   const parts = levels.flatMap((level) => ready.filter((p) => p.level === level));
   return { levels, parts, minutes: parts.reduce((sum, p) => sum + p.minutes, 0), units: parts.reduce((sum, p) => sum + partUnits(p), 0) };
+}
+
+/** A task's own timer as a speaking set carries it (think, then answer). */
+export type PlacementTaskTimer = { thinkSeconds: number; answerSeconds: number };
+
+/**
+ * Whether a set's own timers fit its part's template minutes (lead decision 2026-12-04): its tasks, counted the way a
+ * speaking clock counts them (`teilSpeakingMinutes`: think + answer + the minute per task), need no more than the part's
+ * minutes, so the section's clock stays the template's. A set without timers (writing: a text has no timer) fits.
+ */
+export function setFitsPart(part: Pick<TeilFrozenPart, "minutes">, timers: readonly PlacementTaskTimer[]): boolean {
+  return teilSpeakingMinutes(part.minutes, timers) <= part.minutes;
+}
+
+/**
+ * The sets a placement section draws from (lead decision 2026-12-04): per part, its sets whose own timers fit the part
+ * (`setFitsPart`); a part without any such set keeps every servable set, and the section's clock then follows the drawn
+ * task (`teilSpeakingMinutes`). Sets of other parts pass unchanged; the order is kept.
+ */
+export function preferFittingSets<S extends { id: string; level: string; part: string }>(
+  parts: readonly Pick<TeilFrozenPart, "level" | "id" | "minutes">[],
+  sets: readonly S[],
+  timersOf: (setId: string) => readonly PlacementTaskTimer[],
+): S[] {
+  const dropped = new Set<string>();
+  for (const part of parts) {
+    const own = sets.filter((s) => s.level === part.level && s.part === part.id);
+    const fitting = own.filter((s) => setFitsPart(part, timersOf(s.id)));
+    if (fitting.length > 0) for (const s of own) if (!fitting.includes(s)) dropped.add(s.id);
+  }
+  return sets.filter((s) => !dropped.has(s.id));
 }
 
 /** Every plan a section can get with everything stocked: one per bracket (reading, listening) or per level (W, S). */

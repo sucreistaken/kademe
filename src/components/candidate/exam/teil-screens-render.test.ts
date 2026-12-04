@@ -432,6 +432,63 @@ describe("a Teil module's introduction", () => {
   });
 });
 
+/** A Teil placement's sections as loadState gives them: objective sections carry their route's parts, no `teil`. */
+const PLACEMENT: SectionSummary[] = [
+  summary("GRAMMAR", 1, 23, { itemsLabel: "2", parts: [{ id: "Teil 1", label: "Teil 1" }, { id: "Teil 2", label: "Teil 2" }] }),
+  summary("READING", 2, 27, { itemsLabel: "2", parts: [{ id: "Teil 1", label: "Teil 1" }, { id: "Teil 2", label: "Teil 2" }] }),
+  summary("LISTENING", 3, 22, { itemsLabel: "2", parts: [{ id: "Teil 1", label: "Teil 1" }, { id: "Teil 2", label: "Teil 2" }] }),
+  summary("WRITING", 4, 10, { itemsLabel: "1" }),
+  summary("SPEAKING", 5, 10, { itemsLabel: "2" }),
+];
+
+describe("a Teil placement's introductions (plan 2026-12-04-teil-placement, seam: no promised question count)", () => {
+  const placementIntro = (section: Section, locale: CandidateLocale = "en") => {
+    const s = PLACEMENT.find((x) => x.section === section)!;
+    return inLocale(
+      locale,
+      createElement(SectionIntro, {
+        sections: PLACEMENT,
+        cur: { section, position: s.position, total: 5, serverNow: "2026-12-04T10:00:00.000Z", deadlineAt: null, remainingMs: null, answered: 0, itemTotal: null, item: null, group: null, listening: null, nav: null },
+        maxPlays: 2,
+        mode: "PLACEMENT",
+        claimedLevel: null,
+        clipboardBlock: true,
+        warmHere: INITIAL_WARMUP,
+        warmDo: () => undefined,
+        busy: false,
+        onStart: () => undefined,
+        failure: null,
+        headingRef: null,
+      }),
+    );
+  };
+
+  it("counts an objective section's parts and its minutes, never a number of questions, with today's placement rules", () => {
+    const html = placementIntro("GRAMMAR");
+    expect(html).toContain("2 parts");
+    expect(html).toContain("23 min");
+    expect(html).not.toMatch(/\d+ questions/);
+    expect(html).not.toContain("teil-parts");
+    expect(html).toContain(escape(candidateT("en")("examNav.ruleGRAMMARFixed")));
+    expect(placementIntro("WRITING")).toContain("1 task");
+  });
+
+  it.each(CANDIDATE_LOCALES)("%s: has every text in the dictionary and names no level", (locale) => {
+    for (const section of ["GRAMMAR", "READING", "LISTENING", "WRITING", "SPEAKING"] as const) {
+      const html = placementIntro(section, locale);
+      expect(html).not.toContain("teilExam.");
+      expect(html).not.toMatch(/\b(?:A1|A2|B1|B2|C1|C2)\b/);
+    }
+  });
+
+  it("counts parts on the consent tiles too", () => {
+    const html = consent(undefined, "en", { mode: "PLACEMENT", sections: PLACEMENT, estimatedMinutes: 108 });
+    expect(html.match(/2 parts/g)).toHaveLength(3);
+    expect(html).not.toMatch(/\d+ questions/);
+    expect(html).toContain("1 task");
+  });
+});
+
 function consent(teil: CandidateState["teil"] | undefined, locale: CandidateLocale = "en", over: Partial<CandidateState> = {}) {
   const state: CandidateState = {
     step: "CONSENT",

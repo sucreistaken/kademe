@@ -8,7 +8,9 @@ import {
   freezeTeilPlacement,
   placementLevelOf,
   placementPartsByRule,
+  preferFittingSets,
   resolvedTeilPlacement,
+  setFitsPart,
   teilPlacementEnabled,
   teilPlacementMinutes,
   teilPlacementRoute,
@@ -218,6 +220,45 @@ describe("withPlacementLabels", () => {
     const out = withPlacementLabels([plain, tagged]);
     expect(out[0]).toBe(plain);
     expect(tagged.teil?.candidateLabel).toBeUndefined();
+  });
+});
+
+describe("sets whose own timers fit their part (lead decision 2026-12-04)", () => {
+  const part = (level: TeilLevel, id: string) => tp.parts.find((p) => p.level === level && p.id === id)!;
+  const set = (id: string, level: TeilLevel, partId: string) => ({ id, level, part: partId });
+  const talk = (thinkSeconds: number, answerSeconds: number) => ({ thinkSeconds, answerSeconds });
+
+  it("fits when think, answer and the minute per task stay within the part's minutes", () => {
+    // B2 Sprechen 2: 8 minutes.
+    expect(part("B2", "S2").minutes).toBe(8);
+    expect(setFitsPart(part("B2", "S2"), [talk(120, 300)])).toBe(true);
+    expect(setFitsPart(part("B2", "S2"), [talk(180, 300)])).toBe(false);
+    // A printed preparation of 15 minutes never fits an 8-minute part.
+    expect(setFitsPart(part("B2", "S2"), [talk(900, 240)])).toBe(false);
+    // A writing task carries no timer and always fits.
+    expect(setFitsPart(part("B1", "W3"), [])).toBe(true);
+  });
+
+  it("keeps only the fitting sets of a part that has one, every set of a part that has none, other parts untouched", () => {
+    const timers: Record<string, ReturnType<typeof talk>[]> = {
+      "b1-s1-short": [talk(30, 60)],
+      "b1-s2-long": [talk(900, 180)],
+      "b1-s2-short": [talk(60, 240)],
+      "b1-s2-long2": [talk(600, 240)],
+      "c1-s3-long": [talk(900, 240)],
+      "c1-s3-longer": [talk(1200, 300)],
+    };
+    const sets = [
+      set("b1-s1-short", "B1", "S1"),
+      set("b1-s2-long", "B1", "S2"),
+      set("b1-s2-short", "B1", "S2"),
+      set("b1-s2-long2", "B1", "S2"),
+      set("c1-s3-long", "C1", "S3"),
+      set("c1-s3-longer", "C1", "S3"),
+      set("a2-l2", "A2", "L2"),
+    ];
+    const kept = preferFittingSets([part("B1", "S1"), part("B1", "S2"), part("C1", "S3")], sets, (id) => timers[id] ?? []);
+    expect(kept.map((s) => s.id)).toEqual(["b1-s1-short", "b1-s2-short", "c1-s3-long", "c1-s3-longer", "a2-l2"]);
   });
 });
 

@@ -40,13 +40,13 @@ import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
 import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilFrozenPart, type TeilPurpose } from "@/lib/exam/teil/config";
-import { resolvedTeilPlacement, teilPlacementMinutes, teilPlacementStage, withPlacementLabels, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { preferFittingSets, resolvedTeilPlacement, teilPlacementMinutes, teilPlacementStage, withPlacementLabels, type PlacementTaskTimer, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilPlacementRunEstimate } from "@/lib/exam/reestimate-run";
 import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
-import type { TeilItemTag, TeilLevel } from "@/lib/exam/teil/types";
+import type { TeilItemTag, TeilLevel, TeilPlanRow } from "@/lib/exam/teil/types";
 import { playsAllowed } from "@/lib/exam/listening-plays";
 import { drawFormatOf } from "@/lib/exam/item-format";
 import { hasAnswer, scoreItem } from "@/lib/exam/item-scoring";
@@ -196,7 +196,11 @@ export type SectionSummary = {
   done: boolean;
   /** Closed without a question because the bank had none left (BANK_EMPTY); the student is told. */
   skipped?: boolean;
-  /** A Teil module: its parts in order, with their German labels ("Lesen 1"). Absent for every other exam. */
+  /**
+   * A Teil module: its parts in order, with their German labels ("Lesen 1"). A Teil placement's objective section: its
+   * route's parts as the candidate sees them ("Teil 1", "Teil 2"), so the screens count parts, not questions. Absent
+   * for every other exam.
+   */
   parts?: Array<{ id: string; label: string }>;
   /** A Teil module: labels of its parts not part of this exam (dialogue until step 6). */
   omittedParts?: string[];
@@ -315,28 +319,29 @@ export async function progressSummary(ctx: ExamCandidateContext) {
 
 /**
  * A Teil placement section's clock and amount as the candidate is told them (plan 2026-12-04-teil-placement, P1.4):
- * a started section its run's own minutes, a section not started yet the minutes and units (writing, speaking: tasks)
+ * a started section its run's own minutes, a section not started yet the minutes and parts (writing, speaking: tasks)
  * of the route the pooled estimate of the finished objective sections gives it now. A section's config duration is the
- * longest route, so it is never shown. The amount of a started section is its route at the estimate it started from
- * (every part stocked); nothing reads it once the section runs, the screens count the served items then.
+ * longest route, so it is never shown. An objective section is announced by its parts ("Teil 1", "Teil 2"), never by a
+ * number of questions: a drawn set can hold fewer units than its part's template, and nothing is drawn before the
+ * section starts. The amount of a started section is its route at the estimate it started from (every part stocked);
+ * nothing reads it once the section runs, the screens count the served items then.
  */
-async function placementSectionViews(
-  assessmentId: string,
-  tp: ResolvedTeilPlacement,
-  sections: readonly SectionConfig[],
-): Promise<Map<Section, { minutes: number; itemsLabel: string }>> {
+async function placementSectionViews(assessmentId: string, tp: ResolvedTeilPlacement, sections: readonly SectionConfig[]): Promise<Map<Section, PlacementSectionView>> {
   const [attempt] = await db.select().from(attempts).where(eq(attempts.assessmentId, assessmentId)).limit(1);
   const runs = attempt ? await runsOf(attempt.id) : [];
-  const views = new Map<Section, { minutes: number; itemsLabel: string }>();
+  const views = new Map<Section, PlacementSectionView>();
   for (const s of sections) {
     const run = runs.find((r) => r.section === s.section && r.startedAt);
     const before = run ? runs.filter((r) => r.orderIndex < run.orderIndex) : runs;
     const stage = teilPlacementStage(tp, s.section, pooledOf(before)?.mean ?? null);
     const minutes = run?.startedAt && run.deadlineAt ? Math.round((run.deadlineAt.getTime() - run.startedAt.getTime()) / 60_000) : stage.minutes;
-    views.set(s.section, { minutes, itemsLabel: String(isObjectiveSection(s.section) ? stage.units : stage.parts.length) });
+    const parts = stage.parts.map((_, i) => ({ id: `Teil ${i + 1}`, label: `Teil ${i + 1}` }));
+    views.set(s.section, { minutes, itemsLabel: String(stage.parts.length), ...(isObjectiveSection(s.section) ? { parts } : {}) });
   }
   return views;
 }
+
+type PlacementSectionView = { minutes: number; itemsLabel: string; parts?: Array<{ id: string; label: string }> };
 
 export async function loadState(ctx: ExamCandidateContext): Promise<CandidateState> {
   const cfg = ctx.assessment.config;
@@ -370,6 +375,8 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
               omittedParts: teilModuleParts(teil, s.section, true).map((p) => teilPartLabel(p.id)),
             }
           : {}),
+        // A Teil placement's objective section: its route's parts as the candidate sees them, so it is announced by parts.
+        ...(placed?.get(s.section)?.parts ? { parts: placed.get(s.section)!.parts } : {}),
       };
     }),
     proctoring: cfg.proctoring,
@@ -872,9 +879,10 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
  * A Teil placement section (plan 2026-12-04-teil-placement, P1.1, T4 and T9): the route of `teilPlacementStage` from the
  * pooled estimate of the finished objective sections (grammar: A1 then B1, whatever the estimate), over the parts with
  * a servable set for every component; one set per part, unseen by this student first (`drawTeilSets`), in route order
- * (easy level first). Writing and speaking tasks are asked at the routed level. The clock is the routed parts' template
- * minutes; a speaking section's is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`). Nothing
- * servable plans nothing, and the section is skipped as an empty bank is.
+ * (easy level first). Writing and speaking tasks are asked at the routed level. A speaking part draws among its sets
+ * whose own timers fit the part's minutes (`preferFittingSets`), and among all its servable sets only when none fits.
+ * The clock is the routed parts' template minutes; a speaking section's is never shorter than its drawn tasks' own
+ * timers (`teilSpeakingMinutes`). Nothing servable plans nothing, and the section is skipped as an empty bank is.
  */
 async function planTeilPlacementSection(ctx: ExamCandidateContext, attemptId: string, s: SectionConfig, tp: ResolvedTeilPlacement): Promise<SectionPlan> {
   const skill = skillOfSection(s.section);
@@ -887,16 +895,31 @@ async function planTeilPlacementSection(ctx: ExamCandidateContext, attemptId: st
   const posterior = await provisionalPosterior(attemptId);
   const stage = teilPlacementStage(tp, s.section, posterior?.mean ?? null, stocked);
   if (stage.parts.length === 0) return { itemPlan: [], taskLevels: null, poolEmpty: false };
+  // Speaking: the stocked official sets carry their printed preparation (up to 20 minutes at C1), so the draw prefers
+  // the sets whose own timers fit the part's minutes (lead decision 2026-12-04). Writing tasks carry no timer.
+  const routed = new Set(sets.filter((x) => stage.parts.some((p) => p.level === x.level && p.id === x.part)).map((x) => x.id));
+  const timers = s.section === "SPEAKING" ? await placementTaskTimers(rows.filter((r) => routed.has(r.setId))) : null;
+  const drawable = timers ? preferFittingSets(stage.parts, sets, (setId) => timers.bySet.get(setId) ?? []) : sets;
   const seen = await teilSetsSeenBy(ctx.assessment.orgId, ctx.candidate.email, ctx.assessment.id);
-  const draws = drawTeilSets({ parts: stage.parts, sets, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
+  const draws = drawTeilSets({ parts: stage.parts, sets: drawable, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
   const itemPlan = teilItemPlan(draws, rows);
   // Writing and speaking serve one level (T4), so every task is asked at it.
   const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => stage.levels[0]);
-  if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false, minutes: stage.minutes };
-  // The placement's speaking parts are monologues (T3): each task's think and answer time, no dialogue turns.
-  const tasks = await db.select({ content: items.content }).from(items).where(inArray(items.id, itemPlan));
-  const timers = tasks.flatMap((t) => (t.content.kind === "SPEAKING" ? [{ thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds }] : []));
-  return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(stage.minutes, timers) };
+  if (!timers || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false, minutes: stage.minutes };
+  // The placement's speaking parts are monologues (T3): each drawn task's think and answer time, no dialogue turns; a
+  // part with no fitting set lets the clock follow its drawn task.
+  return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(stage.minutes, itemPlan.flatMap((id) => timers.byItem.get(id) ?? [])) };
+}
+
+/** The speaking timers of the given plan rows' items, per item and per set (monologues: think and answer, no turns). */
+async function placementTaskTimers(rows: readonly TeilPlanRow[]) {
+  const ids = rows.map((r) => r.id);
+  const tasks = ids.length ? await db.select({ id: items.id, content: items.content }).from(items).where(inArray(items.id, ids)) : [];
+  const byItem = new Map<string, PlacementTaskTimer[]>();
+  for (const t of tasks) if (t.content.kind === "SPEAKING") byItem.set(t.id, [{ thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds }]);
+  const bySet = new Map<string, PlacementTaskTimer[]>();
+  for (const r of rows) bySet.set(r.setId, [...(bySet.get(r.setId) ?? []), ...(byItem.get(r.id) ?? [])]);
+  return { byItem, bySet };
 }
 
 /**

@@ -133,9 +133,9 @@ export function IntroConsent({
 
   // The amount on a section tile: "10 soru", "6 metin", "2 görev". An adaptive
   // range reads "12-18 soru" here (short enough for one line); the exam's own
-  // section intro explains that it depends on the answers. A Teil module counts its parts.
+  // section intro explains that it depends on the answers. A Teil module, and a Teil placement's objective section, count parts.
   const amount = (s: CandidateState["sections"][number]) =>
-    teil
+    teil || s.parts
       ? te("parts", { n: s.parts?.length ?? Number(s.itemsLabel) })
       : s.itemsLabel.includes("-")
         ? t("items", { n: s.itemsLabel })

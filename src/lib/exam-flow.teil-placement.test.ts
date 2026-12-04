@@ -162,20 +162,50 @@ describe("startSection: a Teil placement routes each section", () => {
     expect(minutesOf(run)).toBe(10);
   });
 
-  it("asks speaking at 0.7 as the one B2 monologue, on its template minutes or its timers' when longer", async () => {
+  const talk = (id: string, thinkSeconds: number, answerSeconds: number) => ({ id, content: { kind: "SPEAKING", thinkSeconds, answerSeconds, maxTakes: 1 } });
+  const speakingAt = (mean: number) => [doneRun("GRAMMAR", 1, mean), doneRun("READING", 2, mean), doneRun("LISTENING", 3, mean), doneRun("WRITING", 4)];
+
+  it("asks speaking at 0.7 as the one B2 monologue, on its template minutes or its timers' when no set fits", async () => {
     h.stock = { sets: [set("b2/s2", "B2", "S2", "AUDIO"), set("b1/s1", "B1", "S1", "AUDIO")], rows: [row("b2-talk", "b2/s2"), row("b1-talk", "b1/s1")] };
-    const done = [doneRun("GRAMMAR", 1, 0.7), doneRun("READING", 2, 0.7), doneRun("LISTENING", 3, 0.7), doneRun("WRITING", 4)];
-    fake.results = [done, done, [{ content: { kind: "SPEAKING", thinkSeconds: 60, answerSeconds: 180, maxTakes: 1 } }]];
+    const done = speakingAt(0.7);
+    // The timers of the routed part's sets are read before the draw (only B2 Sprechen 2's here).
+    fake.results = [done, done, [talk("b2-talk", 60, 180)]];
     await startSection(placementCtx(), 5);
     const run = runWritten("SPEAKING");
     expect(run).toMatchObject({ itemPlan: ["b2-talk"], taskLevels: ["B2"], navigable: false });
     expect(minutesOf(run)).toBe(8);
 
     fake.calls = [];
-    fake.results = [done, done, [{ content: { kind: "SPEAKING", thinkSeconds: 900, answerSeconds: 240, maxTakes: 1 } }]];
+    fake.results = [done, done, [talk("b2-talk", 900, 240)]];
     await startSection(placementCtx(), 5);
-    // 900 + 240 + 60 seconds = 20 minutes against the part's 8.
+    // The part's only set does not fit: it is served, and 900 + 240 + 60 seconds = 20 minutes against the part's 8.
+    expect(runWritten("SPEAKING").itemPlan).toEqual(["b2-talk"]);
     expect(minutesOf(runWritten("SPEAKING"))).toBe(20);
+  });
+
+  it("draws a speaking set whose own timers fit the part's minutes over one that does not, whatever the draw", async () => {
+    h.stock = {
+      sets: [set("b1/s1-a", "B1", "S1", "AUDIO"), set("b1/s2-long", "B1", "S2", "AUDIO"), set("b1/s2-short", "B1", "S2", "AUDIO"), set("b1/s2-long2", "B1", "S2", "AUDIO")],
+      rows: [row("s1-a", "b1/s1-a"), row("s2-long", "b1/s2-long"), row("s2-short", "b1/s2-short"), row("s2-long2", "b1/s2-long2")],
+    };
+    const done = speakingAt(-0.5);
+    // B1: Sprechen 1 (3 minutes) and Sprechen 2 (7); a printed 15-minute preparation never fits 7 minutes.
+    const timers = [talk("s1-a", 30, 60), talk("s2-long", 900, 180), talk("s2-short", 60, 240), talk("s2-long2", 600, 240)];
+    const random = vi.spyOn(Math, "random");
+    try {
+      for (const draw of [0, 0.4, 0.99]) {
+        random.mockReturnValue(draw);
+        fake.calls = [];
+        fake.results = [done, done, timers];
+        await startSection(placementCtx(), 5);
+        const run = runWritten("SPEAKING");
+        expect(run).toMatchObject({ itemPlan: ["s1-a", "s2-short"], taskLevels: ["B1", "B1"] });
+        // 3 + 7 template minutes; the drawn tasks need 150 + 360 seconds, so the clock stays the template's.
+        expect(minutesOf(run)).toBe(10);
+      }
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it("skips a section with nothing servable as an empty bank (BANK_EMPTY), without asking what was seen", async () => {
@@ -347,33 +377,38 @@ describe("loadState: a Teil placement's clocks and amounts", () => {
     const state = await loadState(placementCtx());
     expect(state.step).toBe("CONSENT");
     expect(state.estimatedMinutes).toBe(108);
-    expect(state.sections.map((s) => [s.section, s.minutes, s.itemsLabel, s.navigable])).toEqual([
-      ["GRAMMAR", 23, "20", true],
-      ["READING", 27, "18", true],
-      ["LISTENING", 22, "18", true],
-      ["WRITING", 10, "1", true],
-      ["SPEAKING", 10, "2", false],
+    // Objective sections are announced by their parts, never by a number of questions a drawn set may not hold.
+    expect(state.sections.map((s) => [s.section, s.minutes, s.itemsLabel, s.navigable, s.parts?.map((p) => p.label).join(",") ?? null])).toEqual([
+      ["GRAMMAR", 23, "2", true, "Teil 1,Teil 2"],
+      ["READING", 27, "2", true, "Teil 1,Teil 2"],
+      ["LISTENING", 22, "2", true, "Teil 1,Teil 2"],
+      ["WRITING", 10, "1", true, null],
+      ["SPEAKING", 10, "2", false, null],
     ]);
     expect("teil" in state).toBe(false);
-    expect(state.sections.every((s) => !("parts" in s))).toBe(true);
+    expect(state.sections.every((s) => !("omittedParts" in s))).toBe(true);
   });
 
   it("routes the sections not started from the grammar estimate, and shows a started section its run's clock", async () => {
     h.consented = false;
     fake.results = [[h.attempt], [doneRun("GRAMMAR", 1, -2.3)]];
     const after = await loadState(placementCtx());
-    // -2.3: reading A1 + A2 (8 + 10 minutes, 5 + 8 units); writing and speaking at A1.
+    // -2.3: reading A1 + A2 (8 + 10 minutes, two parts); writing and speaking at A1 (one task, two tasks).
     expect(after.sections.map((s) => [s.section, s.minutes, s.itemsLabel])).toEqual([
-      ["GRAMMAR", 20, "20"],
-      ["READING", 18, "13"],
-      ["LISTENING", 16, "14"],
+      ["GRAMMAR", 20, "2"],
+      ["READING", 18, "2"],
+      ["LISTENING", 16, "2"],
       ["WRITING", 20, "1"],
       ["SPEAKING", 7, "2"],
     ]);
 
     fake.results = [[h.attempt], [doneRun("GRAMMAR", 1, -0.3)]];
     const b1 = await loadState(placementCtx());
-    expect(b1.sections.find((s) => s.section === "READING")).toMatchObject({ minutes: 27, itemsLabel: "18" });
+    expect(b1.sections.find((s) => s.section === "READING")).toMatchObject({ minutes: 27, itemsLabel: "2" });
+    // 0.7 places speaking at B2: one monologue part.
+    fake.results = [[h.attempt], [doneRun("GRAMMAR", 1, 0.7)]];
+    const b2 = await loadState(placementCtx());
+    expect(b2.sections.find((s) => s.section === "SPEAKING")).toMatchObject({ minutes: 8, itemsLabel: "1" });
   });
 
   it("leaves an old placement's state as it was", async () => {
@@ -382,6 +417,7 @@ describe("loadState: a Teil placement's clocks and amounts", () => {
     const state = await loadState(ctxWith(config));
     expect(state.estimatedMinutes).toBe(config.sections.filter((s) => s.enabled).reduce((n, s) => n + s.durationMinutes, 0));
     expect(state.sections.map((s) => s.minutes)).toEqual(config.sections.filter((s) => s.enabled).map((s) => s.durationMinutes));
+    expect(state.sections.every((s) => !("parts" in s))).toBe(true);
     expect(fake.calls).toEqual([]);
   });
 });

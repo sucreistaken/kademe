@@ -85,7 +85,8 @@ export function SectionIntro({
       </div>
       {(() => {
         const s = sections.find((x) => x.position === cur.position)!;
-        const count = teil
+        // A Teil module, and a Teil placement's objective section (`parts` without `teil`), count parts, not questions.
+        const count = teil || s.parts
           ? te("parts", { n: s.parts?.length ?? Number(s.itemsLabel) })
           : s.itemsLabel.includes("-")
             ? t("itemsAdaptive", { range: s.itemsLabel })
