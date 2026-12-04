@@ -114,7 +114,7 @@ describe("teilInvitationName", () => {
   it("no name has an em-dash", () => {
     for (const purpose of TEIL_PURPOSES) {
       const t = teilExamTemplate(purpose);
-      expect(JSON.stringify([t.name, t.summary])).not.toContain("—");
+      expect(JSON.stringify([t.name, t.summary])).not.toContain("\u2014");
     }
   });
 });

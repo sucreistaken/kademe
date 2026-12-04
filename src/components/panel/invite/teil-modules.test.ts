@@ -88,7 +88,7 @@ describe("the module picker", () => {
   });
 
   it("has no em-dash in any language", () => {
-    for (const locale of ["tr", "en", "de"] as const) expect(picker(locale)).not.toContain("—");
+    for (const locale of ["tr", "en", "de"] as const) expect(picker(locale)).not.toContain("\u2014");
   });
 });
 
