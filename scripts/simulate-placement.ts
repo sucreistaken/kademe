@@ -25,12 +25,22 @@
  * 2026-10-24.
  * Run: pnpm tsx scripts/simulate-placement.ts   (RUNS=1000 for a quick look;
  * ITEM_GUESS=0 to let ordinary items be answered without guessing).
+ *
+ * --teil (plan 2026-12-04-teil-placement, P2): only the placement on Teil sets against today's placement, 3000
+ * students per level (RUNS), seeds 2026 and 7, true levels A0 to C2, students who guess and students who leave what
+ * they do not know blank: exact / within one / placed too high / placed too low, the mean exact over A1 to C1, the
+ * route's minutes per true level and the Teil gate (`teilPlacementGateFailures`). Rows: the default route (gaps / 2,
+ * src/lib/exam/teil/placement-estimate.ts), the plan as written (gaps / 4) and the variants tried
+ * (docs/EXAM-ENGINE.md, "Teil setleriyle yerleştirme").
  */
 import { section, type BlueprintConfig, type SectionConfig } from "@/lib/exam/blueprint";
 import { gateFailures, simulateFixedForm, type FormAccuracy, type SimulationOptions } from "@/lib/exam/form-simulation";
 import { examTemplateByKey } from "@/lib/exam/templates";
 import { BAND_CENTER } from "@/lib/exam/cefr";
-import { CEFR_LEVELS, RESULT_LEVELS, type Cefr } from "@/lib/exam/types";
+import { freezeTeilPlacement, TEIL_PLACEMENT_GRAMMAR_LEVELS, TEIL_PLACEMENT_PARTS } from "@/lib/exam/teil/placement";
+import { runTeilPlacementSimulation, teilPlacementGateFailures, type TeilPlacementSimOptions } from "@/lib/exam/teil/placement-simulation";
+import type { TeilLevel } from "@/lib/exam/teil/types";
+import { CEFR_LEVELS, RESULT_LEVELS, type Cefr, type ResultLevel } from "@/lib/exam/types";
 
 const per = (counts: Partial<Record<Cefr, number>>) => ({
   kind: "ABSOLUTE" as const,
@@ -117,6 +127,56 @@ const cell = (a: FormAccuracy[Cefr] | undefined) => (a ? `${pct(a.exact)} / ${pc
 const COLUMNS = [...CEFR_LEVELS, "A0"] as const;
 const row = (name: string, a: FormAccuracy) => `| ${name} | ${COLUMNS.map((l) => cell(a[l])).join(" | ")} |`;
 const header = `| form | ${COLUMNS.join(" | ")} |\n|---|${COLUMNS.map(() => "---").join("|")}|`;
+
+/** Teil placement variants: grammar levels, the estimate's guessing floors and gap weight; what-ifs are marked. */
+type TeilVariant = { name: string; grammar?: TeilLevel[]; opts?: Partial<TeilPlacementSimOptions> };
+const TEIL_VARIANTS: TeilVariant[] = [
+  { name: "Teil, default (gaps / 2)" },
+  { name: "Teil, plan as written (gaps / 4)", opts: { gapWeight: 1 / 4 } },
+  { name: "variant: grammar A1 + B2 (gaps / 4)", grammar: ["A1", "B2"], opts: { gapWeight: 1 / 4 } },
+  { name: "variant: no guessing floors (gaps / 4)", opts: { gapWeight: 1 / 4, estimateGuess: false } },
+  { name: "variant: gaps / 1", opts: { gapWeight: 1 } },
+  { name: "variant: gaps / 1, grammar A2 + B2", grammar: ["A2", "B2"], opts: { gapWeight: 1 } },
+  { name: "what-if, not a knob: section prior sd 2.0 (gaps / 2)", opts: { priorSd: 2 } },
+];
+
+function teilTables(): void {
+  const runs = Number(process.env.RUNS ?? 3000);
+  const levels: ResultLevel[] = [...CEFR_LEVELS, "A0"];
+  const order: ResultLevel[] = ["A0", ...CEFR_LEVELS];
+  const gate: readonly Cefr[] = ["A1", "A2", "B1", "B2", "C1"];
+  const teilCell = (a: FormAccuracy, l: ResultLevel) => {
+    const x = a[l]!;
+    return `${pct(x.exact)} / ${pct(x.withinOne)} / ${pct(x.over)} / ${pct(Math.max(0, 1 - x.exact - x.over))}`;
+  };
+  const meanExact = (a: FormAccuracy) => pct(gate.reduce((s, l) => s + a[l].exact, 0) / gate.length);
+  const teilRow = (name: string, a: FormAccuracy) => `| ${name} | ${order.map((l) => teilCell(a, l)).join(" | ")} | ${meanExact(a)} |`;
+  for (const behaviour of ["GUESS", "BLANK"] as const) {
+    for (const seed of SEEDS) {
+      console.log(`\n## Placement on Teil sets, ${behaviour.toLowerCase()}, seed ${seed}, ${runs} students per level (exact / within one / over / under, %)\n`);
+      console.log(`| form | ${order.join(" | ")} | mean exact A1-C1 |\n|---|${order.map(() => "---").join("|")}|---|`);
+      const today = simulateFixedForm(examTemplateByKey("placement")!.config, "PLACEMENT", { ...options(seed), runs, trueLevels: levels, behaviour });
+      console.log(teilRow("today's placement, 77 min", today));
+      const verdicts: string[] = [];
+      const minutes: string[] = [];
+      for (const v of TEIL_VARIANTS) {
+        const placement = freezeTeilPlacement(TEIL_PLACEMENT_PARTS, v.grammar ?? TEIL_PLACEMENT_GRAMMAR_LEVELS);
+        const r = runTeilPlacementSimulation({ runs, seed, partEffectSd: 0.5, trueLevels: levels, behaviour, placement, ...v.opts });
+        console.log(teilRow(v.name, r.accuracy));
+        const fails = teilPlacementGateFailures(today, r.accuracy);
+        verdicts.push(`- ${v.name}: ${fails.length ? `FAIL (${fails.join("; ")})` : "PASS"}`);
+        minutes.push(`- ${v.name}: ${order.map((l) => `${l} ${r.minutes[l]!.mean.toFixed(0)} (${r.minutes[l]!.min}-${r.minutes[l]!.max})`).join(", ")}`);
+      }
+      console.log(`\nMinutes per true level, mean (min-max):\n${minutes.join("\n")}`);
+      console.log(`\nTeil gate (A1-C1 exact >= 55; within one >= today - 1; over <= today + 1; mean exact >= today + 5):\n${verdicts.join("\n")}`);
+    }
+  }
+}
+
+if (process.argv.includes("--teil")) {
+  teilTables();
+  process.exit(0);
+}
 
 for (const key of ["placement", "quick-screen"] as const) {
   const chosen: string[] = [];

@@ -671,6 +671,72 @@ B2 kitapsız (Goethe/telc B2 listeleri).
 - **İçerik kontrolü:** her form `course-forms.test.ts` kurallarından ve bağımsız kör çözümden geçer
   (`pnpm bank:blind-export --course all`). Dinleme metni değişirse anahtarı da değişir (`bank:lock-listening`).
 
+## Teil setleriyle yerleştirme (Placement on Teil sets, 2026-12-04)
+
+Plan: `docs/superpowers/plans/2026-12-04-teil-placement.md`. Kod: `src/lib/exam/teil/placement.ts` (kısa parçalar,
+rota, stok, anahtar), `placement-estimate.ts` (tahmin, C1 tavanı), `placement-simulation.ts` (simülasyon, kapı).
+**Anahtar kapalı:** bir yerleştirme daveti yalnız sunucuda `TEIL_PLACEMENT=on` iken ve 25 parçanın her birinde
+sunulabilir set varken Teil setlerine gider (`teilPlacementRoute`); aksi halde her davet bugünkü yerleştirmeyi alır.
+Kararı sahibi aşağıdaki ölçümlerle verir.
+
+- **Rota.** Dilbilgisi her adaya A1 SB2 + B1 SB2 (kelime havuzu, 23 dk, 20 boşluk). Okuma ve dinleme, o ana kadarki
+  havuzlanmış tahminin iki yanındaki iki seviyeden birer kısa parça (`bracketLevels`), yazma ve konuşma tahminin
+  seviyesinde (`placementLevelOf`, en fazla C1). Kısa parça tablosu (`TEIL_PLACEMENT_PARTS`) şablondan bir testle
+  yeniden türetilir. Süre (parçaların şablon dakikaları) 76-108; bugünkü yerleştirme herkese 77.
+- **Tahmin.** Bölüm başına `eap`, önsel B1 merkezi, sd 1.5 (bugünkü PLACEMENT). Her madde bir gözlem: `b` set
+  seviyesinin bant merkezi, ağırlık birim sayısı (10 satırlık eşleştirme 10), tahmin tabanı birim başına şans
+  (`chanceUnitsOf`). Boşluklu metin `max(1, boşluk / 2)` (`TEIL_PLACEMENT_GAPS_PER_WEIGHT`): plan bugünkü
+  `boşluk / 4`'ü yazmıştı; simülasyonda `/ 2` her seviyede, iki tohumda, tahmin eden ve boş bırakan öğrencide eşit ya
+  da daha iyi yerleştirdi, süre aynı. Kalibrasyon değil.
+- **Simülasyon** (`pnpm tsx scripts/simulate-placement.ts --teil`): seviye başına 3000 öğrenci, bantlarına yayılmış;
+  bir parçanın birimleri ortak bir etki paylaşır (sd 0.5); yerleşen seviye havuzlanmış nesnel tahminin seviyesi, C2
+  C1 okunur. Bugünkü yerleştirme `simulateFixedForm` ile, rehber sınavının ayarlarıyla (okuma ve dinleme maddelerine
+  ortak etki vermez: karşılaştırmada bugünkünü biraz kayırır). "Tahmin eden": bilmediğini tahminle cevaplar; "boş
+  bırakan": yalnız bildiğini cevaplar.
+
+Tam / ±1 seviye / yüksek / düşük, %; son sütun A1-C1 tam ortalaması. Tohum 2026 (tohum 7 en çok 3 puan farklı):
+
+| Form, öğrenci | A0 | A1 | A2 | B1 | B2 | C1 | C2 | Ort. |
+|---|---|---|---|---|---|---|---|---|
+| Bugün, tahmin eden | 0/15/100/0 | 3/79/97/0 | 24/99/76/0 | 61/100/38/1 | 82/100/15/3 | 83/100/2/14 | 48/100/0/52 | 50.8 |
+| Teil, tahmin eden | 18/98/82/0 | 64/100/35/1 | 74/100/20/7 | 77/100/12/11 | 73/100/7/20 | 66/100/0/34 | 0/99/0/100 | 70.7 |
+| Bugün, boş bırakan | 13/100/87/0 | 82/100/18/0 | 80/100/9/11 | 78/100/5/17 | 75/100/3/23 | 63/100/0/37 | 33/100/0/68 | 75.4 |
+| Teil, boş bırakan | 66/100/34/0 | 81/100/13/7 | 72/100/9/19 | 70/100/6/24 | 67/100/4/30 | 54/99/0/46 | 0/98/0/100 | 68.8 |
+
+Tohum 7, tam: bugün tahmin eden 0, 3, 24, 59, 81, 84, 49 (ort. 49.9); Teil tahmin eden 17, 62, 73, 75, 73, 67, 0
+(69.9); bugün boş bırakan 12, 81, 81, 79, 75, 63, 33 (75.9); Teil boş bırakan 66, 78, 72, 71, 66, 55, 0 (68.6).
+Teil süresi gerçek seviyeye göre ortalama (en az-en çok): A0 84 (76-88), A1 82 (76-93), A2 83 (76-98), B1 90
+(76-108), B2 102 (82-108), C1 102 (86-108), C2 101 (98-108) dakika.
+
+Denenen ayarlar, tahmin eden öğrenci, tam % (tohum 2026; ortalamada parantez tohum 7):
+
+| Ayar | A0 | A1 | A2 | B1 | B2 | C1 | Ort. |
+|---|---|---|---|---|---|---|---|
+| Plan yazıldığı gibi (boşluk / 4) | 12 | 61 | 72 | 75 | 73 | 65 | 69.1 (68.5) |
+| **Varsayılan (boşluk / 2)** | 18 | 64 | 74 | 77 | 73 | 66 | 70.7 (69.9) |
+| Dilbilgisi A1 + B2 (/ 4) | 12 | 57 | 72 | 74 | 70 | 64 | 67.5 (67.1) |
+| Tahmin tabanı yok (/ 4) | 3 | 31 | 62 | 70 | 73 | 79 | 63.1 (63.6) |
+| Boşluk / 1 | 31 | 67 | 74 | 74 | 73 | 68 | 71.4 (70.9) |
+| Boşluk / 1, dilbilgisi A2 + B2 (+2 dk) | 20 | 65 | 71 | 74 | 74 | 72 | 71.0 (70.8) |
+| Ayar değil, ne olurdu: bölüm önseli sd 2.0 | 40 | 72 | 71 | 72 | 72 | 75 | 72.3 (71.6) |
+
+- **Sonuç.** Tahmin eden öğrencide Teil yerleştirmesi A0-B1'de çok daha isabetli (A1 3 -> 64, A2 24 -> 74), B2'de
+  8, C1'de 17 puan geride; plan ayarlarının (hangi parça, kaç seviye, taban, ağırlık) hiçbiri B2/C1 kaybını
+  kapatmıyor. Boş bırakan öğrencide bugünkü yerleştirme A1-C1'in her seviyesinde daha isabetli (A1'de 1-3, A2-C1'de
+  8-9 puan), yalnız A0'da değil: Teil tahmini tahmin edilen cevabı bekler (taban), boşu yanlış sayar ve öğrenciyi
+  aşağı yerleştirir.
+- **Neden B2/C1.** Her bölüm aynı geniş önselle başlar ve havuzlama onu üç kez sayar (`poolPosteriors`); Teil
+  bölümü bugünkünden az birim taşır (dilbilgisi 20 boşluk = 10 ağırlık), bu yüzden tahmin B1'e doğru çekilir.
+  Bölüm önselini genişletmek (son satır) C1'i 75'e çıkarır, B1'i 72'ye indirir; bu plan dışı bir motor kararıdır.
+- **Kapı** (plan çatışma 2: A1-C1 tam en az %55, ±1 en çok 1 puan düşük, yüksek yerleştirme en çok 1 puan fazla,
+  tam ortalaması en az 5 puan yüksek): tahmin eden öğrencide iki tohumda geçer (`placement-simulation.test.ts`), boş
+  bırakan öğrencide geçmez (ortalama 68.8 < 80.4).
+- **A0 ve C2.** A0 öğrencinin %17-18'i (tahmin eden) ya da %66'sı (boş bırakan) A0 çıkar (havuzlanmış bant). Şans kuralı
+  bir Teil bölümünde, tamamen boş bölüm dışında, karar veremez: hiçbir rota 16 A1-A2 birimi sunmaz (plan çatışma 3).
+  C2 öğrenci her zaman C1 okunur.
+- **Sadeleştirmeler.** Eşleştirmede şans 1 / (satır + 2), cümle boşluğunda 1 / (boşluk + 1), kelime havuzunda 4 fazla
+  kelime; her madde set seviyesinin bant merkezinde. Gerçek adayla doğrulanmadı.
+
 ## Sonraki adım
 
 Gerçek sınav verisi birikince `b` değerlerini veriden kestirmek (Rasch kalibrasyonu),
