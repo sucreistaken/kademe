@@ -65,7 +65,7 @@ function Steps({ phase }: { phase: SpeakingPhase }) {
 }
 
 /** The clock: a ring that empties as the time runs out, the time in its middle. */
-function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
+export function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
   const fraction = timeLeftFraction(leftMs, totalMs);
   const center = RING_SIZE / 2;
   return (
@@ -95,7 +95,7 @@ function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; tota
 }
 
 /** The microphone level while recording: twelve bars, the lit ones follow the voice. */
-function LevelMeter({ level, label }: { level: number; label: string }) {
+export function LevelMeter({ level, label }: { level: number; label: string }) {
   const lit = litBars(level, METER_BARS);
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex h-6 items-end gap-[3px]">

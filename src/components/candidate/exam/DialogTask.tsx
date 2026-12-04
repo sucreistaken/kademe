@@ -14,7 +14,6 @@ import { CHUNK_MS, ChunkedUploader, pickChunkedRecorderMime } from "@/lib/client
 import type { CandidateDialog, CandidateItem } from "@/lib/exam/safe";
 import { DIALOG_EARLIEST_STOP_MS } from "@/lib/exam/teil/dialog";
 import type { DialogTurnAnswer, ItemAnswer } from "@/lib/exam/types";
-import { formatCountdown } from "@/lib/timer";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import {
@@ -37,8 +36,8 @@ import {
 import { TaskImages } from "./ExamImage";
 import { TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
 import { PartHeader } from "./PartHeader";
-import { SPEAKING_VIDEO } from "./SpeakingPanel";
-import { litBars, timeLeftFraction, type SpeakingPhase } from "./speaking-flow";
+import { Clock, LevelMeter, SPEAKING_VIDEO } from "./SpeakingPanel";
+import type { SpeakingPhase } from "./speaking-flow";
 import { durationText } from "./TaskExpectations";
 import { TaskPromptCard } from "./TaskPromptCard";
 import { TaskSourceText } from "./TaskSource";
@@ -62,56 +61,9 @@ const LINE_STALL_MS = 15_000;
 /** A recorder that has not started this long after the answer began counts as a failed answer. */
 const RECORDER_START_MS = 15_000;
 
+/** The partner tile takes the place and size of the clock ring (SpeakingPanel `Clock`). */
 const RING_SIZE = 124;
-const RING_STROKE = 10;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
-const RING_LENGTH = 2 * Math.PI * RING_R;
-const METER_BARS = 12;
 const BIG_BUTTON = "h-14 w-full text-[17px]";
-
-/*
- * DIALOG-MERGE: the ring and the meter below are SpeakingPanel's `Clock` and `LevelMeter`, drawn the same way. They
- * are not exported from SpeakingPanel.tsx (outside this package's files); once they are, import them here instead.
- */
-function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
-  const fraction = timeLeftFraction(leftMs, totalMs);
-  const center = RING_SIZE / 2;
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <p className="text-[15px] font-bold text-ink-2">{label}</p>
-      <div className="relative grid shrink-0 place-items-center" style={{ width: RING_SIZE, height: RING_SIZE }}>
-        <svg aria-hidden viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} className="absolute inset-0 -rotate-90">
-          <circle cx={center} cy={center} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-line" />
-          <circle
-            cx={center}
-            cy={center}
-            r={RING_R}
-            fill="none"
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - fraction)}
-            className="stroke-accent motion-safe:transition-[stroke-dashoffset] motion-safe:duration-200 motion-safe:ease-linear"
-          />
-        </svg>
-        <span role="timer" aria-label={label} className="tnum relative text-[38px] font-extrabold leading-none text-ink">
-          {formatCountdown(leftMs)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function LevelMeter({ level, label }: { level: number; label: string }) {
-  const lit = litBars(level, METER_BARS);
-  return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex h-6 items-end gap-[3px]">
-      {Array.from({ length: METER_BARS }, (_, i) => (
-        <span key={i} aria-hidden className={cn("w-[5px] rounded-[2px]", i < lit ? "bg-accent" : "bg-line")} style={{ height: `${6 + i * 1.5}px` }} />
-      ))}
-    </div>
-  );
-}
 
 /** The partner, where the ring sits while the partner has the word: the name's first letter, and sound bars while the line plays. */
 function PartnerTile({ partner, speaking }: { partner: string; speaking: boolean }) {
