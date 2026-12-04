@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import { checkTeilSet, wordCount, type CheckableSet, type TeilIssueCode } from "./check";
+import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
+import type { ItemContent, ItemKey, ItemType } from "../types";
+
+type CheckItem = CheckableSet["items"][number];
+
+const words = (n: number, w = "Wort") => Array.from({ length: n }, () => w).join(" ");
+const text = (ref: string, n: number): CheckableSet["stimuli"][number] => ({
+  ref,
+  body: words(n),
+  maxPlays: null,
+  hasRecording: false,
+  hasScript: false,
+  seconds: null,
+});
+
+function tfItem(statementCount: number, twoWay = true): CheckItem {
+  const statements = Array.from({ length: statementCount }, (_, i) => ({ id: `s${i}`, text: `Aussage ${i}` }));
+  return {
+    type: "TRUE_FALSE_NG",
+    skillTag: "reading.detail",
+    content: { kind: "TFNG", statements, twoWay },
+    key: { kind: "TFNG", answers: Object.fromEntries(statements.map((s) => [s.id, "R" as const])) },
+    stimulus: "t1",
+  };
+}
+
+function choice(options: number, pick?: number): { content: ItemContent; key: ItemKey } {
+  return {
+    content: {
+      kind: "CHOICE",
+      options: Array.from({ length: options }, (_, i) => ({ id: `o${i}`, text: `Option ${i}` })),
+      ...(pick ? { pick } : {}),
+    },
+    key: { kind: "CHOICE", correct: ["o0"] },
+  };
+}
+
+function mcItem(stimulus: string | null, options = 3): CheckItem {
+  return { type: "SINGLE_CHOICE", skillTag: "listening.detail", ...choice(options), stimulus };
+}
+
+/** A passing AI set: B1 L3, 6 two-way statements over two texts of 520 words in total. */
+function b1l3Tf(): CheckableSet {
+  return {
+    level: "B1",
+    part: "L3",
+    format: "TF",
+    source: "AI",
+    stimuli: [text("t1", 260), text("t2", 260)],
+    items: [tfItem(6)],
+  };
+}
+
+/** A passing AI set: A1 H1, six clips of 15 s played twice, one MC3 item each. */
+function a1h1(): CheckableSet {
+  const stimuli = Array.from({ length: 6 }, (_, i) => ({
+    ref: `c${i}`,
+    body: "Hallo, wie geht es dir?",
+    maxPlays: 2,
+    hasRecording: true,
+    hasScript: true,
+    seconds: 15,
+  }));
+  return {
+    level: "A1",
+    part: "H1",
+    format: "MC3",
+    source: "AI",
+    stimuli,
+    items: stimuli.map((s) => mcItem(s.ref)),
+  };
+}
+
+const codes = (set: CheckableSet): TeilIssueCode[] => checkTeilSet(set).map((i) => i.code);
+
+describe("checkTeilSet", () => {
+  it("passes a set that fits its part", () => {
+    expect(checkTeilSet(b1l3Tf())).toEqual([]);
+    expect(checkTeilSet(a1h1())).toEqual([]);
+  });
+
+  it("flags a wrong unit count for an AI set", () => {
+    const set = b1l3Tf();
+    set.items = [tfItem(5)];
+    expect(codes(set)).toEqual(["UNITS"]);
+  });
+
+  it("flags text length outside the range for an AI set", () => {
+    const set = b1l3Tf();
+    set.stimuli = [text("t1", 150), text("t2", 150)];
+    expect(codes(set)).toEqual(["WORDS"]);
+  });
+
+  it("keeps the counts and lengths of an official set", () => {
+    const set = b1l3Tf();
+    set.source = "OFFICIAL";
+    set.items = [tfItem(5)];
+    set.stimuli = [text("t1", 150), text("t2", 150)];
+    expect(checkTeilSet(set)).toEqual([]);
+  });
+
+  it("flags a three-way item in a two-way set", () => {
+    const set = b1l3Tf();
+    set.items = [tfItem(3), tfItem(3, false)];
+    expect(codes(set)).toEqual(["ITEM_FORMAT"]);
+  });
+
+  it("flags a format the part does not have", () => {
+    const set = b1l3Tf();
+    set.format = "MATCH";
+    expect(codes(set)).toEqual(["FORMAT_NOT_IN_PART"]);
+  });
+
+  it("flags an unknown part and level C2", () => {
+    const set = b1l3Tf();
+    set.level = "C2";
+    expect(codes(set)).toEqual(["UNKNOWN_PART"]);
+    set.level = "B1";
+    set.part = "L9";
+    expect(codes(set)).toEqual(["UNKNOWN_PART"]);
+  });
+
+  it("flags a format the engine does not build", () => {
+    const set: CheckableSet = { level: "A1", part: "W1", format: "FORM", source: "AI", stimuli: [], items: [] };
+    expect(codes(set)).toEqual(["FORMAT_NOT_BUILT"]);
+    expect(TEIL_FORMATS_NOT_BUILT).toEqual(["FORM", "DIALOG"]);
+  });
+
+  it("flags an empty set", () => {
+    const set = b1l3Tf();
+    set.items = [];
+    expect(codes(set)).toContain("EMPTY");
+  });
+
+  it("refuses a clip with neither recording nor transcript, even for an official set", () => {
+    const set = a1h1();
+    set.source = "OFFICIAL";
+    set.stimuli[0] = { ...set.stimuli[0], hasRecording: false, hasScript: false };
+    expect(codes(set)).toEqual(["NO_AUDIO_SOURCE"]);
+  });
+
+  it("accepts a clip with only a transcript", () => {
+    const set = a1h1();
+    set.stimuli[0] = { ...set.stimuli[0], hasRecording: false, hasScript: true };
+    expect(checkTeilSet(set)).toEqual([]);
+  });
+
+  it("flags the wrong play count for an AI set", () => {
+    const set = a1h1();
+    set.stimuli[0] = { ...set.stimuli[0], maxPlays: 1 };
+    expect(codes(set)).toEqual(["PLAYS"]);
+  });
+
+  it("flags a clip length outside the range and ignores an unknown one", () => {
+    const set = a1h1();
+    set.stimuli[0] = { ...set.stimuli[0], seconds: 40 };
+    set.stimuli[1] = { ...set.stimuli[1], seconds: null };
+    expect(codes(set)).toEqual(["CLIP_SECONDS"]);
+  });
+
+  it("flags an item whose stimulus is not in the set", () => {
+    const set = b1l3Tf();
+    set.items = [{ ...tfItem(6), stimulus: "x" }];
+    expect(codes(set)).toEqual(["UNKNOWN_STIMULUS"]);
+  });
+
+  it("checks the answer length of a writing set", () => {
+    const item = (minWords: number, maxWords: number): CheckItem => ({
+      type: "WRITING_PROMPT",
+      skillTag: "writing.task",
+      content: { kind: "WRITING", minWords, maxWords },
+      key: { kind: "NONE" },
+      stimulus: null,
+    });
+    const set: CheckableSet = { level: "B1", part: "W1", format: "TEXT", source: "AI", stimuli: [], items: [item(70, 100)] };
+    expect(checkTeilSet(set)).toEqual([]);
+    set.items = [item(50, 100)];
+    expect(codes(set)).toEqual(["WORDS"]);
+  });
+});
+
+describe("wordCount", () => {
+  it("counts tokens with a letter or digit", () => {
+    expect(wordCount("  Das ist\n ein Test - 2024 ... ")).toBe(5);
+    expect(wordCount("")).toBe(0);
+  });
+});
+
+describe("teilFormatOf", () => {
+  const gap = (choices: number | null): ItemContent => ({
+    kind: "GAP",
+    gaps: [{ id: "g1", ...(choices ? { choices: Array.from({ length: choices }, (_, i) => `w${i}`) } : {}) }],
+  });
+  const of = (type: ItemType, skillTag: string, content: ItemContent) => teilFormatOf({ type, skillTag, content });
+
+  it("maps each format", () => {
+    expect(of("SINGLE_CHOICE", "x", choice(3).content)).toBe("MC3");
+    expect(of("MATCHING", "reading.structure", { kind: "MATCHING", left: [], right: [] })).toBe("SENTENCE_GAP");
+    expect(of("MATCHING", "reading.global", { kind: "MATCHING", left: [], right: [] })).toBe("MATCH");
+    expect(of("TRUE_FALSE_NG", "x", tfItem(1, true).content)).toBe("TF");
+    expect(of("TRUE_FALSE_NG", "x", tfItem(1, false).content)).toBe("TFN");
+    expect(of("SHORT_TEXT", "x", { kind: "SHORT_TEXT", maxChars: 40 })).toBe("SHORT");
+    expect(of("GAP_FILL", "grammar.cloze", gap(3))).toBe("CLOZE_MC3");
+    expect(of("GAP_FILL", "grammar.cloze", gap(4))).toBe("CLOZE_MC4");
+    expect(of("GAP_FILL", "grammar.wordbank", gap(null))).toBe("WORDBANK");
+    expect(of("WRITING_PROMPT", "x", { kind: "WRITING", minWords: 1, maxWords: 2 })).toBe("TEXT");
+    expect(
+      of("SPEAKING_PROMPT", "x", { kind: "SPEAKING", thinkSeconds: 1, answerSeconds: 1, maxTakes: 1 }),
+    ).toBe("AUDIO");
+  });
+
+  it("returns null for items that fit no format", () => {
+    expect(of("SINGLE_CHOICE", "x", choice(4).content)).toBeNull();
+    expect(of("SINGLE_CHOICE", "x", choice(3, 2).content)).toBeNull();
+    expect(of("MULTI_CHOICE", "x", choice(5, 2).content)).toBeNull();
+    expect(of("GAP_FILL", "grammar.ctest", gap(null))).toBeNull();
+    expect(of("GAP_FILL", "grammar.cloze", gap(null))).toBeNull();
+  });
+});
+
+describe("teilUnits", () => {
+  it("counts gaps and statements, and one for a productive task", () => {
+    expect(teilUnits(tfItem(4))).toBe(4);
+    expect(
+      teilUnits({
+        type: "WRITING_PROMPT",
+        content: { kind: "WRITING", minWords: 1, maxWords: 2 },
+        key: { kind: "NONE" },
+      }),
+    ).toBe(1);
+    expect(teilUnits({ type: "SINGLE_CHOICE", ...choice(3) })).toBe(1);
+  });
+});
