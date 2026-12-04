@@ -133,6 +133,7 @@
       "position": "Position",
       "stage": "Stage",
       "template_version": "Template version",
+      "teil_set": "Teil set",
       "user": "User"
     },
     "actions": {
@@ -197,7 +198,10 @@
       "bank_draft": "Item back to draft",
       "bank_edit": "Item edited",
       "bank_import": "Questions uploaded from a file",
-      "bank_create": "Question added"
+      "bank_create": "Question added",
+      "bank_teil_fine": "Teil set marked fine",
+      "bank_teil_retire": "Teil set retired",
+      "bank_teil_restore": "Teil set brought back"
     }
   },
   "userInvite": {

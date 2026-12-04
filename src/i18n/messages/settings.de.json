@@ -133,6 +133,7 @@
       "position": "Stelle",
       "stage": "Phase",
       "template_version": "Vorlagenversion",
+      "teil_set": "Teil-Set",
       "user": "Nutzer"
     },
     "actions": {
@@ -197,7 +198,10 @@
       "bank_draft": "Aufgabe auf Entwurf zurückgesetzt",
       "bank_edit": "Aufgabe bearbeitet",
       "bank_import": "Fragen aus einer Datei hochgeladen",
-      "bank_create": "Frage hinzugefügt"
+      "bank_create": "Frage hinzugefügt",
+      "bank_teil_fine": "Teil-Set als gut markiert",
+      "bank_teil_retire": "Teil-Set ausgemustert",
+      "bank_teil_restore": "Teil-Set zurückgeholt"
     }
   },
   "userInvite": {

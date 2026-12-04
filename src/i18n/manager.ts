@@ -27,6 +27,9 @@ import teilReportDe from "@/i18n/messages/teil-report.de.json";
 import teilInviteTr from "@/i18n/messages/teil-invite.tr.json";
 import teilInviteEn from "@/i18n/messages/teil-invite.en.json";
 import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
+import teilBankTr from "@/i18n/messages/teil-bank.tr.json";
+import teilBankEn from "@/i18n/messages/teil-bank.en.json";
+import teilBankDe from "@/i18n/messages/teil-bank.de.json";
 
 /**
  * Manager-side dictionaries, mirroring `@/i18n/candidate`: the panel never ships
@@ -41,8 +44,8 @@ import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
  *   library.*.json    organisation library (positions, competencies, scales).
  *   hiring.*.json     hiring screens.
  *   advanced.*.json   the Advanced page and its creators.
- *   teil-panel.*.json, teil-report.*.json, teil-invite.*.json
- *                     Teil exams: result screen and list, German report, invitation.
+ *   teil-panel.*.json, teil-report.*.json, teil-invite.*.json, teil-bank.*.json
+ *                     Teil exams: result screen and list, German report, invitation, the bank's Teil sets.
  *
  * The split is not cosmetic. Several people edit this panel at once, and a
  * single dictionary file means one of them silently overwrites the other's
@@ -63,7 +66,8 @@ export type ManagerMessages = typeof baseTr &
   typeof advancedTr &
   typeof teilPanelTr &
   typeof teilReportTr &
-  typeof teilInviteTr;
+  typeof teilInviteTr &
+  typeof teilBankTr;
 
 const tr: ManagerMessages = {
   ...baseTr,
@@ -75,6 +79,7 @@ const tr: ManagerMessages = {
   ...teilPanelTr,
   ...teilReportTr,
   ...teilInviteTr,
+  ...teilBankTr,
 };
 const en: ManagerMessages = {
   ...baseEn,
@@ -86,6 +91,7 @@ const en: ManagerMessages = {
   ...teilPanelEn,
   ...teilReportEn,
   ...teilInviteEn,
+  ...teilBankEn,
 } satisfies ManagerMessages;
 
 // German is a copy of English until the translation pass: same keys, same types.
@@ -99,6 +105,7 @@ const de: ManagerMessages = {
   ...teilPanelDe,
   ...teilReportDe,
   ...teilInviteDe,
+  ...teilBankDe,
 } satisfies ManagerMessages;
 
 export const managerMessages: Record<PanelLocale, ManagerMessages> = { tr, en, de };

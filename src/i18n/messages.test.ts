@@ -34,6 +34,9 @@ import teilReportDe from "@/i18n/messages/teil-report.de.json";
 import teilInviteTr from "@/i18n/messages/teil-invite.tr.json";
 import teilInviteEn from "@/i18n/messages/teil-invite.en.json";
 import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
+import teilBankTr from "@/i18n/messages/teil-bank.tr.json";
+import teilBankEn from "@/i18n/messages/teil-bank.en.json";
+import teilBankDe from "@/i18n/messages/teil-bank.de.json";
 import teilExamTr from "@/i18n/messages/candidate-teil-exam.tr.json";
 import teilExamEn from "@/i18n/messages/candidate-teil-exam.en.json";
 import teilExamDe from "@/i18n/messages/candidate-teil-exam.de.json";
@@ -281,6 +284,7 @@ describe("Teil message files", () => {
     ["teil-panel", teilPanelTr, [["en", teilPanelEn], ["de", teilPanelDe]]],
     ["teil-report", teilReportTr, [["en", teilReportEn], ["de", teilReportDe]]],
     ["teil-invite", teilInviteTr, [["en", teilInviteEn], ["de", teilInviteDe]]],
+    ["teil-bank", teilBankTr, [["en", teilBankEn], ["de", teilBankDe]]],
     ["candidate-teil-exam", teilExamTr, [["en", teilExamEn], ["de", teilExamDe], ["es", teilExamEs], ["ar", teilExamAr]]],
     ["candidate-teil-result", teilResultTr, [["en", teilResultEn], ["de", teilResultDe], ["es", teilResultEs], ["ar", teilResultAr]]],
   ];
@@ -313,7 +317,7 @@ describe("Teil message files", () => {
   });
 
   it("namespaces stay unique across the manager files and across the candidate files", () => {
-    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
+    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr, teilBankTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(manager).size).toBe(manager.length);
     const candidate = [candidateTr, teilExamTr, teilResultTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(candidate).size).toBe(candidate.length);

@@ -133,6 +133,7 @@
       "position": "Pozisyon",
       "stage": "Aşama",
       "template_version": "Şablon versiyonu",
+      "teil_set": "Teil seti",
       "user": "Kullanıcı"
     },
     "actions": {
@@ -197,7 +198,10 @@
       "bank_draft": "Soru taslağa alındı",
       "bank_edit": "Soru düzenlendi",
       "bank_import": "Dosyadan soru yüklendi",
-      "bank_create": "Soru eklendi"
+      "bank_create": "Soru eklendi",
+      "bank_teil_fine": "Teil seti iyi bulundu",
+      "bank_teil_retire": "Teil seti çıkarıldı",
+      "bank_teil_restore": "Teil seti geri alındı"
     }
   },
   "userInvite": {
