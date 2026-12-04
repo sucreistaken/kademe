@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   check: null as unknown,
   takes: new Map<string, number>(),
   takeCalls: [] as unknown[][],
+  turnTakes: new Map<number, { finished: number; uploading: number }>(),
   created: [] as Array<{ mime: string; opts: unknown }>,
 }));
 
@@ -30,9 +31,13 @@ vi.mock("@/lib/candidate-context", () => ({
 vi.mock("@/lib/exam-flow", () => ({ loadExamContext: async (ctx: unknown) => ctx, checkWrite: async () => h.check }));
 vi.mock("@/lib/candidate-media", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/candidate-media")>()),
-  takeCount: async (...args: [string, number?]) => {
+  takeCount: async (...args: [string]) => {
     h.takeCalls.push(args);
-    return h.takes.get(args[1] === undefined ? "all" : `turn${args[1]}`) ?? 0;
+    return h.takes.get("all") ?? 0;
+  },
+  dialogTurnTakes: async (itemResponseId: string, turn: number) => {
+    h.takeCalls.push([itemResponseId, turn]);
+    return h.turnTakes.get(turn) ?? { finished: 0, uploading: 0 };
   },
   createMediaAsset: async (_ctx: unknown, _run: unknown, _response: unknown, mime: string, opts: unknown = {}) => {
     h.created.push({ mime, opts });
@@ -82,6 +87,7 @@ async function init(body: unknown) {
 
 beforeEach(() => {
   h.takes = new Map();
+  h.turnTakes = new Map();
   h.takeCalls = [];
   h.created = [];
 });
@@ -97,7 +103,7 @@ describe("POST /exam/media/init for a dialogue turn", () => {
   });
 
   it("refuses a second take on the same turn and accepts the next turn", async () => {
-    h.takes.set("turn0", 1);
+    h.turnTakes.set(0, { finished: 1, uploading: 0 });
     h.check = writable({ turns: [{ partner: served }] });
     const second = await init({ sectionPosition: 5, sequence: 1, turn: 0, mime: "audio/webm;codecs=opus" });
     expect([second.status, second.body.error]).toEqual([409, "TAKES_EXHAUSTED"]);
@@ -105,6 +111,24 @@ describe("POST /exam/media/init for a dialogue turn", () => {
     const next = await init({ sectionPosition: 5, sequence: 1, turn: 1, mime: "audio/webm;codecs=opus" });
     expect(next.status).toBe(200);
     expect(h.created).toEqual([{ mime: "audio/webm;codecs=opus", opts: { dialogTurn: 1 } }]);
+  });
+
+  it("lets a take left unfinished by a reload give the turn one more recording, never two", async () => {
+    // The page was reloaded while turn 0 was recorded: its take is still UPLOADING and nothing is attached.
+    h.turnTakes.set(0, { finished: 0, uploading: 1 });
+    h.check = writable({ turns: [{ partner: { ...served, serves: 2 } }] });
+    const resumed = await init({ sectionPosition: 5, sequence: 1, turn: 0 });
+    expect(resumed.status).toBe(200);
+    expect(h.created).toEqual([{ mime: "audio/webm", opts: { dialogTurn: 0 } }]);
+    // A second reload: two unfinished takes, the turn is used up (the candidate types the answer instead).
+    h.turnTakes.set(0, { finished: 0, uploading: 2 });
+    const again = await init({ sectionPosition: 5, sequence: 1, turn: 0 });
+    expect([again.status, again.body.error]).toEqual([409, "TAKES_EXHAUSTED"]);
+    // A finished take uses the turn up at once, even before its completion attached it.
+    h.turnTakes.set(0, { finished: 1, uploading: 0 });
+    const finished = await init({ sectionPosition: 5, sequence: 1, turn: 0 });
+    expect([finished.status, finished.body.error]).toEqual([409, "TAKES_EXHAUSTED"]);
+    expect(h.created).toHaveLength(1);
   });
 
   it("refuses a turn not served, a closed turn, a turn outside the script and a video", async () => {

@@ -130,21 +130,35 @@ export async function createMediaAsset(
 /**
  * Recordings that count as a take: finished, cut short but playable, or still
  * uploading. An upload in progress counts so that several parallel `init`
- * calls cannot buy extra takes; a failed one does not. With `dialogTurn`, only
- * that dialogue turn's recordings count (one take per turn).
+ * calls cannot buy extra takes; a failed one does not. A dialogue turn counts
+ * its takes apart (`dialogTurnTakes`).
  */
-export async function takeCount(itemResponseId: string, dialogTurn?: number): Promise<number> {
+export async function takeCount(itemResponseId: string): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
+    .from(mediaAssets)
+    .where(and(eq(mediaAssets.itemResponseId, itemResponseId), inArray(mediaAssets.status, ["READY", "INCOMPLETE", "UPLOADING"])));
+  return row?.n ?? 0;
+}
+
+/**
+ * A dialogue turn's recordings that count (plan 2026-12-04 step 6, D5): finished (READY or INCOMPLETE) and still
+ * uploading, apart. A failed one does not count.
+ */
+export async function dialogTurnTakes(itemResponseId: string, dialogTurn: number): Promise<{ finished: number; uploading: number }> {
+  const rows = await db
+    .select({ status: mediaAssets.status, n: sql<number>`count(*)::int` })
     .from(mediaAssets)
     .where(
       and(
         eq(mediaAssets.itemResponseId, itemResponseId),
+        eq(mediaAssets.dialogTurn, dialogTurn),
         inArray(mediaAssets.status, ["READY", "INCOMPLETE", "UPLOADING"]),
-        dialogTurn === undefined ? undefined : eq(mediaAssets.dialogTurn, dialogTurn),
       ),
-    );
-  return row?.n ?? 0;
+    )
+    .groupBy(mediaAssets.status);
+  const of = (status: string) => rows.find((r) => r.status === status)?.n ?? 0;
+  return { finished: of("READY") + of("INCOMPLETE"), uploading: of("UPLOADING") };
 }
 
 /** A media id as the server mints it; anything else never reaches `uuid = $1` (Postgres 22P02 would be a 500). */

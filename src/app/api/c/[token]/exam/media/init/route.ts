@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { candidateJson } from "@/lib/candidate-safe";
 import { checkWrite } from "@/lib/exam-flow";
-import { createMediaAsset, normaliseMime, takeCount } from "@/lib/candidate-media";
+import { createMediaAsset, dialogTurnTakes, normaliseMime, takeCount } from "@/lib/candidate-media";
 import { getStorage } from "@/lib/storage";
 import { badRequest, conflict, readJson } from "@/lib/candidate-api";
 import { withExamCandidate } from "@/lib/exam-candidate-api";
@@ -9,6 +9,8 @@ import { dialogOf, dialogRecordingRefusal, dialogRefusal } from "@/server/dialog
 
 /** How many part targets are handed out up front. More are fetched lazily. */
 const PREFETCH_PARTS = 24;
+/** A dialogue turn whose takes left this many uploads unfinished (reloads during the answer) takes no more. */
+const DIALOG_UNFINISHED_TAKES = 2;
 
 type Body = {
   /** Which section and item the tab is on. A mismatch is refused, never guessed. */
@@ -50,8 +52,11 @@ export async function POST(
       mime = normaliseMime(body?.mime, "audio/webm");
       if (!mime.split(";")[0].trim().toLowerCase().startsWith("audio/")) return dialogRefusal(ctx, "NOT_AUDIO");
       dialogTurn = body!.turn!;
-      // One take per turn; a failed take does not count, so a broken upload can be recorded again.
-      if ((await takeCount(response.id, dialogTurn)) >= 1) return conflict(ctx, "TAKES_EXHAUSTED");
+      // One take per turn; a failed take does not count, so a broken upload can be recorded again. A take still
+      // uploading while the turn is open (the page was reloaded during the answer) does not use the turn up: one more
+      // recording is allowed, never a second one (a finished take, or two unfinished ones, end it).
+      const takes = await dialogTurnTakes(response.id, dialogTurn);
+      if (takes.finished >= 1 || takes.uploading >= DIALOG_UNFINISHED_TAKES) return conflict(ctx, "TAKES_EXHAUSTED");
     } else {
       // Enforced on the server's own count, because the client's counter starts
       // at zero on every reload.
