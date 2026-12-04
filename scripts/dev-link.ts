@@ -26,7 +26,7 @@ function arg(name: string): string | undefined {
 }
 
 async function main() {
-  const { and, eq } = await import("drizzle-orm");
+  const { and, eq, sql } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { createInvitation } = await import("../src/server/invite");
@@ -60,10 +60,12 @@ async function main() {
     }
     blueprint = ensured.blueprint;
   } else {
+    // Today's engine only: a published Teil exam or Teil placement is sat only with its parts frozen in by the invite
+    // action's route (createInvitation refuses it here), so the link stays today's exam whatever TEIL_PLACEMENT says.
     [blueprint] = await db
       .select()
       .from(s.examBlueprints)
-      .where(and(eq(s.examBlueprints.mode, mode), eq(s.examBlueprints.status, "PUBLISHED")))
+      .where(and(eq(s.examBlueprints.mode, mode), eq(s.examBlueprints.status, "PUBLISHED"), sql`${s.examBlueprints.config} -> 'teil' is null`, sql`${s.examBlueprints.config} -> 'teilPlacement' is null`))
       .limit(1);
   }
   if (!blueprint) throw new Error(`no published ${mode} exam`);

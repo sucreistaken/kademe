@@ -41,7 +41,6 @@
 import "dotenv/config";
 import { refuseUnlessWorkingDb } from "../src/db/working-db-guard";
 import type { CandidateState } from "../src/lib/exam-flow";
-import type { ResolvedTeilPlacement } from "../src/lib/exam/teil/placement";
 import type { TeilLevel, TeilSkill } from "../src/lib/exam/teil/types";
 import type { ItemAnswer, ItemSnapshot, ResultLevel, Section } from "../src/lib/exam/types";
 import type { InviteInput } from "../src/server/invite";
@@ -1749,25 +1748,37 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
 }
 
 /**
- * The placement on Teil sets end to end (plan 2026-12-04-teil-placement, P1.7), whatever `TEIL_PLACEMENT` says:
- *  - today's placement first: the published placement sat by today's scripted student runs on its own engine (no Teil
- *    tag, the config's clocks, a CEFR result without a cap), and gives the section order and the result shape;
- *  - an invitation through `createInvitation` with the frozen `teilPlacement` on the published Teil placement (as the
- *    invite action makes it), checked to be exactly `teilPlacementSnapshot` of it;
+ * The placement on Teil sets end to end (plan 2026-12-04-teil-placement, P1.7), whatever `TEIL_PLACEMENT` says (the
+ * scenario sets the switch itself and puts it back):
+ *  - today's placement first, with the switch unset: the invite action's route is SWITCH_OFF and its placement card the
+ *    ready placement template; today's scripted student runs on today's engine (no Teil tag, the config's clocks, a CEFR
+ *    result without a cap), and gives the section order and the result shape;
+ *  - with the switch on, the invite action's route (TEIL on the stock count, TEACHER_CHOICE by choice) and its
+ *    invitation: `createInvitation` with the frozen `teilPlacement` on the published Teil placement, checked to be
+ *    exactly `teilPlacementSnapshot` of it;
+ *  - the stock as a candidate would meet it: per speaking part, how many sets fit the part's minutes (the draw prefers
+ *    them); every item of every servable placement set, as a placement candidate is sent it, carries no CEFR level, no
+ *    official part name or id, no set key or title;
  *  - a B1 and an A1 student who know each unit (gap, row, statement, question) with the Rasch probability at the item's
  *    difficulty and guess the rest at the format's floor (T6), through every section: today's order, grammar A1 SB2 then
  *    B1 SB2, reading and listening at the two levels bracketing the pooled estimate, writing and speaking at the placed
- *    level, every clock as T5 and as the intro and the running clock said, nothing the student was sent carrying a key,
- *    a CEFR level, an official part id or a set key;
+ *    level, every clock as T5 and as the intro and the running clock said (the intro counts parts, not questions),
+ *    nothing the student was sent carrying a key, a CEFR level, an official part name or id, a set key or title;
  *  - the result after a stand-in for the AI proposes each writing and speaking task at the student's level: today's
  *    CEFR shape, no Teil points, nothing C2; a C2 proposal reads C1 (dry run).
  * Prints levels, part ids, minutes and counts only, never set content or keys.
  */
 async function verifyTeilPlacement() {
-  const { and, asc, eq, inArray } = await import("drizzle-orm");
+  const { asc, eq, inArray } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { createInvitation } = await import("../src/server/invite");
+  const { readyTemplateByKey } = await import("../src/lib/exam/templates");
+  const { makePresentation, toCandidateItem } = await import("../src/lib/exam/safe");
+  const { TEIL_TEMPLATE } = await import("../src/lib/exam/teil/template");
+  const { teilPartLabel } = await import("../src/lib/exam/teil/labels");
+  const { loadServableSets } = await import("../src/server/teil-sets");
+  const { TEIL_LEVELS } = await import("../src/lib/exam/teil/types");
   const { simulateStudent } = await import("../src/server/simulate");
   const flow = await import("../src/lib/exam-flow");
   const { candidateSafe } = await import("../src/lib/candidate-safe");
@@ -1797,11 +1808,22 @@ async function verifyTeilPlacement() {
   const theta = (mean: number | null | undefined, sd?: number | null) => (mean === null || mean === undefined ? "none" : `${mean.toFixed(2)}${sd ? ` sd ${sd.toFixed(2)}` : ""}`);
   const resultOf = async (attemptId: string) => (await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attemptId)))[0];
 
-  // ---------------------------------------------------------------- today's placement
-  console.log("\nToday's placement (the published placement, today's scripted student)");
-  const published = await db.select().from(s.examBlueprints).where(and(eq(s.examBlueprints.orgId, org.id), eq(s.examBlueprints.mode, "PLACEMENT"), eq(s.examBlueprints.status, "PUBLISHED")));
-  const old = published.find((b) => !b.config.teilPlacement && !b.config.teil);
-  if (!old) throw new Error("no published placement of today's engine in this organisation");
+  // ---------------------------------------------------------------- today's placement, the switch off
+  // The invite action's placement card with TEIL_PLACEMENT unset: the route is SWITCH_OFF, so the list gets the ready
+  // placement template (published on first use) and `createInvitation` without `teilPlacement`.
+  console.log("\nToday's placement with TEIL_PLACEMENT unset (the invite action's route and template, today's scripted student)");
+  const stockCounts = await teilStockCounts(org.id);
+  const switchWas = process.env.TEIL_PLACEMENT;
+  delete process.env.TEIL_PLACEMENT;
+  const offRoute = P.teilPlacementRoute({ counts: stockCounts, preferOld: false });
+  if (offRoute.engine === "OLD" && offRoute.reason === "SWITCH_OFF" && offRoute.emptyParts.length === 0) ok("switch off: the route is today's placement (SWITCH_OFF), whatever the stock, and names no empty part");
+  else bad(`switch off: route ${JSON.stringify(offRoute)}`);
+  const todayTemplate = readyTemplateByKey("placement");
+  if (!todayTemplate) throw new Error("no ready placement template");
+  const todayEnsured = await ensureTemplateBlueprint(org.id, teacher.id, todayTemplate, "tr");
+  if (!todayEnsured.ok) throw new Error(`today's placement template: ${todayEnsured.code}`);
+  const old = todayEnsured.blueprint;
+  if (old.config.teilPlacement || old.config.teil || old.templateKey !== "placement") bad(`switch off: the placement card published ${old.templateKey} with Teil fields`);
   const todayOrder = enabledSections(old.config).map((x) => x.section);
   const oldInvite = await createInvitation({ orgId: org.id, blueprintId: old.id, fullName: "Verify today's placement", email: `placement-today-${Date.now()}@example.com`, claimedLevel: null, locale: "tr", invitedBy: teacher.id });
   if (!oldInvite.ok) throw new Error(oldInvite.code);
@@ -1835,18 +1857,26 @@ async function verifyTeilPlacement() {
     ok(`result: ${oldResult.status}, pooled ${oldLevel} (theta ${theta(oldPooled?.mean, oldPooled?.sd)}) for a B1 student, sublevel ${oldComputed.placement.sublevel}, no cap, no Teil points`);
   else bad(`today's result: ${JSON.stringify(oldComputed?.placement)}, pooled ${oldLevel}, teil ${!!oldComputed?.teil}`);
 
-  // ---------------------------------------------------------------- the Teil placement invitation
-  console.log("\nTeil placement: stock and invitation");
+  // ---------------------------------------------------------------- the Teil placement invitation, the switch on
+  // As the invite action does it (students/new/actions.ts): TEIL_PLACEMENT=on, the route on the server's own stock
+  // count, the published Teil placement template, `createInvitation({ teilPlacement: freezeTeilPlacement() })`.
+  console.log("\nTeil placement with TEIL_PLACEMENT=on: stock, route and invitation (as the invite action makes it)");
+  process.env.TEIL_PLACEMENT = "on";
   const tp = P.freezeTeilPlacement();
-  const stock = P.teilPlacementStock(await teilStockCounts(org.id), tp);
+  const stock = P.teilPlacementStock(stockCounts, tp);
   if (stock.stocked) ok(`all ${tp.parts.length} placement parts have a servable set`);
-  else bad(`placement parts without a servable set: ${stock.emptyParts.map((p) => `${p.level} ${p.part}`).join(", ")} (the routes below assume full stock)`);
+  else bad(`placement parts without a servable set: ${stock.emptyParts.map((p) => `${p.level} ${p.part}`).join(", ")} (the action would invite today's placement)`);
+  const route = P.teilPlacementRoute({ counts: stockCounts, preferOld: false });
+  const byChoice = P.teilPlacementRoute({ counts: stockCounts, preferOld: true });
+  if (route.engine === "TEIL" && byChoice.engine === "OLD" && byChoice.reason === "TEACHER_CHOICE") ok("switch on: the route is the Teil placement; the previous placement test by the teacher's choice is today's");
+  else bad(`switch on: route ${JSON.stringify(route)}, by choice ${JSON.stringify(byChoice)}`);
+  if (route.engine !== "TEIL") throw new Error("the Teil placement is not routed here, so the invite action would invite today's placement");
   const ensured = await ensureTemplateBlueprint(org.id, teacher.id, teilPlacementTemplate(), "tr");
   if (!ensured.ok) throw new Error(`Teil placement template: ${ensured.code}`);
   const expectedSnapshot = P.teilPlacementSnapshot(ensured.blueprint.config, tp);
 
   const invite = async (who: string) => {
-    const input: InviteInput & { teilPlacement: ResolvedTeilPlacement } = {
+    const input: InviteInput = {
       orgId: org.id,
       blueprintId: ensured.blueprint.id,
       fullName: `Verify Teil placement ${who}`,
@@ -1854,19 +1884,11 @@ async function verifyTeilPlacement() {
       claimedLevel: null,
       locale: "tr",
       invitedBy: teacher.id,
-      teilPlacement: tp,
+      teilPlacement: P.freezeTeilPlacement(),
     };
     const made = await createInvitation(input);
     if (!made.ok) throw new Error(made.code);
-    const examOf = async () => (await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, made.assessmentId)))[0];
-    let exam = await examOf();
-    if (!P.resolvedTeilPlacement(exam.blueprintSnapshot)) {
-      // PLACEMENT-MERGE: `createInvitation` freezes `teilPlacement` once P3's src/server/invite.ts is merged; before that
-      // it copies the published Teil placement (parts null), so the script writes the snapshot P3 writes.
-      await db.update(s.examAssessments).set({ blueprintSnapshot: expectedSnapshot }).where(eq(s.examAssessments.assessmentId, made.assessmentId));
-      exam = await examOf();
-      console.log("  note createInvitation did not freeze teilPlacement (P3 not merged in this tree): the script wrote teilPlacementSnapshot");
-    }
+    const [exam] = await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, made.assessmentId));
     const snap = exam.blueprintSnapshot;
     const sections = enabledSections(snap).map((x) => `${x.section} ${x.durationMinutes}`).join(", ");
     const line = `${who}: ${exam.mode}, claim ${exam.claimedLevel ?? "-"}, ${P.resolvedTeilPlacement(snap)?.parts.length ?? 0} frozen parts, sections ${sections}`;
@@ -1936,20 +1958,80 @@ async function verifyTeilPlacement() {
   const T5_PRODUCTIVE: Record<TeilLevel, number> = { A1: 27, A2: 19, B1: 20, B2: 33, C1: 28 };
   const forbiddenNames = ["answerKey", "answer_key", '"key"', '"pairs"', '"correct"', '"accepted"', "rubric", "contentPoints", "difficulty", "skillTag", "explanation", "itemSnapshot", "audioKey", "thetaAfter", "thetaMean", "isCorrect", "storageKey", "bank/images/", "bank/audio/", "setKey", "setId", "candidateLabel", "taskLevels", '"level"'];
   const LEVEL = /\b(?:A0|A1|A2|B1|B2|C1|C2)(?:\.[12])?\b/;
-  const PART_ID = /^(?:SB|L|H|W|S)\d+$/;
-  /** Every string the student was sent (their own answers left out) that names a CEFR level, an official part or a set key: "path ~ token". */
-  const leaksOf = (bodies: unknown[], setKeys: Set<string>): string[] => {
+  const PART_ID = /\b(?:SB|[LHWS])[1-5]\b/;
+  // The official part names of the template ("Lesen 2", "Sprachbausteine 1", also written "Lesen Teil 2").
+  const moduleNames = [...new Set(TEIL_TEMPLATE.map((p) => teilPartLabel(p.id).replace(/\s*\d+$/, "")))];
+  const PART_NAME = new RegExp(`(?:${moduleNames.join("|")})\\s*(?:Teil\\s*)?\\d`);
+  // The words of a set itself (a question, its options, a reading text) may name a level as content ("Deutschkurs A2",
+  // "DIN A2"); those are counted, not failed. Every other string (part header, labels, titles, instruction, strip,
+  // section tiles) must name no level and no official part.
+  const CONTENT_PATH = /\.(?:prompt|content|stimulus\.text)(?:\.|\[|$)/;
+  /**
+   * Every string the student was sent (their own answers left out) that names a CEFR level or an official part (by
+   * name or id) outside a set's own words, or is a set key anywhere: "path ~ token". `mentions` collects the level
+   * names inside a set's own words.
+   */
+  const leaksOf = (bodies: unknown[], setKeys: Set<string>, mentions?: Set<string>): string[] => {
     const out = new Set<string>();
     const walk = (value: unknown, path: string) => {
       if (typeof value === "string") {
-        const token = LEVEL.exec(value)?.[0] ?? (PART_ID.test(value) ? value : setKeys.has(value) ? "a set key" : null);
-        if (token) out.add(`${path.replace(/\[\d+\]/g, "[]")} ~ ${token}`);
+        const where = path.replace(/\[\d+\]/g, "[]");
+        if (setKeys.has(value)) out.add(`${where} ~ a set key`);
+        const token = LEVEL.exec(value)?.[0] ?? PART_NAME.exec(value)?.[0] ?? PART_ID.exec(value)?.[0] ?? null;
+        if (token && CONTENT_PATH.test(path)) mentions?.add(`${where} ~ ${token}`);
+        else if (token) out.add(`${where} ~ ${token}`);
       } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
       else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) if (k !== "answer") walk(v, `${path}.${k}`);
     };
     bodies.forEach((b) => walk(b, "state"));
     return [...out];
   };
+
+  // ---------------------------------------------------------------- the stock as a placement candidate meets it
+  console.log("\nTeil placement stock: speaking sets that fit their part, every servable item as a placement candidate is sent it");
+  const { sets: stockSets, rows: stockRows } = await loadServableSets(org.id, tp.parts);
+  const speakingParts = tp.parts.filter((p) => p.skill === "S");
+  const isSpeakingSet = (x: { level: string; part: string }) => speakingParts.some((p) => p.level === x.level && p.id === x.part);
+  const speakingSetIds = new Set(stockSets.filter(isSpeakingSet).map((x) => x.id));
+  const speakingItemIds = stockRows.filter((r) => speakingSetIds.has(r.setId)).map((r) => r.id);
+  const speakingContent = speakingItemIds.length ? await db.select({ setId: s.items.teilSetId, content: s.items.content }).from(s.items).where(inArray(s.items.id, speakingItemIds)) : [];
+  const timersOfSet = (setId: string) =>
+    speakingContent.filter((c) => c.setId === setId).flatMap((c) => (c.content.kind === "SPEAKING" ? [{ thinkSeconds: c.content.thinkSeconds, answerSeconds: c.content.answerSeconds }] : []));
+  const fitLines: string[] = [];
+  const noFit: string[] = [];
+  for (const level of TEIL_LEVELS) {
+    const parts = speakingParts.filter((p) => p.level === level).map((p) => {
+      const own = stockSets.filter((x) => x.level === p.level && x.part === p.id);
+      const fit = own.filter((x) => P.setFitsPart(p, timersOfSet(x.id))).length;
+      if (fit === 0) noFit.push(`${p.level} ${teilPartLabel(p.id)}`);
+      return `${teilPartLabel(p.id)} (${p.minutes} min) ${fit} of ${own.length}`;
+    });
+    fitLines.push(`${level} ${parts.join(", ")}`);
+  }
+  if (noFit.length === 0) ok(`every speaking part has a set whose own timers fit its minutes, so the draw keeps the template's clock at every level: ${fitLines.join("; ")}`);
+  else bad(`speaking parts with no set that fits their minutes (the clock follows the drawn task there, past the announced ${P.teilPlacementMinutes(tp).max} min): ${noFit.join(", ")}; ${fitLines.join("; ")}`);
+
+  // Every item of every servable placement set, labelled and made safe exactly as `serve` and `toCandidateItem` do.
+  const stockLeaks = new Set<string>();
+  const stockMentions = new Set<string>();
+  let scanned = 0;
+  for (const set of stockSets) {
+    const snaps: ItemSnapshot[] = [];
+    for (const r of stockRows.filter((x) => x.setId === set.id)) snaps.push(await flow.buildSnapshot(r.id, db, { parts: tp.parts }));
+    P.withPlacementLabels(snaps).forEach((snap, i) => {
+      const item = toCandidateItem(snap, makePresentation(snap, mulberry32(i + 1)), null, i + 1, { maxPlays: 2 });
+      scanned++;
+      const mentions = new Set<string>();
+      for (const leak of leaksOf([item], new Set([set.key]), mentions)) stockLeaks.add(`${set.level} ${set.part} ${leak.replace(/^state/, "item")}`);
+      for (const m of mentions) stockMentions.add(`${set.level} ${set.part} ${m.replace(/^state/, "item")}`);
+      if (item.part?.label !== snap.teil?.candidateLabel || item.part?.title !== "") stockLeaks.add(`${set.level} ${set.part} item.part: label ${item.part?.label}, title shown ${item.part?.title !== ""}`);
+    });
+  }
+  if (stockLeaks.size === 0)
+    ok(
+      `no CEFR level, official part name or id, or set key outside a set's own words in any of ${scanned} items of ${stockSets.length} servable placement sets, as a placement candidate is sent them; every part header reads "Teil n" without the set's title${stockMentions.size ? ` (a level named inside a set's own words, as content: ${[...stockMentions].join("; ")})` : ""}`,
+    );
+  else bad(`${stockLeaks.size} leak(s) in servable placement sets: ${[...stockLeaks].slice(0, 30).join("; ")}${stockLeaks.size > 30 ? " ..." : ""}`);
 
   type Sat = { who: string; level: TeilLevel; reading: string; overall: ResultLevel | null; lines: string[] };
   const sitAndCheck = async (who: string, level: TeilLevel, seed: number): Promise<Sat> => {
@@ -1958,9 +2040,12 @@ async function verifyTeilPlacement() {
     const states = await sit(made.rawToken, BAND_CENTER[level], seed);
     const bodies = states.map((st) => candidateSafe(st));
     const consent = states[0];
-    if (consent.step === "CONSENT" && consent.estimatedMinutes === 108 && consent.sections.map((x) => x.section).join() === todayOrder.join())
-      ok(`the consent overview announces up to ${consent.estimatedMinutes} min over ${consent.sections.length} sections (${consent.sections.map((x) => `${x.section} ${x.minutes}`).join(", ")})`);
-    else bad(`consent overview: ${consent.step}, ${consent.estimatedMinutes} min, ${consent.sections.map((x) => x.section).join(",")}`);
+    // The tiles count parts (objective sections) and tasks, never questions a drawn set may not hold.
+    const tiles = consent.sections.map((x) => `${x.section} ${x.minutes} min ${x.parts ? `${x.parts.map((p) => p.label).join("+")}` : `${x.itemsLabel} task(s)`}`).join(", ");
+    const tilesOk = consent.sections.every((x) => (isObjectiveSection(x.section) ? x.parts?.length === Number(x.itemsLabel) && x.parts.every((p, i) => p.label === `Teil ${i + 1}`) : !x.parts));
+    if (consent.step === "CONSENT" && consent.estimatedMinutes === P.teilPlacementMinutes(tp).max && tilesOk && consent.sections.map((x) => x.section).join() === todayOrder.join())
+      ok(`the consent overview announces up to ${consent.estimatedMinutes} min over ${consent.sections.length} sections (${tiles})`);
+    else bad(`consent overview: ${consent.step}, ${consent.estimatedMinutes} min, ${tiles}`);
     const last = states[states.length - 1];
     if (last.step === "DONE") ok(`reached the end in ${states.length} states`);
     else bad(`ended on ${last.step}`);
@@ -2009,7 +2094,11 @@ async function verifyTeilPlacement() {
         const placed = P.placementLevelOf(pooled?.mean ?? null);
         expectedLevels = [placed];
         const timers = rows.flatMap((r) => (r.itemSnapshot.content.kind === "SPEAKING" ? [{ thinkSeconds: r.itemSnapshot.content.thinkSeconds, answerSeconds: r.itemSnapshot.content.answerSeconds }] : []));
-        expectedMinutes = run.section === "WRITING" ? T5_WRITING[placed] : teilSpeakingMinutes(T5_PRODUCTIVE[placed] - T5_WRITING[placed], timers);
+        // Speaking: the template's minutes when every part of the level has a set that fits them (the draw takes one),
+        // else the drawn tasks' own timers.
+        const fitsHere = speakingParts.filter((p) => p.level === placed).every((p) => !noFit.includes(`${p.level} ${teilPartLabel(p.id)}`));
+        const speakingTemplate = T5_PRODUCTIVE[placed] - T5_WRITING[placed];
+        expectedMinutes = run.section === "WRITING" ? T5_WRITING[placed] : fitsHere ? speakingTemplate : teilSpeakingMinutes(speakingTemplate, timers);
         route = `pooled ${theta(pooled?.mean, pooled?.sd)} placed ${placed}`;
         const taskLevels = run.taskLevels ?? [];
         if (taskLevels.length !== rows.length || taskLevels.some((l) => l !== placed)) bad(`${run.section} task levels ${taskLevels.join(",")} for ${rows.length} task(s), placed ${placed}`);
@@ -2021,15 +2110,19 @@ async function verifyTeilPlacement() {
       const intro = [...states].reverse().find((st) => st.step === "SECTION_INTRO" && st.current?.position === position)?.sections[position - 1];
       const clock = states.find((st) => st.step === "ITEM" && st.current?.position === position);
       const units = isObjectiveSection(run.section) ? rows.reduce((n, r) => n + teilUnits(r.itemSnapshot), 0) : rows.length;
-      // The intro is read before the draw, so it announces the route's template amount (P1.4); a stocked set can hold fewer.
+      // The intro is read before the draw: it announces the route's parts (objective sections, "Teil 1", "Teil 2") or
+      // tasks, never a number of questions, since a drawn set can hold fewer units than its part's template.
       const route0 = P.teilPlacementStage(tp, run.section, pooled?.mean ?? null);
-      const announced = String(isObjectiveSection(run.section) ? route0.units : route0.parts.length);
-      // Likewise its minutes: the template's; only speaking can then run longer, to the drawn tasks' own timers (P1.1).
+      const announced = String(route0.parts.length);
+      const introParts = intro?.parts?.map((p) => p.label).join("+") ?? null;
+      const partsAnnounced = isObjectiveSection(run.section) ? introParts === route0.parts.map((_, i) => `Teil ${i + 1}`).join("+") && route0.parts.length === parts.length : introParts === null;
+      // Its minutes are the template's; only speaking can then run longer, to the drawn tasks' own timers (no set fits).
       const stretched = run.section === "SPEAKING" && minutes !== null && minutes > route0.minutes;
-      const told = `intro ${intro?.minutes} min / ${intro?.itemsLabel}${intro?.itemsLabel !== String(units) ? ` (template amount; ${units} served)` : ""}, running clock ${clock?.sections[position - 1]?.minutes} min${stretched ? ` (stretched from the template's ${route0.minutes} to the drawn tasks' timers)` : ""}, deadline ${clock?.current?.deadlineAt === run.deadlineAt?.toISOString() ? "same" : "differs"}`;
+      const told = `intro ${intro?.minutes} min / ${introParts ?? `${intro?.itemsLabel} task(s)`}, running clock ${clock?.sections[position - 1]?.minutes} min${stretched ? ` (stretched from the template's ${route0.minutes} to the drawn tasks' timers)` : ""}, deadline ${clock?.current?.deadlineAt === run.deadlineAt?.toISOString() ? "same" : "differs"}`;
       const clockOk =
         intro?.minutes === (stretched ? route0.minutes : minutes) &&
         intro?.itemsLabel === announced &&
+        partsAnnounced &&
         clock?.sections[position - 1]?.minutes === minutes &&
         clock?.current?.deadlineAt === run.deadlineAt?.toISOString();
       const estimate = run.thetaMean !== null ? `, estimate ${theta(run.thetaMean, run.thetaSd)} (${levelFromTheta(run.thetaMean).level})` : "";
@@ -2043,12 +2136,18 @@ async function verifyTeilPlacement() {
     const names = forbiddenNames.filter((n) => sent.includes(n));
     if (names.length === 0) ok(`no key or internal field in ${bodies.length} states (${forbiddenNames.length} names checked)`);
     else bad(`internal names in the student's states: ${names.join(", ")}`);
-    const leaks = leaksOf(bodies, new Set(sets.map((x) => x.key)));
-    if (leaks.length === 0) ok("no CEFR level, official part id or set key in anything the student was sent");
-    else
-      bad(
-        `the student was sent a level, part id or set key: ${leaks.join("; ")}${leaks.every((l) => l.includes(".part.")) ? " (all in the item's part header, built by toCandidateItem in safe.ts: plan package P4)" : ""}`,
-      );
+    const mentions = new Set<string>();
+    const leaks = leaksOf(bodies, new Set(sets.map((x) => x.key)), mentions);
+    // The part header never carries the set's title (it can name the level or the part): checked on every served item.
+    const titled = states.flatMap((st) => [st.current?.item, ...(st.current?.group ?? [])]).filter((it) => it?.part && it.part.title !== "");
+    if (leaks.length === 0 && titled.length === 0)
+      ok(`no CEFR level, official part name or id, or set key outside a set's own words in any string of the ${bodies.length} states the student was sent; no part header with the set's title${mentions.size ? ` (a level named inside a set's own words: ${[...mentions].join("; ")})` : ""}`);
+    else bad(`the student was sent a level, an official part or a set key: ${leaks.join("; ")}${titled.length ? `; ${titled.length} part header(s) with the set's title` : ""}`);
+    const total = runs.reduce((n, r) => n + (minutesOf(r) ?? 0), 0);
+    const range = P.teilPlacementMinutes(tp);
+    if (total >= range.min && total <= range.max) ok(`the whole placement took ${total} min of clock, within the announced ${range.min}-${range.max}`);
+    else bad(`the whole placement took ${total} min of clock, outside the announced ${range.min}-${range.max}`);
+    lines.push(`clock total: ${total} min`);
 
     // The result: a stand-in for the AI proposes each writing and speaking task at the student's own level.
     const gradings = await db
@@ -2100,6 +2199,8 @@ async function verifyTeilPlacement() {
     console.log(`  ${r.who} student:`);
     for (const l of r.lines) console.log(`    ${l}`);
   }
+  if (switchWas === undefined) delete process.env.TEIL_PLACEMENT;
+  else process.env.TEIL_PLACEMENT = switchWas;
 }
 
 main().catch((e) => {

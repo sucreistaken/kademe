@@ -683,6 +683,14 @@ Kararı sahibi aşağıdaki ölçümlerle verir.
   havuzlanmış tahminin iki yanındaki iki seviyeden birer kısa parça (`bracketLevels`), yazma ve konuşma tahminin
   seviyesinde (`placementLevelOf`, en fazla C1). Kısa parça tablosu (`TEIL_PLACEMENT_PARTS`) şablondan bir testle
   yeniden türetilir. Süre (parçaların şablon dakikaları) 76-108; bugünkü yerleştirme herkese 77.
+- **Konuşma süresi ve giriş ekranı** (entegrasyon, 2026-12-04). Stoktaki resmî konuşma setleri basılı hazırlık
+  süreleriyle gelir (B1'de 900 s'ye, C1'de 1200 s'ye kadar). Çekiliş, kendi süreleri (düşünme + cevap + görev başına
+  bir dakika, `teilSpeakingMinutes`) parçanın şablon dakikasına sığan setleri seçer (`preferFittingSets`); sığan set
+  yoksa herhangi bir sunulabilir seti alır ve bölüm saati çekilen görevi izler. Yazma setlerinin kendi süresi yok.
+  2026-12-04 stoğunda her konuşma parçasında sığan set var (A1 Sprechen 1 6/15, Sprechen 2 8/8; A2 13/14, 29/35; B1
+  5/5, 10/27; B2 Sprechen 2 23/88; C1 Sprechen 3 1/50), bu yüzden 76-108 gerçek aralık: sihirbaz, davet mesajı
+  (en uzun, 108), onay ekranı ve sınav listesi (`estimatedMinutes`) aynı sayıyı söyler. Bölüm girişi ve onay ekranı
+  nesnel bölümü soru sayısıyla değil parça sayısıyla duyurur ("2 kısım"): çekilen set şablondan az birim taşıyabilir.
 - **Tahmin.** Bölüm başına `eap`, önsel B1 merkezi, sd 1.5 (bugünkü PLACEMENT). Her madde bir gözlem: `b` set
   seviyesinin bant merkezi, ağırlık birim sayısı (10 satırlık eşleştirme 10), tahmin tabanı birim başına şans
   (`chanceUnitsOf`). Boşluklu metin `max(1, boşluk / 2)` (`TEIL_PLACEMENT_GAPS_PER_WEIGHT`): plan bugünkü

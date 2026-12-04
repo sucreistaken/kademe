@@ -51,7 +51,12 @@ async function main() {
   const { createInvitation } = await import("../src/server/invite");
 
   const [org] = await db.select().from(s.organizations).limit(1);
-  const [placement] = await db.select().from(s.examBlueprints).where(eq(s.examBlueprints.mode, "PLACEMENT")).limit(1);
+  // Today's placement: the published Teil placement is invited only with its parts frozen in (createInvitation refuses it here).
+  const [placement] = await db
+    .select()
+    .from(s.examBlueprints)
+    .where(and(eq(s.examBlueprints.mode, "PLACEMENT"), sql`${s.examBlueprints.config} -> 'teil' is null`, sql`${s.examBlueprints.config} -> 'teilPlacement' is null`))
+    .limit(1);
   if (!org || !placement) throw new Error("no organisation or placement exam in this database");
 
   // What the run must leave as it found it (the invitation writes one of each).
