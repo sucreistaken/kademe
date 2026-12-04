@@ -4,7 +4,13 @@ import { PgDialect } from "drizzle-orm/pg-core";
 vi.mock("@/db", () => ({ db: {} }));
 
 import type { Executor } from "@/db/executor";
+import { teilFormatOf } from "@/lib/exam/teil/format";
+import { parseTeilSetFile } from "@/lib/exam/teil/set-file";
+import { DIALOG_SET_EXAMPLE } from "@/lib/exam/teil/set-file.examples";
+import { teilPart } from "@/lib/exam/teil/template";
+import type { DialogKey, ItemContent, ItemKey } from "@/lib/exam/types";
 import { proxyDb, type FakeDbState } from "@/server/create/test-fake-db";
+import { itemRows } from "./teil-import";
 import { isServableSet, loadServableSets, teilSetServability, teilStockCounts } from "./teil-sets";
 
 const fake: FakeDbState = { results: [], calls: [] };
@@ -29,6 +35,8 @@ const set = (over: Partial<{ id: string; key: string; version: number; level: st
   ...over,
 });
 const approved = [{ status: "APPROVED" }];
+/** B1 Hören 1's format as the template has it now (it moved from MC3 to TF in 77671a4): a listening part, served. */
+const B1_H1_FORMAT = teilPart("B1", "H1")!.components[0].format;
 
 describe("isServableSet", () => {
   it("serves an approved set of the part's format with approved items", () => {
@@ -52,7 +60,7 @@ describe("isServableSet", () => {
   });
 
   it("refuses a listening set with a clip without audio", () => {
-    const h = set({ part: "H1", format: "TF" });
+    const h = set({ part: "H1", format: B1_H1_FORMAT });
     expect(isServableSet(h, approved, [{ audioKey: "bank/audio/a.mp3", speakers: [{ label: "A" }] }])).toBe(true);
     expect(isServableSet(h, approved, [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe(false);
     expect(isServableSet(h, approved, [{ audioKey: null, speakers: null }])).toBe(false);
@@ -63,6 +71,48 @@ describe("isServableSet", () => {
     expect(isServableSet(s5, approved, [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe(false);
     expect(isServableSet(s5, approved, [{ audioKey: "bank/audio/s.mp3", speakers: [{ label: "A" }] }])).toBe(true);
     expect(isServableSet(s5, approved, [{ audioKey: null, speakers: [] }])).toBe(true);
+  });
+
+  describe("a dialogue (step 6): every partner line needs its audio", () => {
+    const a2s3 = set({ key: "ai/example/a2-s3-dialog-ausflug", level: "A2", part: "S3", format: "DIALOG", source: "AI" });
+    /** The example's script with audio on every line, then `unvoice` takes some away. */
+    const script = (unvoice: (key: DialogKey) => void = () => {}): DialogKey => {
+      const key = structuredClone(DIALOG_SET_EXAMPLE.items[0].key) as DialogKey;
+      key.turns.forEach((t, k) => {
+        t.line.audioKey = `bank/audio/${k}.mp3`;
+        t.line.audioMs = 3000;
+        if (t.alt) Object.assign(t.alt.line, { audioKey: `bank/audio/${k}-alt.mp3`, audioMs: 3500 });
+      });
+      unvoice(key);
+      return key;
+    };
+
+    it("serves a voiced dialogue", () => {
+      expect(isServableSet(a2s3, [{ status: "APPROVED", key: script() }], [])).toBe(true);
+    });
+
+    it("refuses an unvoiced dialogue, a missing default line and a missing alternative line", () => {
+      expect(isServableSet(a2s3, [{ status: "APPROVED", key: DIALOG_SET_EXAMPLE.items[0].key as DialogKey }], [])).toBe(false);
+      expect(isServableSet(a2s3, [{ status: "APPROVED", key: script((k) => delete k.turns[2].line.audioKey) }], [])).toBe(false);
+      expect(isServableSet(a2s3, [{ status: "APPROVED", key: script((k) => delete k.turns[3].alt!.line.audioKey) }], [])).toBe(false);
+    });
+
+    it("never asks other keys for audio", () => {
+      expect(isServableSet(set(), [{ status: "APPROVED", key: { kind: "NONE" } }], [])).toBe(true);
+      expect(isServableSet(set(), [{ status: "APPROVED", key: null }], [])).toBe(true);
+    });
+
+    it("the doc's example imports through itemRows with its script unchanged and as a dialogue", () => {
+      const r = parseTeilSetFile(DIALOG_SET_EXAMPLE);
+      if (!r.ok) throw new Error(r.errors.join("; "));
+      const media = { image: () => ({ storageKey: "", w: 0, h: 0, alt: "" }), audio: () => undefined };
+      const [row] = itemRows(r.file, "org-1", media, {});
+      expect(row.answerKey).toEqual(DIALOG_SET_EXAMPLE.items[0].key);
+      expect(row.content).toEqual(DIALOG_SET_EXAMPLE.items[0].content);
+      expect(teilFormatOf({ type: row.type!, skillTag: row.skillTag!, content: row.content as ItemContent })).toBe("DIALOG");
+      // Unvoiced as imported: not servable until `pnpm bank:tts` has written every line's audio.
+      expect(isServableSet(a2s3, [{ status: row.status!, key: row.answerKey as ItemKey }], [])).toBe(false);
+    });
   });
 });
 
@@ -121,6 +171,18 @@ describe("loadServableSets", () => {
     expect(stimuli.sql).toContain('"stimuli"."teil_set_id" in');
   });
 
+  it("reads each item's key with its status, and leaves out a dialogue whose lines have no audio yet", async () => {
+    const unvoiced = structuredClone(DIALOG_SET_EXAMPLE.items[0].key) as DialogKey;
+    fake.results = [
+      [set({ id: "d1", key: "ai/example/a2-s3-dialog-ausflug", level: "A2", part: "S3", format: "DIALOG", source: "AI" })],
+      [{ id: "i1", setId: "d1", teilOrder: 0, orderInStimulus: 0, status: "APPROVED", key: unvoiced }],
+      [],
+    ];
+    expect(await loadServableSets("org-1", [{ level: "A2", id: "S3" }], x)).toEqual({ sets: [], rows: [] });
+    const itemSelect = fake.calls.filter(([op]) => op === "select")[1][1][0] as Record<string, unknown>;
+    expect(Object.keys(itemSelect)).toContain("key");
+  });
+
   it("stops after the sets query when there is none", async () => {
     fake.results = [[]];
     expect(await loadServableSets("org-1", [{ level: "B1", id: "L1" }], x)).toEqual({ sets: [], rows: [] });
@@ -132,7 +194,7 @@ describe("loadServableSets", () => {
       [
         set({ id: "sB", key: "official/b/lesen-1" }),
         set({ id: "sA", key: "official/a/lesen-1" }),
-        set({ id: "sH", key: "official/a/hoeren-1", part: "H1", format: "TF" }),
+        set({ id: "sH", key: "official/a/hoeren-1", part: "H1", format: B1_H1_FORMAT }),
         set({ id: "sX", key: "official/x/lesen-1" }),
       ],
       [

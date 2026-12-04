@@ -6,6 +6,7 @@ import { isServedTeilSet } from "@/lib/exam/teil/served";
 import type { TeilSetSource } from "@/lib/exam/teil/sources";
 import { isTeilLevel, teilPart } from "@/lib/exam/teil/template";
 import type { DrawableSet, TeilFormat, TeilLevel, TeilPlanRow, TeilStockCount } from "@/lib/exam/teil/types";
+import type { ItemKey } from "@/lib/exam/types";
 
 /*
  * Which Teil sets an exam may draw (plan 2026-12-04, F7), read from the database. The draw (P1) and the stock rule of
@@ -19,17 +20,19 @@ export type TeilSetServability = "SERVABLE" | "NOT_APPROVED" | "FORMAT_NOT_IN_PA
  * Whether the exam may serve a set, as the first failing reason in this order: APPROVED; served by its part
  * (`isServedTeilSet`: its format is a component of the part); at least one item; every item APPROVED (a set is never
  * split); never without sound: every clip of a listening part, and every stimulus with speakers in any part (a spoken
- * source in a speaking set), has its audio.
+ * source in a speaking set), has its audio. A dialogue's partner lines are no stimuli (step 6, D6): every default
+ * and alternative line of a DIALOG key has its `audioKey` (written by `pnpm bank:tts`).
  */
 export function teilSetServability(
   set: { level: string; part: string; format: string; source: TeilSetSource; status: string },
-  items: ReadonlyArray<{ status: string }>,
+  items: ReadonlyArray<{ status: string; key?: ItemKey | null }>,
   stimuli: ReadonlyArray<{ audioKey: string | null; speakers: unknown[] | null }>,
 ): TeilSetServability {
   if (set.status !== "APPROVED") return "NOT_APPROVED";
   if (!isServedTeilSet(set)) return "FORMAT_NOT_IN_PART";
   if (items.length === 0) return "NO_ITEMS";
   if (items.some((i) => i.status !== "APPROVED")) return "ITEM_NOT_APPROVED";
+  if (items.some((i) => !dialogVoiced(i.key))) return "NO_AUDIO";
   const listening = isTeilLevel(set.level) && teilPart(set.level, set.part)?.skill === "H";
   return stimuli.every((s) => !!s.audioKey || (!listening && (s.speakers?.length ?? 0) === 0)) ? "SERVABLE" : "NO_AUDIO";
 }
@@ -37,14 +40,20 @@ export function teilSetServability(
 /** A set the exam may serve (`teilSetServability` is SERVABLE), so the screen, the stock rule and the draw agree. */
 export function isServableSet(
   set: { level: string; part: string; format: string; source: TeilSetSource; status: string },
-  items: ReadonlyArray<{ status: string }>,
+  items: ReadonlyArray<{ status: string; key?: ItemKey | null }>,
   stimuli: ReadonlyArray<{ audioKey: string | null; speakers: unknown[] | null }>,
 ): boolean {
   return teilSetServability(set, items, stimuli) === "SERVABLE";
 }
 
+/** True unless the key is a dialogue's script with a line (default or alternative) that has no audio yet. */
+function dialogVoiced(key: ItemKey | null | undefined): boolean {
+  if (key?.kind !== "DIALOG") return true;
+  return Array.isArray(key.turns) && key.turns.every((t) => !!t?.line?.audioKey && (!t.alt || !!t.alt.line?.audioKey));
+}
+
 type SetRow = { id: string; key: string; version: number; level: string; part: string; format: string; source: TeilSetSource; status: string };
-type ItemRow = { id: string; setId: string | null; teilOrder: number | null; orderInStimulus: number; status: string };
+type ItemRow = { id: string; setId: string | null; teilOrder: number | null; orderInStimulus: number; status: string; key: ItemKey | null };
 
 /** APPROVED sets matching `where`, each with its items, kept only when servable; one version per key (the newest). */
 async function servableSets(orgId: string, where: SQL | undefined, x: Executor): Promise<{ sets: SetRow[]; items: ItemRow[] }> {
@@ -64,7 +73,7 @@ async function servableSets(orgId: string, where: SQL | undefined, x: Executor):
   if (candidates.length === 0) return { sets: [], items: [] };
   const ids = candidates.map((s) => s.id);
   const itemRows: ItemRow[] = await x
-    .select({ id: items.id, setId: items.teilSetId, teilOrder: items.teilOrder, orderInStimulus: items.orderInStimulus, status: items.status })
+    .select({ id: items.id, setId: items.teilSetId, teilOrder: items.teilOrder, orderInStimulus: items.orderInStimulus, status: items.status, key: items.answerKey })
     .from(items)
     .where(inArray(items.teilSetId, ids));
   const stimulusRows: Array<{ setId: string | null; audioKey: string | null; speakers: unknown[] | null }> = await x
