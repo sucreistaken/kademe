@@ -1,3 +1,4 @@
+import { nextOpenTurn } from "./dialog-answer";
 import { playsAllowed } from "./listening-plays";
 import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
 import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
@@ -68,7 +69,16 @@ export type CandidateContent =
       images?: CandidateImage[];
       /** Sub-questions of one recording (Teil exams, plan D12), each with its own answer time; they add up to `answerSeconds`. */
       steps?: Array<{ text: string; answerSeconds: number }>;
+      /**
+       * A dialogue with a scripted partner (plan 2026-12-04 step 6, D1): the partner's name, each turn's answer time and
+       * the first turn not closed yet (`next`, null when every turn is). Nothing of the script: no line, rule, voice,
+       * audio key or decision.
+       */
+      dialog?: CandidateDialog;
     };
+
+/** What the candidate may know of a dialogue (P3.1). */
+export type CandidateDialog = { partner: string; turns: Array<{ answerSeconds: number }>; next: number | null };
 
 /** `images`: the pictures of the text (signs, notices, charts), in reading order, slots "s0", "s1", ... */
 export type CandidateStimulus =
@@ -232,6 +242,21 @@ const stimulusImages = (images: ImageRef[] | undefined): { images: CandidateImag
 const speakingSteps = (steps: Array<{ text: string; answerSeconds: number }> | undefined) =>
   steps?.length ? { steps: steps.map((st) => ({ text: st.text, answerSeconds: st.answerSeconds })) } : {};
 
+/**
+ * A dialogue, copied field by field: the partner's name and each turn's answer time from the content, and the open turn
+ * from the stored answer. The answer's turns themselves (decisions, recordings, typed text) never leave the server.
+ */
+const candidateDialog = (dialog: { partner: string; turns: Array<{ answerSeconds: number }> } | undefined, answer: ItemAnswer | null) =>
+  dialog
+    ? {
+        dialog: {
+          partner: dialog.partner,
+          turns: dialog.turns.map((t) => ({ answerSeconds: t.answerSeconds })),
+          next: nextOpenTurn(answer, dialog.turns.length),
+        },
+      }
+    : {};
+
 const pickAnswer = (a: ItemAnswer | null, al: (id: string) => string): ItemAnswer | null =>
   a
     ? {
@@ -323,6 +348,7 @@ export function toCandidateItem(
         ...studentPointsOf(snapshot),
         ...taskImages(c.images),
         ...speakingSteps(c.steps),
+        ...candidateDialog(c.dialog, answer),
       };
       break;
   }
