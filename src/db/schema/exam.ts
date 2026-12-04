@@ -38,6 +38,7 @@ import {
   resultStatus,
   section,
   teilSetSource,
+  teilSetVerdict,
   verificationOutcome,
 } from "./enums";
 import { organizations, users } from "./org";
@@ -137,12 +138,21 @@ export const teilSets = pgTable(
     /** sha256 of the canonical set file content. */
     contentHash: text("content_hash").notNull(),
     blind: jsonb("blind").$type<{ agreed: boolean; solver: string; notes?: string }>(),
+    /**
+     * The teacher's after-the-fact review of this version (review list, plan 2026-12-04-teil-review-list R1): FINE,
+     * or RETIRED with the reason in `reviewNote` (the set is then RETIRED too). A new version starts unreviewed.
+     */
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewVerdict: teilSetVerdict("review_verdict"),
+    reviewNote: text("review_note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("teil_sets_org_key_version").on(t.orgId, t.key, t.version),
     index("teil_sets_org_level_part_idx").on(t.orgId, t.level, t.part, t.status),
+    index("teil_sets_review_idx").on(t.orgId, t.source, t.reviewVerdict),
   ],
 );
 

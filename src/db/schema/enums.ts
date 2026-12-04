@@ -38,6 +38,12 @@ export const itemOrigin = pgEnum("item_origin", ["SEED", "TEACHER", "AI"]);
 /** Where a Teil set comes from (src/lib/exam/teil/sources.ts). */
 export const teilSetSource = pgEnum("teil_set_source", TEIL_SET_SOURCES);
 
+/** A teacher's after-the-fact review of a Teil set version (spec 2026-12-04, ledger 7). */
+export const teilSetVerdict = pgEnum("teil_set_verdict", [
+  "FINE", // looked at and kept
+  "RETIRED", // taken out of Teil draws by a teacher, with a reason
+]);
+
 export const blueprintStatus = pgEnum("blueprint_status", ["DRAFT", "PUBLISHED", "ARCHIVED"]);
 
 /**
