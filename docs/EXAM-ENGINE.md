@@ -745,6 +745,50 @@ Denenen ayarlar, tahmin eden öğrenci, tam % (tohum 2026; ortalamada parantez t
 - **Sadeleştirmeler.** Eşleştirmede şans 1 / (satır + 2), cümle boşluğunda 1 / (boşluk + 1), kelime havuzunda 4 fazla
   kelime; her madde set seviyesinin bant merkezinde. Gerçek adayla doğrulanmadı.
 
+### Ayar turu 2026-12-04: önsel bir kez, boş bırakma, onay aşaması, Goethe benzeri rota
+
+Hedef (sahip): A1-B1 kazancı kalsın, B2/C1 kaybı dursun; ölçüt, A1-C1'in her seviyesinde, iki öğrenci tipinde,
+bugünden en çok 2 puan düşük tam yerleştirme, süre en çok yaklaşık 100 dk. **Hiçbir varyant ölçütü tutmadı;
+varsayılanlar değişmedi** (motor bugünkü `poolPosteriors` havuzlamasıyla, anahtar kapalı). Varyantlar
+`scripts/simulate-placement.ts --teil` tablosunda satır olarak duruyor (simülasyon seçenekleri `pooling`,
+`floorsFromBlanks`, `confirm`; motora bağlı değil).
+
+- **Önsel bir kez** (`poolTeilPlacementPosteriors`, placement-estimate.ts): her bölümün kendi kanıtı (sonsal / önsel,
+  normal yaklaşım) önselle bir kez çarpılır. Tahmin eden öğrencide A0 18 -> 53, C1 66 -> 78, ama A2 74 -> 70, B1 77 ->
+  70, B2 73 -> 70; boş bırakan öğrencide A1 81 -> 68, A2 72 -> 61: üç kez sayılan önsel, boşu yanlış tahmin sayan
+  tabanın aşağı itişini tesadüfen dengeliyordu.
+- **(c) Boştan taban** (`guessingShare`): bölümde boş birim varsa tahmin tabanı, bilinmeyen birimlerin tahmin edilen
+  payıyla (yanlış / (1 - taban) karşısında boş) çarpılır; hiç boş yoksa değişmez. Tahmin eden öğrenci aynı kalır.
+- **(a) Onay aşaması**: dinlemeden sonra havuzlanmış tahmin B2 ya da üstündeyse bir seviye yukarı ek kısa parça (C1
+  Hören 2, 15 dk); (a') yalnız C1 tahmininde B2 Hören 2 (13 dk).
+- **(b) Goethe benzeri çok aşamalı rota**: dilbilgisi tek yönlendirme bloğu (B1 SB2, 15 dk), okuma ve dinleme bugünkü
+  gibi, sonra tahmin seviyesinde bir onay bloğu (C1 tahmininde B2 Hören 2, B2 altında A2 Hören 1).
+
+Tam %, tohum 2026; "en kötü" A1-C1'de bugünle en büyük fark, iki tohum ve iki öğrenci tipi üzerinden:
+
+| Varyant | Tahmin eden A0 / A1 / A2 / B1 / B2 / C1 | Boş bırakan A0 / A1 / A2 / B1 / B2 / C1 | En kötü | Süre (ort., B2 / C1) |
+|---|---|---|---|---|
+| Bugün | 0 / 3 / 24 / 61 / 82 / 83 | 13 / 82 / 80 / 78 / 75 / 63 | | 77 / 77 |
+| Teil varsayılan | 18 / 64 / 74 / 77 / 73 / 66 | 66 / 81 / 72 / 70 / 67 / 54 | -17.5 | 102 / 102 |
+| Önsel bir kez | 53 / 73 / 70 / 70 / 70 / 78 | 91 / 68 / 61 / 66 / 65 / 70 | -19.8 | 102 / 102 |
+| (c) önsel bir kez + boştan taban | 53 / 73 / 70 / 70 / 70 / 78 | 66 / 71 / 72 / 71 / 72 / 79 | -12.0 | 102 / 102 |
+| (a) (c) + C1 onayı, B2 ve üstü | 54 / 73 / 70 / 72 / 68 / 82 | 68 / 71 / 72 / 74 / 68 / 83 | -14.3 | 114 / 116 |
+| (a') (c) + B2 onayı, C1'de | 53 / 73 / 70 / 70 / 72 / 78 | 67 / 71 / 72 / 71 / 74 / 77 | -10.7 | 104 / 112 |
+| (b) çok aşamalı (c ile) | 42 / 75 / 69 / 66 / 74 / 78 | 63 / 75 / 72 / 68 / 78 / 78 | -10.6 | 98 / 104 |
+
+- **Neden tutmuyor.** Teil tahmininin isabeti iç seviyelerde %70 civarında simetrik (yüksek ve düşük hata yaklaşık
+  %15'er): üç kısa nesnel bölüm ve bir parçanın birimlerinin paylaştığı etki (sd 0.5) hassasiyeti sınırlıyor.
+  Bugünkü yerleştirmenin tahmin eden öğrencideki B2/C1 sayıları yukarı yanlılıktan geliyor (A1'in %97'si, A2'nin
+  %76'sı yüksek yerleşir); o yanlılığı kopyalamadan B2'de 80'e varmak bu sürede ölçülmedi. Ek onay bloğu B2 ya da
+  C1'i birkaç puan kaldırıyor ama süreyi 104-116'ya çıkarıyor ve diğer seviyeyi düşürüyor.
+- **Duyarlılık** (tek tohum, 1500 öğrenci, ayar değil): parça etkisi 0 alınırsa (bugünkü formun varsayımı) (c)
+  tahmin edende B2 74, boş bırakanda A1 76; ölçüt yine tutmuyor.
+- **Goethe Einstufungstest** (web, 2026-12-04; goethe.de sayfaları doğrudan okunamadı, bilgiler arama özetinden):
+  çevrimiçi, çoktan seçmeli okuma ve dilbilgisi/kelime (bazı ülkelerde dinleme), genelde 15-20 dk (ülkeye göre 30-60),
+  sonuç A1.2 gibi alt seviye, ardından öğretmenle 5-15 dk görüşme kursu belirler; Letonya sayfası "Adaptiver
+  Einstufungstest" diyor, nasıl uyarladığı, madde sayısı, kesim puanları ve C1/C2 işleyişi bulunamadı. Yani Goethe'nin
+  kendisi de kesin seviyeyi testle değil test + kısa görüşmeyle veriyor.
+
 ## Sonraki adım
 
 Gerçek sınav verisi birikince `b` değerlerini veriden kestirmek (Rasch kalibrasyonu),
