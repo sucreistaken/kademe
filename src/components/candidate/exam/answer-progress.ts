@@ -1,3 +1,4 @@
+import { nextOpenTurn } from "@/lib/exam/dialog-answer";
 import type { ItemAnswer } from "@/lib/exam/types";
 
 /**
@@ -14,7 +15,9 @@ export type ProgressContent =
   | { kind: "TFNG"; statements: ReadonlyArray<{ id: string }> }
   | { kind: "GAP"; gaps: ReadonlyArray<{ id: string }> }
   | { kind: "MATCHING"; left: ReadonlyArray<{ id: string }> }
-  | { kind: "SHORT_TEXT" | "WRITING" | "SPEAKING" };
+  | { kind: "SHORT_TEXT" | "WRITING" }
+  /** `dialog`: a dialogue (plan 2026-12-04 step 6); `next` only in the browser's payload, absent on the server's snapshot. */
+  | { kind: "SPEAKING"; dialog?: { turns: ReadonlyArray<unknown>; next?: number | null } };
 
 export type AnswerProgress = { filled: number; total: number };
 
@@ -23,6 +26,14 @@ export type ProgressState = "EMPTY" | "PARTIAL" | "COMPLETE";
 const TFNG_VALUES: ReadonlySet<string> = new Set(["R", "F", "NG"]);
 
 const filledText = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
+
+/**
+ * A dialogue is answered once every turn is closed (P3.4): the payload's open turn says so (`next` null, the browser
+ * after a reload), or the answer's turns do (the stored answer on the server, or the turns the browser closed since).
+ */
+export function dialogDone(dialog: { turns: ReadonlyArray<unknown>; next?: number | null }, answer: ItemAnswer | null | undefined): boolean {
+  return dialog.next === null || nextOpenTurn(answer, dialog.turns.length) === null;
+}
 
 export function answerProgress(content: ProgressContent, answer: ItemAnswer | null | undefined): AnswerProgress {
   const a = answer ?? {};
@@ -39,6 +50,9 @@ export function answerProgress(content: ProgressContent, answer: ItemAnswer | nu
     case "MATCHING":
       // A row set back to "Seçin" is stored as "": it is empty, not answered.
       return { filled: content.left.filter((l) => filledText(a.matches?.[l.id])).length, total: content.left.length };
+    case "SPEAKING":
+      if (content.dialog) return { filled: dialogDone(content.dialog, a) ? 1 : 0, total: 1 };
+      return { filled: filledText(a.text) || !!a.mediaAssetId ? 1 : 0, total: 1 };
     default:
       return { filled: filledText(a.text) || !!a.mediaAssetId ? 1 : 0, total: 1 };
   }

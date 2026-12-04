@@ -12,6 +12,7 @@ import type { CandidateItem, CandidateStimulus } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { DialogTask } from "./DialogTask";
 import { TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
 import { isGateOpen, markRevealed, playButtonMode, readRevealed } from "./listening-gate";
 import { mascotLine } from "./mascot-line";
@@ -338,17 +339,16 @@ type Phase = SpeakingPhase;
  * sub-questions (`steps`), listed while preparing and shown one at a time in the panel while recording, each on its
  * own timer inside the one recording (speaking-steps.ts); and a source, a text in the task column or a recording
  * whose player comes first: the preparation time waits until it has played once (or the candidate starts anyway).
+ *
+ * A dialogue (`content.dialog`, plan 2026-12-04 step 6) is drawn by DialogTask instead: turn after turn, a line of the
+ * scripted partner, then the candidate's answer.
  */
-export function SpeakingItem({
-  token,
-  sectionPosition,
-  item,
-  answer,
-  onChange,
-  engine,
-  onPhaseChange,
-  courseTest = false,
-}: {
+export function SpeakingItem(props: SpeakingItemProps) {
+  const dialog = props.item.content.kind === "SPEAKING" ? props.item.content.dialog : undefined;
+  return dialog ? <DialogTask {...props} dialog={dialog} /> : <MonologueItem {...props} />;
+}
+
+type SpeakingItemProps = {
   token: string;
   sectionPosition: number;
   item: CandidateItem;
@@ -359,7 +359,9 @@ export function SpeakingItem({
   onPhaseChange?: (phase: SpeakingPhase | null) => void;
   /** This exam is a course test: the mascot says the task. */
   courseTest?: boolean;
-}) {
+};
+
+function MonologueItem({ token, sectionPosition, item, answer, onChange, engine, onPhaseChange, courseTest = false }: SpeakingItemProps) {
   const t = useT("exam");
   const f = useT("examFlow");
   const te = useT("teilExam");

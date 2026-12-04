@@ -13,6 +13,7 @@ import { writingLength, writingLengthFields, type WritingLength } from "@/lib/ex
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
+import { dialogDone } from "./answer-progress";
 import { TaskExpectations } from "./TaskExpectations";
 import { TaskPromptCard } from "./TaskPromptCard";
 import { ClozeItem } from "./ClozeItem";
@@ -58,6 +59,10 @@ export function hasAnyAnswer(item: CandidateItem, a: ItemAnswer): boolean {
       return Object.values(a.gaps ?? {}).some((v) => v.trim());
     case "MATCHING":
       return Object.values(a.matches ?? {}).some(Boolean);
+    case "SPEAKING":
+      // A dialogue counts once every turn is closed (P3.4); its turns are closed by the server, never typed here.
+      if (item.content.dialog) return dialogDone(item.content.dialog, a);
+      return (a.text?.trim().length ?? 0) > 0 || !!a.mediaAssetId;
     default:
       return (a.text?.trim().length ?? 0) > 0 || !!a.mediaAssetId;
   }

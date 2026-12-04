@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerProgress, progressState, type ProgressContent } from "./answer-progress";
+import { answerProgress, dialogDone, progressState, type ProgressContent } from "./answer-progress";
 
 const tfng: ProgressContent = { kind: "TFNG", statements: [{ id: "s1" }, { id: "s2" }, { id: "s3" }] };
 const gap: ProgressContent = { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }] };
@@ -33,6 +33,29 @@ describe("answerProgress", () => {
       expect(answerProgress({ kind }, { text: "Hallo" })).toEqual({ filled: 1, total: 1 });
       expect(answerProgress({ kind }, { mediaAssetId: "m1" })).toEqual({ filled: 1, total: 1 });
     }
+  });
+
+  it("counts a dialogue as filled only once every turn is closed (P3.4)", () => {
+    const turns = [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }];
+    // In the browser: the payload's open turn, or the turns this page closed since.
+    // The payload's content (CandidateContent) and the snapshot's (ItemContent) both fit ProgressContent.
+    const sent = (next: number | null): ProgressContent => {
+      const content = { kind: "SPEAKING" as const, thinkSeconds: 60, answerSeconds: 90, maxTakes: 1, dialog: { partner: "Jonas", turns, next } };
+      return content;
+    };
+    expect(answerProgress(sent(0), {})).toEqual({ filled: 0, total: 1 });
+    expect(answerProgress(sent(2), {})).toEqual({ filled: 0, total: 1 });
+    expect(answerProgress(sent(null), {})).toEqual({ filled: 1, total: 1 });
+    expect(answerProgress(sent(1), { turns: [{ mediaAssetId: "m0" }, { closedEmpty: true }] })).toEqual({ filled: 0, total: 1 });
+    expect(answerProgress(sent(1), { turns: [{ mediaAssetId: "m0" }, { closedEmpty: true }, { text: "Ja, gern." }] })).toEqual({ filled: 1, total: 1 });
+    // On the server: the snapshot's content (no `next`) and the stored turns.
+    const snapshotContent = { kind: "SPEAKING" as const, thinkSeconds: 60, answerSeconds: 90, maxTakes: 1, dialog: { partner: "Jonas", turns } };
+    const stored: ProgressContent = snapshotContent;
+    expect(answerProgress(stored, { turns: [{ mediaAssetId: "m0" }] })).toEqual({ filled: 0, total: 1 });
+    expect(answerProgress(stored, { turns: [{ mediaAssetId: "m0" }, { mediaAssetId: "m1" }, { closedEmpty: true }] })).toEqual({ filled: 1, total: 1 });
+    // A typed text on the answer itself does not fill a dialogue: only closed turns do.
+    expect(answerProgress(stored, { text: "Hallo", usedTextAlternative: true })).toEqual({ filled: 0, total: 1 });
+    expect(dialogDone({ turns, next: 0 }, null)).toBe(false);
   });
 
   it("accepts the student's item content as it is sent", () => {
