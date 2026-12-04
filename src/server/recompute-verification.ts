@@ -1,5 +1,19 @@
 import { databaseTarget } from "./bank-topup";
 
+/** The fields of `BlueprintConfig.teil` that make it a frozen Teil exam (spelled out: this core file imports no exam module). */
+type TeilFields = { level: unknown; modules: unknown; parts: unknown; sittings: unknown; [field: string]: unknown };
+
+/**
+ * Whether scripts/recompute-verification.ts leaves an attempt alone (plan 2026-12-04, P2.2): a Teil verification is
+ * decided by the 200-point rule, not by the verification verdict the script recomputes, and its result is recomputed
+ * whenever a grading or a teacher's decision changes. Read from the exam's snapshot (`blueprint_snapshot`), with the
+ * test of `resolvedTeil` (teil/config.ts): every frozen field set; the published exam holds nulls.
+ */
+export function skipsVerificationRecompute(snapshot: { teil?: TeilFields | null } | null | undefined): boolean {
+  const t = snapshot?.teil;
+  return !!t && t.level !== null && t.modules !== null && t.parts !== null && t.sittings !== null;
+}
+
 /**
  * The guard of scripts/recompute-verification.ts. The script rewrites the
  * stored `computed` result of every level verification that is not final, so it

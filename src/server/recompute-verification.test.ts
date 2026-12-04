@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { recomputeLine, recomputeRefusal } from "./recompute-verification";
+import { freezeTeil } from "@/lib/exam/teil/config";
+import { recomputeLine, recomputeRefusal, skipsVerificationRecompute } from "./recompute-verification";
+
+describe("skipsVerificationRecompute", () => {
+  it("skips a Teil verification and keeps every other one", () => {
+    expect(skipsVerificationRecompute({ teil: freezeTeil("VERIFICATION", "B1", ["L", "H"]) })).toBe(true);
+    // The published Teil exam (nulls) is no frozen Teil exam; an old snapshot has no teil at all.
+    expect(skipsVerificationRecompute({ teil: { purpose: "VERIFICATION", level: null, modules: null, parts: null, sittings: null } })).toBe(false);
+    expect(skipsVerificationRecompute({})).toBe(false);
+    expect(skipsVerificationRecompute(null)).toBe(false);
+  });
+});
 
 const url = "postgresql://kademe:secret@127.0.0.1:5434/kademe_verif";
 
