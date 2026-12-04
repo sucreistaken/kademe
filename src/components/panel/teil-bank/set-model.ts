@@ -41,6 +41,20 @@ export type TaskView = {
   contentPoints: string[];
   studentPoints: string[];
   register: string | null;
+  /** A dialogue (DIALOG set): the partner's script turn by turn, for the after-the-fact review. Null for any other task. */
+  dialog: DialogScriptView | null;
+};
+
+/** A partner line as the candidate hears it: its text and its recording (null: not voiced yet, the set is not served). */
+export type DialogLineView = { say: string; audioUrl: string | null };
+
+/**
+ * A dialogue's script (plan 2026-12-04 step 6): per turn the default line, and the alternative with the rule that
+ * chooses it from the previous answer (`any`: one of these phrases occurs, `none`: none of these does).
+ */
+export type DialogScriptView = {
+  partner: string;
+  turns: Array<{ n: number; answerSeconds: number; line: DialogLineView; alt: (DialogLineView & { any: string[]; none: string[] }) | null }>;
 };
 
 export type ItemView = {
@@ -95,7 +109,24 @@ export type SetPageView = {
 
 const picture = (ref: ImageRef, urls: Record<string, string> | undefined): Picture[] => (urls?.[ref.storageKey] ? [{ url: urls[ref.storageKey], alt: ref.alt, w: ref.w, h: ref.h }] : []);
 
-function taskOf(s: ItemSnapshot, urls: Record<string, string> | undefined): TaskView | null {
+/** The script of a dialogue item, its lines' recordings from `lineUrls` (by audio key). */
+function dialogOf(s: ItemSnapshot, lineUrls: Record<string, string> | undefined): DialogScriptView | null {
+  const c = s.content;
+  const k = s.key;
+  if (c.kind !== "SPEAKING" || !c.dialog || k?.kind !== "DIALOG") return null;
+  const line = (l: { say: string; audioKey?: string }): DialogLineView => ({ say: l.say, audioUrl: l.audioKey ? (lineUrls?.[l.audioKey] ?? null) : null });
+  return {
+    partner: c.dialog.partner,
+    turns: k.turns.map((t, i) => ({
+      n: i + 1,
+      answerSeconds: c.dialog?.turns[i]?.answerSeconds ?? 0,
+      line: line(t.line),
+      alt: t.alt ? { ...line(t.alt.line), any: [...t.alt.when.any], none: [...(t.alt.when.none ?? [])] } : null,
+    })),
+  };
+}
+
+function taskOf(s: ItemSnapshot, urls: Record<string, string> | undefined, lineUrls?: Record<string, string>): TaskView | null {
   const c = s.content;
   if (c.kind !== "WRITING" && c.kind !== "SPEAKING") return null;
   return {
@@ -107,6 +138,7 @@ function taskOf(s: ItemSnapshot, urls: Record<string, string> | undefined): Task
     contentPoints: s.rubric?.contentPoints ?? [],
     studentPoints: s.rubric?.studentPoints ?? [],
     register: s.rubric?.register ?? null,
+    dialog: dialogOf(s, lineUrls),
   };
 }
 
@@ -130,7 +162,7 @@ function itemView(s: ItemSnapshot, n: number, media: TeilSetPreview["media"]): I
       card.kind === "GAP" && !card.textKind && k.kind === "GAP"
         ? card.segments.flatMap((g) => (g.kind === "gap" && (k.answers[g.id]?.length ?? 0) > 1 ? [{ n: g.n, accepted: k.answers[g.id] }] : []))
         : [],
-    task: taskOf(s, urls),
+    task: taskOf(s, urls, media[s.id]?.lineUrls),
   };
 }
 

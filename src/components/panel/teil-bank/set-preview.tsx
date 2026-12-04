@@ -3,7 +3,7 @@ import type { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
 import type { ReviewCard } from "@/components/panel/result/review-cards";
 import { TaskPrompt } from "@/components/panel/result/task-prompt";
-import type { ItemView, Picture, PreviewGroup, SetPageView, StimulusView, TaskView } from "./set-model";
+import type { DialogLineView, DialogScriptView, ItemView, Picture, PreviewGroup, SetPageView, StimulusView, TaskView } from "./set-model";
 
 type T = ReturnType<typeof managerT>;
 
@@ -144,6 +144,63 @@ function KeyBody({ item, t, listening }: { item: ItemView; t: T; listening: bool
   return null;
 }
 
+/** A partner line: the words, then its recording (or the note that it has none yet). */
+function DialogLine({ line, t }: { line: DialogLineView; t: T }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p lang="de" className="text-[14px] leading-[1.55] text-ink">
+        {line.say}
+      </p>
+      {line.audioUrl ? (
+        <audio controls preload="none" src={line.audioUrl} className="h-9 w-full max-w-[420px]" />
+      ) : (
+        <p className="w-fit rounded-full bg-yellow-soft px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t("teilBank.dialogLineNoAudio")}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A dialogue's script, turn by turn (plan 2026-12-04 step 6): the line every candidate may hear, and the alternative
+ * with the phrases that choose it from the previous answer. The candidate never sees any of this.
+ */
+function DialogScript({ dialog, t }: { dialog: DialogScriptView; t: T }) {
+  return (
+    <div className="flex flex-col gap-2" data-role="dialog-script">
+      <div className="text-[12px] font-medium text-muted">{t("teilBank.dialogPartner", { name: dialog.partner })}</div>
+      <ol className="flex flex-col divide-y divide-line rounded-[10px] border border-line">
+        {dialog.turns.map((turn) => (
+          <li key={turn.n} className="flex flex-col gap-2 px-3 py-2.5">
+            <div className="tnum text-[12px] font-semibold text-muted">{t("teilBank.dialogTurn", { n: turn.n, seconds: turn.answerSeconds })}</div>
+            <DialogLine line={turn.line} t={t} />
+            {turn.alt ? (
+              <div className="flex flex-col gap-1.5 rounded-[8px] bg-canvas px-3 py-2">
+                <div className="text-[12px] font-semibold text-ink-2">{t("teilBank.dialogAlt")}</div>
+                <p className="text-[12.5px] text-ink-2">
+                  {t("teilBank.dialogWhen")}{" "}
+                  <span lang="de" className="font-medium text-ink">
+                    {turn.alt.any.map((p) => `"${p}"`).join(", ")}
+                  </span>
+                  {turn.alt.none.length ? (
+                    <>
+                      {" · "}
+                      {t("teilBank.dialogUnless")}{" "}
+                      <span lang="de" className="font-medium text-ink">
+                        {turn.alt.none.map((p) => `"${p}"`).join(", ")}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+                <DialogLine line={turn.alt} t={t} />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function Task({ task, label, t }: { task: TaskView; label: string; t: T }) {
   return (
     <div className="flex flex-col gap-3">
@@ -166,6 +223,7 @@ function Task({ task, label, t }: { task: TaskView; label: string; t: T }) {
           ))}
         </ol>
       ) : null}
+      {task.dialog ? <DialogScript dialog={task.dialog} t={t} /> : null}
       {task.studentPoints.length ? (
         <div>
           <div className="text-[12px] font-medium text-muted">{t("teilBank.studentPoints")}</div>

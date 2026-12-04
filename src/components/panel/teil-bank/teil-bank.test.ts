@@ -267,6 +267,31 @@ describe("the set page", () => {
     expect(html).toContain("retire-reason");
   });
 
+  it("shows a dialogue set's script for the review: every default line, the alternative with its phrases, the recordings", () => {
+    const item = snap("DIALOG", "i1", { section: "SPEAKING" });
+    const key = item.key as Extract<ItemSnapshot["key"], { kind: "DIALOG" }>;
+    // Voiced except the alternative of turn 4.
+    const voiced = {
+      ...key,
+      turns: key.turns.map((t, i) => ({
+        line: { ...t.line, audioKey: `bank/audio/l${i}.wav`, audioMs: 5000 },
+        ...(t.alt ? { alt: { ...t.alt, line: i === 3 ? t.alt.line : { ...t.alt.line, audioKey: `bank/audio/a${i}.wav`, audioMs: 6000 } } } : {}),
+      })),
+    };
+    const lineUrls = Object.fromEntries(voiced.turns.flatMap((t) => [t.line.audioKey, t.alt?.line.audioKey]).filter((k): k is string => !!k).map((k) => [k, `https://signed/${k}`]));
+    const html = page(preview({ row: { level: "A2", part: "S3", format: "DIALOG", servability: "NO_AUDIO" }, snapshots: [{ ...item, key: voiced }], media: { i1: { audioUrl: null, imageUrls: {}, lineUrls } } }));
+    const words = text(html).replace(/&quot;/g, '"');
+    expect(words).toContain("Konuşma partneri: Jonas.");
+    for (const t of key.turns) expect(words).toContain(t.line.say);
+    expect(words).toContain(key.turns[1].alt!.line.say);
+    expect(words).toContain('"weiß nicht", "keine ahnung"');
+    expect(words).toContain('şunlar geçmiyorsa: "kein auto", "ohne auto"');
+    expect(words).toContain("Adım 5 · cevap 30 sn");
+    expect(html.match(/<audio /g)).toHaveLength(6);
+    expect(html).toContain('src="https://signed/bank/audio/a1.wav"');
+    expect(words).toContain("Bu repliğin sesi yok.");
+  });
+
   it("shows no action to a user who may not approve", () => {
     const html = page(preview(), false);
     expect(html).not.toMatch(/>İyi</);

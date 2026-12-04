@@ -100,12 +100,13 @@ const group = <T extends { setId: string | null }>(rows: readonly T[]): Map<stri
 };
 
 /**
- * Each set's servability (`teilSetServability`), from its items' statuses and its stimuli's audio. `where` narrows
+ * Each set's servability (`teilSetServability`), from its items' statuses and scripts (a dialogue's partner lines need
+ * their audio) and its stimuli's audio. `where` narrows
  * the sets (undefined: every set of the org).
  */
 async function servabilities(orgId: string, sets: readonly SetBase[], where: SQL | undefined, x: Executor): Promise<Map<string, TeilSetServability>> {
   const itemRows = await x
-    .select({ setId: items.teilSetId, status: items.status })
+    .select({ setId: items.teilSetId, status: items.status, key: items.answerKey })
     .from(items)
     .innerJoin(teilSets, eq(teilSets.id, items.teilSetId))
     .where(and(ofOrg(orgId), where));
@@ -301,8 +302,11 @@ export type TeilSetPreview = {
   versions: TeilSetVersion[];
   /** What the engine would serve, in set order (`teil_order`, then order in the stimulus). */
   snapshots: ItemSnapshot[];
-  /** Signed media by stimulus id (its recording and pictures) and by item id (the pictures of its content). */
-  media: Record<string, { audioUrl: string | null; imageUrls: Record<string, string> }>;
+  /**
+   * Signed media by stimulus id (its recording and pictures) and by item id (the pictures of its content, and a
+   * dialogue's partner lines by audio key).
+   */
+  media: Record<string, { audioUrl: string | null; imageUrls: Record<string, string>; lineUrls?: Record<string, string> }>;
 };
 
 /** Signed URLs live this long on the preview page. */
@@ -352,6 +356,13 @@ export async function loadTeilSetPreview(orgId: string, setId: string, x: Execut
     }
     const refs = imageRefsOf(s.content);
     if (refs.length) media[s.id] = { audioUrl: null, imageUrls: await urls(refs) };
+    // A dialogue's partner lines, default and alternative, so the teacher hears what a candidate may hear.
+    const lineKeys = s.key?.kind === "DIALOG" ? s.key.turns.flatMap((t) => [t.line.audioKey, t.alt?.line.audioKey]).filter((k): k is string => !!k) : [];
+    if (lineKeys.length) {
+      const lineUrls: Record<string, string> = {};
+      for (const key of lineKeys) lineUrls[key] = await sign(key);
+      media[s.id] = { ...(media[s.id] ?? { audioUrl: null, imageUrls: {} }), lineUrls };
+    }
   }
   return {
     row,

@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 vi.mock("@/db", () => ({ db: {} }));
-const built = vi.hoisted(() => ({ ids: [] as string[] }));
+const built = vi.hoisted(() => ({ ids: [] as string[], extra: {} as Record<string, unknown> }));
 vi.mock("@/lib/exam-flow", () => ({
   buildSnapshot: async (id: string) => {
     built.ids.push(id);
-    return { id, content: { kind: "GAP", gaps: [] }, stimulus: null };
+    return { id, content: { kind: "GAP", gaps: [] }, stimulus: null, ...built.extra };
   },
 }));
 vi.mock("@/lib/storage", () => ({ getStorage: () => ({ getSignedUrl: async (key: string) => `signed:${key}` }) }));
@@ -25,6 +25,7 @@ beforeEach(() => {
   fake.results = [];
   fake.calls = [];
   built.ids = [];
+  built.extra = {};
 });
 
 const at = new Date("2026-12-04T10:00:00Z");
@@ -133,6 +134,20 @@ describe("teilCoverageOf", () => {
     for (const w of all) expect(w.sql).toContain('"teil_sets"."org_id" = $1');
     expect(all[3].sql).toContain('"section_runs"."submitted_at" is not null');
   });
+
+  it("reads the items' scripts as well, so a dialogue whose partner lines have no audio is not servable", async () => {
+    const dialogue = setRow({ id: "d1", key: "ai/b1-s4-dialog/fragen-1", part: "S4", format: "DIALOG" });
+    const turns = [{ line: { say: "Erzählen Sie bitte ein Beispiel." } }, { line: { say: "Was würden Sie ändern?" } }, { line: { say: "Und was sagen Sie dazu?" } }];
+    const voiced = (k: number) => ({ kind: "DIALOG", voice: "D", turns: turns.map((t, i) => (i < k ? { line: { ...t.line, audioKey: `bank/audio/${i}.wav`, audioMs: 4000 } } : t)) });
+    fake.results = [[dialogue], [{ setId: "d1", status: "APPROVED", key: voiced(2) }], [], []];
+    const part = (await teilCoverageOf("org-1", x)).find((r) => r.level === "B1" && r.part === "S4")!;
+    expect(part).toMatchObject({ servable: 0, unserved: { NO_AUDIO: 1 } });
+    const itemSelect = fake.calls.filter(([op]) => op === "select")[1][1][0] as Record<string, unknown>;
+    expect(Object.keys(itemSelect)).toContain("key");
+
+    fake.results = [[dialogue], [{ setId: "d1", status: "APPROVED", key: voiced(3) }], [], []];
+    expect((await teilCoverageOf("org-1", x)).find((r) => r.level === "B1" && r.part === "S4")).toMatchObject({ servable: 1 });
+  });
 });
 
 describe("listTeilSets", () => {
@@ -198,5 +213,23 @@ describe("loadTeilSetPreview", () => {
     const order = queries("orderBy");
     expect(order.at(-1)?.sql).toBe('"items"."teil_order" asc nulls last');
     for (const w of wheres()) expect(w.sql).toContain('"teil_sets"."org_id" = $1');
+  });
+
+  it("signs a dialogue's partner lines, default and alternative, by their audio keys", async () => {
+    built.extra = {
+      content: { kind: "SPEAKING", thinkSeconds: 15, answerSeconds: 80, maxTakes: 1, dialog: { partner: "Lea", turns: [{ answerSeconds: 40 }, { answerSeconds: 40 }] } },
+      key: { kind: "DIALOG", voice: "D", turns: [{ line: { say: "Erste Frage?", audioKey: "bank/audio/l0.wav" } }, { line: { say: "Zweite Frage?" }, alt: { line: { say: "Andere Frage?", audioKey: "bank/audio/a1.wav" }, when: { any: ["nein"] } } }] },
+    };
+    fake.results = [
+      [{ ...setRow({ part: "S3", level: "A2", format: "DIALOG" }), instruction: "Sprechen Sie.", licenseNote: "", sourceRef: null, blind: null }],
+      [{ id: "s1", version: 1, status: "APPROVED", verdict: null }],
+      [{ id: "i1" }],
+      [{ setId: "s1", status: "APPROVED" }],
+      [],
+      [],
+      [],
+    ];
+    const preview = await loadTeilSetPreview("org-1", "s1", x);
+    expect(preview?.media.i1).toEqual({ audioUrl: null, imageUrls: {}, lineUrls: { "bank/audio/l0.wav": "signed:bank/audio/l0.wav", "bank/audio/a1.wav": "signed:bank/audio/a1.wav" } });
   });
 });
