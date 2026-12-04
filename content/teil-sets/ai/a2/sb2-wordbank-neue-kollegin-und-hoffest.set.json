@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "key": "ai/a2-sb2-wordbank/neue-kollegin-und-hoffest",
+  "level": "A2",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 SB2, component WORDBANK (2 texts, 5 gaps and 8 words per text; everyday verbs and collocations)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke. In jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 1: Eine E-Mail an eine neue Kollegin\n\nLiebe Frau Petersen,\n\nherzlich willkommen in unserem Team! Hier sind ein paar Informationen für Ihre erste Woche. Im Anhang finden Sie ein Formular. Bitte {{g1}} Sie es aus und bringen Sie es am Montag mit. Den Schlüssel für Ihr Büro {{g2}} Sie am Montagmorgen bei Frau Krämer am Empfang ab. Um zwölf Uhr {{g3}} wir meistens zusammen eine Pause und essen in der Kantine. Wenn Sie einmal krank sind, {{g4}} Sie uns bitte vor acht Uhr Bescheid. Und wenn etwas nicht klar ist, können Sie mir jederzeit Fragen {{g5}}.\n\nViele Grüße\nInes Wolf",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "füllen"
+          ],
+          "g2": [
+            "holen"
+          ],
+          "g3": [
+            "machen"
+          ],
+          "g4": [
+            "sagen"
+          ],
+          "g5": [
+            "stellen"
+          ]
+        },
+        "distractors": [
+          "fragen",
+          "tun",
+          "gemacht"
+        ],
+        "topics": {
+          "g1": "trennbares_verb",
+          "g2": "trennbares_verb",
+          "g3": "kollokation",
+          "g4": "kollokation",
+          "g5": "kollokation"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 2: Ein Aushang im Treppenhaus\n\nLiebe Nachbarinnen und Nachbarn,\n\nam Samstag, den 12. Oktober, {{g6}} wir ein Hoffest. Wir möchten zusammen grillen und Musik {{g7}}. Bitte {{g8}} Sie einen Salat oder einen Kuchen mit. Die Getränke kaufen wir gemeinsam. Bis Mittwoch können Sie sich bei Familie Aydin im Erdgeschoss {{g9}}. Wenn es regnet, {{g10}} das Fest im Keller statt.\n\nHerzliche Grüße\nFamilie Aydin und Familie Roth",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g6"
+          },
+          {
+            "id": "g7"
+          },
+          {
+            "id": "g8"
+          },
+          {
+            "id": "g9"
+          },
+          {
+            "id": "g10"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g6": [
+            "feiern"
+          ],
+          "g7": [
+            "hören"
+          ],
+          "g8": [
+            "bringen"
+          ],
+          "g9": [
+            "anmelden"
+          ],
+          "g10": [
+            "findet"
+          ]
+        },
+        "distractors": [
+          "feiert",
+          "gehört",
+          "holen"
+        ],
+        "topics": {
+          "g6": "praesens",
+          "g7": "kollokation",
+          "g8": "trennbares_verb",
+          "g9": "reflexiv",
+          "g10": "trennbares_verb"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

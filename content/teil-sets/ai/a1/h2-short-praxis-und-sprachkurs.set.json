@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "key": "ai/a1-h2-short/praxis-und-sprachkurs",
+  "level": "A1",
+  "part": "H2",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 H2, component SHORT (2 recordings, 3 + 3 notes: numbers, dates, times, names; 25-45 s; two plays)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 2: Informationen notieren",
+  "instruction": "Sie hören zwei Texte. Zu jedem Text gibt es drei Aufgaben. Notieren Sie die fehlenden Informationen. Sie hören jeden Text zweimal.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Text 1: Nachricht von der Arztpraxis",
+      "topic": "Gesundheit",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Praxis",
+          "voice": "A"
+        }
+      ],
+      "body": "Praxis: Guten Tag, Herr Novak, hier ist die Praxis Doktor Albers. Sie haben morgen, am Dienstag, um neun Uhr einen Termin. Das geht leider nicht. Frau Doktor Albers ist krank. Können Sie am Montag, den achten März, kommen? Um Viertel nach zehn. Ich wiederhole: am achten März um zehn Uhr fünfzehn. Bitte rufen Sie uns kurz an. Unsere Telefonnummer ist 96 20 32. Vielen Dank und auf Wiederhören."
+    },
+    {
+      "ref": "h2",
+      "title": "Text 2: Ansage der Volkshochschule",
+      "topic": "Bildung",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Ansage",
+          "voice": "B"
+        }
+      ],
+      "body": "Ansage: Hier ist die Volkshochschule Neustadt mit Informationen für den Deutschkurs A1 am Abend. Der Kurs beginnt am Mittwoch, den zweiten April, um achtzehn Uhr. Er ist nicht im Raum 180, er ist jetzt im Raum 322. Ich wiederhole: Raum 322. Ihre Kursleiterin heißt Frau Wendt, das schreibt man W-E-N-D-T. Der Kurs kostet 95 Euro, das Buch kostet 24 Euro extra. Bitte bezahlen Sie bis zum achtundzwanzigsten März."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Neuer Termin: am ____ März",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "8",
+          "8.",
+          "8ten",
+          "achten",
+          "achte",
+          "acht",
+          "8. März",
+          "8 März",
+          "am 8. März",
+          "am 8.",
+          "am achten",
+          "Montag, 8.",
+          "Montag, 8. März",
+          "Montag, den 8. März",
+          "8.3.",
+          "08.03.",
+          "8.03."
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Uhrzeit: um ____ Uhr",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "10:15",
+          "10.15",
+          "10:15 Uhr",
+          "Viertel nach zehn",
+          "Viertel nach 10",
+          "zehn Uhr fünfzehn",
+          "zehn Uhr fuenfzehn"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Telefonnummer der Praxis: ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "96 20 32",
+          "962032"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Kursraum: Raum ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "322",
+          "Raum 322",
+          "Nr. 322",
+          "dreihundertzweiundzwanzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Name der Kursleiterin: Frau ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Wendt",
+          "Frau Wendt",
+          "W-E-N-D-T"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Preis für den Kurs (ohne Buch): ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "95",
+          "95,00",
+          "95.00",
+          "95,-",
+          "95 Euro",
+          "95,00 Euro",
+          "95 €",
+          "95€",
+          "95,00 €",
+          "fünfundneunzig",
+          "fuenfundneunzig",
+          "fünfundneunzig Euro"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

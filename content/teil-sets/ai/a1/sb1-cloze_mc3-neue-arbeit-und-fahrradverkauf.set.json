@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "key": "ai/a1-sb1-cloze-mc3/neue-arbeit-und-fahrradverkauf",
+  "level": "A1",
+  "part": "SB1",
+  "format": "CLOZE_MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 SB1, component CLOZE_MC3 (2 short texts, 4 + 4 gaps, three choices each; articles, present tense, accusative, question word order)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 1: Wörter wählen",
+  "instruction": "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 1: Eine Nachricht\n\nHallo Marco,\n\nich habe eine neue Arbeit! Ich {{g1}} jetzt Verkäufer in einem Möbelhaus. Die Arbeit beginnt um halb neun und {{g2}} um fünf Uhr. Mein Chef ist sehr nett. Er hat {{g3}} Hund, der Hund heißt Bruno und kommt jeden Tag mit ins Geschäft. Und du? {{g4}} arbeitest du jetzt? Noch im Hotel am Bahnhof?\n\nBis bald\nJonas",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "bist",
+              "ist",
+              "bin"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "endet",
+              "enden",
+              "endest"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "ein",
+              "einen",
+              "eine"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "Wer",
+              "Wann",
+              "Wo"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "bin"
+          ],
+          "g2": [
+            "endet"
+          ],
+          "g3": [
+            "einen"
+          ],
+          "g4": [
+            "Wo"
+          ]
+        },
+        "topics": {
+          "g1": "praesens.sein",
+          "g2": "praesens",
+          "g3": "akkusativ.artikel",
+          "g4": "fragewort"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 2: Eine Anzeige im Internet\n\nFahrrad zu verkaufen\n\nIch verkaufe {{g5}} Fahrrad. Es ist zwei Jahre alt und fährt sehr gut. Der Preis ist 120 Euro. {{g6}} Sie das Fahrrad sehen? Dann rufen Sie {{g7}} bitte an: 0176 38 52 94. Oder kommen Sie am Samstag {{g8}} 10 Uhr in die Lindenstraße 4.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g5",
+            "choices": [
+              "mein",
+              "meine",
+              "meinen"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "Möchtest",
+              "Möchten",
+              "Möchte"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "mir",
+              "ich",
+              "mich"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "am",
+              "um",
+              "im"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g5": [
+            "mein"
+          ],
+          "g6": [
+            "Möchten"
+          ],
+          "g7": [
+            "mich"
+          ],
+          "g8": [
+            "um"
+          ]
+        },
+        "topics": {
+          "g5": "akkusativ.possessiv",
+          "g6": "fragesatz.verb",
+          "g7": "akkusativ.pronomen",
+          "g8": "praeposition.zeit"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

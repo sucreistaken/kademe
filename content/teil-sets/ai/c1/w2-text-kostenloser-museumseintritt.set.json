@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/c1-w2-text/kostenloser-museumseintritt",
+  "level": "C1",
+  "part": "W2",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 W2, component TEXT (independent argumentation, 220-280 words, 4 content points, scoring W_TEXT)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 2: Argumentation „Freier Eintritt in öffentliche Museen?“",
+  "instruction": "Sie schreiben einen argumentativen Text zu einem Thema. Sie haben 40 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.argument",
+      "prompt": "Eine überregionale Zeitung lädt ihre Leserinnen und Leser ein, sich an einer Debatte über Kulturpolitik zu beteiligen. Zur Diskussion steht folgende Forderung:\n\n„Museen, die überwiegend aus Steuermitteln finanziert werden, sollten keinen Eintritt mehr verlangen. Kulturelle Bildung darf keine Frage des Geldbeutels sein.“\n\nVerfassen Sie einen Leserbeitrag zu dieser Debatte.\n\n• Nehmen Sie zu der Forderung Stellung und begründen Sie Ihre Position.\n• Erörtern Sie, welche Auswirkungen ein freier Eintritt auf die Besucherzahlen, die Zusammensetzung des Publikums und die Finanzierung der Museen haben könnte.\n• Setzen Sie sich mit mindestens einem Argument auseinander, das Ihrer Position widerspricht.\n• Ziehen Sie eine Schlussfolgerung und zeigen Sie gegebenenfalls einen Kompromiss oder eine Alternative auf.\n\nAchten Sie auf einen klaren Aufbau mit Einleitung, Hauptteil und Schluss sowie auf eine sachliche, differenzierte Argumentation.\nSchreiben Sie 220 bis 280 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 220,
+        "maxWords": 280
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "klar zur Forderung nach freiem Museumseintritt Stellung nehmen und die Position begründen",
+          "Auswirkungen erörtern: auf Besucherzahlen, auf die Zusammensetzung des Publikums (z. B. Menschen mit geringem Einkommen, Familien, Touristen) und auf die Finanzierung der Museen (Einnahmeausfälle, Steuermittel, Sponsoren)",
+          "mindestens ein Gegenargument zur eigenen Position wiedergeben und sich damit auseinandersetzen (entkräften, relativieren oder einräumen)",
+          "eine Schlussfolgerung ziehen und gegebenenfalls einen Kompromiss oder eine Alternative aufzeigen (z. B. freier Eintritt an bestimmten Tagen, für bestimmte Gruppen, freiwillige Spenden)"
+        ],
+        "register": "formell-sachlich (Leserbeitrag in einer überregionalen Zeitung); differenzierte Argumentation, keine Umgangssprache"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/b2-w2-text/vier-tage-woche-forum",
+  "level": "B2",
+  "part": "W2",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 W2, component TEXT (forum post, argumentation, 160-220 words, 4 content points)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 2: Forumsbeitrag „Vier-Tage-Woche für alle?“",
+  "instruction": "Sie schreiben einen Beitrag in einem Online-Forum. Sie haben 40 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.argument",
+      "prompt": "Im Online-Forum einer Wirtschaftszeitschrift wird diskutiert. Ein Leser hat geschrieben:\n\n„Bei uns in der Firma wird seit einem halben Jahr die Vier-Tage-Woche getestet: 32 Stunden, gleiches Gehalt. Ich finde, das sollte überall Standard werden. Wer ausgeruht ist, arbeitet besser.“ (Markus, 41)\n\nSchreiben Sie nun Ihre Meinung im Forum.\n\n• Äußern Sie Ihre Meinung zur Vier-Tage-Woche bei gleichem Gehalt und begründen Sie sie.\n• Nennen Sie Vorteile und Nachteile für Beschäftigte und für Unternehmen.\n• Gehen Sie auf ein Argument ein, das gegen Ihre eigene Meinung spricht.\n• Ziehen Sie ein Fazit: Für welche Berufe oder Branchen ist dieses Modell geeignet, für welche eher nicht?\n\nDenken Sie an eine passende Einleitung und einen passenden Schluss.\nSchreiben Sie 160 bis 220 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 160,
+        "maxWords": 220
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "eigene Meinung zur Vier-Tage-Woche bei gleichem Gehalt äußern und begründen",
+          "Vorteile und Nachteile nennen, sowohl für Beschäftigte als auch für Unternehmen",
+          "ein Gegenargument zur eigenen Position aufgreifen und darauf eingehen (entkräften oder einräumen)",
+          "Fazit ziehen: für welche Berufe oder Branchen das Modell passt und für welche eher nicht"
+        ],
+        "register": "neutral bis formell (Forumsbeitrag an unbekannte Leser, sachlicher Ton)"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

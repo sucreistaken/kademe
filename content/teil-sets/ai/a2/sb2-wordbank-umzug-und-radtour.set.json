@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "key": "ai/a2-sb2-wordbank/umzug-und-radtour",
+  "level": "A2",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 SB2, component WORDBANK (2 texts, 5 gaps and 8 words per text; everyday verbs and collocations)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke. In jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 1: Eine Nachricht an einen Freund\n\nHallo Jonas,\n\nendlich habe ich eine neue Wohnung gefunden! Am 1. März ziehe ich um. Kannst du mir am Samstag beim Umzug {{g1}}? Mein Bruder {{g2}} einen Transporter, und wir müssen die Möbel in den dritten Stock {{g3}}. Leider gibt es keinen Aufzug. Am Abend {{g4}} ich Pizza für alle. Bitte {{g5}} mir bis Mittwoch Bescheid, ob du Zeit hast.\n\nLiebe Grüße\nMara",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "helfen"
+          ],
+          "g2": [
+            "mietet"
+          ],
+          "g3": [
+            "tragen"
+          ],
+          "g4": [
+            "bestelle"
+          ],
+          "g5": [
+            "gib"
+          ]
+        },
+        "distractors": [
+          "hilft",
+          "getragen",
+          "nimm"
+        ],
+        "topics": {
+          "g1": "kollokation",
+          "g2": "praesens",
+          "g3": "kollokation",
+          "g4": "praesens",
+          "g5": "kollokation"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 2: Eine Nachricht vom Radfahrverein\n\nRadtour an den Waldsee\n\nLiebe Mitglieder,\n\nam Sonntag {{g6}} unser Verein eine Radtour an den Waldsee. Wir {{g7}} uns um 9 Uhr am Marktplatz. Die Tour ist 40 Kilometer lang und {{g8}} ungefähr vier Stunden. Bitte {{g9}} Sie genug Wasser und etwas zu essen mit. Wenn es stark regnet, {{g10}} wir die Tour ab.\n\nIhr Vorstand",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g6"
+          },
+          {
+            "id": "g7"
+          },
+          {
+            "id": "g8"
+          },
+          {
+            "id": "g9"
+          },
+          {
+            "id": "g10"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g6": [
+            "organisiert"
+          ],
+          "g7": [
+            "treffen"
+          ],
+          "g8": [
+            "dauert"
+          ],
+          "g9": [
+            "nehmen"
+          ],
+          "g10": [
+            "sagen"
+          ]
+        },
+        "distractors": [
+          "trifft",
+          "genommen",
+          "sagt"
+        ],
+        "topics": {
+          "g6": "praesens",
+          "g7": "reflexiv",
+          "g8": "praesens",
+          "g9": "trennbares_verb",
+          "g10": "trennbares_verb"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/c1-w2-text/ki-werkzeuge-hausarbeiten",
+  "level": "C1",
+  "part": "W2",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 W2, component TEXT (independent argumentation, 220-280 words, 4 content points, scoring W_TEXT)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 2: Argumentation „KI-Werkzeuge bei Haus- und Abschlussarbeiten“",
+  "instruction": "Sie schreiben einen argumentativen Text zu einem Thema. Sie haben 40 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.argument",
+      "prompt": "Das Online-Magazin einer Universität hat eine Debatte eröffnet. Ausgangspunkt ist folgende These:\n\n„Textgeneratoren auf Basis künstlicher Intelligenz gehören inzwischen zum wissenschaftlichen Alltag. Hochschulen sollten ihre Nutzung bei Haus- und Abschlussarbeiten daher ausdrücklich erlauben, statt sie zu verbieten und zu kontrollieren.“\n\nVerfassen Sie einen Beitrag für diese Debatte.\n\n• Nehmen Sie zu der These Stellung und begründen Sie Ihre Position.\n• Erörtern Sie, welche Folgen eine Freigabe für die Qualität des Studiums und für die Bewertung von Prüfungsleistungen hätte.\n• Setzen Sie sich mit mindestens einem Argument auseinander, das Ihrer Position widerspricht.\n• Ziehen Sie eine Schlussfolgerung und skizzieren Sie, unter welchen Bedingungen oder Regeln eine Nutzung vertretbar wäre.\n\nAchten Sie auf einen klaren Aufbau mit Einleitung, Hauptteil und Schluss sowie auf eine sachliche, differenzierte Argumentation.\nSchreiben Sie 220 bis 280 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 220,
+        "maxWords": 280
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "klar zur These Stellung nehmen (Zustimmung, Ablehnung oder differenzierte Position) und die Position begründen",
+          "Folgen einer Freigabe erörtern, sowohl für die Qualität des Studiums (z. B. Schreib- und Denkfähigkeit, Effizienz) als auch für die Bewertung von Prüfungsleistungen (z. B. Eigenständigkeit, Nachweisbarkeit, Chancengleichheit)",
+          "mindestens ein Gegenargument zur eigenen Position wiedergeben und sich damit auseinandersetzen (entkräften, relativieren oder einräumen)",
+          "eine Schlussfolgerung ziehen und Bedingungen oder Regeln für eine vertretbare Nutzung skizzieren (z. B. Offenlegungspflicht, mündliche Verteidigung, veränderte Prüfungsformen)"
+        ],
+        "register": "formell-sachlich, wissenschaftsnah (Debattenbeitrag für ein Hochschulmagazin); differenzierte Argumentation, keine Umgangssprache"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

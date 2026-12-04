@@ -744,6 +744,10 @@ Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (
 
 `teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets.
 
+## AI sets
+
+Sets written for the school by a model live in the repository under `content/teil-sets/ai/<level>/` with `"source": "AI"` and are imported with the same command. Their two gates have no switch: nothing may be waived (the template binds an AI set in every field), and `blind.agreed` must be true (a separate solver agreed with the key), also with `--allow-unverified`. They are imported `APPROVED` and served at once; a teacher reviews them afterwards (spec ledger 7). `SCHOOL` sets are never imported from files: `teil:audit` tags them.
+
 ## The school's own bank: `pnpm teil:audit`
 
 The existing bank (the pool and Halil Bey's course-test forms) is not imported from files: `teil:audit` reads it from the database, proposes `SCHOOL` sets (keys `school/audit/...`) and with `--apply` tags the rows into them. Tagging writes a `teil_sets` row and `teil_set_id` / `teil_order` on the set's stimuli and items, nothing else: level, status and course form stay, so placement, verification, the Zwischentest and the course tests draw exactly what they drew before (`inBankPool()` lets `SCHOOL` sets through; `--apply` compares the pool before and after and fails when it moved).

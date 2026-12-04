@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h3-short/werkswohnungen-stadtwerke",
+  "level": "B2",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H3, component SHORT (7 short notes, one recording of 3-4 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Radiointerview „Wohnungen vom Arbeitgeber“ (Notizen)",
+  "instruction": "Sie hören ein Interview im Radio. Sie hören das Interview nur einmal. Lesen Sie zuerst die Fragen 1 bis 7. Beantworten Sie dann beim Hören die Fragen. Notieren Sie Stichwörter.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Radiointerview: Wohnungen vom Arbeitgeber",
+      "topic": "Wohnen und Arbeit",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderatorin",
+          "voice": "A"
+        },
+        {
+          "label": "Frau Brandt",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderatorin: Guten Abend und herzlich willkommen beim „Stadtgespräch“. Wer in unserer Region eine bezahlbare Wohnung sucht, braucht viel Geduld. Einige Arbeitgeber wollen darauf nicht länger warten und bauen selbst. Bei mir im Studio ist Katrin Brandt, die Personalleiterin der Stadtwerke. Frau Brandt, Ihr Unternehmen hat gerade sechzig Wohnungen für die eigenen Beschäftigten fertiggestellt. Stadtwerke liefern Strom und Wasser und betreiben die Busse. Warum kümmern sie sich jetzt auch um Wohnungsbau?\nFrau Brandt: Weil wir sonst unsere Stellen nicht mehr besetzen können. Allein im letzten Jahr haben uns elf Bewerberinnen und Bewerber wieder abgesagt, nachdem wir ihnen schon eine Zusage gegeben hatten. Nicht wegen des Gehalts, sondern weil sie hier einfach keine Wohnung gefunden haben. Wenn man eine Ingenieurin monatelang gesucht hat, ist so eine Absage besonders ärgerlich.\nModeratorin: Und wo sind die Wohnungen entstanden?\nFrau Brandt: In unserem alten Verwaltungsgebäude am Hafen. Das stand leer, seit die Verwaltung vor drei Jahren in den Neubau am Bahnhof gezogen ist. Ein Neubau wäre auch hier teurer gewesen und hätte länger gedauert, also haben wir das alte Haus umgebaut.\nModeratorin: Und was zahlen die Mieterinnen und Mieter?\nFrau Brandt: Die Miete liegt etwa ein Drittel unter dem, was man in der Gegend sonst bezahlt. Wir wollen daran nichts verdienen, aber wir legen auch nichts drauf.\nModeratorin: Sechzig Wohnungen bei rund 1.800 Beschäftigten, das reicht ja nicht für alle. Wie viele Interessenten gab es denn?\nFrau Brandt: Beworben haben sich 340 Kolleginnen und Kollegen. Deshalb haben wir zusammen mit dem Betriebsrat klare Regeln aufgestellt. Grundsätzlich kommen nur Auszubildende und Beschäftigte infrage, die in den letzten zwei Jahren bei uns angefangen haben. Und innerhalb dieser Gruppe haben Busfahrerinnen und Busfahrer Vorrang. Dort fehlen uns die meisten Leute, und wer morgens um halb fünf den ersten Bus fährt, kann nicht vierzig Kilometer entfernt wohnen.\nModeratorin: Kritiker sagen, wer beim Arbeitgeber wohnt, macht sich abhängig. Wer kündigt, verliert ja auch seine Wohnung.\nFrau Brandt: Das Argument haben wir sehr ernst genommen. Bei uns endet der Mietvertrag deshalb nicht automatisch mit dem Arbeitsvertrag. Ursprünglich hatten wir sechs Monate Übergangszeit geplant, aber das war zu knapp. Jetzt kann man nach dem Ausscheiden noch zwei Jahre in der Wohnung bleiben. In dieser Zeit findet eigentlich jeder etwas Neues.\nModeratorin: Gab es auch Dinge, die nicht so gut gelaufen sind?\nFrau Brandt: Ja, natürlich. Viele hatten fest mit einem Stellplatz für ihr Auto gerechnet, aber am Hafen werden keine neuen Parkplätze genehmigt. Darüber gab es am Anfang ziemlich viel Ärger. Inzwischen hat sich das beruhigt, auch weil die Straßenbahn in die Innenstadt direkt vor dem Haus hält.\nModeratorin: Wird Ihr Unternehmen jetzt dauerhaft zum Vermieter?\nFrau Brandt: Nein, das ist nicht unser Kerngeschäft. Bei den nächsten Projekten arbeiten wir mit einer Wohnungsgenossenschaft zusammen. Die baut und verwaltet die Häuser, und wir bekommen dafür das Recht, einen Teil der Wohnungen an unsere Leute zu vergeben. Geplant sind zunächst 120 Wohnungen auf dem Gelände der alten Stadtgärtnerei.\nModeratorin: Frau Brandt, vielen Dank für das Gespräch."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Bewerberinnen und Bewerber haben im letzten Jahr nach einer Zusage wieder abgesagt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "11",
+          "elf",
+          "11 Bewerber",
+          "elf Bewerber",
+          "11 Personen",
+          "elf Personen",
+          "11 Bewerberinnen und Bewerber",
+          "elf Bewerberinnen und Bewerber",
+          "11 (elf)",
+          "elf (11)",
+          "11 Absagen",
+          "elf Absagen",
+          "11 Leute",
+          "elf Leute"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wo arbeitet die Verwaltung des Unternehmens heute?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "am Bahnhof",
+          "Bahnhof",
+          "im Neubau am Bahnhof",
+          "in einem Neubau am Bahnhof",
+          "Neubau am Bahnhof",
+          "in den Neubau am Bahnhof",
+          "neues Gebäude am Bahnhof",
+          "in einem neuen Gebäude am Bahnhof",
+          "beim Bahnhof",
+          "im neuen Gebäude am Bahnhof",
+          "in einem Neubau beim Bahnhof",
+          "im Neubau beim Bahnhof",
+          "Neubau beim Bahnhof",
+          "am Bahnhof im Neubau",
+          "im Neubau am Bahnhof (seit drei Jahren)"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Um wie viel ist die Miete niedriger als sonst in der Gegend?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "ein Drittel",
+          "um ein Drittel",
+          "etwa ein Drittel",
+          "ca. ein Drittel",
+          "circa ein Drittel",
+          "ungefähr ein Drittel",
+          "um etwa ein Drittel",
+          "1/3",
+          "ein Drittel niedriger",
+          "ein Drittel günstiger",
+          "ein Drittel weniger",
+          "ein Drittel billiger",
+          "33 %",
+          "33 Prozent",
+          "etwa 33 %",
+          "etwa 33 Prozent",
+          "etwa um ein Drittel",
+          "rund ein Drittel",
+          "um rund ein Drittel",
+          "ein Drittel unter der üblichen Miete",
+          "etwa ein Drittel niedriger",
+          "etwa ein Drittel günstiger",
+          "etwa ein Drittel weniger",
+          "um 1/3",
+          "ca. 1/3",
+          "etwa 1/3"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Beschäftigte haben sich um eine der Wohnungen beworben?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "340",
+          "dreihundertvierzig",
+          "340 Beschäftigte",
+          "340 Kolleginnen und Kollegen",
+          "340 Kollegen",
+          "340 Personen",
+          "340 Mitarbeiter",
+          "340 Mitarbeitende",
+          "340 Personen haben sich beworben",
+          "340 Bewerbungen",
+          "340 Bewerber",
+          "340 Kolleg*innen",
+          "340 Kolleginnen und Kollegen haben sich beworben"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wer hat unter den neuen Beschäftigten und Auszubildenden Vorrang?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Busfahrer",
+          "die Busfahrer",
+          "Busfahrerinnen und Busfahrer",
+          "Busfahrer und Busfahrerinnen",
+          "die Busfahrerinnen und Busfahrer",
+          "Busfahrerinnen",
+          "Busfahrer*innen",
+          "Busfahrer/innen",
+          "Busfahrer/-innen",
+          "Busfahrerinnen und -fahrer",
+          "Busfahrende",
+          "Busfahrer und -fahrerinnen",
+          "Fahrer der Busse",
+          "Fahrerinnen und Fahrer der Busse",
+          "Busfahrer und Busfahrerinnen haben Vorrang",
+          "Busfahrerinnen und Busfahrer haben Vorrang",
+          "Busfahrer haben Vorrang"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie lange kann man in der Wohnung bleiben, wenn man das Unternehmen verlässt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "zwei Jahre",
+          "2 Jahre",
+          "noch zwei Jahre",
+          "noch 2 Jahre",
+          "24 Monate",
+          "vierundzwanzig Monate",
+          "zwei Jahre lang",
+          "2 Jahre lang",
+          "zwei Jahre (nach dem Ausscheiden)",
+          "zwei Jahre nach dem Ausscheiden",
+          "2 Jahre nach dem Ausscheiden",
+          "noch zwei Jahre nach dem Ausscheiden",
+          "noch 2 Jahre nach dem Ausscheiden",
+          "2 Jahre (nach dem Ausscheiden)",
+          "zwei Jahre nach der Kündigung",
+          "2 Jahre nach der Kündigung",
+          "bis zu zwei Jahre",
+          "bis zu 2 Jahre",
+          "noch zwei Jahre (nach dem Ausscheiden)",
+          "noch 2 Jahre (nach dem Ausscheiden)",
+          "noch zwei Jahre lang",
+          "noch 2 Jahre lang",
+          "zwei Jahre nach dem Weggang",
+          "noch zwei Jahre nach der Kündigung"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Auf welchem Gelände sollen die nächsten 120 Wohnungen entstehen?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Stadtgärtnerei",
+          "alte Stadtgärtnerei",
+          "die alte Stadtgärtnerei",
+          "auf dem Gelände der alten Stadtgärtnerei",
+          "Gelände der alten Stadtgärtnerei",
+          "auf der alten Stadtgärtnerei",
+          "ehemalige Stadtgärtnerei",
+          "die ehemalige Stadtgärtnerei",
+          "auf dem Gelände der ehemaligen Stadtgärtnerei",
+          "Gelände der ehemaligen Stadtgärtnerei",
+          "Gelände der Stadtgärtnerei",
+          "auf dem Gelände der Stadtgärtnerei",
+          "frühere Stadtgärtnerei",
+          "der alten Stadtgärtnerei",
+          "einer alten Stadtgärtnerei",
+          "auf einer alten Stadtgärtnerei",
+          "Gärtnerei",
+          "alte Gärtnerei",
+          "die alte Gärtnerei der Stadt",
+          "städtische Gärtnerei",
+          "ehemalige städtische Gärtnerei"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

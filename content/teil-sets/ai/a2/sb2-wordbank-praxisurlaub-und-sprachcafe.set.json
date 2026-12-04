@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "key": "ai/a2-sb2-wordbank/praxisurlaub-und-sprachcafe",
+  "level": "A2",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 SB2, component WORDBANK (2 texts, 5 gaps and 8 words per text; everyday verbs and collocations)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke. In jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 1: Ein Aushang in der Arztpraxis\n\nLiebe Patientinnen und Patienten,\n\nvom 22. Juli bis zum 9. August {{g1}} wir Urlaub. Die Praxis ist in dieser Zeit geschlossen. Bitte {{g2}} Sie in dringenden Fällen in die Praxis Dr. Hoffmann in der Bahnhofstraße 12. Dort {{g3}} Sie bitte vorher telefonisch einen Termin. Und bitte {{g4}} Sie Ihre Versichertenkarte mit. Rezepte können Sie noch bis zum 19. Juli bei uns {{g5}}.\n\nIhr Praxisteam",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "haben"
+          ],
+          "g2": [
+            "gehen"
+          ],
+          "g3": [
+            "vereinbaren"
+          ],
+          "g4": [
+            "bringen"
+          ],
+          "g5": [
+            "abholen"
+          ]
+        },
+        "distractors": [
+          "hat",
+          "gehst",
+          "abgeholt"
+        ],
+        "topics": {
+          "g1": "kollokation",
+          "g2": "praesens",
+          "g3": "kollokation",
+          "g4": "trennbares_verb",
+          "g5": "trennbares_verb"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nText 2: Ein Aushang in der Stadtbibliothek\n\nSprachcafé\n\nSie lernen Deutsch und möchten mehr üben? Dann {{g6}} Sie doch ins Sprachcafé! Es {{g7}} jeden Donnerstag von 18 bis 20 Uhr im ersten Stock der Stadtbibliothek statt. Dort können Sie mit anderen Leuten Deutsch {{g8}} und neue Leute {{g9}}. Der Kaffee {{g10}} nichts, und Sie müssen sich nicht anmelden.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g6"
+          },
+          {
+            "id": "g7"
+          },
+          {
+            "id": "g8"
+          },
+          {
+            "id": "g9"
+          },
+          {
+            "id": "g10"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g6": [
+            "kommen"
+          ],
+          "g7": [
+            "findet"
+          ],
+          "g8": [
+            "sprechen"
+          ],
+          "g9": [
+            "kennenlernen"
+          ],
+          "g10": [
+            "kostet"
+          ]
+        },
+        "distractors": [
+          "gesprochen",
+          "kosten",
+          "kennt"
+        ],
+        "topics": {
+          "g6": "praesens",
+          "g7": "trennbares_verb",
+          "g8": "kollokation",
+          "g9": "trennbares_verb",
+          "g10": "praesens"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "key": "ai/b1-l1-match/gesundheit-umwelt-meldungen",
+  "level": "B1",
+  "part": "L1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 L1 MATCH (8 texts, 10 headings, 50-90 words per text)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen 1: Überschriften zuordnen",
+  "instruction": "Lesen Sie zuerst die zehn Überschriften. Lesen Sie dann die acht Texte und entscheiden Sie, welche Überschrift (A bis J) am besten zu welchem Text (1 bis 8) passt. Zwei Überschriften bleiben übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "texte",
+      "title": "Kurzmeldungen: Gesundheit und Umwelt",
+      "topic": "Gesundheit und Umwelt",
+      "body": "Text 1\nIn vielen Cafés der Innenstadt bekommt man Kaffee zum Mitnehmen jetzt auch in einem Mehrwegbecher. Für den Becher zahlt man zwei Euro Pfand. Man kann ihn später in jedem Café zurückgeben, das bei dem System mitmacht, und bekommt das Geld dann zurück. Die Stadt hofft, dass so weniger Pappbecher im Müll landen. Bisher machen 35 Cafés mit, bis zum Sommer sollen es doppelt so viele werden.\n\nText 2\nWer nur ein Rezept braucht oder eine kurze Frage hat, muss in vielen Hausarztpraxen nicht mehr im Wartezimmer sitzen. Immer mehr Ärztinnen und Ärzte bieten eine Sprechstunde per Video an. Man braucht dafür nur ein Smartphone oder einen Computer mit Kamera. Auch eine Krankmeldung für den Arbeitgeber ist so möglich. Für eine genaue Untersuchung muss man aber weiterhin in die Praxis kommen.\n\nText 3\nIm letzten Sommer sind in der Stadt über hundert junge Bäume vertrocknet. Damit das nicht noch einmal passiert, sucht das Gartenamt jetzt Paten. Wer mitmacht, gießt in heißen Wochen regelmäßig einen Baum in der Nähe seiner Wohnung. Das Wasser bekommt man kostenlos an Hydranten, die das Amt dafür öffnet. Wer möchte, bekommt außerdem ein kleines Schild mit seinem Namen für den Baum.\n\nText 4\nAuf der Hauptstraße darf man nachts zwischen 22 und 6 Uhr nur noch 30 Kilometer pro Stunde fahren. Viele Anwohner hatten sich über den Lärm der Autos und Lastwagen beschwert. Messungen zeigen jetzt, dass es seit der Änderung deutlich leiser geworden ist. Eine Umfrage unter den Anwohnern hat außerdem ergeben, dass viele von ihnen besser schlafen. Tagsüber gilt weiter Tempo 50.\n\nText 5\nSeit einem Jahr gibt es in der Kantine eines großen Versicherungsunternehmens jeden Donnerstag nur vegetarische Gerichte. Am Anfang waren viele Mitarbeiter skeptisch, einige brachten sich sogar ihr eigenes Essen mit. Inzwischen ist der Donnerstag aber einer der beliebtesten Tage in der Kantine. Der Koch erklärt, dass er an diesem Tag besonders viele neue Rezepte ausprobiert.\n\nText 6\nIm Stadtpark stehen seit dem Frühjahr zwölf Sportgeräte, an denen jeder kostenlos trainieren kann. Damit die Übungen richtig gemacht werden, gibt es jeden Mittwochabend ein Training mit einer Sportlehrerin. Auch dafür muss man nichts bezahlen und sich nicht anmelden. Besonders ältere Menschen nutzen das Angebot gern. Bei Regen fällt das Training allerdings aus.\n\nText 7\nStatt neue Kleidung zu kaufen, kann man sie auch tauschen. Das Jugendzentrum lädt am Samstag zu einer Tauschparty ein. Jeder darf bis zu fünf saubere Kleidungsstücke mitbringen und dafür andere mitnehmen. Was am Ende übrig bleibt, bekommt eine soziale Einrichtung in der Stadt. Für Musik und Getränke ist gesorgt, der Eintritt ist frei.\n\nText 8\nWer nachts oder am Wochenende dringend ein Medikament braucht, muss nicht mehr lange suchen. Eine neue App zeigt, welche Apotheke in der Nähe gerade Notdienst hat. Sie zeigt auch den Weg dorthin und die Telefonnummer. Bisher fanden viele Menschen diese Informationen nur in der Zeitung oder auf Aushängen an der Tür der Apotheken."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "texte",
+      "type": "MATCHING",
+      "skillTag": "reading.gist",
+      "prompt": "Welche Überschrift (A bis J) passt am besten zu welchem Text (1 bis 8)? Zwei Überschriften bleiben übrig.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Text 1"
+          },
+          {
+            "id": "l2",
+            "text": "Text 2"
+          },
+          {
+            "id": "l3",
+            "text": "Text 3"
+          },
+          {
+            "id": "l4",
+            "text": "Text 4"
+          },
+          {
+            "id": "l5",
+            "text": "Text 5"
+          },
+          {
+            "id": "l6",
+            "text": "Text 6"
+          },
+          {
+            "id": "l7",
+            "text": "Text 7"
+          },
+          {
+            "id": "l8",
+            "text": "Text 8"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "A: Leiser durch die Nacht"
+          },
+          {
+            "id": "b",
+            "text": "B: Stadt fällt alte Bäume im Park"
+          },
+          {
+            "id": "c",
+            "text": "C: Welche Apotheke hat offen? Das Handy weiß es"
+          },
+          {
+            "id": "d",
+            "text": "D: Bürger helfen beim Gießen"
+          },
+          {
+            "id": "e",
+            "text": "E: Ein Tag ohne Fleisch wird zum Erfolg"
+          },
+          {
+            "id": "f",
+            "text": "F: Zum Arzt, ohne das Haus zu verlassen"
+          },
+          {
+            "id": "g",
+            "text": "G: Ärzte warnen: Zu viel Lärm macht krank"
+          },
+          {
+            "id": "h",
+            "text": "H: Neue Sachen, ohne Geld auszugeben"
+          },
+          {
+            "id": "i",
+            "text": "I: Weniger Müll: Kaffee im Pfandbecher"
+          },
+          {
+            "id": "j",
+            "text": "J: Kostenlos fit unter freiem Himmel"
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "i",
+          "l2": "f",
+          "l3": "d",
+          "l4": "a",
+          "l5": "e",
+          "l6": "j",
+          "l7": "h",
+          "l8": "c"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

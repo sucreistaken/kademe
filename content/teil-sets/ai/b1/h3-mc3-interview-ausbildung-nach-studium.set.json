@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "key": "ai/b1-h3-mc3/interview-ausbildung-nach-studium",
+  "level": "B1",
+  "part": "H3",
+  "format": "MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 H3 MC3 (one recording of 120-180 s, played once, 6 MC3)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören 3: Interview",
+  "instruction": "Sie hören ein Interview im Radio. Sie hören das Interview einmal. Dazu lösen Sie sechs Aufgaben. Wählen Sie bei jeder Aufgabe die richtige Lösung a, b oder c. Lesen Sie jetzt die Aufgaben.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Wege in den Beruf",
+      "topic": "Ausbildung",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderatorin",
+          "voice": "A"
+        },
+        {
+          "label": "Lukas",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderatorin: Herzlich willkommen zu unserer Sendung „Wege in den Beruf“. Mein Gast heute ist Lukas Brenner. Lukas, du hast Informatik studiert und dann aufgehört. Wie lange warst du an der Uni?\nLukas: Danke für die Einladung! Drei Semester. Geplant waren eigentlich sechs, bis zum Bachelor. Mit Mathematik hatte ich keine Probleme, meine Noten waren in Ordnung. Viele denken, ich wollte einfach lieber mit den Händen arbeiten. Das war es aber nicht. Ich saß fast den ganzen Tag allein vor dem Bildschirm, und mir hat der Kontakt zu anderen Menschen gefehlt.\nModeratorin: Und wie bist du dann in die Fahrradwerkstatt gekommen?\nLukas: In den Semesterferien brauchte ich Geld. Ein Freund hat mir einen Job in seinem Café angeboten, aber das wollte ich nicht. Ein paar Tage später habe ich dann im Internet eine Anzeige gesehen: Fahrradwerkstatt sucht Aushilfe für den Sommer. Geplant waren eigentlich nur zwei Wochen. Aber die Arbeit hat mir so gut gefallen, dass ich den Chef gefragt habe, ob ich bei ihm eine Ausbildung machen kann.\nModeratorin: Was haben deine Eltern dazu gesagt?\nLukas: Meine Mutter hat sofort gesagt: Mach das, was dich glücklich macht. Mein Vater war am Anfang skeptisch, er hatte Angst, dass ich später zu wenig verdiene. Inzwischen ist er aber auch überzeugt, er bringt sogar sein eigenes Fahrrad zu mir.\nModeratorin: Wann bist du mit der Ausbildung fertig?\nLukas: Weil ich Abitur habe und schon studiert habe, konnte ich die Ausbildung um ein Jahr verkürzen. Im nächsten Sommer bin ich schon fertig. Mein Chef freut sich schon, denn die Werkstatt wächst: Am Anfang waren wir nur zu dritt, heute sind wir zu fünft.\nModeratorin: Und wie sieht deine Arbeit heute aus?\nLukas: Die meisten Räder, die zu uns kommen, sind heute E-Bikes. Da geht es oft um Elektronik und Software, und dabei hilft mir mein Wissen aus dem Studium.\nModeratorin: Und was kommt nach der Prüfung?\nLukas: Mein Chef möchte, dass ich in der Werkstatt bleibe, und das mache ich auch gern. Aber zuerst erfülle ich mir einen Traum: Ich fahre ein halbes Jahr mit dem Rad durch Südamerika. Ein Freund von mir ist letztes Jahr durch Asien gefahren, und seine Fotos haben mich total begeistert.\nModeratorin: Lukas, vielen Dank für das Gespräch und viel Erfolg!"
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie lange hat Lukas studiert?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Drei Semester."
+          },
+          {
+            "id": "b",
+            "text": "Vier Semester."
+          },
+          {
+            "id": "c",
+            "text": "Sechs Semester."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Warum hat Lukas sein Studium abgebrochen?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Die Mathematik war ihm zu schwer."
+          },
+          {
+            "id": "b",
+            "text": "Er wollte lieber mit den Händen arbeiten."
+          },
+          {
+            "id": "c",
+            "text": "Er fühlte sich dort zu allein."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie hat Lukas den Job in der Werkstatt gefunden?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Über eine Anzeige im Internet."
+          },
+          {
+            "id": "b",
+            "text": "Durch einen Freund."
+          },
+          {
+            "id": "c",
+            "text": "Über seine Universität."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie haben Lukas' Eltern reagiert?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Sein Vater war sofort einverstanden."
+          },
+          {
+            "id": "b",
+            "text": "Seine Mutter war sofort einverstanden."
+          },
+          {
+            "id": "c",
+            "text": "Beide waren sofort einverstanden."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie viele Personen arbeiten heute in der Werkstatt?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Drei."
+          },
+          {
+            "id": "b",
+            "text": "Vier."
+          },
+          {
+            "id": "c",
+            "text": "Fünf."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wohin fährt Lukas nach der Prüfung?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Nach Südamerika."
+          },
+          {
+            "id": "b",
+            "text": "Nach Asien."
+          },
+          {
+            "id": "c",
+            "text": "Nach Afrika."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

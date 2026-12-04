@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "key": "ai/b1-sb2-wordbank/umzug-treppenhaus",
+  "level": "B1",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 SB2 WORDBANK (2 texts, 6 gaps and 9 words each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie in jede Lücke ein passendes Wort aus dem Kasten ein. Jedes Wort passt nur in eine Lücke. Bei jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nLiebe Jana,\n\nendlich haben wir eine neue Wohnung gefunden! Sie ist nicht {{g1}} groß wie unsere alte, aber sie hat einen schönen Balkon. Der Umzug ist am 14. Mai, und ich wollte dich fragen, {{g2}} du uns helfen kannst. Wir haben schon einen Transporter gemietet, {{g3}} wir nicht so oft fahren müssen. Wenn du Zeit hast, komm doch {{g4}} neun Uhr vorbei. Zum Mittagessen gibt es Pizza, {{g5}} kannst du dich verlassen. Melde dich einfach, {{g6}} du weißt, ob es bei dir klappt.\n\nLiebe Grüße\nMareike",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "so"
+          ],
+          "g2": [
+            "ob"
+          ],
+          "g3": [
+            "damit"
+          ],
+          "g4": [
+            "gegen"
+          ],
+          "g5": [
+            "darauf"
+          ],
+          "g6": [
+            "sobald"
+          ]
+        },
+        "distractors": [
+          "als",
+          "seit",
+          "dafür"
+        ]
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nLiebe Mieterinnen und Mieter,\n\nab dem 3. Juni wird das Treppenhaus in unserem Haus renoviert. Die Arbeiten dauern {{g1}} zwei Wochen. In dieser Zeit ist auch der Aufzug {{g2}} Betrieb. Bitte lassen Sie in dieser Zeit {{g3}} im Flur stehen, {{g4}} können die Maler nicht arbeiten. Wir bitten Sie {{g5}} Ihr Verständnis. {{g6}} Fragen erreichen Sie den Hausmeister unter der Nummer 0176 3348291.\n\nIhre Hausverwaltung",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "voraussichtlich"
+          ],
+          "g2": [
+            "außer"
+          ],
+          "g3": [
+            "nichts"
+          ],
+          "g4": [
+            "sonst"
+          ],
+          "g5": [
+            "um"
+          ],
+          "g6": [
+            "bei"
+          ]
+        },
+        "distractors": [
+          "trotzdem",
+          "ohne",
+          "nach"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

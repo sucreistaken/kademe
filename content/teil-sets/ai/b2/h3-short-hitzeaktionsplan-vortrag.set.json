@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h3-short/hitzeaktionsplan-vortrag",
+  "level": "B2",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H3, component SHORT (7 short notes, one recording of 3-4 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Vortrag „Der Hitzeaktionsplan unserer Stadt“ (Notizen)",
+  "instruction": "Sie hören einen Vortrag bei einer Informationsveranstaltung. Sie hören den Vortrag nur einmal. Lesen Sie zuerst die Fragen 1 bis 7. Beantworten Sie dann beim Hören die Fragen. Notieren Sie Stichwörter.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Vortrag: Der Hitzeaktionsplan unserer Stadt",
+      "topic": "Umwelt und Gesundheit",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderator",
+          "voice": "A"
+        },
+        {
+          "label": "Frau Kessler",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderator: Guten Abend, meine Damen und Herren, und herzlich willkommen zu unserer Reihe „Stadt im Klimawandel“. Heute spricht Sabine Kessler, die Klimaanpassungsmanagerin unserer Stadt, über den neuen Hitzeaktionsplan.\nFrau Kessler: Vielen Dank für die Einladung. Ich beginne mit einer Zahl, die mich selbst erschreckt hat: Im vergangenen Sommer haben wir an unserer Messstation im Stadtpark dreiunddreißig Tage mit mehr als dreißig Grad gemessen. Vor zwanzig Jahren waren es im Durchschnitt neun. Hitze ist damit das größte Gesundheitsrisiko, das der Klimawandel für unsere Stadt mit sich bringt, und betroffen sind vor allem ältere Menschen, die allein leben.\nFrau Kessler: Für sie haben wir das Hitzetelefon eingerichtet. Wer sich anmeldet, wird an heißen Tagen morgens angerufen und gefragt, ob er genug trinkt und ob er Hilfe braucht. Zuerst hatten wir dafür ehrenamtliche Helfer gesucht, aber es haben sich zu wenige gemeldet. Jetzt übernehmen achtzehn Auszubildende der städtischen Pflegeschule die Anrufe, und zwar als Teil ihrer Ausbildung. Das hat sich sehr bewährt: Die jungen Leute lernen, gezielt nachzufragen, und viele ältere Menschen freuen sich einfach über das Gespräch. Im Moment sind zweihundertachtzig Personen angemeldet, und es dürfen gern noch mehr werden.\nFrau Kessler: Der zweite Baustein sind die Warnungen. Wer möchte, bekommt eine SMS, sobald der Wetterdienst eine Hitzewarnung herausgibt. Viele ältere Menschen kommen mit Online-Formularen nicht gut zurecht. Anmelden kann man sich deshalb nicht nur im Internet, sondern auch in jeder Apotheke der Stadt. Die Apotheken waren übrigens sofort dabei, weil sie jeden Sommer merken, wie viele Kundinnen und Kunden mit Kreislaufproblemen zu ihnen kommen.\nFrau Kessler: Drittens brauchen die Menschen kühle Orte, an die sie gehen können. Die Stadtbibliothek ist an Hitzetagen schon jetzt bis zwanzig Uhr geöffnet. Neu ist, dass auch das Planetarium sein klimatisiertes Foyer bis zweiundzwanzig Uhr öffnet, und zwar ohne Eintritt. Außerdem haben wir in den letzten zwei Jahren viele Trinkbrunnen aufgestellt. Inzwischen sind es einundvierzig, bis 2030 sollen es sechzig werden. Eine Karte mit allen kühlen Orten und Trinkbrunnen finden Sie auf der Internetseite der Stadt und als Faltblatt im Bürgerbüro.\nFrau Kessler: Natürlich müssen wir auch die Stadt selbst verändern. Wir pflanzen jedes Jahr Hunderte junger Bäume, aber gerade junge Bäume vertrocknen schnell. Wir wählen deshalb vermehrt Arten aus Südeuropa, die mit Trockenheit besser zurechtkommen, doch auch sie brauchen in den ersten Jahren Wasser. Früher hat bei extremer Trockenheit die Feuerwehr ausgeholfen, das ist auf Dauer aber keine Lösung. Seit diesem Sommer gießen deshalb Landwirte aus dem Umland nachts mit ihren Wasserwagen die Bäume an den Hauptstraßen. Für sie ist das ein willkommener Nebenverdienst, und nachts verdunstet weniger Wasser.\nFrau Kessler: Und was kommt als Nächstes? Auf den Spielplätzen haben wir im letzten Jahr schon Sonnensegel aufgehängt. Im kommenden Sommer folgt der Wochenmarkt auf dem Lindenplatz. Dort stehen die Händler und ihre Kundschaft stundenlang in der prallen Sonne, und das wollen wir ändern. Damit bin ich am Ende und freue mich jetzt auf Ihre Fragen."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "An wie vielen Tagen wurden im letzten Sommer mehr als 30 Grad gemessen?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "33",
+          "dreiunddreißig",
+          "an 33 Tagen",
+          "an dreiunddreißig Tagen",
+          "33 Tage",
+          "dreiunddreißig Tage",
+          "33 (dreiunddreißig)",
+          "dreiunddreißig (33)",
+          "33 Tagen",
+          "an 33",
+          "33 (dreiunddreißig) Tage",
+          "33 Tage (dreiunddreißig)",
+          "dreiunddreißig (33) Tage",
+          "an 33 Tagen (über 30 Grad)",
+          "33 Hitzetage"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Auszubildende übernehmen heute die Anrufe beim Hitzetelefon?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "18",
+          "achtzehn",
+          "18 Auszubildende",
+          "achtzehn Auszubildende",
+          "18 (achtzehn)",
+          "achtzehn (18)",
+          "18 Azubis",
+          "achtzehn Azubis",
+          "18 Auszubildende der Pflegeschule",
+          "achtzehn Auszubildende der Pflegeschule",
+          "18 Auszubildende der städtischen Pflegeschule",
+          "18 Pflegeschüler",
+          "18 Pflegeschülerinnen und Pflegeschüler",
+          "18 Personen",
+          "18 (achtzehn) Auszubildende der städtischen Pflegeschule",
+          "18 (achtzehn) Auszubildende",
+          "18 Auszubildende (Pflegeschule)",
+          "achtzehn (18) Auszubildende",
+          "18 Auszubildende (der städtischen Pflegeschule)",
+          "18 Auszubildende (der Pflegeschule)",
+          "achtzehn Auszubildende der städtischen Pflegeschule",
+          "18 Auszubildende aus der Pflegeschule"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Personen sind zurzeit für das Hitzetelefon angemeldet?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "280",
+          "zweihundertachtzig",
+          "280 Personen",
+          "zweihundertachtzig Personen",
+          "280 (zweihundertachtzig)",
+          "zweihundertachtzig (280)",
+          "280 Leute",
+          "280 Menschen",
+          "280 Personen sind angemeldet",
+          "280 angemeldet",
+          "280 Anmeldungen",
+          "280 (zweihundertachtzig) Personen",
+          "zweihundertachtzig (280) Personen"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Welche Einrichtung ist an Hitzetagen neu bis 22 Uhr als kühler Ort geöffnet?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Planetarium",
+          "das Planetarium",
+          "das Foyer des Planetariums",
+          "Foyer des Planetariums",
+          "das klimatisierte Foyer des Planetariums",
+          "klimatisiertes Foyer des Planetariums",
+          "Planetarium (Foyer)",
+          "das Planetarium (Foyer)",
+          "Planetarium (ohne Eintritt)",
+          "das Planetarium (ohne Eintritt)",
+          "das Planetarium, ohne Eintritt",
+          "Planetarium, ohne Eintritt",
+          "das Planetarium (kostenlos)",
+          "Planetarium (kostenlos)",
+          "Planetarium, Foyer",
+          "das Planetarium (klimatisiertes Foyer)",
+          "Planetarium (klimatisiertes Foyer)",
+          "das Planetarium (sein klimatisiertes Foyer)",
+          "Planetarium mit klimatisiertem Foyer",
+          "das Planetarium mit seinem klimatisierten Foyer",
+          "Foyer im Planetarium",
+          "das Foyer im Planetarium"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Trinkbrunnen gibt es inzwischen in der Stadt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "41",
+          "einundvierzig",
+          "41 Trinkbrunnen",
+          "einundvierzig Trinkbrunnen",
+          "41 (einundvierzig)",
+          "einundvierzig (41)",
+          "41 Brunnen",
+          "einundvierzig Brunnen",
+          "inzwischen 41",
+          "inzwischen einundvierzig",
+          "41 Trinkbrunnen (einundvierzig)",
+          "einundvierzig (41) Trinkbrunnen",
+          "41 (einundvierzig) Trinkbrunnen"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wer gießt seit diesem Sommer nachts die Bäume an den Hauptstraßen?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Landwirte",
+          "die Landwirte",
+          "Landwirte aus dem Umland",
+          "die Landwirte aus dem Umland",
+          "Landwirte aus der Umgebung",
+          "Bauern",
+          "die Bauern",
+          "Bauern aus dem Umland",
+          "Bauern aus der Umgebung",
+          "Landwirtinnen und Landwirte",
+          "Landwirtinnen und Landwirte aus dem Umland",
+          "Landwirte mit ihren Wasserwagen",
+          "Landwirte aus dem Umland mit ihren Wasserwagen",
+          "Landwirte aus dem Umland (mit Wasserwagen)",
+          "Landwirte (mit Wasserwagen)",
+          "Landwirte mit Wasserwagen",
+          "Bauern mit Wasserwagen",
+          "Bauern mit ihren Wasserwagen",
+          "Landwirte aus dem Umland (Nebenverdienst)",
+          "Landwirte (aus dem Umland)",
+          "Bauern (aus dem Umland)",
+          "Landwirt*innen",
+          "Landwirt*innen aus dem Umland",
+          "Landwirte aus dem Umland (mit ihren Wasserwagen)",
+          "Landwirte aus dem Umland mit Wasserwagen",
+          "Bauern aus dem Umland mit ihren Wasserwagen"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Auf welchem Platz sollen im kommenden Sommer Sonnensegel aufgehängt werden?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Lindenplatz",
+          "auf dem Lindenplatz",
+          "am Lindenplatz",
+          "der Lindenplatz",
+          "den Lindenplatz",
+          "über dem Lindenplatz",
+          "Lindenplatz (Wochenmarkt)",
+          "auf dem Lindenplatz (Wochenmarkt)",
+          "Wochenmarkt auf dem Lindenplatz",
+          "der Wochenmarkt auf dem Lindenplatz",
+          "auf dem Wochenmarkt auf dem Lindenplatz",
+          "Lindenplatz, Wochenmarkt",
+          "Lindenplatz (für den Wochenmarkt)",
+          "auf dem Lindenplatz (für den Wochenmarkt)",
+          "Lindenplatz (Markt)"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h3-mc3/desk-sharing-interview",
+  "level": "B2",
+  "part": "H3",
+  "format": "MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H3, component MC3 (7 items, one recording of 3-4 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Radiointerview „Kein fester Schreibtisch mehr“",
+  "instruction": "Sie hören ein Interview im Radio. Sie hören das Interview nur einmal. Lesen Sie zuerst die Aufgaben 1 bis 7. Wählen Sie dann beim Hören bei jeder Aufgabe die richtige Lösung a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Radiointerview: Kein fester Schreibtisch mehr",
+      "topic": "Arbeitswelt",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderator",
+          "voice": "A"
+        },
+        {
+          "label": "Dr. Weiß",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderator: Willkommen bei „Arbeitswelten“. Immer mehr Unternehmen schaffen feste Schreibtische ab: Wer ins Büro kommt, sucht sich einen freien Platz. Desk-Sharing nennt man das. Meine Gesprächspartnerin ist die Arbeitspsychologin Dr. Miriam Weiß. Sie hat ein großes Versicherungsunternehmen zwei Jahre lang bei der Umstellung begleitet. Frau Weiß, wie viele Plätze gibt es dort heute noch?\nDr. Weiß: Für zehn Beschäftigte gibt es jetzt sieben Schreibtische. Geplant waren anfangs sogar nur sechs, aber das hat der Betriebsrat verhindert. Im Durchschnitt sind ohnehin nur etwa fünf von zehn Leuten gleichzeitig im Haus, weil die meisten zwei oder drei Tage pro Woche von zu Hause arbeiten.\nModerator: Was hat die Beschäftigten am Anfang am meisten gestört?\nDr. Weiß: Wir hatten mit Klagen über die Platzsuche gerechnet. Die gab es kaum, denn man bucht seinen Platz am Vortag per App. Auch dass man abends seinen Schreibtisch komplett leer räumen muss, hat erstaunlich wenige gestört. Das große Thema war der Lärm. Wenn in einem offenen Raum zwanzig Leute gleichzeitig telefonieren, kann sich niemand konzentrieren.\nModerator: Und wie hat das Unternehmen reagiert? Mit Telefonkabinen?\nDr. Weiß: Die wären die übliche Lösung gewesen. Geld dafür hätte es durchaus gegeben, aber im Gebäude fehlte schlicht der Platz. Kopfhörer hatten die meisten ohnehin schon, und die helfen nur begrenzt. Ein generelles Telefonverbot in den offenen Bereichen wollte auch niemand. Man hat sich deshalb auf einen Kompromiss geeinigt: Jeden Vormittag gibt es zwei Stunden, in denen dort nicht telefoniert wird und keine Besprechungen stattfinden. Das klingt streng, wird aber gut angenommen.\nModerator: Gab es Gruppen, für die das neue System besonders schwierig war?\nDr. Weiß: Ja, aber nicht die, an die alle gedacht hatten. Viele hatten erwartet, dass die älteren Kolleginnen und Kollegen oder die Neuen Probleme bekommen. Beide Gruppen kamen erstaunlich gut zurecht. Am schwersten hatten es die Teilzeitkräfte. Wer nur vormittags im Haus ist, findet oft keinen Platz mehr in der Nähe seines Teams, weil die anderen schon am Vortag gebucht haben.\nModerator: Sollte man diesen Beschäftigten also feste Plätze geben?\nDr. Weiß: Daran haben wir auch gedacht. Aber dann gäbe es bald zwei Klassen von Beschäftigten, und das sorgt nur für neuen Ärger. Besser ist es, wenn jedes Team einen festen Bereich im Büro hat. Man sitzt dann nicht immer am selben Tisch, aber immer in der Nähe der eigenen Leute.\nModerator: Oft heißt es, Desk-Sharing verbessere die Zusammenarbeit. Stimmt das?\nDr. Weiß: Die versprochene bessere Zusammenarbeit zwischen den Abteilungen haben wir in unseren Befragungen nicht gefunden. Im Gegenteil: Innerhalb der Teams ist die Abstimmung schwieriger geworden, weil man sich seltener zufällig über den Weg läuft. Offiziell ist meistens von mehr Flexibilität für die Beschäftigten die Rede. Ich fände es ehrlicher, wenn Unternehmen offen sagen würden, dass es ihnen vor allem um die Kosten für die Büroflächen geht.\nModerator: Was raten Sie Firmen, die so eine Umstellung planen?\nDr. Weiß: Natürlich sollte man die Beschäftigten beteiligen, das sagt jeder. Manche Firmen lassen auch zuerst die Chefs umziehen, als Vorbild. Das schadet nicht, entscheidet aber wenig. Mein wichtigster Rat ist ein anderer: Probieren Sie das Modell zuerst ein halbes Jahr lang in einer einzigen Abteilung aus. Dann sieht man, wo es hakt, bevor man das ganze Haus umbaut.\nModerator: Frau Weiß, vielen Dank für das Gespräch."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie viele Schreibtische gibt es in dem Unternehmen heute für zehn Beschäftigte?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "fünf"
+          },
+          {
+            "id": "b",
+            "text": "sechs"
+          },
+          {
+            "id": "c",
+            "text": "sieben"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie viele Beschäftigte sind im Durchschnitt gleichzeitig im Büro?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "etwa drei von zehn"
+          },
+          {
+            "id": "b",
+            "text": "etwa fünf von zehn"
+          },
+          {
+            "id": "c",
+            "text": "etwa sieben von zehn"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Warum wurden keine Telefonkabinen eingebaut?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Im Gebäude fehlte der Platz dafür."
+          },
+          {
+            "id": "b",
+            "text": "Sie waren dem Unternehmen zu teuer."
+          },
+          {
+            "id": "c",
+            "text": "Der Betriebsrat lehnte sie ab."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie wird die neue Regel für den Vormittag aufgenommen?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Viele halten sie für zu streng."
+          },
+          {
+            "id": "b",
+            "text": "Sie wird oft nicht eingehalten."
+          },
+          {
+            "id": "c",
+            "text": "Sie wird gut angenommen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wer hatte mit dem neuen System die größten Schwierigkeiten?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Beschäftigte, die nur halbtags arbeiten"
+          },
+          {
+            "id": "b",
+            "text": "ältere Kolleginnen und Kollegen"
+          },
+          {
+            "id": "c",
+            "text": "neue Mitarbeiterinnen und Mitarbeiter"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was haben die Befragungen zur Zusammenarbeit ergeben?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Zwischen den Abteilungen ist sie besser geworden."
+          },
+          {
+            "id": "b",
+            "text": "Innerhalb der Teams ist sie schwieriger geworden."
+          },
+          {
+            "id": "c",
+            "text": "Insgesamt hat sie sich kaum verändert."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was ist der wichtigste Rat von Frau Weiß?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "die Beschäftigten früh an der Planung beteiligen"
+          },
+          {
+            "id": "b",
+            "text": "die Führungskräfte zuerst umziehen lassen"
+          },
+          {
+            "id": "c",
+            "text": "das Modell zuerst in einer Abteilung erproben"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    }
+  ]
+}

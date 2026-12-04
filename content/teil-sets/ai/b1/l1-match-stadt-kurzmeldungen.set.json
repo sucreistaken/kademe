@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "key": "ai/b1-l1-match/stadt-kurzmeldungen",
+  "level": "B1",
+  "part": "L1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 L1 MATCH (8 texts, 10 headings, 50-90 words per text)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen 1: Überschriften zuordnen",
+  "instruction": "Lesen Sie zuerst die zehn Überschriften. Lesen Sie dann die acht Texte und entscheiden Sie, welche Überschrift (A bis J) am besten zu welchem Text (1 bis 8) passt. Zwei Überschriften bleiben übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "texte",
+      "title": "Kurzmeldungen aus der Stadt",
+      "topic": "Stadtleben",
+      "body": "Text 1\nAb dem 1. März ist die Stadtbibliothek auch sonntags geöffnet, und zwar von 11 bis 17 Uhr. Besucher können dann in allen Räumen lesen, an den Computern arbeiten oder im Café sitzen. Bücher leiht man an diesem Tag an Automaten aus, denn an der Theke gibt es sonntags keinen Service. Die Stadt testet das neue Angebot zunächst ein halbes Jahr lang. Wenn genug Menschen kommen, soll es dauerhaft bleiben.\n\nText 2\nSeit Januar arbeiten die 40 Beschäftigten einer Druckerei in Kassel nur noch von Montag bis Donnerstag. Ihr Gehalt ist gleich geblieben, dafür sind die einzelnen Arbeitstage etwas länger. Nach acht Monaten zieht der Chef eine positive Bilanz: Die Mitarbeiter sind seltener krank, und die Aufträge werden trotzdem pünktlich fertig. Außerdem melden sich jetzt deutlich mehr Bewerber auf freie Stellen.\n\nText 3\nJeden ersten Samstag im Monat wird das Gemeindezentrum in der Lindenstraße zur Werkstatt. Ehrenamtliche Helfer, darunter ein Elektriker im Ruhestand und eine Schneiderin, reparieren dort zusammen mit den Besuchern Toaster, Lampen, Fahrräder und Kleidung. Bezahlen muss niemand, über eine kleine Spende freuen sich die Organisatoren aber. Sie möchten zeigen, dass man viele Dinge nicht gleich wegwerfen muss, wenn sie kaputt sind.\n\nText 4\nWegen Bauarbeiten an der Fuldabrücke fährt die Buslinie 12 ab Montag für etwa drei Wochen eine andere Strecke. Die Haltestellen Marktplatz und Rathaus werden in dieser Zeit nicht angefahren. Fahrgäste können stattdessen an der Haltestelle Theaterplatz ein- und aussteigen, die nur wenige Minuten zu Fuß entfernt liegt. An den Abfahrtszeiten ändert sich kaum etwas. Weitere Informationen gibt es in der App der Verkehrsbetriebe.\n\nText 5\nIn der Universitätsstadt finden viele Studierende kaum ein bezahlbares Zimmer. Gleichzeitig wohnen ältere Menschen oft allein in großen Wohnungen. Ein Projekt des Studentenwerks bringt beide Gruppen zusammen: Die jungen Leute zahlen fast keine Miete und helfen den Senioren dafür im Alltag, zum Beispiel beim Einkaufen oder im Garten. Als Regel gilt: eine Stunde Hilfe im Monat für jeden Quadratmeter Wohnfläche.\n\nText 6\nWenn die Temperaturen über 30 Grad steigen, öffnet die Stadt in diesem Sommer zum ersten Mal sogenannte kühle Orte. Dazu gehören zum Beispiel zwei Kirchen, die Stadtbibliothek und einige Räume im Rathaus. Dort kann sich jeder kostenlos aufhalten, sich ausruhen und Wasser trinken. Das Angebot richtet sich besonders an ältere und kranke Menschen sowie an Familien mit kleinen Kindern, für die die Hitze in der eigenen Wohnung gefährlich werden kann.\n\nText 7\nDer Kurs „Fit mit dem Smartphone“ an der Volkshochschule war nach wenigen Tagen ausgebucht. Rund 60 Seniorinnen und Senioren stehen jetzt auf der Warteliste. Deshalb gibt es im Herbst drei weitere Termine. In kleinen Gruppen lernen die Teilnehmenden, wie man Nachrichten schreibt, Fotos verschickt oder online einen Arzttermin bucht. Die Kursleiterin bittet darum, das eigene Gerät mitzubringen.\n\nText 8\nDas Leihradsystem der Stadt wird größer: Zu den 500 normalen Fahrrädern kommen im April 150 Räder mit Elektromotor hinzu. Sie stehen an denselben Stationen und lassen sich ebenfalls per App ausleihen. Wer eine Monatskarte für Bus und Bahn hat, fährt die ersten 30 Minuten kostenlos. Danach kostet jede weitere halbe Stunde einen Euro. Die Stadt hofft, dass so mehr Pendler ihr Auto stehen lassen."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "texte",
+      "type": "MATCHING",
+      "skillTag": "reading.gist",
+      "prompt": "Welche Überschrift (A bis J) passt am besten zu welchem Text (1 bis 8)? Zwei Überschriften bleiben übrig.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Text 1"
+          },
+          {
+            "id": "l2",
+            "text": "Text 2"
+          },
+          {
+            "id": "l3",
+            "text": "Text 3"
+          },
+          {
+            "id": "l4",
+            "text": "Text 4"
+          },
+          {
+            "id": "l5",
+            "text": "Text 5"
+          },
+          {
+            "id": "l6",
+            "text": "Text 6"
+          },
+          {
+            "id": "l7",
+            "text": "Text 7"
+          },
+          {
+            "id": "l8",
+            "text": "Text 8"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "A: Bibliothek bleibt wegen Bauarbeiten geschlossen"
+          },
+          {
+            "id": "b",
+            "text": "B: Jung und Alt unter einem Dach"
+          },
+          {
+            "id": "c",
+            "text": "C: Baustelle: Busse fahren für einige Wochen anders"
+          },
+          {
+            "id": "d",
+            "text": "D: Mehr Zeit zum Lesen: Bibliothek probiert neuen Öffnungstag aus"
+          },
+          {
+            "id": "e",
+            "text": "E: Wo man sich an heißen Tagen erholen kann"
+          },
+          {
+            "id": "f",
+            "text": "F: Kürzere Arbeitswoche, aber weniger Lohn"
+          },
+          {
+            "id": "g",
+            "text": "G: Mit elektrischer Hilfe durch die Stadt: Verleihangebot wächst"
+          },
+          {
+            "id": "h",
+            "text": "H: Langes Wochenende für alle: Betrieb ist zufrieden"
+          },
+          {
+            "id": "i",
+            "text": "I: Großes Interesse: Ältere wollen das Handy besser verstehen"
+          },
+          {
+            "id": "j",
+            "text": "J: Kaputte Sachen bekommen eine zweite Chance"
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "d",
+          "l2": "h",
+          "l3": "j",
+          "l4": "c",
+          "l5": "b",
+          "l6": "e",
+          "l7": "i",
+          "l8": "g"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

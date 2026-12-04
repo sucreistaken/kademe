@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "key": "ai/b1-h2-match/sommerfest-telefonansagen",
+  "level": "B1",
+  "part": "H2",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 H2 MATCH (2 groups of 5, played once)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören 2: Zuordnen",
+  "instruction": "Sie hören zwei Texte. Sie hören jeden Text einmal. Zu jedem Text lösen Sie fünf Aufgaben. Ordnen Sie zu. Bei jedem Text bleiben zwei Lösungen übrig. Lesen Sie jetzt die Aufgaben.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Text 1: Das Sommerfest",
+      "topic": "Arbeit",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Anna",
+          "voice": "A"
+        },
+        {
+          "label": "Mehmet",
+          "voice": "B"
+        }
+      ],
+      "body": "Anna: Mehmet, hast du kurz Zeit? Wir müssen noch festlegen, wer beim Sommerfest welche Aufgabe übernimmt. Die Einladungen sind ja schon raus, die hat die Personalabteilung letzte Woche verschickt.\nMehmet: Gut, eine Sache weniger. Was ist mit Frau Lindner? Sie wollte doch wieder Kuchen backen.\nAnna: Ja, aber dieses Jahr bringt jeder selbst einen Kuchen mit. Sie hat gesagt, sie kümmert sich stattdessen um die Getränke. Sie hat schon beim Getränkemarkt angerufen und alles bestellt.\nMehmet: Super. Und Herr Becker? Der hat doch diese großen Lautsprecher. Ich dachte, er macht die Musik.\nAnna: Das dachte ich auch, aber seine Anlage ist kaputt. Er steht jetzt am Grill. Das macht er sowieso am liebsten, sagt er.\nMehmet: Dann brauchen wir aber noch jemanden für die Musik.\nAnna: Das übernimmt Jonas aus der IT. Er stellt eine Playlist zusammen und bringt eine Box mit.\nMehmet: Perfekt. Sofia hat mich gestern gefragt, ob sie helfen kann. Sie hat sich gerade eine neue Kamera gekauft.\nAnna: Na, dann ist doch klar, was sie machen kann. Bilder für die Firmenzeitung brauchen wir sowieso.\nMehmet: Und was ist mit den Kindern? Letztes Jahr haben sie sich ziemlich gelangweilt.\nAnna: Herr Arslan hat angeboten, auf der Wiese Spiele zu organisieren, Sackhüpfen und so. Er hat ja selbst drei Kinder, er weiß, was Spaß macht.\nMehmet: Sehr gut. Dann bleibt nur noch die Dekoration.\nAnna: Die machen wir zwei am Freitagmorgen zusammen. Ich besorge Lampions und Blumen.\nMehmet: Einverstanden. Dann kann ja nichts mehr schiefgehen."
+    },
+    {
+      "ref": "h2",
+      "title": "Text 2: Ansagen am Telefon",
+      "topic": "Alltag",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Erzähler",
+          "voice": "D"
+        },
+        {
+          "label": "Sprecherin",
+          "voice": "A"
+        },
+        {
+          "label": "Sprecher",
+          "voice": "B"
+        },
+        {
+          "label": "Ansagerin",
+          "voice": "C"
+        }
+      ],
+      "body": "Erzähler: Ansage eins.\nSprecherin: Praxis Doktor Hoffmann, guten Tag. Unsere Praxis ist vom 2. bis zum 13. August geschlossen. In dringenden Fällen wenden Sie sich bitte an die Praxis Doktor Seidel in der Goethestraße 12. Ab dem 16. August sind wir wieder wie gewohnt für Sie da.\nErzähler: Ansage zwei.\nSprecher: Sie sind verbunden mit dem Bürgeramt Mitte. Termine für Reisepass und Personalausweis vergeben wir nur noch über unsere Internetseite. Telefonisch können wir leider keine Termine vereinbaren. Bitte bringen Sie zu Ihrem Termin ein aktuelles Foto mit.\nErzähler: Ansage drei.\nAnsagerin: Liebe Kinofreunde, wegen eines technischen Problems muss die Vorstellung heute um 20 Uhr leider ausfallen. Bereits gekaufte Karten können Sie an der Kasse zurückgeben oder für einen anderen Tag umtauschen. Wir bitten um Entschuldigung.\nErzähler: Ansage vier.\nSprecher: Hallo, hier ist die Fahrradwerkstatt am Markt. Im Moment sind wir alle in der Werkstatt beschäftigt und können nicht ans Telefon gehen. Sagen Sie uns bitte nach dem Signalton Ihren Namen und Ihre Nummer, wir rufen Sie so schnell wie möglich zurück.\nErzähler: Ansage fünf.\nSprecherin: Herzlich willkommen im Hallenbad Nord. Bitte beachten Sie: Ab dem 1. September öffnen wir morgens schon um halb sieben, dafür schließen wir abends bereits um 21 Uhr. Die Preise bleiben gleich. Weitere Informationen finden Sie auf unserer Internetseite."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "MATCHING",
+      "skillTag": "listening.detail",
+      "prompt": "Text 1: Zwei Kollegen sprechen über das Sommerfest ihrer Firma. Wer kümmert sich um was? Zwei Aufgaben passen zu niemandem.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Frau Lindner"
+          },
+          {
+            "id": "l2",
+            "text": "Herr Becker"
+          },
+          {
+            "id": "l3",
+            "text": "Sofia"
+          },
+          {
+            "id": "l4",
+            "text": "Jonas"
+          },
+          {
+            "id": "l5",
+            "text": "Herr Arslan"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "A: Dekoration"
+          },
+          {
+            "id": "b",
+            "text": "B: Grill"
+          },
+          {
+            "id": "c",
+            "text": "C: Spiele für Kinder"
+          },
+          {
+            "id": "d",
+            "text": "D: Getränke"
+          },
+          {
+            "id": "e",
+            "text": "E: Einladungen"
+          },
+          {
+            "id": "f",
+            "text": "F: Musik"
+          },
+          {
+            "id": "g",
+            "text": "G: Fotos"
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "d",
+          "l2": "b",
+          "l3": "g",
+          "l4": "f",
+          "l5": "c"
+        }
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "MATCHING",
+      "skillTag": "listening.detail",
+      "prompt": "Text 2: Sie hören fünf Ansagen am Telefon. Welche Aussage passt zu welcher Ansage? Zwei Aussagen passen nicht.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Ansage 1"
+          },
+          {
+            "id": "l2",
+            "text": "Ansage 2"
+          },
+          {
+            "id": "l3",
+            "text": "Ansage 3"
+          },
+          {
+            "id": "l4",
+            "text": "Ansage 4"
+          },
+          {
+            "id": "l5",
+            "text": "Ansage 5"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "A: Termine gibt es nur über das Internet."
+          },
+          {
+            "id": "b",
+            "text": "B: Im Moment ist alles günstiger."
+          },
+          {
+            "id": "c",
+            "text": "C: Man soll eine Nachricht hinterlassen."
+          },
+          {
+            "id": "d",
+            "text": "D: Ab einem bestimmten Tag gelten neue Öffnungszeiten."
+          },
+          {
+            "id": "e",
+            "text": "E: In dringenden Fällen hilft jemand anderes."
+          },
+          {
+            "id": "f",
+            "text": "F: Für Kinder ist der Eintritt frei."
+          },
+          {
+            "id": "g",
+            "text": "G: Eine Veranstaltung findet heute nicht statt."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "e",
+          "l2": "a",
+          "l3": "g",
+          "l4": "c",
+          "l5": "d"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

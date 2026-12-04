@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/c1-w1-text/bildungsurlaub-antrag",
+  "level": "C1",
+  "part": "W1",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 W1, component TEXT (formal e-mail, 100-140 words, 4 content points)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 1: Formelle E-Mail „Antrag auf Bildungsurlaub“",
+  "instruction": "Sie schreiben eine formelle E-Mail. Sie haben 20 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.formal",
+      "prompt": "Sie arbeiten seit drei Jahren in der Kundenbetreuung eines mittelständischen Logistikunternehmens. Im Intranet ist folgende Mitteilung der Personalabteilung erschienen:\n\n„Beschäftigte, die im kommenden Halbjahr Bildungsurlaub in Anspruch nehmen möchten, richten ihren Antrag bitte bis zum 15. Januar schriftlich an Frau Dr. Albrecht. Anträge werden nur berücksichtigt, wenn ein dienstlicher Nutzen nachvollziehbar dargelegt wird.“\n\nSie möchten im März an einem einwöchigen Seminar „Konfliktmanagement im Kundenkontakt“ teilnehmen. Schreiben Sie eine E-Mail an Frau Dr. Albrecht.\n\n• Beantragen Sie den Bildungsurlaub und nennen Sie die wichtigsten Angaben zum Seminar.\n• Legen Sie dar, welchen Nutzen die Weiterbildung für Ihre Abteilung hat.\n• Erläutern Sie, wie Ihre Aufgaben während Ihrer Abwesenheit erledigt werden können.\n• Erkundigen Sie sich, ob und in welchem Umfang das Unternehmen die Seminarkosten übernimmt.\n\nAchten Sie auf eine angemessene Anrede, einen passenden Schluss und einen durchgehend formellen Stil.\nSchreiben Sie 100 bis 140 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 100,
+        "maxWords": 140
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "Bildungsurlaub förmlich beantragen und das Seminar konkret benennen (Titel, Zeitraum, Dauer)",
+          "dienstlichen Nutzen für die Abteilung überzeugend begründen (z. B. schwierige Kundengespräche, Beschwerden, Kundenbindung)",
+          "eine realistische Vertretungsregelung für die Zeit der Abwesenheit darlegen",
+          "höflich nach der Übernahme der Seminarkosten fragen (ganz oder teilweise)"
+        ],
+        "register": "formell (Sie), sachlich-höflich; Antrag an eine Vorgesetzte in der Personalabteilung"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

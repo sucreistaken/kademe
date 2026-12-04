@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "key": "ai/b1-sb2-wordbank/bewerbung-vereinsnachricht",
+  "level": "B1",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 SB2 WORDBANK (2 texts, 6 gaps and 9 words each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie in jede Lücke ein passendes Wort aus dem Kasten ein. Jedes Wort passt nur in eine Lücke. Bei jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nSehr geehrte Damen und Herren,\n\nin der Zeitung habe ich Ihre Anzeige gelesen, {{g1}} der Sie eine Aushilfe für Ihr Café suchen. Ich interessiere mich sehr {{g2}} diese Stelle. Zurzeit studiere ich Tourismus und habe {{g3}} zwei Jahre in einem Restaurant gearbeitet. Ich kann gut mit Gästen umgehen und bleibe auch ruhig, {{g4}} viel los ist. Am Wochenende und an zwei Abenden pro Woche hätte ich Zeit. Über eine Einladung {{g5}} einem Gespräch würde ich mich sehr freuen. Meinen Lebenslauf finden Sie {{g6}} Anhang.\n\nMit freundlichen Grüßen\nLaura Becker",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "in"
+          ],
+          "g2": [
+            "für"
+          ],
+          "g3": [
+            "bereits"
+          ],
+          "g4": [
+            "wenn"
+          ],
+          "g5": [
+            "zu"
+          ],
+          "g6": [
+            "im"
+          ]
+        },
+        "distractors": [
+          "seit",
+          "an",
+          "damit"
+        ]
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nLiebe Mitglieder,\n\nunser Sommerturnier war ein großer Erfolg. {{g1}} des schlechten Wetters kamen über 200 Zuschauer. Wir danken allen Helferinnen und Helfern, {{g2}} die das Turnier nicht möglich gewesen wäre. Ab September trainiert die Jugendmannschaft nicht mehr am Dienstag, {{g3}} am Mittwoch. Der Grund dafür ist, {{g4}} die Halle dienstags renoviert wird. Neue Mitglieder sind jederzeit willkommen: Wer Lust hat, kann {{g5}} zu einem Probetraining vorbeikommen. Unsere Jahresversammlung findet am 12. Oktober statt. Bitte melden Sie {{g6}} bis Ende September an, wenn Sie kommen möchten.\n\nIhr Vorstand",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "trotz"
+          ],
+          "g2": [
+            "ohne"
+          ],
+          "g3": [
+            "sondern"
+          ],
+          "g4": [
+            "dass"
+          ],
+          "g5": [
+            "einfach"
+          ],
+          "g6": [
+            "sich"
+          ]
+        },
+        "distractors": [
+          "obwohl",
+          "denn",
+          "deren"
+        ]
+      }
+    }
+  ]
+}

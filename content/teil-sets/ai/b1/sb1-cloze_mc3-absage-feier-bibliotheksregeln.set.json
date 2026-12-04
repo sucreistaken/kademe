@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "key": "ai/b1-sb1-cloze-mc3/absage-feier-bibliotheksregeln",
+  "level": "B1",
+  "part": "SB1",
+  "format": "CLOZE_MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 SB1 CLOZE_MC3 (2 texts, 6 gaps each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine 1: Grammatik im Text",
+  "instruction": "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort a, b oder c.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort a, b oder c.\n\nLiebe Sandra,\n\nvielen Dank für deine Einladung! Ich {{g1}} wirklich gern zu deiner Feier gekommen, aber leider muss ich an diesem Wochenende arbeiten. Mein Chef hat mich gefragt, {{g2}} ich für eine kranke Kollegin einspringen kann. Die Kollegin, {{g3}} ich vertreten soll, liegt seit einer Woche im Krankenhaus. Ich habe ihr gestern Blumen geschickt und {{g4}} gute Besserung gewünscht. Vielleicht können wir uns nächste Woche treffen, {{g5}} du Zeit hast. Schreib mir einfach, an {{g6}} Tag es dir am besten passt.\n\nViele Grüße\nPaula",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "wäre",
+              "hätte",
+              "würde"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "dass",
+              "wenn",
+              "ob"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "der",
+              "die",
+              "deren"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "ihr",
+              "sie",
+              "ihnen"
+            ]
+          },
+          {
+            "id": "g5",
+            "choices": [
+              "als",
+              "wenn",
+              "ob"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "welchen",
+              "welcher",
+              "welchem"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "wäre"
+          ],
+          "g2": [
+            "ob"
+          ],
+          "g3": [
+            "die"
+          ],
+          "g4": [
+            "ihr"
+          ],
+          "g5": [
+            "wenn"
+          ],
+          "g6": [
+            "welchem"
+          ]
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort a, b oder c.\n\nNeue Regeln in der Stadtbibliothek\n\nAb dem 1. Oktober gelten in der Stadtbibliothek neue Regeln. Für Bücher, {{g1}} länger als vier Wochen ausgeliehen sind, zahlt man pro Tag 20 Cent. Wer ein Buch verlängern möchte, kann das jetzt auch online machen, {{g2}} er dafür in die Bibliothek kommen muss. Außerdem gibt es einen neuen Raum, in {{g3}} Gruppen zusammen lernen können. Man kann ihn für höchstens drei Stunden reservieren, {{g4}} möglichst viele Gruppen ihn nutzen können. Bis Ende Oktober ist der Haupteingang wegen Bauarbeiten geschlossen. Bitte benutzen Sie in dieser Zeit den Eingang auf {{g5}} Rückseite des Gebäudes. Falls Sie Fragen haben, {{g6}} Sie sich gern an unser Team.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "denen",
+              "die",
+              "deren"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "ohne dass",
+              "damit",
+              "weil"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "den",
+              "der",
+              "dem"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "deshalb",
+              "obwohl",
+              "damit"
+            ]
+          },
+          {
+            "id": "g5",
+            "choices": [
+              "der",
+              "die",
+              "den"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "wendet",
+              "wenden",
+              "wendest"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "die"
+          ],
+          "g2": [
+            "ohne dass"
+          ],
+          "g3": [
+            "dem"
+          ],
+          "g4": [
+            "damit"
+          ],
+          "g5": [
+            "der"
+          ],
+          "g6": [
+            "wenden"
+          ]
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

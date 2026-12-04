@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/c1-w1-text/bibliothek-oeffnungszeiten-pruefungszeit",
+  "level": "C1",
+  "part": "W1",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 W1, component TEXT (formal e-mail, 100-140 words, 4 content points)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 1: Formelle E-Mail an die Bibliotheksleitung",
+  "instruction": "Sie schreiben eine formelle E-Mail. Sie haben 20 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.formal",
+      "prompt": "Sie sind Mitglied im Fachschaftsrat Ihres Studiengangs. In einer Umfrage haben sich viele Studierende darüber beklagt, dass die Universitätsbibliothek auch in der Prüfungszeit um 20 Uhr schließt und am Wochenende gar nicht geöffnet ist. Die Lesesäle sind tagsüber regelmäßig überfüllt.\n\nDer Fachschaftsrat hat Sie gebeten, sich im Namen der Studierenden an den Leiter der Bibliothek, Herrn Prof. Lorenz, zu wenden. Schreiben Sie ihm eine E-Mail.\n\n• Schildern Sie das Problem und beziehen Sie sich dabei auf die Ergebnisse der Umfrage.\n• Bitten Sie um längere Öffnungszeiten während der Prüfungswochen und begründen Sie Ihr Anliegen.\n• Machen Sie einen Vorschlag, wie die längeren Öffnungszeiten organisiert werden könnten.\n• Bitten Sie um einen Gesprächstermin und bieten Sie die Mitarbeit des Fachschaftsrats an.\n\nAchten Sie auf eine angemessene Anrede, einen passenden Schluss und einen durchgehend formellen Stil.\nSchreiben Sie 100 bis 140 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 100,
+        "maxWords": 140
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "das Problem sachlich schildern und auf die Umfrageergebnisse Bezug nehmen (Schließung um 20 Uhr, kein Wochenende, überfüllte Lesesäle)",
+          "um längere Öffnungszeiten in den Prüfungswochen bitten und das Anliegen nachvollziehbar begründen",
+          "einen umsetzbaren Vorschlag zur Organisation machen (z. B. studentische Hilfskräfte, Selbstverbuchung, nur Lesesäle geöffnet)",
+          "um einen Gesprächstermin bitten und die Mitarbeit des Fachschaftsrats anbieten"
+        ],
+        "register": "formell (Sie), sachlich-höflich; Schreiben einer studentischen Vertretung an einen Professor in Leitungsfunktion"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

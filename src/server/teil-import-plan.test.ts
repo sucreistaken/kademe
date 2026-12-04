@@ -104,6 +104,17 @@ describe("planSetImport", () => {
     expect(planSetImport(file({ blind: { agreed: false, solver: "x" } }), [], clean).kind).toBe("REFUSE");
   });
 
+  it("imports an AI file only with an agreed blind solve, whatever allowUnverified says", () => {
+    expect(planSetImport(file({ source: "AI" }), [], clean)).toEqual({ kind: "CREATE", version: 1 });
+    const unsolved = planSetImport(file({ source: "AI", blind: undefined }), [], { ...clean, allowUnverified: true });
+    expect(unsolved.kind === "REFUSE" && unsolved.reasons.join(" ")).toMatch(/AI set always needs one/);
+  });
+
+  it("refuses an AI file that waives an item problem", () => {
+    const r = planSetImport(file({ source: "AI", waive: ["MATCH_FEW_TARGETS"] }), [], clean);
+    expect(r.kind === "REFUSE" && r.reasons.join(" ")).toMatch(/cannot waive anything/);
+  });
+
   it("needs no blind solve for a school file", () => {
     expect(planSetImport(file({ source: "SCHOOL", blind: undefined }), [], clean)).toEqual({ kind: "CREATE", version: 1 });
   });

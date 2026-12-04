@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "key": "ai/b2-w2-text/bargeldlos-bezahlen-forum",
+  "level": "B2",
+  "part": "W2",
+  "format": "TEXT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 W2, component TEXT (forum post, argumentation, 160-220 words, 4 content points)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Schreiben Teil 2: Forumsbeitrag „Nur noch mit Karte bezahlen?“",
+  "instruction": "Sie schreiben einen Beitrag in einem Online-Forum. Sie haben 40 Minuten Zeit.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "WRITING_PROMPT",
+      "skillTag": "writing.argument",
+      "prompt": "Auf der Internetseite Ihrer Stadtzeitung wird über eine Nachricht diskutiert: Immer mehr Cafés, Bäckereien und sogar Parkautomaten in der Innenstadt nehmen kein Bargeld mehr an. Eine Leserin schreibt:\n\n„Ich zahle seit Jahren nur noch mit dem Handy. Bargeld ist unpraktisch und teuer für die Geschäfte. Von mir aus kann es ganz verschwinden.“ (Lena, 27)\n\nSchreiben Sie nun Ihre Meinung im Forum.\n\n• Äußern Sie Ihre Meinung dazu, dass Geschäfte nur noch Kartenzahlung oder Zahlung mit dem Handy annehmen, und begründen Sie sie.\n• Nennen Sie Vorteile und Nachteile des bargeldlosen Bezahlens für Kundinnen und Kunden und für Geschäfte.\n• Gehen Sie auf ein Argument ein, das gegen Ihre eigene Meinung spricht.\n• Machen Sie einen Vorschlag, wie die Geschäfte mit Kundinnen und Kunden umgehen sollten, die bar bezahlen möchten.\n\nDenken Sie an eine passende Einleitung und einen passenden Schluss.\nSchreiben Sie 160 bis 220 Wörter.",
+      "content": {
+        "kind": "WRITING",
+        "minWords": 160,
+        "maxWords": 220
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "eigene Meinung dazu äußern, dass Geschäfte kein Bargeld mehr annehmen, und begründen",
+          "Vorteile und Nachteile des bargeldlosen Bezahlens nennen, für Kundschaft und für Geschäfte (z. B. Tempo, Hygiene, Kosten, Datenschutz, ältere Menschen, Ausfall der Technik)",
+          "ein Gegenargument zur eigenen Position aufgreifen und darauf eingehen (entkräften oder einräumen)",
+          "einen Vorschlag machen, wie Geschäfte mit Kundinnen und Kunden umgehen sollen, die bar zahlen möchten"
+        ],
+        "register": "neutral bis formell (Forumsbeitrag an unbekannte Leser, sachlicher Ton)"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

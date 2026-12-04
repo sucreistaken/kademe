@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "key": "ai/a2-sb1-cloze-mc3/hamburg-und-buerokueche",
+  "level": "A2",
+  "part": "SB1",
+  "format": "CLOZE_MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 SB1, component CLOZE_MC3 (2 texts, 5 + 5 gaps, three choices each; Perfekt, dative, modal verbs, prepositions)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 1: Wörter wählen",
+  "instruction": "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 1: Eine E-Mail\n\nLiebe Jana,\n\nvielen Dank für deine Karte aus Italien! Ich {{g1}} letzte Woche auch Urlaub gehabt. Wir sind mit dem Zug {{g2}} Hamburg gefahren und haben dort meine Tante besucht. Sie hat {{g3}} die ganze Stadt gezeigt. Am Samstag {{g4}} wir eigentlich eine Hafenrundfahrt machen, aber es hat den ganzen Tag geregnet. Deshalb sind wir ins Museum {{g5}}.\n\nLiebe Grüße\nClara",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "bin",
+              "habe",
+              "hat"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "in",
+              "zu",
+              "nach"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "uns",
+              "wir",
+              "unser"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "will",
+              "wolltet",
+              "wollten"
+            ]
+          },
+          {
+            "id": "g5",
+            "choices": [
+              "gegangen",
+              "gehen",
+              "ging"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "habe"
+          ],
+          "g2": [
+            "nach"
+          ],
+          "g3": [
+            "uns"
+          ],
+          "g4": [
+            "wollten"
+          ],
+          "g5": [
+            "gegangen"
+          ]
+        },
+        "topics": {
+          "g1": "perfekt.hilfsverb",
+          "g2": "praeposition.ort",
+          "g3": "dativ.pronomen",
+          "g4": "modalverb",
+          "g5": "perfekt.partizip"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 2: Eine Nachricht im Büro\n\nLiebe Kolleginnen und Kollegen,\n\nab Montag gibt es neue Regeln für unsere Büroküche. Den Putzplan finden Sie {{g6}} der Küchentür. Bitte stellen Sie Ihr Geschirr nach dem Essen sofort {{g7}} Spülmaschine. Lebensmittel {{g8}} Sie nicht länger als eine Woche im Kühlschrank lassen. Am Freitag habe ich viele alte Lebensmittel {{g9}} Kühlschrank genommen und weggeworfen. Bei Fragen helfe ich {{g10}} gern.\n\nViele Grüße\nMehmet Arslan",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g6",
+            "choices": [
+              "unter",
+              "an",
+              "in"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "in der",
+              "in den",
+              "in die"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "dürfen",
+              "darf",
+              "dürft"
+            ]
+          },
+          {
+            "id": "g9",
+            "choices": [
+              "aus der",
+              "aus dem",
+              "aus den"
+            ]
+          },
+          {
+            "id": "g10",
+            "choices": [
+              "Sie",
+              "Ihr",
+              "Ihnen"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g6": [
+            "an"
+          ],
+          "g7": [
+            "in die"
+          ],
+          "g8": [
+            "dürfen"
+          ],
+          "g9": [
+            "aus dem"
+          ],
+          "g10": [
+            "Ihnen"
+          ]
+        },
+        "topics": {
+          "g6": "wechselpraeposition.dativ",
+          "g7": "wechselpraeposition",
+          "g8": "modalverb",
+          "g9": "praeposition.dativ",
+          "g10": "dativ.pronomen"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

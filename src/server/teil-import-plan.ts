@@ -42,6 +42,12 @@ export function planSetImport(
   if ((file.source === "OFFICIAL" || file.source === "PUBLISHER") && file.blind?.agreed !== true && !opts.allowUnverified) {
     reasons.push("no agreed blind solve: an official or publisher set needs one (blind.agreed true) before import");
   }
+  // An AI set is served at once and reviewed afterwards (spec ledger 7), so its two gates have no switch: the
+  // template binds it in every field (nothing waived) and a separate solver must have agreed with its key.
+  if (file.source === "AI") {
+    if (file.waive?.length) reasons.push("an AI set cannot waive anything: rewrite the set until it passes");
+    if (file.blind?.agreed !== true) reasons.push("no agreed blind solve: an AI set always needs one (blind.agreed true)");
+  }
   if (reasons.length) return { kind: "REFUSE", reasons };
 
   const versions = existing.filter((e) => e.key === file.key);

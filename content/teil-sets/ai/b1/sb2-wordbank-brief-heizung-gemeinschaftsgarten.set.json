@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "key": "ai/b1-sb2-wordbank/brief-heizung-gemeinschaftsgarten",
+  "level": "B1",
+  "part": "SB2",
+  "format": "WORDBANK",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 SB2 WORDBANK (2 texts, 6 gaps and 9 words each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine 2: Wörter einsetzen",
+  "instruction": "Lesen Sie die zwei Texte. Setzen Sie in jede Lücke ein passendes Wort aus dem Kasten ein. Jedes Wort passt nur in eine Lücke. Bei jedem Text bleiben drei Wörter übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nSehr geehrte Frau Albers,\n\nseit letztem Freitag funktioniert die Heizung in meiner Wohnung nicht mehr. Ich habe Ihnen {{g1}} am Montag eine E-Mail geschrieben, aber {{g2}} noch keine Antwort bekommen. Da es nachts schon sehr kalt ist, bitte ich Sie, sich möglichst schnell {{g3}} das Problem zu kümmern. Ich bin diese Woche nur nachmittags zu Hause, {{g4}} ich vormittags arbeite. Falls ein Handwerker am Vormittag kommen muss, geben Sie mir bitte rechtzeitig {{g5}}. Dann kann ich meine Nachbarin bitten, ihm die Tür zu öffnen, {{g6}} sie hat einen Schlüssel für meine Wohnung.\n\nMit freundlichen Grüßen\nTobias Lehmann",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "bereits"
+          ],
+          "g2": [
+            "leider"
+          ],
+          "g3": [
+            "um"
+          ],
+          "g4": [
+            "weil"
+          ],
+          "g5": [
+            "Bescheid"
+          ],
+          "g6": [
+            "denn"
+          ]
+        },
+        "distractors": [
+          "obwohl",
+          "über",
+          "selten"
+        ]
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.wordbank",
+      "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, drei Wörter bleiben übrig.\n\nGemeinschaftsgarten sucht Helfer\n\nSeit zwei Jahren gibt es im Westpark einen Garten, {{g1}} Nachbarn gemeinsam Gemüse und Kräuter anbauen. Jeder kann mitmachen, egal {{g2}} man schon Erfahrung hat oder nicht. Im Juli und August sind viele Mitglieder verreist. {{g3}} sucht die Gruppe für diese Zeit noch Helferinnen und Helfer, die beim Gießen mitmachen. Wer Interesse {{g4}} der Gartenarbeit hat, kann {{g5}} Samstag um 10 Uhr vorbeikommen. Die Gruppe trifft sich am Eingang neben dem Spielplatz und freut sich {{g6}} jede Unterstützung.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1"
+          },
+          {
+            "id": "g2"
+          },
+          {
+            "id": "g3"
+          },
+          {
+            "id": "g4"
+          },
+          {
+            "id": "g5"
+          },
+          {
+            "id": "g6"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "wo"
+          ],
+          "g2": [
+            "ob"
+          ],
+          "g3": [
+            "deshalb"
+          ],
+          "g4": [
+            "an"
+          ],
+          "g5": [
+            "jeden"
+          ],
+          "g6": [
+            "über"
+          ]
+        },
+        "distractors": [
+          "denn",
+          "dass",
+          "trotz"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

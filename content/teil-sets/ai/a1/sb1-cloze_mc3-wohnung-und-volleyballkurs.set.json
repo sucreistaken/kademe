@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "key": "ai/a1-sb1-cloze-mc3/wohnung-und-volleyballkurs",
+  "level": "A1",
+  "part": "SB1",
+  "format": "CLOZE_MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 SB1, component CLOZE_MC3 (2 short texts, 4 + 4 gaps, three choices each; articles, present tense, accusative, question word order)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 1: Wörter wählen",
+  "instruction": "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 1: Eine E-Mail\n\nHallo Sara,\n\nwie geht es dir? Ich {{g1}} jetzt in Graz. Ich habe {{g2}} kleine Wohnung im Zentrum. Die Küche ist neu, aber ich habe noch keinen {{g3}}. Am Samstag kaufe ich einen Tisch und zwei Stühle. {{g4}} du am Wochenende Zeit? Dann komm doch zum Essen!\n\nViele Grüße\nLena",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "wohnt",
+              "wohne",
+              "wohnst"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "eine",
+              "einen",
+              "ein"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "Lampe",
+              "Bett",
+              "Kühlschrank"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "Hat",
+              "Hast",
+              "Habe"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "wohne"
+          ],
+          "g2": [
+            "eine"
+          ],
+          "g3": [
+            "Kühlschrank"
+          ],
+          "g4": [
+            "Hast"
+          ]
+        },
+        "topics": {
+          "g1": "praesens",
+          "g2": "akkusativ.artikel",
+          "g3": "akkusativ.artikel",
+          "g4": "fragesatz.verb"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 2: Ein Aushang im Sportzentrum\n\nVolleyball für Anfänger\n\nSie möchten Volleyball spielen? Der Kurs ist {{g5}} Dienstag von 19 bis 21 Uhr. {{g6}} kostet der Kurs? Nur 30 Euro im Monat. Bitte bringen Sie {{g7}} Sportschuhe mit. Haben Sie noch Fragen? Rufen Sie {{g8}} an: 24 68 10.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g5",
+            "choices": [
+              "im",
+              "um",
+              "am"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "Wie viel",
+              "Wo",
+              "Wie oft"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "Ihren",
+              "Ihre",
+              "Ihrem"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "wir",
+              "unser",
+              "uns"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g5": [
+            "am"
+          ],
+          "g6": [
+            "Wie viel"
+          ],
+          "g7": [
+            "Ihre"
+          ],
+          "g8": [
+            "uns"
+          ]
+        },
+        "topics": {
+          "g5": "praeposition.zeit",
+          "g6": "fragewort",
+          "g7": "akkusativ.possessiv",
+          "g8": "akkusativ.pronomen"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

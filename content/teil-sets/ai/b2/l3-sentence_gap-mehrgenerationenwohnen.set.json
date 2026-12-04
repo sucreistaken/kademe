@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "key": "ai/b2-l3-sentence-gap/mehrgenerationenwohnen",
+  "level": "B2",
+  "part": "L3",
+  "format": "SENTENCE_GAP",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 L3, component SENTENCE_GAP (7 gaps, two spare sentences, 550-850 words)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen Teil 3: Unter einem Dach mit Jung und Alt (Sätze einfügen)",
+  "instruction": "Sie lesen in einer Zeitschrift einen Artikel über gemeinschaftliches Wohnen. Welcher Satz passt in welche Lücke? Zwei Sätze passen nicht.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "t1",
+      "title": "Unter einem Dach mit Jung und Alt",
+      "topic": "Wohnen",
+      "body": "Als Ruth Behrens vor vier Jahren in ein Wohnprojekt am Stadtrand zog, war sie 71 Jahre alt und seit kurzem verwitwet. Ihre beiden Kinder lebten mit ihren Familien in anderen Städten, und das Einfamilienhaus mit dem großen Garten war ihr längst zu viel geworden. Heute teilt sie sich mit 34 Menschen zwischen zwei und achtzig Jahren einen Gemeinschaftsraum, eine große Küche und einen Gemüsegarten hinter dem Haus. Eine eigene kleine Wohnung mit Bad und Kochnische hat sie trotzdem. (1) ___\n\nProjekte wie dieses gibt es inzwischen in fast jeder größeren Stadt, und es werden jedes Jahr mehr. Fachverbände schätzen, dass in Deutschland mehrere zehntausend Menschen in Wohnformen leben, in denen Jung und Alt bewusst zusammenwohnen. (2) ___ Ältere Menschen möchten möglichst lange selbstständig bleiben, ohne zu vereinsamen. Junge Familien suchen bezahlbaren Wohnraum und jemanden, der im Alltag einmal einspringen kann. Und manche Bewohnerinnen und Bewohner haben schlicht genug von der Anonymität großer Mietshäuser, in denen man nicht einmal die Namen der Nachbarn kennt. Gemeinsam ist fast allen der Wunsch nach mehr Nähe, ohne dabei die eigene Unabhängigkeit aufzugeben.\n\nDas Prinzip klingt einfach: Man hilft sich gegenseitig. Die Rentnerin holt die Kinder der Nachbarn von der Kita ab, der Student aus dem Dachgeschoss trägt ihr dafür die Getränkekisten in den dritten Stock. (3) ___ Wer in ein Mehrgenerationenhaus zieht, muss bereit sein, Kompromisse einzugehen und viel Zeit in gemeinsame Entscheidungen zu investieren. In dem Projekt von Ruth Behrens trifft sich die Hausgemeinschaft jeden zweiten Montag. Dort wird über fast alles abgestimmt, von der Farbe des Treppenhauses bis zu der Frage, ob ein Hund einziehen darf. Neue Mitglieder werden außerdem erst nach einem Probejahr endgültig in die Gemeinschaft aufgenommen.\n\nGerade diese Versammlungen empfinden viele als anstrengend. „Am Anfang haben wir über die Mülltrennung länger diskutiert als über die Reparatur des Daches“, erinnert sich Jonas Klein, der mit seiner Frau und zwei kleinen Kindern im Erdgeschoss wohnt. (4) ___ Außerdem leitet eine Moderatorin von außen die Treffen und achtet darauf, dass auch die Stilleren zu Wort kommen. Klein hält das für entscheidend: Ohne eine solche neutrale Person, sagt er, hätten sich immer die lautesten Stimmen durchgesetzt.\n\nWissenschaftlich ist das Modell bisher nur teilweise untersucht. Eine Langzeitstudie einer norddeutschen Hochschule kommt zu dem Ergebnis, dass ältere Bewohnerinnen und Bewohner solcher Projekte deutlich seltener unter Einsamkeit leiden als Gleichaltrige, die allein in einer gewöhnlichen Wohnung leben. (5) ___ Denn wer sich für ein solches Projekt entscheidet, ist häufig schon vorher aktiver und kontaktfreudiger als der Durchschnitt. Die Forscherinnen und Forscher warnen deshalb davor, das gemeinschaftliche Wohnen als Rezept gegen alle Probleme des Alters zu betrachten. Sie fordern Untersuchungen, die die Bewohnerinnen und Bewohner über viele Jahre hinweg begleiten.\n\nEin großes Hindernis bleibt die Finanzierung. Die meisten Projekte werden von Genossenschaften oder Vereinen getragen, deren Mitglieder beim Einzug einen Eigenanteil von oft mehreren zehntausend Euro einzahlen müssen. (6) ___ Einige Städte reagieren darauf, indem sie Grundstücke zu günstigeren Preisen an solche Initiativen vergeben oder einen Teil der Wohnungen als Sozialwohnungen fördern. So sollen auch Menschen einziehen können, die keine Ersparnisse haben. Ob diese Hilfen ausreichen, ist unter Fachleuten allerdings umstritten.\n\nRuth Behrens hat ihre Entscheidung jedenfalls nicht bereut. Im vergangenen Winter lag sie drei Wochen lang mit einer schweren Lungenentzündung im Bett. (7) ___ Die Nachbarn hatten untereinander einen Plan aufgestellt, wer wann für sie da ist, und sogar die Kinder aus dem Erdgeschoss brachten ihr selbst gemalte Bilder vorbei. „In meinem alten Haus“, sagt sie, „hätte ich mir so etwas nicht einmal vorstellen können.“"
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "t1",
+      "type": "MATCHING",
+      "skillTag": "reading.structure",
+      "prompt": "Welcher Satz passt in welche Lücke? Zwei Sätze passen nicht.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Lücke (1)"
+          },
+          {
+            "id": "l2",
+            "text": "Lücke (2)"
+          },
+          {
+            "id": "l3",
+            "text": "Lücke (3)"
+          },
+          {
+            "id": "l4",
+            "text": "Lücke (4)"
+          },
+          {
+            "id": "l5",
+            "text": "Lücke (5)"
+          },
+          {
+            "id": "l6",
+            "text": "Lücke (6)"
+          },
+          {
+            "id": "l7",
+            "text": "Lücke (7)"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "Viele Kommunen lehnen solche Anfragen jedoch ab, weil sie ihre Grundstücke lieber zu Höchstpreisen verkaufen."
+          },
+          {
+            "id": "b",
+            "text": "Ob das gemeinsame Wohnen selbst der Grund dafür ist, lässt sich aus den Daten allerdings nicht ablesen."
+          },
+          {
+            "id": "c",
+            "text": "„Allein fühle ich mich hier nie, und trotzdem kann ich jederzeit die Tür hinter mir zumachen“, sagt sie."
+          },
+          {
+            "id": "d",
+            "text": "In diesen drei Wochen musste sie kein einziges Mal selbst einkaufen oder kochen."
+          },
+          {
+            "id": "e",
+            "text": "Doch so reibungslos, wie es sich anhört, funktioniert das Zusammenleben nicht immer."
+          },
+          {
+            "id": "f",
+            "text": "Viele Bewohnerinnen und Bewohner ziehen deshalb schon nach wenigen Jahren wieder aus."
+          },
+          {
+            "id": "g",
+            "text": "Für Menschen mit kleinem Einkommen ist das oft eine kaum überwindbare Hürde."
+          },
+          {
+            "id": "h",
+            "text": "Die Gründe dafür sind so unterschiedlich wie die Menschen, die dort leben."
+          },
+          {
+            "id": "i",
+            "text": "Inzwischen gebe es feste Regeln dafür, wie lange über ein einzelnes Thema gesprochen werden darf."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "c",
+          "l2": "h",
+          "l3": "e",
+          "l4": "i",
+          "l5": "b",
+          "l6": "g",
+          "l7": "d"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

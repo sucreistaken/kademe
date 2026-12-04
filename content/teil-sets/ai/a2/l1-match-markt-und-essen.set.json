@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "key": "ai/a2-l1-match/markt-und-essen",
+  "level": "A2",
+  "part": "L1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 L1, component MATCH (5 short texts of 30-60 words, 10 headings; main idea)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen Teil 1: Texte und Überschriften",
+  "instruction": "Lesen Sie die Texte 1 bis 5 und die Überschriften A bis J. Welche Überschrift passt zu welchem Text? Jede Überschrift passt nur einmal. Fünf Überschriften bleiben übrig.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "t1",
+      "title": "Texte 1 bis 5",
+      "topic": "Essen und Einkaufen",
+      "body": "Text 1\nAb dem 3. März findet der Wochenmarkt nicht mehr auf dem Rathausplatz statt, denn dort beginnen große Bauarbeiten. Bis Ende Oktober stehen die Marktstände deshalb auf dem Parkplatz am Stadion. Die Öffnungszeiten bleiben gleich: dienstags und freitags von 7 bis 13 Uhr. Im November kommt der Markt dann wieder zurück in die Altstadt.\n\nText 2\nEine Umfrage zeigt: Sieben von zehn Menschen in unserer Region kaufen Obst und Gemüse am liebsten direkt von Bauern aus der Nähe. Die Produkte sind frischer, und die Wege sind kurz, sagen viele. Für Äpfel oder Kartoffeln aus der Region bezahlen sie auch gern ein bisschen mehr als im Supermarkt.\n\nText 3\nIm Stadtteil Nordend steht seit Montag ein großer Kühlschrank vor dem Gemeindehaus. Jeder darf dort Lebensmittel hineinlegen, die er nicht mehr braucht, zum Beispiel Brot, Joghurt oder Gemüse. Und jeder darf sich kostenlos etwas herausnehmen. So landet weniger Essen im Müll. Nur Fleisch und Fisch sind nicht erlaubt.\n\nText 4\nSie möchten gesund kochen, wissen aber nicht, wie? Die Volkshochschule bietet ab April einen Kochkurs für Anfängerinnen und Anfänger an. Höchstens acht Personen kochen zusammen mit einer Köchin einfache Gerichte. Der Kurs findet sechsmal am Mittwochabend statt und kostet 75 Euro, die Lebensmittel sind schon im Preis.\n\nText 5\nBei Hitze verliert der Körper viel Wasser. Ärztinnen und Ärzte sagen deshalb: Trinken Sie im Sommer mindestens zwei Liter am Tag, am besten Wasser oder Tee ohne Zucker. Kaffee und Limonade sind nicht so gut. Besonders ältere Menschen vergessen das Trinken oft, weil sie keinen Durst haben."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "t1",
+      "type": "MATCHING",
+      "skillTag": "reading.gist",
+      "prompt": "Welche Überschrift passt zu welchem Text? Fünf Überschriften bleiben übrig.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Text 1"
+          },
+          {
+            "id": "l2",
+            "text": "Text 2"
+          },
+          {
+            "id": "l3",
+            "text": "Text 3"
+          },
+          {
+            "id": "l4",
+            "text": "Text 4"
+          },
+          {
+            "id": "l5",
+            "text": "Text 5"
+          }
+        ],
+        "right": [
+          {
+            "id": "ra",
+            "text": "A: Gemüse wird immer teurer"
+          },
+          {
+            "id": "rb",
+            "text": "B: Viel trinken an heißen Tagen"
+          },
+          {
+            "id": "rc",
+            "text": "C: Markt zieht für einige Monate um"
+          },
+          {
+            "id": "rd",
+            "text": "D: Restaurant sucht Köchin oder Koch"
+          },
+          {
+            "id": "re",
+            "text": "E: Frische Produkte vom Land sind beliebt"
+          },
+          {
+            "id": "rf",
+            "text": "F: Kaffee ist gesünder als gedacht"
+          },
+          {
+            "id": "rg",
+            "text": "G: Neuer Markt mit Bio-Gemüse eröffnet"
+          },
+          {
+            "id": "rh",
+            "text": "H: Kochen lernen in kleinen Gruppen"
+          },
+          {
+            "id": "ri",
+            "text": "I: Brot vom Vortag jetzt billiger im Supermarkt"
+          },
+          {
+            "id": "rj",
+            "text": "J: Essen teilen statt wegwerfen"
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "rc",
+          "l2": "re",
+          "l3": "rj",
+          "l4": "rh",
+          "l5": "rb"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

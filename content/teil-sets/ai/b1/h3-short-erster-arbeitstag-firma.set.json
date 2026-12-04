@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "key": "ai/b1-h3-short/erster-arbeitstag-firma",
+  "level": "B1",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 H3 SHORT (one recording of 120-180 s, played once, 6 short notes)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören 3: Notizen",
+  "instruction": "Sie hören einen Text. Sie hören den Text einmal. Sie sind neu in einer Firma. Am ersten Arbeitstag gibt Ihnen eine Mitarbeiterin der Personalabteilung Informationen. Ergänzen Sie die Notizen. Schreiben Sie in jede Lücke ein Wort, eine Zahl oder eine Uhrzeit. Lesen Sie jetzt die Notizen.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Der erste Arbeitstag",
+      "topic": "Arbeit",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Sprecherin",
+          "voice": "A"
+        }
+      ],
+      "body": "Sprecherin: Guten Morgen, meine Damen und Herren, und herzlich willkommen zu Ihrem ersten Arbeitstag! Mein Name ist Kessler, ich arbeite in der Personalabteilung und begleite Sie heute durch den Vormittag. Zuerst ein paar praktische Dinge. Ihren Mitarbeiterausweis bekommen Sie heute noch. Normalerweise gibt es die Ausweise am Empfang, aber der Drucker dort ist leider kaputt. Holen Sie Ihren Ausweis deshalb bitte bis 11 Uhr in Raum 214 ab, das ist im zweiten Stock. Ohne Ausweis kommen Sie ab morgen nicht ins Gebäude.\nSprecherin: Nun zur Arbeitszeit. Bei uns gibt es Gleitzeit, Sie können also zwischen 6 und 9 Uhr anfangen. Wichtig ist nur die Kernzeit: Von 9 bis 14 Uhr müssen alle im Haus sein, nur freitags endet die Kernzeit schon um halb eins. Ihre Stunden tragen Sie selbst in ein Programm am Computer ein. Wie das funktioniert, zeigt Ihnen nachher Herr Wolf aus der IT-Abteilung.\nSprecherin: Dann zum Essen. Unsere Kantine im Erdgeschoss hat von halb zwölf bis halb zwei geöffnet. Ein Mittagessen kostet für Mitarbeiter 4 Euro 50, Gäste zahlen 7 Euro. Bargeld nimmt die Kasse übrigens nicht, Sie bezahlen mit Ihrem Ausweis. Geld laden Sie am Automaten neben dem Eingang auf.\nSprecherin: Viele von Ihnen kommen sicher mit dem Auto. Die Parkplätze direkt vor dem Haupteingang sind leider nur für Besucher. Bitte benutzen Sie den großen Parkplatz hinter der Lagerhalle. Die Einfahrt ist nicht hier an der Bahnhofstraße, sondern auf der anderen Seite, an der Hafenstraße. Fahrräder können Sie unter dem Dach neben der Kantine abstellen.\nSprecherin: Noch etwas Wichtiges: Alle neuen Kolleginnen und Kollegen machen einen Kurs zur Sicherheit im Lager. Der Kurs ist am Donnerstag, er beginnt um 8 Uhr und dauert den ganzen Vormittag. In Ihrer Einladung steht als Treffpunkt Tor 3, aber dort wird gerade gebaut. Wir treffen uns deshalb an Tor 17, das ist direkt an der Lagerhalle. Bringen Sie bitte feste Schuhe mit, Arbeitskleidung bekommen Sie von uns.\nSprecherin: So, das war es fürs Erste. Wenn Sie heute noch Fragen haben, kommen Sie einfach bei mir vorbei, mein Büro ist gleich neben dem Empfang. Jetzt gibt es Kaffee und Brötchen im Raum nebenan, und danach lernen Sie Ihre Teams kennen."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Mitarbeiterausweis heute abholen: in Raum ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "214",
+          "Raum 214",
+          "zweihundertvierzehn"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kernzeit am Freitag: 9 Uhr bis ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "12:30",
+          "halb eins",
+          "12.30 Uhr",
+          "12:30 Uhr"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Das Programm für die Arbeitszeit erklärt Herr ____ (IT-Abteilung).",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Wolf",
+          "Herr Wolf"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Mittagessen in der Kantine für Mitarbeiter: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "4,50",
+          "4.50",
+          "4,5",
+          "4.5",
+          "4,50 Euro",
+          "4,50 €",
+          "4,50€",
+          "4 Euro 50",
+          "vier Euro fünfzig",
+          "vierfünfzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Einfahrt zum Parkplatz für Mitarbeiter: an der ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Hafenstraße",
+          "Hafenstr",
+          "Hafen-Straße"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kurs zur Sicherheit im Lager am Donnerstag: Treffpunkt an Tor ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "17",
+          "Tor 17",
+          "siebzehn"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

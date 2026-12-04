@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "key": "ai/b1-h3-short/veranstaltungstipps-radio",
+  "level": "B1",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 H3 SHORT (one recording of 120-180 s, played once, 6 short notes)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören 3: Notizen",
+  "instruction": "Sie hören einen Text. Sie hören den Text einmal. Sie hören im Radio Tipps für das Wochenende. Ergänzen Sie die Notizen. Schreiben Sie in jede Lücke ein Wort oder eine Zahl. Lesen Sie jetzt die Notizen.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Tipps fürs Wochenende",
+      "topic": "Freizeit",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderator",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderator: Und jetzt, liebe Hörerinnen und Hörer, wie jeden Freitag unsere Tipps fürs Wochenende. Das Wetter soll schön werden, es gibt also keinen Grund, zu Hause zu bleiben. Am Samstag ist wieder der große Flohmarkt, und zwar nicht wie sonst auf dem Marktplatz, sondern dieses Mal auf dem Parkplatz am Stadion. Auf dem Marktplatz wird nämlich gerade die Bühne für das Stadtfest aufgebaut. Los geht es um 7 Uhr. Wer selbst etwas verkaufen möchte, kann ab 6 Uhr seinen Stand aufbauen, ein Platz kostet 10 Euro. Mit dem Auto wird es dort allerdings eng. Nehmen Sie lieber die Straßenbahn: Die Linie 4 hält direkt am Stadion, die Linie 2 leider nur am Bahnhof.\nModerator: Am Samstagabend spielt im Jugendzentrum eine junge Band aus Rostock, die irische Volksmusik mit Rock mischt. Karten kosten an der Abendkasse 15 Euro, Schüler und Studenten zahlen nur 9 Euro. Einlass ist um 19 Uhr, das Konzert beginnt eine Stunde später.\nModerator: Für alle, die gern draußen sind: Am Sonntagmorgen bietet der Naturschutzverein eine Kräuterwanderung an. Sie dauert etwa drei Stunden, Treffpunkt ist um 9 Uhr am Parkplatz Waldsee. Eine Biologin zeigt Ihnen, welche Pflanzen man in der Küche verwenden kann, und am Ende gibt es einen Tee aus frischen Kräutern. Die Teilnahme ist kostenlos, aber die Plätze sind begrenzt. Melden Sie sich deshalb bitte bis Samstagmittag telefonisch an, unter der Nummer null sechs eins fünf eins, vier vier sieben zwei null. Ich wiederhole: null sechs eins fünf eins, vier vier sieben zwei null. Denken Sie an feste Schuhe und etwas zu trinken.\nModerator: Und zum Schluss etwas für Bücherfreunde: In der Stadtbibliothek liest am Sonntag um 17 Uhr eine Krimiautorin aus ihrem neuen Roman. Achtung: Die Lesung findet nicht im Lesesaal statt, sondern im Café im Erdgeschoss, weil der Lesesaal gerade renoviert wird. Der Eintritt kostet 6 Euro, Mitglieder der Bibliothek kommen umsonst. Nach der Lesung beantwortet die Autorin gern Ihre Fragen.\nModerator: Das waren unsere Tipps. Ich wünsche Ihnen ein schönes Wochenende! Weiter geht es mit Musik."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Flohmarkt am Samstag: am besten mit der Straßenbahnlinie ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "4",
+          "Linie 4",
+          "vier"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Konzert im Jugendzentrum: Die Band kommt aus ____.",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Rostock"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Konzertkarte für Schüler und Studenten: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "9",
+          "neun",
+          "9 Euro",
+          "9,00",
+          "9 €"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kräuterwanderung am Sonntag: Treffpunkt am Parkplatz ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Waldsee",
+          "Parkplatz Waldsee",
+          "am Waldsee"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Anmeldung zur Wanderung bis Samstagmittag, Telefon: ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "06151 44720"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Lesung in der Bibliothek: Eintritt für Nicht-Mitglieder ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "6",
+          "sechs",
+          "6 Euro",
+          "6,00",
+          "6 €"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

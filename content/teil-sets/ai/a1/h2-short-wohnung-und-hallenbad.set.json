@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "key": "ai/a1-h2-short/wohnung-und-hallenbad",
+  "level": "A1",
+  "part": "H2",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 H2, component SHORT (2 recordings, 3 + 3 notes: numbers, dates, times, names; 25-45 s; two plays)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 2: Informationen notieren",
+  "instruction": "Sie hören zwei Texte. Zu jedem Text gibt es drei Aufgaben. Notieren Sie die fehlenden Informationen. Sie hören jeden Text zweimal.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Text 1: Nachricht von der Hausverwaltung",
+      "topic": "Wohnen",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Hausverwaltung",
+          "voice": "A"
+        }
+      ],
+      "body": "Hausverwaltung: Guten Tag, Herr Mendes, hier spricht Frau Brück von der Hausverwaltung. Sie möchten die Wohnung in der Lessingstraße sehen. Das geht am Donnerstag um Viertel nach fünf, also um 17 Uhr 15. Die Hausnummer ist 52, die Wohnung ist im dritten Stock. Die Miete ist 541 Euro, mit Heizung 605 Euro. Bitte rufen Sie mich bis Mittwoch zurück. Danke und auf Wiederhören!"
+    },
+    {
+      "ref": "h2",
+      "title": "Text 2: Ansage im Hallenbad",
+      "topic": "Freizeit",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Ansage",
+          "voice": "B"
+        }
+      ],
+      "body": "Ansage: Liebe Badegäste, das Hallenbad schließt heute schon um 17 Uhr, nicht wie immer um 21 Uhr. Bitte kommen Sie bis 16 Uhr 45 aus dem Wasser. Ab Montag kostet der Eintritt für Erwachsene 5 Euro 40, Kinder bezahlen weiter 3 Euro. Unser Schwimmkurs für Erwachsene beginnt am 4. Mai. Anmeldung bitte bei Herrn Kranz an der Kasse, K-R-A-N-Z. Vielen Dank."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Besichtigung am Donnerstag um: ____ Uhr",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "17:15",
+          "17.15",
+          "5:15",
+          "5.15",
+          "Viertel nach fünf",
+          "Viertel nach 5",
+          "Viertel nach fuenf",
+          "siebzehn Uhr fünfzehn"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Adresse der Wohnung: Lessingstraße ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "52",
+          "Nr. 52",
+          "Lessingstraße 52",
+          "Lessingstrasse 52",
+          "zweiundfünfzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Miete mit Heizung: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "605",
+          "605,00",
+          "605,-",
+          "605 Euro",
+          "605 €",
+          "605€",
+          "sechshundertfünf"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Das Hallenbad schließt heute um: ____ Uhr",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "17",
+          "17 Uhr",
+          "17:00",
+          "17.00",
+          "siebzehn",
+          "siebzehn Uhr",
+          "5 Uhr nachmittags",
+          "fünf Uhr nachmittags"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Eintritt für Erwachsene ab Montag: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "5,40",
+          "5.40",
+          "5,4",
+          "5,40 Euro",
+          "5,40 €",
+          "5,40€",
+          "5 Euro 40",
+          "5 Euro 40 Cent",
+          "fünf Euro vierzig",
+          "fuenf Euro vierzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Anmeldung für den Schwimmkurs bei: Herrn ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Kranz",
+          "Herrn Kranz",
+          "Herr Kranz",
+          "K-R-A-N-Z"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

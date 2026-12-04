@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "key": "ai/b1-h3-short/kursanmeldung-telefon",
+  "level": "B1",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 H3 SHORT (one recording of 120-180 s, played once, 6 short notes)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören 3: Notizen",
+  "instruction": "Sie hören ein Telefongespräch. Sie hören das Gespräch einmal. Herr Yilmaz meldet sich bei der Volkshochschule für einen Kurs an. Ergänzen Sie seine Notizen. Schreiben Sie in jede Lücke ein Wort, eine Zahl oder eine Uhrzeit. Lesen Sie jetzt die Notizen.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Anmeldung bei der Volkshochschule",
+      "topic": "Weiterbildung",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Frau Krause",
+          "voice": "A"
+        },
+        {
+          "label": "Herr Yilmaz",
+          "voice": "B"
+        }
+      ],
+      "body": "Frau Krause: Volkshochschule, Anmeldung, Krause, guten Tag.\nHerr Yilmaz: Guten Tag, hier ist Yilmaz. Ich möchte mich für den Spanischkurs für Anfänger anmelden, den am Montagabend.\nFrau Krause: Einen Moment, ich schaue mal nach. Oh, das tut mir leid, der Montagskurs ist schon voll. Aber wir haben noch einen zweiten Anfängerkurs, und zwar am Donnerstag. Da sind noch vier Plätze frei.\nHerr Yilmaz: Donnerstag geht auch. Um wie viel Uhr fängt der Kurs an?\nFrau Krause: Um Viertel vor sechs, also um 17 Uhr 45, und er dauert bis 19 Uhr 15. Der Montagskurs beginnt übrigens erst um 19 Uhr, falls Sie später doch wechseln möchten.\nHerr Yilmaz: Nein, Viertel vor sechs passt mir sogar besser, da habe ich gerade Feierabend. Und was kostet der Kurs?\nFrau Krause: Der Kurs hat zwölf Termine und kostet 120 Euro. Sind Sie vielleicht Schüler, Student oder Auszubildender?\nHerr Yilmaz: Ja, ich mache gerade eine Ausbildung als Elektriker.\nFrau Krause: Dann bekommen Sie 20 Prozent Ermäßigung und zahlen nur 96 Euro. Bringen Sie bitte zur ersten Stunde eine Bescheinigung von Ihrem Betrieb mit.\nHerr Yilmaz: Mache ich. Wer leitet den Kurs denn?\nFrau Krause: Frau Ortega. Ich buchstabiere: O, R, T, E, G, A. Sie kommt aus Madrid und unterrichtet schon seit vielen Jahren bei uns. Die Teilnehmer sind immer sehr zufrieden mit ihr.\nHerr Yilmaz: Das klingt gut. Brauche ich ein Buch?\nFrau Krause: Ja, das Kursbuch kostet etwa 25 Euro. Kaufen Sie es aber bitte erst nach der ersten Stunde, Frau Ortega sagt Ihnen dann genau, welche Ausgabe Sie brauchen.\nHerr Yilmaz: Gut. Und wo findet der Kurs statt? Hier im Hauptgebäude?\nFrau Krause: Nein, im Nebengebäude in der Schillerstraße, Raum 105. Das ist im ersten Stock, gleich neben dem Aufzug.\nHerr Yilmaz: Schillerstraße, Raum 105, alles klar. Brauchen Sie sonst noch etwas von mir?\nFrau Krause: Nein, ich habe Sie jetzt angemeldet. Ihre Kundennummer ist 48215. Ich wiederhole: vier, acht, zwei, eins, fünf. Bitte geben Sie diese Nummer an, wenn Sie die Gebühr überweisen. Die Rechnung kommt in den nächsten Tagen mit der Post.\nHerr Yilmaz: Vielen Dank, Frau Krause. Auf Wiederhören!\nFrau Krause: Gern geschehen. Auf Wiederhören!"
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Spanisch für Anfänger: Kurstag ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Donnerstag",
+          "am Donnerstag",
+          "donnerstags",
+          "Do"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kursbeginn: um ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "17:45",
+          "17:45 Uhr",
+          "Viertel vor sechs",
+          "17.45 Uhr"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Meine Kursgebühr mit Ermäßigung: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "96",
+          "96,00",
+          "96 Euro",
+          "96 €",
+          "sechsundneunzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kursleiterin: Frau ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Ortega"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Kursort: Nebengebäude Schillerstraße, Raum ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "105",
+          "Raum 105",
+          "hundertfünf"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.detail",
+      "prompt": "Meine Kundennummer für die Überweisung: ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 60
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "48215"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

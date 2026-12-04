@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "key": "ai/b1-l1-match/arbeit-ausbildung-meldungen",
+  "level": "B1",
+  "part": "L1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 L1 MATCH (8 texts, 10 headings, 50-90 words per text)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen 1: Überschriften zuordnen",
+  "instruction": "Lesen Sie zuerst die zehn Überschriften. Lesen Sie dann die acht Texte und entscheiden Sie, welche Überschrift (A bis J) am besten zu welchem Text (1 bis 8) passt. Zwei Überschriften bleiben übrig.",
+  "answerSource": "Key written with the set (AI), checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "texte",
+      "title": "Kurzmeldungen: Arbeit und Ausbildung",
+      "topic": "Arbeit und Ausbildung",
+      "body": "Text 1\nImmer weniger junge Menschen wollen Bäcker werden. In der Region ist in diesem Jahr fast die Hälfte der Ausbildungsplätze in Bäckereien frei geblieben. Viele Jugendliche schreckt vor allem die Arbeitszeit ab, denn der Arbeitstag beginnt oft schon um drei Uhr nachts. Einige Betriebe reagieren jetzt: Bei ihnen fangen die Auszubildenden erst um sechs Uhr an. Außerdem bekommen sie einen Zuschuss für den Führerschein.\n\nText 2\nEine Umfrage unter 2000 Beschäftigten zeigt: Wer im Büro arbeitet, möchte am liebsten zwei Tage pro Woche zu Hause bleiben. Ganz auf das Büro verzichten wollen aber nur wenige. Die meisten würden sonst den Kontakt zu den Kollegen und das kurze Gespräch in der Kaffeeküche vermissen. Außerdem sagen viele, dass sie zu Hause schlechter abschalten können, weil Arbeit und Freizeit dort leicht ineinander übergehen.\n\nText 3\nEin Pflegedienst in Bremen bietet seinen Mitarbeiterinnen und Mitarbeitern aus dem Ausland etwas Besonderes: Zweimal pro Woche findet direkt im Betrieb ein Deutschkurs statt, und zwar während der Arbeitszeit. Die Kosten übernimmt der Arbeitgeber. Die Leiterin des Pflegedienstes erklärt, warum: Gute Sprachkenntnisse seien im Gespräch mit Patienten und Ärzten besonders wichtig. Außerdem blieben die neuen Kollegen so länger im Unternehmen.\n\nText 4\nLange Warteschlangen im Bürgeramt soll es bald nicht mehr geben. Ab nächstem Monat kann man Termine für einen neuen Personalausweis oder für die Anmeldung einer Wohnung nur noch online oder per Telefon vereinbaren. Wer ohne Termin kommt, wird nur in dringenden Fällen bedient. Die Stadt verspricht, dass man normalerweise innerhalb von zwei Wochen einen Termin bekommt. Für ältere Menschen ohne Internet gibt es eine eigene Telefonnummer.\n\nText 5\nAm Samstag findet in der Stadthalle zum zehnten Mal die Messe „Beruf und Zukunft“ statt. Rund 80 Unternehmen aus der Region stellen sich vor und informieren über Ausbildungsplätze, Praktika und Jobs. Neu ist in diesem Jahr ein kostenloser Service: Fachleute der Arbeitsagentur sehen sich Bewerbungsunterlagen an und geben Tipps, was man besser machen kann. Wer das nutzen möchte, sollte seinen Lebenslauf ausgedruckt mitbringen. Der Eintritt ist frei.\n\nText 6\nWer im Krankenhaus arbeitet, hat oft Dienst am Abend, in der Nacht oder am Wochenende. Für Eltern ist das ein großes Problem, denn normale Kindergärten schließen meistens schon am Nachmittag. Das Klinikum hat deshalb für seine Beschäftigten eine eigene Kita eröffnet, die rund um die Uhr geöffnet ist. Dort werden die Kinder auch nachts betreut. Schon jetzt gibt es mehr Anmeldungen als freie Plätze.\n\nText 7\nSie haben ihr ganzes Berufsleben als Tischler, Elektriker oder Köchinnen gearbeitet und sind jetzt im Ruhestand. Trotzdem stehen sie wieder in der Werkstatt: Rund 40 Rentnerinnen und Rentner unterstützen in einem Projekt der Handwerkskammer junge Auszubildende. Sie helfen bei Problemen in der Berufsschule, bereiten auf Prüfungen vor oder hören einfach zu. Das Ziel ist, dass weniger Jugendliche ihre Ausbildung abbrechen.\n\nText 8\nWer in der Mittagspause einen kurzen Spaziergang macht, arbeitet am Nachmittag konzentrierter. Das ist das Ergebnis einer Studie mit Büroangestellten. Die Teilnehmenden gingen vier Wochen lang jeden Mittag zwanzig Minuten an der frischen Luft spazieren. Danach machten sie bei Tests weniger Fehler und fühlten sich weniger müde. Die Forscher raten deshalb, die Pause nicht am Schreibtisch zu verbringen, auch wenn viel Arbeit wartet."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "texte",
+      "type": "MATCHING",
+      "skillTag": "reading.gist",
+      "prompt": "Welche Überschrift (A bis J) passt am besten zu welchem Text (1 bis 8)? Zwei Überschriften bleiben übrig.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Text 1"
+          },
+          {
+            "id": "l2",
+            "text": "Text 2"
+          },
+          {
+            "id": "l3",
+            "text": "Text 3"
+          },
+          {
+            "id": "l4",
+            "text": "Text 4"
+          },
+          {
+            "id": "l5",
+            "text": "Text 5"
+          },
+          {
+            "id": "l6",
+            "text": "Text 6"
+          },
+          {
+            "id": "l7",
+            "text": "Text 7"
+          },
+          {
+            "id": "l8",
+            "text": "Text 8"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "A: Pflegekräfte gesucht: Kliniken werben im Ausland"
+          },
+          {
+            "id": "b",
+            "text": "B: Kinderbetreuung bei Tag und Nacht"
+          },
+          {
+            "id": "c",
+            "text": "C: Später anfangen: Bäckereien werben um Nachwuchs"
+          },
+          {
+            "id": "d",
+            "text": "D: Raus aus dem Büro: Bewegung macht den Kopf frei"
+          },
+          {
+            "id": "e",
+            "text": "E: Ohne Termin geht im Amt bald nichts mehr"
+          },
+          {
+            "id": "f",
+            "text": "F: Erfahrung weitergeben: Ältere begleiten Lehrlinge"
+          },
+          {
+            "id": "g",
+            "text": "G: Ausbildung abgebrochen: Viele Jugendliche wechseln den Beruf"
+          },
+          {
+            "id": "h",
+            "text": "H: Deutsch lernen bei der Arbeit: Der Betrieb zahlt"
+          },
+          {
+            "id": "i",
+            "text": "I: Lieber eine Mischung: Wenige wollen nur zu Hause arbeiten"
+          },
+          {
+            "id": "j",
+            "text": "J: Firmen stellen sich vor: Hilfe bei der Bewerbung inklusive"
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "c",
+          "l2": "i",
+          "l3": "h",
+          "l4": "e",
+          "l5": "j",
+          "l6": "b",
+          "l7": "f",
+          "l8": "d"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
+}

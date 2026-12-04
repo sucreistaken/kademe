@@ -156,7 +156,7 @@ export function itemRows(
       explanation: item.explanation ?? null,
       points: item.points ?? 1,
       status: "APPROVED" as const,
-      origin: "TEACHER" as const,
+      origin: file.source === "AI" ? ("AI" as const) : ("TEACHER" as const),
       createdBy: null,
       teilOrder: index,
     };
@@ -303,8 +303,8 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       continue;
     }
     seenKeys.add(file.key);
-    if (file.source !== "OFFICIAL" && file.source !== "PUBLISHER") {
-      refuse(file.key, [`source ${file.source} is not an intake source: only OFFICIAL and PUBLISHER sets are imported`]);
+    if (file.source === "SCHOOL") {
+      refuse(file.key, ["source SCHOOL is not imported from files: the school's own bank is tagged by teil:audit"]);
       continue;
     }
 

@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "key": "ai/a1-h2-short/bahnhof-und-fahrradwerkstatt",
+  "level": "A1",
+  "part": "H2",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 H2, component SHORT (2 recordings, 3 + 3 notes: numbers, dates, times, names; 25-45 s; two plays)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 2: Informationen notieren",
+  "instruction": "Sie hören zwei Texte. Zu jedem Text gibt es drei Aufgaben. Notieren Sie die fehlenden Informationen. Sie hören jeden Text zweimal.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Text 1: Ansage am Bahnhof",
+      "topic": "Reisen",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Ansage",
+          "voice": "A"
+        }
+      ],
+      "body": "Ansage: Liebe Fahrgäste, eine Information zum Regionalexpress nach Kiel, Abfahrt 9 Uhr 25. Der Zug fährt heute nicht von Gleis 10. Er fährt von Gleis 9. Ich wiederhole: Der Zug nach Kiel fährt heute von Gleis 9. Der Zug hat zehn Minuten Verspätung. Die neue Abfahrtszeit ist also 9 Uhr 35. Das Bistro im Zug ist heute leider geschlossen. Wir bitten um Entschuldigung."
+    },
+    {
+      "ref": "h2",
+      "title": "Text 2: Nachricht von der Fahrradwerkstatt",
+      "topic": "Alltag",
+      "maxPlays": 2,
+      "speakers": [
+        {
+          "label": "Werkstatt",
+          "voice": "B"
+        }
+      ],
+      "body": "Werkstatt: Guten Tag, Frau Lindqvist, hier ist die Fahrradwerkstatt in der Gartenstraße. Ihr Fahrrad ist fertig. Das Licht und die Bremsen sind wieder in Ordnung. Die Reparatur kostet 37 Euro 40. Sie können das Fahrrad ab morgen abholen. Wir haben von Montag bis Freitag bis achtzehn Uhr geöffnet, am Samstag nur bis halb drei. Bitte fragen Sie nach Herrn Haupt, H-A-U-P-T. Auf Wiederhören!"
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Der Zug fährt nach: ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Kiel",
+          "nach Kiel"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Der Zug fährt heute von Gleis: ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "9",
+          "Gleis 9",
+          "neun",
+          "Gleis neun"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Neue Abfahrtszeit: ____ Uhr",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "9:35",
+          "9.35",
+          "09:35",
+          "9:35 Uhr",
+          "neun Uhr fünfunddreißig",
+          "neun Uhr fuenfunddreissig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Preis für die Reparatur: ____ Euro",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "37,40",
+          "37.40",
+          "37,4",
+          "37,40 Euro",
+          "37,40 €",
+          "37,40€",
+          "37 Euro 40",
+          "37 Euro 40 Cent",
+          "siebenunddreißig Euro vierzig",
+          "siebenunddreissig Euro vierzig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Am Samstag ist die Werkstatt geöffnet bis: ____ Uhr",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "14:30",
+          "14.30",
+          "2:30",
+          "2.30",
+          "halb drei",
+          "halb 3",
+          "vierzehn Uhr dreißig",
+          "vierzehn Uhr dreissig"
+        ]
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Frau Lindqvist soll fragen nach: Herrn ____",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 40
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Haupt",
+          "Herrn Haupt",
+          "Herr Haupt",
+          "H-A-U-P-T"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}

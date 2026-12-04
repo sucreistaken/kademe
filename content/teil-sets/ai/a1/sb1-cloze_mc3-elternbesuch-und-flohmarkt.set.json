@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "key": "ai/a1-sb1-cloze-mc3/elternbesuch-und-flohmarkt",
+  "level": "A1",
+  "part": "SB1",
+  "format": "CLOZE_MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 SB1, component CLOZE_MC3 (2 short texts, 4 + 4 gaps, three choices each; articles, present tense, accusative, question word order)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 1: Wörter wählen",
+  "instruction": "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 1: Eine E-Mail\n\nLiebe Frau Schröder,\n\nvielen Dank für Ihre Einladung! Leider kann ich am Freitag nicht kommen. Meine Eltern {{g1}} aus Ankara zu Besuch, sie bleiben zwei Wochen bei uns. Am Samstag besuchen wir {{g2}} Zoo. Am Sonntag möchten wir gern zusammen essen gehen. Kennen Sie {{g3}} gutes Restaurant in der Altstadt? {{g4}} Sie mir vielleicht eine Adresse schreiben?\n\nViele Grüße\nAylin Demir",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "kommt",
+              "kommen",
+              "kommst"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "dem",
+              "der",
+              "den"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "ein",
+              "einen",
+              "eine"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "Kannst",
+              "Können",
+              "Kann"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "kommen"
+          ],
+          "g2": [
+            "den"
+          ],
+          "g3": [
+            "ein"
+          ],
+          "g4": [
+            "Können"
+          ]
+        },
+        "topics": {
+          "g1": "praesens",
+          "g2": "akkusativ.artikel",
+          "g3": "akkusativ.artikel",
+          "g4": "fragesatz.verb"
+        }
+      }
+    },
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nText 2: Ein Aushang\n\nFlohmarkt im Schulhof\n\nAm Sonntag ist {{g5}} 10 bis 16 Uhr ein Flohmarkt im Hof der Lindenschule. Sie haben alte Bücher, Kleidung oder Spiele? Dann {{g6}} Sie doch einen Tisch! Ein Tisch kostet nur 5 Euro. Für Kinder ist {{g7}} Tisch kostenlos. Im Schulcafé gibt es Kuchen und {{g8}} Kaffee für 1,50 Euro.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g5",
+            "choices": [
+              "von",
+              "am",
+              "um"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "reserviert",
+              "reservierst",
+              "reservieren"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "den",
+              "der",
+              "dem"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "einen",
+              "ein",
+              "eine"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g5": [
+            "von"
+          ],
+          "g6": [
+            "reservieren"
+          ],
+          "g7": [
+            "der"
+          ],
+          "g8": [
+            "einen"
+          ]
+        },
+        "topics": {
+          "g5": "praeposition.zeit",
+          "g6": "praesens",
+          "g7": "nominativ.artikel",
+          "g8": "akkusativ.artikel"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-a"
+  }
+}
