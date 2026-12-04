@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   assessments,
@@ -16,7 +16,7 @@ import type { FinalSkill } from "@/db/schema/exam";
 import { callJson } from "@/lib/ai-runs";
 import { enabledSections } from "@/lib/exam/blueprint";
 import { medianLevel } from "@/lib/exam/cefr";
-import { gradeAnswer, gradeCourseAnswer, RULE_MODEL, type GradingJob } from "@/lib/exam/grade-answer";
+import { gradeAnswer, gradeCourseAnswer, gradeTeilAnswer, RULE_MODEL, type GradingJob } from "@/lib/exam/grade-answer";
 import { ruleProposal } from "@/lib/exam/grading-rules";
 import { DEFAULT_RATIONALE_LOCALE, GRADING_CALL_OPTIONS, GRADING_JSON_SCHEMA, speakingMetrics, type TimedWord } from "@/lib/exam/grading";
 import { sectionChance } from "@/lib/exam/chance";
@@ -26,9 +26,13 @@ import { courseRubricSchema, courseRuleProposal, type CourseRubricJob } from "@/
 import { blockerErrorCode, finalizeBlockers } from "@/lib/exam/finalize-blockers";
 import { hasAnswer } from "@/lib/exam/item-scoring";
 import { autoFinalizes, computeResult, type Decider, type SectionEvidence } from "@/lib/exam/result";
+import { buildTeilComputed } from "@/lib/exam/teil/computed";
+import { resolvedTeil, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { isTeilProductiveScoring } from "@/lib/exam/teil/rubric";
+import { teilEmptyProposal, teilRubricSchema, type TeilRubricJob } from "@/lib/exam/teil/rubric-grading";
 import { reachedAnswerCap, verificationBands, type TaskEvidence } from "@/lib/exam/verification";
 import { writingLength, writingLengthFields } from "@/lib/exam/writing-length";
-import { isObjectiveSection, type Cefr, type ItemAnswer, type ProductiveSection, type ResultLevel, type Section } from "@/lib/exam/types";
+import { isObjectiveSection, type Cefr, type ItemAnswer, type ItemSnapshot, type ProductiveSection, type ResultLevel, type Section } from "@/lib/exam/types";
 import { enqueueGrading } from "@/lib/queue";
 import { loadAcceptances } from "@/server/result-review";
 
@@ -49,9 +53,10 @@ import { loadAcceptances } from "@/server/result-review";
 const TRANSCRIBABLE = ["READY", "INCOMPLETE"] as const;
 
 export async function openGradings(sectionRunId: string) {
-  // Each response comes with the mode of its exam: a course test is graded in rubric points, not levels.
+  // Each response comes with the mode and the snapshot of its exam: a course test is graded in rubric points and a
+  // Teil exam in rubric bands, not levels.
   const responses = await db
-    .select({ ...getTableColumns(itemResponses), examMode: examAssessments.mode })
+    .select({ ...getTableColumns(itemResponses), examMode: examAssessments.mode, examSnapshot: examAssessments.blueprintSnapshot })
     .from(itemResponses)
     .innerJoin(sectionRuns, eq(sectionRuns.id, itemResponses.sectionRunId))
     .innerJoin(attempts, eq(attempts.id, sectionRuns.attemptId))
@@ -59,8 +64,14 @@ export async function openGradings(sectionRunId: string) {
     .where(eq(itemResponses.sectionRunId, sectionRunId));
   for (const r of responses) {
     const snap = r.itemSnapshot;
+    // Only writing and speaking tasks are graded; a Teil form (GAP_FILL inside Schreiben) is key-scored.
     if (snap.type !== "WRITING_PROMPT" && snap.type !== "SPEAKING_PROMPT") continue;
     const answered = hasAnswer(snap.type, r.answer ?? null);
+    const teil = resolvedTeil(r.examSnapshot);
+    if (!answered && teil) {
+      await openEmptyTeilGrading(r.id, snap, teil);
+      continue;
+    }
     if (!answered && r.examMode === "COURSE_TEST") {
       // A course test task nobody answered (or never reached): 0 in every criterion by rule, for the teacher to confirm.
       await db
@@ -103,6 +114,49 @@ export async function openGradings(sectionRunId: string) {
   }
 }
 
+/** `ai_error` of a Teil task whose snapshot names no part of the exam's frozen Teil configuration. */
+export const TEIL_PART_MISSING_ERROR = "Teil task without its part: the snapshot names no productive part of this exam";
+
+/**
+ * `ai_error` of a Teil speaking task closed without its recording although one was started: the upload had not
+ * finished, or failed. Never a zero (review focus 4): the teacher decides, and a recording that still arrives reopens
+ * the grading (`reopenGradingForMedia`).
+ */
+export const RECORDING_NOT_ATTACHED_ERROR = "recording not attached: the upload had not finished or failed when the section closed";
+
+/** The frozen part a Teil item fills, when it is a writing or speaking part of this exam. */
+function teilTaskPart(teil: ResolvedTeilConfig, snap: ItemSnapshot) {
+  const part = teil.parts.find((p) => p.id === snap.teil?.part);
+  return part && isTeilProductiveScoring(part.scoring) && part.criteria ? { ...part, scoring: part.scoring, criteria: part.criteria } : null;
+}
+
+/**
+ * A Teil writing or speaking task with no answer (plan P2.3): band 0 in every criterion by rule, for the teacher to
+ * confirm. Not when a recording was started for it and is not attached: that is a failed or late upload, which goes
+ * to the teacher as AI_FAILED, never as a zero.
+ */
+async function openEmptyTeilGrading(itemResponseId: string, snap: ItemSnapshot, teil: ResolvedTeilConfig) {
+  const failed = async (aiError: string) =>
+    db.insert(responseGradings).values({ itemResponseId, taskLevel: snap.level, status: "AI_FAILED", aiError }).onConflictDoNothing();
+  const part = teilTaskPart(teil, snap);
+  if (!part) return void (await failed(TEIL_PART_MISSING_ERROR));
+  if (snap.type === "SPEAKING_PROMPT") {
+    const [started] = await db.select({ id: mediaAssets.id }).from(mediaAssets).where(eq(mediaAssets.itemResponseId, itemResponseId)).limit(1);
+    if (started) return void (await failed(RECORDING_NOT_ATTACHED_ERROR));
+  }
+  await db
+    .insert(responseGradings)
+    .values({
+      itemResponseId,
+      taskLevel: snap.level,
+      status: "AI_PROPOSED",
+      teilProposal: teilEmptyProposal(part.scoring, snap.rubric?.contentPoints ?? []),
+      aiModel: RULE_MODEL,
+      proposedAt: new Date(),
+    })
+    .onConflictDoNothing();
+}
+
 /** Writing is ready at once; a spoken answer needs its transcript first. */
 async function gradingInputReady(itemResponseId: string): Promise<boolean> {
   const [r] = await db.select().from(itemResponses).where(eq(itemResponses.id, itemResponseId));
@@ -125,7 +179,7 @@ async function gradingInputReady(itemResponseId: string): Promise<boolean> {
  * long as no teacher has decided on it.
  */
 export async function reopenGradingForMedia(itemResponseId: string) {
-  const reopen = { status: "PENDING" as const, aiError: null, aiProposal: null, courseProposal: null, aiLevel: null, aiModel: null, proposedAt: null, updatedAt: new Date() };
+  const reopen = { status: "PENDING" as const, aiError: null, aiProposal: null, courseProposal: null, teilProposal: null, aiLevel: null, aiModel: null, proposedAt: null, updatedAt: new Date() };
   await db
     .update(responseGradings)
     .set(reopen)
@@ -262,7 +316,10 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
     .where(eq(responseGradings.id, gradingId));
   if (!row) return { status: "SKIPPED", reason: "grading is gone" };
   if (row.grading.status !== "PENDING") return { status: "SKIPPED", reason: `status is ${row.grading.status}` };
-  // A course test is graded in rubric points against its own prompt, not in CEFR levels.
+  // A Teil exam is graded in rubric bands, a course test in rubric points, each against its own prompt, not in CEFR
+  // levels. The Teil configuration is read first: a Teil final is a COURSE_TEST without `course`.
+  const teil = resolvedTeil(row.exam?.blueprintSnapshot);
+  if (teil) return runTeilGrading(gradingId, row, teil);
   if (row.exam?.mode === "COURSE_TEST") return runCourseGrading(gradingId, row);
 
   const snap = row.response.itemSnapshot;
@@ -430,6 +487,97 @@ async function runCourseGrading(gradingId: string, row: CourseGradingContext): P
   return { status: "PROPOSED", level: null };
 }
 
+/**
+ * What a Teil writing or speaking answer says, the one place the grading reads it from (plan P2.4; step 6 joins a
+ * dialogue's turns here): the written text, or the transcript with its word timings and the recording's length, or the
+ * text typed when recording failed. Null while a recording has no transcript yet.
+ */
+export async function teilAnswerText(response: { itemSnapshot: ItemSnapshot; answer: ItemAnswer | null }): Promise<{ text: string; words: TimedWord[]; durationMs: number } | null> {
+  const answer = response.answer ?? {};
+  if (response.itemSnapshot.content.kind === "WRITING") return { text: answer.text ?? "", words: [], durationMs: 0 };
+  const spoken = await spokenAnswer(answer);
+  return spoken ? { text: spoken.source, words: spoken.words, durationMs: spoken.durationMs } : null;
+}
+
+/**
+ * The grading job of a Teil exam answer (plan P2.5): the model proposes rubric bands (`teil_proposal`, German
+ * rationales; purpose TEIL_RUBRIC), a teacher confirms or changes them. A model that cannot be used, or a task the
+ * exam cannot place, closes the grading as AI_FAILED so the teacher grades it: never as a zero. A provider failure
+ * is thrown, so the queue retries and the grading stays pending.
+ */
+async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil: ResolvedTeilConfig): Promise<GradingOutcome> {
+  const snap = row.response.itemSnapshot;
+  const answer = row.response.answer ?? {};
+  const failed = async (reason: string, model: string | null = null, runId: string | null = null): Promise<GradingOutcome> => {
+    await db
+      .update(responseGradings)
+      .set({ status: "AI_FAILED", aiError: reason.slice(0, 1000), aiRunId: runId, aiModel: model, updatedAt: new Date() })
+      .where(and(eq(responseGradings.id, gradingId), eq(responseGradings.status, "PENDING")));
+    await recomputeResult(row.attempt.id);
+    return { status: "FAILED", reason };
+  };
+  const part = teilTaskPart(teil, snap);
+  if (!part) return failed(TEIL_PART_MISSING_ERROR);
+
+  const stimulusImages = snap.stimulus?.images ?? [];
+  const contentImages = snap.content.kind === "WRITING" || snap.content.kind === "SPEAKING" ? (snap.content.images ?? []) : [];
+  const base = {
+    scoring: part.scoring,
+    level: teil.level,
+    part: part.id,
+    criteria: part.criteria,
+    task: snap.prompt,
+    ...(snap.teil?.instruction ? { instruction: snap.teil.instruction } : {}),
+    contentPoints: snap.rubric?.contentPoints ?? [],
+    ...(snap.rubric?.register ? { register: snap.rubric.register } : {}),
+    ...(snap.stimulus?.body?.trim() ? { source: snap.stimulus.body } : {}),
+    images: [...contentImages, ...stimulusImages],
+  };
+  const spoken = await teilAnswerText(row.response);
+  if (!spoken) return { status: "SKIPPED", reason: "transcript not ready" };
+  let job: TeilRubricJob;
+  if (snap.content.kind === "WRITING") {
+    job = { section: "WRITING", ...base, ...writingLengthFields(snap.content), text: spoken.text };
+  } else if (snap.content.kind === "SPEAKING") {
+    const steps = snap.content.steps?.map((s) => s.text);
+    job = {
+      section: "SPEAKING",
+      ...base,
+      ...(steps?.length ? { steps } : {}),
+      answerSeconds: snap.content.answerSeconds,
+      transcript: spoken.text,
+      metrics: speakingMetrics(spoken.words, spoken.durationMs),
+      typed: !!answer.usedTextAlternative,
+    };
+  } else {
+    return failed(TEIL_PART_MISSING_ERROR);
+  }
+
+  const meta = { orgId: row.org.id, purpose: "TEIL_RUBRIC", inputRef: `item_response:${row.response.id}` } as const;
+  const schema = teilRubricSchema(part.scoring);
+  const graded = await gradeTeilAnswer(job, async (messages) => {
+    const { response, runId } = await callJson("teil_rubric", schema, messages, meta, GRADING_CALL_OPTIONS);
+    return { text: response.text, model: response.model, runId };
+  });
+  if (graded.status === "UNPARSEABLE") return failed(`unparseable: ${graded.error}`, graded.model, graded.runId);
+
+  await db
+    .update(responseGradings)
+    .set({
+      status: "AI_PROPOSED",
+      teilProposal: graded.proposal,
+      aiRunId: graded.runId,
+      aiModel: graded.model,
+      aiError: null,
+      proposedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(responseGradings.id, gradingId), eq(responseGradings.status, "PENDING")));
+  await recomputeResult(row.attempt.id);
+  // A rubric proposal has no CEFR level.
+  return { status: "PROPOSED", level: null };
+}
+
 // ---------------------------------------------------------------------------
 // Results
 // ---------------------------------------------------------------------------
@@ -479,6 +627,9 @@ export async function recomputeResult(attemptId: string, options: { dryRun?: boo
     .innerJoin(examAssessments, eq(examAssessments.assessmentId, attempts.assessmentId))
     .where(eq(attempts.id, attemptId));
   if (!row) return;
+  // A Teil exam is scored by the 200-point rule (checked before the mode: a Teil final is a COURSE_TEST without `course`).
+  const teil = resolvedTeil(row.exam.blueprintSnapshot);
+  if (teil) return recomputeTeilResult(row, teil, options);
   // A course test is scored by raw points and fixed cut scores, not by the ability estimate.
   if (row.exam.mode === "COURSE_TEST") {
     if (options.dryRun) return;
@@ -669,6 +820,69 @@ async function recomputeCourseResult(row: { attempt: typeof attempts.$inferSelec
     .onConflictDoUpdate({ target: examResults.attemptId, set: { status, computed, updatedAt: new Date() } });
 }
 
+/**
+ * A Teil exam's result (plan P2.2): the rows of the course path plus `not_reached` and the teacher's decisions in
+ * `skill_overrides` (closing an open result, short answers checked), through `buildTeilComputed`. Never finalized here
+ * (D9: no Teil result is final without a teacher), and a FINAL result is never rewritten (D16): the signed numbers stay
+ * what the panel, the report and the CRM show. Returns undefined for a FINAL result.
+ */
+async function recomputeTeilResult(
+  row: { attempt: typeof attempts.$inferSelect; exam: typeof examAssessments.$inferSelect },
+  teil: ResolvedTeilConfig,
+  options: { dryRun?: boolean },
+) {
+  const attemptId = row.attempt.id;
+  const [existing] = await db.select().from(examResults).where(eq(examResults.attemptId, attemptId));
+  if (existing?.status === "FINAL") return;
+  const [owner] = await db.select({ orgId: assessments.orgId }).from(assessments).where(eq(assessments.id, row.attempt.assessmentId));
+  const runs = await db.select().from(sectionRuns).where(eq(sectionRuns.attemptId, attemptId));
+  const runIds = runs.map((r) => r.id);
+  const responses = runIds.length
+    ? await db
+        .select({
+          id: itemResponses.id,
+          sectionRunId: itemResponses.sectionRunId,
+          sequence: itemResponses.sequence,
+          itemSnapshot: itemResponses.itemSnapshot,
+          answer: itemResponses.answer,
+          score: itemResponses.score,
+          notReached: itemResponses.notReached,
+        })
+        .from(itemResponses)
+        .where(inArray(itemResponses.sectionRunId, runIds))
+    : [];
+  const isTask = (r: (typeof responses)[number]) => r.itemSnapshot.type === "WRITING_PROMPT" || r.itemSnapshot.type === "SPEAKING_PROMPT";
+  const productiveIds = responses.filter(isTask).map((r) => r.id);
+  const objectiveIds = responses.filter((r) => !isTask(r)).map((r) => r.id);
+  const gradings = productiveIds.length
+    ? await db
+        .select({
+          itemResponseId: responseGradings.itemResponseId,
+          status: responseGradings.status,
+          teilProposal: responseGradings.teilProposal,
+          teilBands: responseGradings.teilBands,
+        })
+        .from(responseGradings)
+        .where(inArray(responseGradings.itemResponseId, productiveIds))
+    : [];
+  const acceptances = owner && objectiveIds.length ? await loadAcceptances(owner.orgId, objectiveIds) : {};
+
+  const ended = !!row.attempt.completedAt || !!row.attempt.terminatedAt;
+  const computed = buildTeilComputed({ teil, runs, responses, gradings, acceptances, skillOverrides: existing?.skillOverrides ?? null, ended });
+
+  let status: "IN_PROGRESS" | "AWAITING_GRADING" | "AWAITING_REVIEW";
+  if (!ended) status = "IN_PROGRESS";
+  else if (gradings.some((g) => g.status === "PENDING")) status = "AWAITING_GRADING";
+  else status = "AWAITING_REVIEW";
+  if (options.dryRun) return { computed, status };
+  await db
+    .insert(examResults)
+    .values({ attemptId, status, computed, updatedAt: new Date() })
+    // A teacher who finalized between the read above and this write keeps the signed result (D16).
+    .onConflictDoUpdate({ target: examResults.attemptId, set: { status, computed, updatedAt: new Date() }, setWhere: ne(examResults.status, "FINAL") });
+  return { computed, status };
+}
+
 /** Freezes the current computed result as final. `userId` null means the engine did it. */
 export async function finalizeResult(attemptId: string, userId: string | null, reason: string | null) {
   const [result] = await db.select().from(examResults).where(eq(examResults.attemptId, attemptId));
@@ -683,15 +897,19 @@ export async function finalizeResult(attemptId: string, userId: string | null, r
   // The same rules the teacher's result screen shows as its checklist.
   const [blocker] = finalizeBlockers(c);
   if (blocker) return { ok: false as const, code: blockerErrorCode(blocker) };
-  const overall = c.overall;
+  // A Teil exam freezes the 200-point rule's pass / fail (the teacher's close is already in it), never a level, and
+  // only by a teacher (D9): the engine never finalizes one.
+  const teil = c.teil ?? null;
+  if (teil && userId === null) return { ok: false as const, code: "NOT_READY" };
+  const overall = teil ? null : c.overall;
   // A course test freezes its pass / fail, not a level.
   const courseOutcome = c.course ? effectiveCourseOutcome(c.course, result.skillOverrides) : null;
-  if (c.course ? !courseOutcome : !overall) return { ok: false as const, code: "NOT_READY" };
+  if (teil ? !teil.outcome : c.course ? !courseOutcome : !overall) return { ok: false as const, code: "NOT_READY" };
 
   const at = new Date().toISOString();
   const finalSkills: Record<string, FinalSkill> = {};
   for (const [section, s] of Object.entries(c.skills)) {
-    if (!s?.level) continue;
+    if (!s?.level || teil) continue;
     const override = result.skillOverrides[section];
     finalSkills[section] = override ?? {
       level: s.level,
@@ -715,7 +933,7 @@ export async function finalizeResult(attemptId: string, userId: string | null, r
       status: "FINAL",
       finalOverall: overall,
       finalSkills,
-      finalOutcome: c.course ? courseOutcome : (c.verification?.outcome ?? null),
+      finalOutcome: teil ? teil.outcome : c.course ? courseOutcome : (c.verification?.outcome ?? null),
       finalizedBy: userId,
       finalizedAt: now,
       ...(release ? { releasedAt: now, releasedBy: userId } : {}),
