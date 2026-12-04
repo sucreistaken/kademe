@@ -3,13 +3,15 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
+import type { Executor } from "@/db/executor";
 import { refuseUnlessWorkingDb } from "@/db/working-db-guard";
 import { items, stimuli, teilSets } from "@/db/schema";
 import { thetaForLevel } from "@/lib/exam/cefr";
 import { BANK_IMAGE_KEY } from "@/lib/exam/image-refs";
 import { checkTeilSet } from "@/lib/exam/teil/check";
+import { dialogReviewPath, dialogReviewProblems, missingDialogLines } from "@/lib/exam/teil/dialog-review";
 import {
   mapContentImages,
   mediaFilesOf,
@@ -156,7 +158,8 @@ export function itemRows(
       explanation: item.explanation ?? null,
       points: item.points ?? 1,
       status: "APPROVED" as const,
-      origin: file.source === "AI" ? ("AI" as const) : ("TEACHER" as const),
+      // A dialogue's turns are always written by a model, also on an official card (plan step 6, D9).
+      origin: file.source === "AI" || (item.key as ItemKey).kind === "DIALOG" ? ("AI" as const) : ("TEACHER" as const),
       createdBy: null,
       teilOrder: index,
     };
@@ -193,19 +196,99 @@ export function teilImportRefusal(url: string | undefined, allowWorkingDb: boole
  * What the import does with one parsed file once its media were read, without touching storage or the database:
  * the template check, the item rules and the plan, as a dry run reports them. `audioSeconds` maps a recording's
  * path to its length; `revive` lets a changed file replace a version a teacher retired (review list R4).
+ *
+ * A DIALOG set (plan 2026-12-04 step 6) also needs its blind review: `review` is the parsed review file next to the
+ * set (null or absent when there is none, an Error when it cannot be read), checked by `dialogReviewProblems` for
+ * every source and never waived; `cardProblems` are `dialogCardProblems` of a dialogue on an official card.
  */
 export function decideTeilFile(
   file: TeilSetFile,
   existing: ExistingSet[],
-  opts: { audioSeconds: Record<string, number>; mediaProblems: string[]; allowUnverified: boolean; revive?: boolean },
+  opts: {
+    audioSeconds: Record<string, number>;
+    mediaProblems: string[];
+    allowUnverified: boolean;
+    revive?: boolean;
+    review?: unknown;
+    cardProblems?: string[];
+  },
 ): SetAction {
+  const dialogue = file.format === "DIALOG" ? [...(opts.cardProblems ?? []), ...dialogReviewProblems(file, opts.review ?? null)] : [];
   return planSetImport(file, existing, {
     issues: checkTeilSet(toCheckable(file, opts.audioSeconds)),
     itemProblems: itemProblemLines(file),
-    mediaProblems: opts.mediaProblems,
+    mediaProblems: [...opts.mediaProblems, ...dialogue],
     allowUnverified: opts.allowUnverified,
     revive: opts.revive === true,
   });
+}
+
+// ---------------------------------------------------------------- dialogues on an official card (step 6, D9)
+
+/** What a dialogue on an official card is compared with: the card set's newest version and its single item. */
+export type CardSnapshot = { key: string; prompt: string; instruction: string; images: string[] /* storage keys in order */; level?: string; part?: string };
+
+/**
+ * Why a dialogue file does not repeat its card: the card set (and, for an A/B pair, the partner's card set) must be
+ * in the bank, of the dialogue's level and part, and the dialogue's prompt, instruction and pictures (`fileImages`,
+ * the storage keys its pictures convert to, in order) byte-equal to the card's. Empty for a dialogue without `card`.
+ */
+export function dialogCardProblems(file: TeilSetFile, card: CardSnapshot | null, partnerCard: CardSnapshot | null, fileImages: string[]): string[] {
+  if (!file.card) return [];
+  const missing = (key: string) => `CARD_NOT_FOUND: ${key} has no live set in the bank: import the card set first`;
+  const elsewhere = (c: CardSnapshot) =>
+    (c.level !== undefined && c.level !== file.level) || (c.part !== undefined && c.part !== file.part) ? [`CARD_MISMATCH: ${c.key} is ${c.level} ${c.part}, the dialogue ${file.level} ${file.part}`] : [];
+  const out: string[] = [];
+  if (!card) out.push(missing(file.card.set));
+  else {
+    out.push(...elsewhere(card));
+    if ((file.items[0]?.prompt ?? "") !== card.prompt) out.push(`CARD_MISMATCH: prompt differs from ${card.key}`);
+    if (file.instruction !== card.instruction) out.push(`CARD_MISMATCH: instruction differs from ${card.key}`);
+    if (fileImages.length !== card.images.length || fileImages.some((k, i) => k !== card.images[i])) out.push(`CARD_MISMATCH: pictures differ from ${card.key}`);
+  }
+  if (file.card.partnerSet) {
+    if (!partnerCard) out.push(missing(file.card.partnerSet));
+    else out.push(...elsewhere(partnerCard));
+  }
+  return out;
+}
+
+/**
+ * The card set of a dialogue as the bank holds it: the newest version of `key` in the organisation, read only. Null
+ * when there is none, when that version is not APPROVED (a teacher retired the card) or when it holds other than one
+ * item.
+ */
+export async function loadCardSnapshot(orgId: string, key: string, x: Executor): Promise<CardSnapshot | null> {
+  const [set] = await x
+    .select({ id: teilSets.id, key: teilSets.key, version: teilSets.version, status: teilSets.status, level: teilSets.level, part: teilSets.part, instruction: teilSets.instruction })
+    .from(teilSets)
+    .where(and(eq(teilSets.orgId, orgId), eq(teilSets.key, key)))
+    .orderBy(desc(teilSets.version))
+    .limit(1);
+  if (!set || set.status !== "APPROVED") return null;
+  const rows = await x.select({ prompt: items.prompt, content: items.content }).from(items).where(eq(items.teilSetId, set.id));
+  if (rows.length !== 1) return null;
+  const images = (rows[0].content as { images?: ImageRef[] } | null)?.images ?? [];
+  return { key: set.key, level: set.level, part: set.part, prompt: rows[0].prompt, instruction: set.instruction, images: images.map((i) => i.storageKey) };
+}
+
+/** The storage keys a dialogue's pictures convert to, in order (compared with the card's). */
+function dialogImageKeys(file: TeilSetFile, media: PreparedMedia): string[] {
+  const item = file.items[0];
+  if (!item) return [];
+  const content = mapContentImages(item.content, mediaLookup(media).image) as { images?: ImageRef[] };
+  return (content.images ?? []).map((i) => i.storageKey);
+}
+
+/** The review file next to a DIALOG set file: its JSON, null when there is none, an Error when it cannot be read. */
+function readDialogReview(setFilePath: string): unknown {
+  const reviewPath = dialogReviewPath(setFilePath);
+  if (!fs.existsSync(reviewPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(reviewPath, "utf8"));
+  } catch (error) {
+    return new Error(errorText(error));
+  }
 }
 
 // ---------------------------------------------------------------- media
@@ -329,7 +412,27 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
     const seconds: Record<string, number> = {};
     for (const [rel, a] of media?.audio ?? []) seconds[rel] = a.durationMs / 1000;
 
-    const action = decideTeilFile(file, existing, { audioSeconds: seconds, mediaProblems: problems, allowUnverified: opts.allowUnverified, revive: opts.revive });
+    // A dialogue: its blind review file, and for one on an official card the card set as the bank holds it (read
+    // only, also in a dry run). Without prepared media the set is refused for its media anyway.
+    let review: unknown = undefined;
+    let cardProblems: string[] = [];
+    if (file.format === "DIALOG") {
+      review = readDialogReview(jsonPath);
+      if (file.card && media) {
+        const card = await loadCardSnapshot(opts.orgId, file.card.set, db);
+        const partner = file.card.partnerSet ? await loadCardSnapshot(opts.orgId, file.card.partnerSet, db) : null;
+        cardProblems = dialogCardProblems(file, card, partner, dialogImageKeys(file, media));
+      }
+    }
+
+    const action = decideTeilFile(file, existing, {
+      audioSeconds: seconds,
+      mediaProblems: problems,
+      allowUnverified: opts.allowUnverified,
+      revive: opts.revive,
+      review,
+      cardProblems,
+    });
     if (action.kind === "REFUSE") {
       refuse(file.key, action.reasons);
       continue;
@@ -373,24 +476,45 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
 
 // ---------------------------------------------------------------- coverage report (pure formatting)
 
-/** `school`: how many of the live sets are SCHOOL sets (the school's own bank, tagged by teil:audit). */
-export type CoverageRow = { level: TeilLevel; part: string; format: string; units: number; sets: number; school: number };
+/**
+ * `school`: how many of the live sets are SCHOOL sets (the school's own bank, tagged by teil:audit). `voiced`, on a
+ * DIALOG row only: how many of them have audio for every partner line (a dialogue is served only then).
+ */
+export type CoverageRow = { level: TeilLevel; part: string; format: string; units: number; sets: number; school: number; voiced?: number };
 
-/** A live (APPROVED) set as the report reads it. */
-export type LiveSet = { key: string; version: number; level: string; part: string; format: string; source?: TeilSetSource };
+/** A live (APPROVED) set as the report reads it. `voiced`: a DIALOG set's every partner line has its audio. */
+export type LiveSet = { key: string; version: number; level: string; part: string; format: string; source?: TeilSetSource; voiced?: boolean };
 
 /**
  * One row per component of every template part; `counts` maps "level|part|format" to the number of live sets,
- * `school` the same for the SCHOOL sets among them.
+ * `school` the same for the SCHOOL sets among them. With `voiced` (`coverageVoicedCounts`), each DIALOG row also
+ * says how many of its sets are voiced.
  */
-export function coverageRows(counts: Map<string, number>, school: Map<string, number> = new Map()): CoverageRow[] {
+export function coverageRows(counts: Map<string, number>, school: Map<string, number> = new Map(), voiced?: Map<string, number>): CoverageRow[] {
   return TEIL_TEMPLATE.flatMap((p) =>
     p.components.map((c) => {
       const key = coverageKey(p.level, p.id, c.format);
-      return { level: p.level, part: p.id, format: c.format, units: c.units, sets: counts.get(key) ?? 0, school: school.get(key) ?? 0 };
+      const row: CoverageRow = { level: p.level, part: p.id, format: c.format, units: c.units, sets: counts.get(key) ?? 0, school: school.get(key) ?? 0 };
+      return voiced && c.format === "DIALOG" ? { ...row, voiced: voiced.get(key) ?? 0 } : row;
     }),
   );
 }
+
+/** Served DIALOG sets with every partner line voiced, per level, part and format. */
+export function coverageVoicedCounts(sets: LiveSet[]): Map<string, number> {
+  return coverageCounts(sets.filter((s) => s.format === "DIALOG" && s.voiced === true));
+}
+
+/** Served DIALOG sets with a partner line still without audio: in the bank, not served until `pnpm bank:tts`. */
+export const unvoicedSets = (sets: LiveSet[]): LiveSet[] => sets.filter((s) => s.format === "DIALOG" && s.voiced === false && isServedTeilSet(s));
+
+const UNVOICED_NOTE = "Served only once pnpm bank:tts has voiced every line:";
+
+/** The sets cell of a row: "n set(s)", for a DIALOG row with voicing "n set(s), m voiced". */
+const setsCell = (r: CoverageRow) => `${String(r.sets).padStart(3)} set(s)${r.voiced !== undefined ? `, ${r.voiced} voiced` : ""}${r.school ? `, ${r.school} school` : ""}`;
+
+/** The marker of a row: no set at all, or (DIALOG) sets but none voiced. */
+const rowMarker = (r: CoverageRow) => (r.sets === 0 ? "  NO SET" : r.voiced === 0 ? "  NO VOICED SET" : "");
 
 export const coverageKey = (level: string, part: string, format: string) => `${level}|${part}|${format}`;
 
@@ -406,14 +530,20 @@ export const unservedSets = (sets: LiveSet[]): LiveSet[] => sets.filter((s) => !
 
 const UNSERVED_NOTE = "In the bank, never served: the part takes its format from another provider.";
 
-export function coverageText(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
-  const lines = rows.map((r) => `${r.level} ${r.part.padEnd(4)} ${r.format.padEnd(12)} ${String(r.sets).padStart(3)} set(s)${r.school ? `, ${r.school} school` : ""}${r.sets === 0 ? "  NO SET" : ""}`);
+export function coverageText(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = [], unvoiced: LiveSet[] = []): string {
+  const lines = rows.map((r) => `${r.level} ${r.part.padEnd(4)} ${r.format.padEnd(12)} ${setsCell(r)}${rowMarker(r)}`);
   const empty = rows.filter((r) => r.sets === 0).length;
   const school = rows.filter((r) => r.school > 0).length;
   lines.push("", `${rows.length - empty} of ${rows.length} part components have a set, ${school} of them a school set.`);
+  const dialogue = rows.filter((r) => r.voiced !== undefined);
+  if (dialogue.length) lines.push(`${dialogue.filter((r) => (r.voiced ?? 0) > 0).length} of ${dialogue.length} dialogue parts have a voiced set.`);
   if (unserved.length) {
     lines.push("", `Unserved sets (${unserved.length}). ${UNSERVED_NOTE}`);
     for (const s of unserved) lines.push(`  ${s.level} ${s.part.padEnd(4)} ${s.format.padEnd(12)} ${s.key} v${s.version}`);
+  }
+  if (unvoiced.length) {
+    lines.push("", `Unvoiced dialogue sets (${unvoiced.length}). ${UNVOICED_NOTE}`);
+    for (const s of unvoiced) lines.push(`  ${s.level} ${s.part.padEnd(4)} ${s.format.padEnd(12)} ${s.key} v${s.version}`);
   }
   if (refused.length) {
     lines.push("", "Refused files:");
@@ -422,12 +552,17 @@ export function coverageText(rows: CoverageRow[], refused: ImportReport["refused
   return lines.join("\n");
 }
 
-export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
+export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = [], unvoiced: LiveSet[] = []): string {
   const out = ["| Level | Part | Format | Units | Sets | School sets |", "| --- | --- | --- | --- | --- | --- |"];
-  for (const r of rows) out.push(`| ${r.level} | ${r.part} | ${r.format} | ${r.units} | ${r.sets === 0 ? "none" : r.sets} | ${r.school} |`);
+  const sets = (r: CoverageRow) => (r.sets === 0 ? "none" : r.voiced !== undefined ? `${r.sets} (${r.voiced} voiced)` : String(r.sets));
+  for (const r of rows) out.push(`| ${r.level} | ${r.part} | ${r.format} | ${r.units} | ${sets(r)} | ${r.school} |`);
   if (unserved.length) {
     out.push("", "Unserved sets", "", UNSERVED_NOTE, "", "| Level | Part | Format | Set |", "| --- | --- | --- | --- |");
     for (const s of unserved) out.push(`| ${s.level} | ${s.part} | ${s.format} | ${s.key} v${s.version} |`);
+  }
+  if (unvoiced.length) {
+    out.push("", "Unvoiced dialogue sets", "", UNVOICED_NOTE, "", "| Level | Part | Format | Set |", "| --- | --- | --- | --- |");
+    for (const s of unvoiced) out.push(`| ${s.level} | ${s.part} | ${s.format} | ${s.key} v${s.version} |`);
   }
   if (refused.length) {
     out.push("", "Refused files", "");
@@ -436,14 +571,26 @@ export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["ref
   return out.join("\n") + "\n";
 }
 
-/** Live (APPROVED) sets of the organisation, from the database. */
-export async function loadLiveSets(orgId: string): Promise<LiveSet[]> {
-  const { db } = await import("@/db");
-  return db
-    .select({ key: teilSets.key, version: teilSets.version, level: teilSets.level, part: teilSets.part, format: teilSets.format, source: teilSets.source })
+/**
+ * Live (APPROVED) sets of the organisation, from the database. A DIALOG set also says whether every partner line of
+ * its items has audio (`voiced`).
+ */
+export async function loadLiveSets(orgId: string, x?: Executor): Promise<LiveSet[]> {
+  const exec = x ?? (await import("@/db")).db;
+  const sets = await exec
+    .select({ id: teilSets.id, key: teilSets.key, version: teilSets.version, level: teilSets.level, part: teilSets.part, format: teilSets.format, source: teilSets.source })
     .from(teilSets)
     .where(and(eq(teilSets.orgId, orgId), eq(teilSets.status, "APPROVED")))
     .orderBy(teilSets.level, teilSets.part, teilSets.key);
+  const dialogueIds = sets.filter((s) => s.format === "DIALOG").map((s) => s.id);
+  const scripts = dialogueIds.length
+    ? await exec.select({ setId: items.teilSetId, key: items.answerKey }).from(items).where(inArray(items.teilSetId, dialogueIds))
+    : [];
+  return sets.map(({ id, ...s }) => {
+    if (s.format !== "DIALOG") return s;
+    const keys = scripts.filter((r) => r.setId === id).map((r) => r.key);
+    return { ...s, voiced: keys.length > 0 && keys.every((k) => missingDialogLines(k).length === 0) };
+  });
 }
 
 /** Live served sets per level, part and format; only one source when `source` is given (teil:audit compares before and after). */

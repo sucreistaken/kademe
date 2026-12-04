@@ -1,20 +1,32 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { Executor } from "@/db/executor";
 import { parseTeilSetFile, setContentHash, type TeilSetFile } from "@/lib/exam/teil/set-file";
 import { thetaForLevel } from "@/lib/exam/cefr";
+import { recordDialogReview, type DialogSample } from "@/lib/exam/teil/dialog-review";
 import { isServedTeilSet } from "@/lib/exam/teil/served";
+import { DIALOG_SET_EXAMPLE } from "@/lib/exam/teil/set-file.examples";
+import type { DialogKey } from "@/lib/exam/types";
+import { proxyDb, type FakeDbState } from "@/server/create/test-fake-db";
 import {
   coverageCounts,
   coverageKey,
   coverageMarkdown,
   coverageRows,
   coverageText,
+  coverageVoicedCounts,
   decideTeilFile,
+  dialogCardProblems,
   itemProblemLines,
   itemRows,
+  loadCardSnapshot,
+  loadLiveSets,
   setRow,
   stimulusRows,
   teilImportRefusal,
   unservedSets,
+  unvoicedSets,
+  type CardSnapshot,
   type LiveSet,
   type MediaLookup,
 } from "./teil-import";
@@ -382,5 +394,189 @@ describe("dry run of invented official sets that used to be refused", () => {
     const file = pictures(["FORMAT_NOT_IN_PART", "MATCH_IMAGE_NOT_LETTERED"]);
     expect(decide(file)).toEqual({ kind: "CREATE", version: 1 });
     expect(isServedTeilSet(file)).toBe(false);
+  });
+});
+
+/*
+ * Dialogue sets (plan 2026-12-04 step 6, P5.1 and P5.3). The F5 example is an AI dialogue; the official variant is the
+ * same script written on an invented card set.
+ */
+describe("dialogue sets", () => {
+  const SAMPLES: DialogSample[] = [
+    { turn: 1, kind: "COOPERATIVE", answer: "Ich möchte gern an den See fahren." },
+    { turn: 1, kind: "CONTRARY", answer: "Ich weiß nicht, entscheide du." },
+    { turn: 2, kind: "COOPERATIVE", answer: "Dann am Samstag um drei Uhr." },
+    { turn: 2, kind: "CONTRARY", answer: "Samstag geht nicht, lieber am Sonntag." },
+    { turn: 3, kind: "COOPERATIVE", answer: "Wir fahren mit dem Bus." },
+    { turn: 3, kind: "CONTRARY", answer: "Ich nehme mein Auto." },
+    { turn: 4, kind: "COOPERATIVE", answer: "Ich bringe Brötchen mit." },
+    { turn: 4, kind: "CONTRARY", answer: "Ich bringe nichts mit, wir essen dort." },
+  ];
+
+  const parse = (json: unknown): TeilSetFile => {
+    const r = parseTeilSetFile(json);
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    return r.file;
+  };
+  const aiDialogue = () => parse(structuredClone(DIALOG_SET_EXAMPLE));
+  const officialDialogue = () =>
+    parse({
+      ...structuredClone(DIALOG_SET_EXAMPLE),
+      key: "official/invented/sprechen-3-dialog",
+      source: "OFFICIAL",
+      provider: "invented",
+      sourceRef: { file: "invented.pdf", exam: "Modellsatz", part: "Sprechen 3" },
+      card: { set: "official/invented/sprechen-3" },
+    });
+  /** The file with its recorded review and blind block, as `teil:dialog-check --record` leaves them. */
+  const reviewed = (file: TeilSetFile) => {
+    const r = recordDialogReview(file, { solver: "reviewer-x", overall: { fits: true }, samples: SAMPLES.map((x) => ({ ...x, fits: true })) });
+    if (!r.ok) throw new Error(r.problems.join("; "));
+    return { file: { ...file, blind: r.blind }, review: JSON.parse(JSON.stringify(r.review)) as unknown };
+  };
+  const decide = (file: TeilSetFile, opts: { review?: unknown; cardProblems?: string[]; allowUnverified?: boolean } = {}) =>
+    decideTeilFile(file, [], { audioSeconds: {}, mediaProblems: [], allowUnverified: opts.allowUnverified ?? false, review: opts.review, cardProblems: opts.cardProblems });
+
+  describe("dialogCardProblems", () => {
+    const file = officialDialogue();
+    const card: CardSnapshot = { key: "official/invented/sprechen-3", level: "A2", part: "S3", prompt: file.items[0].prompt, instruction: file.instruction, images: ["bank/images/a.webp", "bank/images/b.webp"] };
+
+    it("accepts a dialogue whose prompt, instruction and pictures equal the card set's", () => {
+      expect(dialogCardProblems(file, card, null, ["bank/images/a.webp", "bank/images/b.webp"])).toEqual([]);
+      expect(dialogCardProblems(aiDialogue(), null, null, [])).toEqual([]);
+    });
+
+    it("refuses a card set that is not in the bank, and a missing partner card", () => {
+      expect(dialogCardProblems(file, null, null, [])).toEqual(["CARD_NOT_FOUND: official/invented/sprechen-3 has no live set in the bank: import the card set first"]);
+      const pair = { ...file, card: { set: card.key, partnerSet: "official/invented/sprechen-3-b" } };
+      expect(dialogCardProblems(pair, card, null, card.images)).toEqual(["CARD_NOT_FOUND: official/invented/sprechen-3-b has no live set in the bank: import the card set first"]);
+      expect(dialogCardProblems(pair, card, { ...card, key: "official/invented/sprechen-3-b" }, card.images)).toEqual([]);
+    });
+
+    it("refuses a changed prompt or instruction, pictures in another order and a card of another part", () => {
+      expect(dialogCardProblems(file, { ...card, prompt: card.prompt + " " }, null, card.images)).toEqual(["CARD_MISMATCH: prompt differs from official/invented/sprechen-3"]);
+      expect(dialogCardProblems(file, { ...card, instruction: "Sprechen Sie." }, null, card.images)).toEqual(["CARD_MISMATCH: instruction differs from official/invented/sprechen-3"]);
+      expect(dialogCardProblems(file, card, null, [...card.images].reverse())).toEqual(["CARD_MISMATCH: pictures differ from official/invented/sprechen-3"]);
+      expect(dialogCardProblems(file, { ...card, part: "S1" }, null, card.images)).toEqual(["CARD_MISMATCH: official/invented/sprechen-3 is A2 S1, the dialogue A2 S3"]);
+    });
+  });
+
+  describe("loadCardSnapshot", () => {
+    const fake: FakeDbState = { results: [], calls: [] };
+    const x = proxyDb(fake) as Executor;
+    beforeEach(() => {
+      fake.results = [];
+      fake.calls = [];
+    });
+
+    it("reads the newest version of the key and its single item", async () => {
+      fake.results = [
+        [{ id: "set-2", key: "official/c", version: 2, status: "APPROVED", level: "A2", part: "S3", instruction: "Sprechen Sie." }],
+        [{ prompt: "Die Karte.", content: { kind: "SPEAKING", images: [{ storageKey: "bank/images/a.webp" }, { storageKey: "bank/images/b.webp" }] } }],
+      ];
+      expect(await loadCardSnapshot("org-1", "official/c", x)).toEqual({ key: "official/c", level: "A2", part: "S3", prompt: "Die Karte.", instruction: "Sprechen Sie.", images: ["bank/images/a.webp", "bank/images/b.webp"] });
+      const dialect = new PgDialect();
+      const first = dialect.sqlToQuery(fake.calls.find(([op]) => op === "where")![1][0] as never);
+      expect(first.params).toEqual(["org-1", "official/c"]);
+      expect(fake.calls.some(([op]) => op === "orderBy")).toBe(true);
+    });
+
+    it("is null when the key is missing, its newest version is retired or it holds more than one item", async () => {
+      fake.results = [[]];
+      expect(await loadCardSnapshot("org-1", "official/c", x)).toBeNull();
+      fake.results = [[{ id: "set-2", key: "official/c", version: 2, status: "RETIRED", level: "A2", part: "S3", instruction: "" }]];
+      expect(await loadCardSnapshot("org-1", "official/c", x)).toBeNull();
+      fake.results = [[{ id: "set-2", key: "official/c", version: 2, status: "APPROVED", level: "A2", part: "S3", instruction: "" }], [{ prompt: "a", content: {} }, { prompt: "b", content: {} }]];
+      expect(await loadCardSnapshot("org-1", "official/c", x)).toBeNull();
+    });
+  });
+
+  describe("decideTeilFile on a dialogue", () => {
+    it("imports an AI dialogue without a card once its blind review is recorded", () => {
+      const { file, review } = reviewed(aiDialogue());
+      expect(decide(file, { review })).toEqual({ kind: "CREATE", version: 1 });
+    });
+
+    it("refuses a dialogue without its review file, or with a review of an older version", () => {
+      const { file, review } = reviewed(aiDialogue());
+      const missing = decide(file);
+      expect(missing.kind === "REFUSE" && missing.reasons).toEqual([expect.stringMatching(/^DIALOG_REVIEW: no review file next to the set/)]);
+      const changed = structuredClone(file);
+      (changed.items[0].key as DialogKey).turns[4].line.say = "Prima. Und was machen wir, wenn es am Wochenende regnet?";
+      const stale = decide(changed, { review });
+      expect(stale.kind === "REFUSE" && stale.reasons).toEqual(["DIALOG_REVIEW: the set changed after its review: review it again"]);
+    });
+
+    it("refuses an official dialogue whose card does not match, and one without an agreed review even with --allow-unverified", () => {
+      const { file, review } = reviewed(officialDialogue());
+      expect(decide(file, { review, cardProblems: [] })).toEqual({ kind: "CREATE", version: 1 });
+      const mismatch = decide(file, { review, cardProblems: ["CARD_MISMATCH: prompt differs from official/invented/sprechen-3"] });
+      expect(mismatch.kind === "REFUSE" && mismatch.reasons).toEqual(["CARD_MISMATCH: prompt differs from official/invented/sprechen-3"]);
+      const unverified = decide({ ...file, blind: undefined }, { review, cardProblems: [], allowUnverified: true });
+      expect(unverified.kind === "REFUSE" && unverified.reasons).toEqual([expect.stringMatching(/^DIALOG_REVIEW: no agreed blind review/)]);
+    });
+
+    it("stamps every dialogue item AI-written, whatever the set's source, and keeps the script as the key", () => {
+      const official = officialDialogue();
+      const [row] = itemRows(official, "org-1", media, {});
+      expect(row).toMatchObject({ origin: "AI", type: "SPEAKING_PROMPT", section: "SPEAKING", stimulusId: null });
+      expect(row.answerKey).toEqual(official.items[0].key);
+      expect(itemRows(aiDialogue(), "org-1", media, {})[0].origin).toBe("AI");
+      expect(itemRows(invented(), "org-1", media, { c1: "s1", c2: "s2" }).every((r) => r.origin === "TEACHER")).toBe(true);
+    });
+  });
+
+  describe("coverage of the dialogue parts (n sets, m voiced)", () => {
+    const live: LiveSet[] = [
+      { key: "ai/a2-s3-dialog/ausflug", version: 1, level: "A2", part: "S3", format: "DIALOG", source: "AI", voiced: true },
+      { key: "ai/a2-s3-dialog/kino", version: 2, level: "A2", part: "S3", format: "DIALOG", source: "AI", voiced: false },
+      { key: "ai/b1-s4-dialog/rueckfragen-1", version: 1, level: "B1", part: "S4", format: "DIALOG", source: "AI", voiced: false },
+      { key: "official/a/lesen-3-tf", version: 1, level: "B1", part: "L3", format: "TF" },
+    ];
+
+    it("counts the voiced sets and lists the unvoiced ones", () => {
+      expect([...coverageVoicedCounts(live)]).toEqual([[coverageKey("A2", "S3", "DIALOG"), 1]]);
+      expect(unvoicedSets(live).map((s) => s.key)).toEqual(["ai/a2-s3-dialog/kino", "ai/b1-s4-dialog/rueckfragen-1"]);
+      const rows = coverageRows(coverageCounts(live), new Map(), coverageVoicedCounts(live));
+      expect(rows.find((r) => r.level === "A2" && r.part === "S3")).toMatchObject({ sets: 2, voiced: 1 });
+      expect(rows.find((r) => r.level === "B1" && r.part === "L3" && r.format === "TF")?.voiced).toBeUndefined();
+      const text = coverageText(rows, [], [], unvoicedSets(live));
+      expect(text).toMatch(/A2 S3\s+DIALOG\s+2 set\(s\), 1 voiced\n/);
+      expect(text).toMatch(/B1 S4\s+DIALOG\s+1 set\(s\), 0 voiced {2}NO VOICED SET\n/);
+      expect(text).toMatch(/A1 S3\s+DIALOG\s+0 set\(s\), 0 voiced {2}NO SET\n/);
+      expect(text).toMatch(/B1 L3\s+TF\s+1 set\(s\)\n/);
+      expect(text).toContain("1 of 9 dialogue parts have a voiced set.");
+      expect(text).toMatch(/Unvoiced dialogue sets \(2\)\. Served only once pnpm bank:tts has voiced every line:\n {2}A2 S3\s+DIALOG\s+ai\/a2-s3-dialog\/kino v2\n {2}B1 S4\s+DIALOG\s+ai\/b1-s4-dialog\/rueckfragen-1 v1/);
+      const md = coverageMarkdown(rows, [], [], unvoicedSets(live));
+      expect(md).toContain("| A2 | S3 | DIALOG | 1 | 2 (1 voiced) | 0 |");
+      expect(md).toContain("| A1 | S3 | DIALOG | 1 | none | 0 |");
+      expect(md).toContain("| A2 | S3 | DIALOG | ai/a2-s3-dialog/kino v2 |");
+    });
+
+    it("loads whether each live dialogue set is voiced from its items' scripts", async () => {
+      const fake: FakeDbState = { results: [], calls: [] };
+      const voiced = structuredClone(DIALOG_SET_EXAMPLE.items[0].key) as unknown as DialogKey;
+      for (const t of voiced.turns) {
+        t.line.audioKey = "bank/audio/x.mp3";
+        if (t.alt) t.alt.line.audioKey = "bank/audio/y.mp3";
+      }
+      fake.results = [
+        [
+          { id: "d1", key: "ai/d1", version: 1, level: "A2", part: "S3", format: "DIALOG", source: "AI" },
+          { id: "d2", key: "ai/d2", version: 1, level: "A2", part: "S3", format: "DIALOG", source: "AI" },
+          { id: "t1", key: "official/t", version: 1, level: "B1", part: "L3", format: "TF", source: "OFFICIAL" },
+        ],
+        [
+          { setId: "d1", key: voiced },
+          { setId: "d2", key: DIALOG_SET_EXAMPLE.items[0].key },
+        ],
+      ];
+      const sets = await loadLiveSets("org-1", proxyDb(fake) as Executor);
+      expect(sets).toEqual([
+        { key: "ai/d1", version: 1, level: "A2", part: "S3", format: "DIALOG", source: "AI", voiced: true },
+        { key: "ai/d2", version: 1, level: "A2", part: "S3", format: "DIALOG", source: "AI", voiced: false },
+        { key: "official/t", version: 1, level: "B1", part: "L3", format: "TF", source: "OFFICIAL" },
+      ]);
+    });
   });
 });
