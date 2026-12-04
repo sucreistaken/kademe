@@ -11,6 +11,7 @@
     "teil:import": "tsx scripts/teil-import.ts",
     "teil:report": "tsx scripts/teil-report.ts",
     "teil:audit": "tsx scripts/teil-audit.ts",
+    "teil:tts": "tsx scripts/teil-tts.ts",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
