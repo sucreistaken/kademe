@@ -40,6 +40,7 @@ import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
 import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilPurpose } from "@/lib/exam/teil/config";
+import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
@@ -807,7 +808,8 @@ async function planCourseSection(ctx: ExamCandidateContext, s: SectionConfig): P
  * servable set, unseen by this student first (`drawTeilSets`); the plan is the drawn sets' items in template order.
  * A part without a servable set is left out (the result reports it missing); a module with nothing servable plans
  * nothing and is skipped as an empty bank is. Every writing or speaking task is asked at the exam's level. The
- * speaking module's clock is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`).
+ * speaking module's clock is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`); a dialogue's
+ * timer counts its partner audio and the per-turn overhead instead of the flat minute (step 6, D12).
  */
 async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil: ResolvedTeilConfig): Promise<SectionPlan> {
   const parts = teilModuleParts(teil, s.section);
@@ -818,8 +820,12 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
   const itemPlan = teilItemPlan(draws, rows);
   const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => teil.level);
   if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false };
-  const tasks = await db.select({ content: items.content }).from(items).where(inArray(items.id, itemPlan));
-  const timers = tasks.flatMap((t) => (t.content.kind === "SPEAKING" ? [{ thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds }] : []));
+  const tasks = await db.select({ content: items.content, key: items.answerKey }).from(items).where(inArray(items.id, itemPlan));
+  const timers = tasks.flatMap((t) => {
+    if (t.content.kind !== "SPEAKING") return [];
+    const timer = { thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds };
+    return [t.content.dialog && t.key?.kind === "DIALOG" ? { ...timer, extraSeconds: dialogExtraSeconds(t.key) } : timer];
+  });
   return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(s.durationMinutes, timers) };
 }
 
@@ -1248,7 +1254,17 @@ export async function setFlag(run: SectionRun, sequence: unknown, flagged: boole
 
 const MAX_TEXT = 20_000;
 
-/** Keeps only the answer fields that make sense for the item, trimmed to size. */
+/**
+ * A dialogue item (Teil format DIALOG, plan 2026-12-04 step 6): its answer is `answer.turns`, written only by the
+ * dialogue server under the row lock (src/server/dialog-turn.ts), never by an autosave or a commit.
+ */
+const isDialogItem = (snapshot: ItemSnapshot): boolean => snapshot.content.kind === "SPEAKING" && !!snapshot.content.dialog;
+
+/**
+ * Keeps only the answer fields that make sense for the item, trimmed to size. The server-written parts of the
+ * previous answer stay as they are: the recording and a dialogue's turns. For a dialogue the client's text, typed
+ * alternative and turns are ignored (P1.4).
+ */
 export function sanitizeAnswer(
   snapshot: ItemSnapshot,
   raw: unknown,
@@ -1292,18 +1308,23 @@ export function sanitizeAnswer(
       if (typeof v === "string" && rights.has(v)) out.matches[l.id] = v;
     }
   }
-  const typedSpeaking = c.kind === "SPEAKING" && a.usedTextAlternative === true;
+  const dialog = isDialogItem(snapshot);
+  const typedSpeaking = c.kind === "SPEAKING" && !dialog && a.usedTextAlternative === true;
   if ((c.kind === "SHORT_TEXT" || c.kind === "WRITING" || typedSpeaking) && typeof a.text === "string") {
     out.text = a.text.slice(0, c.kind === "SHORT_TEXT" ? c.maxChars : MAX_TEXT);
   }
   // The recording is attached by the upload route, never by the client.
   if (previous?.mediaAssetId) out.mediaAssetId = previous.mediaAssetId;
-  if (c.kind === "SPEAKING" && a.usedTextAlternative === true) out.usedTextAlternative = true;
+  if (typedSpeaking) out.usedTextAlternative = true;
+  // A dialogue's turns are the dialogue server's (D5): kept as stored, whatever the client sent.
+  if (previous?.turns) out.turns = previous.turns;
   return out;
 }
 
 export async function saveDraft(ctx: ExamCandidateContext, response: typeof itemResponses.$inferSelect, raw: unknown) {
   const answer = sanitizeAnswer(response.itemSnapshot, raw, response.answer ?? null, response.presentation);
+  // A dialogue has nothing a draft could add, and a write from this earlier read could drop a turn stored meanwhile.
+  if (isDialogItem(response.itemSnapshot)) return answer;
   // An autosave still in flight after "continue" must not overwrite the committed answer.
   await db
     .update(itemResponses)
@@ -1346,7 +1367,8 @@ async function scoreAndClose(
   const closed = await db
     .update(itemResponses)
     .set({
-      answer,
+      // A dialogue's answer stays as the dialogue server wrote it: this request's copy may predate a turn's recording.
+      ...(isDialogItem(snap) ? {} : { answer }),
       answeredAt: new Date(),
       score: scored?.score ?? null,
       isCorrect: scored?.correct ?? null,
