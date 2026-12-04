@@ -4,6 +4,8 @@ import { itemResponses } from "@/db/schema";
 import { pCorrect } from "@/lib/exam/adaptive";
 import { answerFor } from "@/lib/exam/key-answer";
 import type { ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
+import { candidateSafe } from "@/lib/candidate-safe";
+import { closeDialogTurn, dialogOf, serveDialogTurn } from "@/server/dialog-turn";
 import {
   checkWrite,
   closeSectionRun,
@@ -38,6 +40,12 @@ export type SimulatedStudent = {
   speaking?: (snapshot: ItemSnapshot) => string;
   /** Called with every state the flow returns, for assertions. */
   onState?: (state: CandidateState) => void;
+  /**
+   * Called with every dialogue turn's serve and close result as the routes would send it (through `candidateSafe`),
+   * for assertions. A dialogue is answered turn by turn: each turn served (no transcription: budget 0) and closed with
+   * `speaking`'s text, then committed.
+   */
+  onDialogBody?: (body: unknown) => void;
   /** Stop after this many sections (to leave an exam half done). */
   stopAfterSections?: number;
   skipDeviceCheckGate?: boolean;
@@ -93,6 +101,21 @@ export async function simulateStudent(rawToken: string, student: SimulatedStuden
       .from(itemResponses)
       .where(and(eq(itemResponses.sectionRunId, check.run.id), eq(itemResponses.sequence, sequence)));
     const snap = row.itemSnapshot;
+    const dialog = dialogOf(snap);
+    if (dialog) {
+      for (let turn = 0; turn < dialog.key.turns.length; turn++) {
+        const at = async () => (await db.select().from(itemResponses).where(eq(itemResponses.id, row.id)))[0];
+        const served = await serveDialogTurn(ctx, check.run, await at(), turn, { budgetMs: 0 });
+        student.onDialogBody?.(candidateSafe(served));
+        if (!served.ok) throw new Error(`dialogue turn ${turn} refused: ${served.code}`);
+        const closed = await closeDialogTurn(ctx, check.run, await at(), turn, student.speaking?.(snap) ?? null);
+        student.onDialogBody?.(candidateSafe(closed));
+        if (!closed.ok) throw new Error(`dialogue turn ${turn} not closed: ${closed.code}`);
+      }
+      // The turns are the answer; the commit closes the item without writing it.
+      await commitAnswer(ctx, check.run, check.response, undefined);
+      continue;
+    }
     let answer: ItemAnswer;
     if (snap.content.kind === "WRITING") answer = { text: student.writing?.(snap) ?? "" };
     else if (snap.content.kind === "SPEAKING")

@@ -620,7 +620,11 @@ class StopAt extends Error {
  *    page, the CRM result and the student list from the final row;
  *  - a text with pictures through the candidate image route;
  *  - at B2 and C1, a verification whose second sitting is never sat: ended by the teacher, closed as partial,
- *    finalized and reported over the modules sat.
+ *    finalized and reported over the modules sat;
+ *  - a dialogue part with stock (step 6, P1.6; e.g. the DIALOG example set imported and voiced at A2): served in
+ *    the speaking module, every dialogue with exactly its shape's turns, each with one stored decision, served once
+ *    and closed, no turn body carrying a line or an internal field, one grading row per dialogue, the clock with the
+ *    partner audio.
  * Prints counts and part ids only, never set content or keys.
  */
 async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
@@ -649,6 +653,10 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
   const { COURSE_KEYS } = await import("../src/lib/exam/course/types");
   const { courseTemplateKey } = await import("../src/lib/exam/course/template-keys");
   const { candidateExamName } = await import("../src/lib/exam/candidate-exam-name");
+  const { dialogExtraSeconds, dialogShape, isDialogPart } = await import("../src/lib/exam/teil/dialog");
+  const { dialogTurnClosed } = await import("../src/lib/exam/dialog-answer");
+  /** Every dialogue turn body the scripted student was sent (serve and close results, through candidateSafe). */
+  const dialogBodies: string[] = [];
 
   const [org] = await db.select().from(s.organizations).limit(1);
   if (!org) throw new Error("no organisation in this database");
@@ -708,6 +716,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     writing: () => "Ich wohne in Izmir und lerne seit zwei Jahren Deutsch, weil ich in Deutschland studieren möchte.",
     speaking: () => "ich heiße test und ich wohne in izmir ich arbeite als lehrerin",
     onState,
+    onDialogBody: (body: unknown) => dialogBodies.push(JSON.stringify(body)),
     stopAfterSections,
   });
   /** Runs the student until `stop` says so (returns that state) or the end (returns the last state). `stronger`: logits above the level's centre. */
@@ -1055,6 +1064,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     const proctored = isProctored((await checkInvitation(first)).proctoring);
     const states: CandidateState[] = [];
     const record = (st: CandidateState) => states.push(candidateSafe(st) as CandidateState);
+    const dialogBodiesFrom = dialogBodies.length;
     const secondCheck = teil.sittings === 2 && proctored;
 
     let final = await runUntil(first.rawToken, level, record, (st) => secondCheck && st.step === "CHECK" && st.teil?.sitting === 2);
@@ -1121,7 +1131,11 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
       }
       const snaps = responses.filter((r) => r.runId === run.id).map((r) => r.snapshot);
       const template = teilModuleMinutes(teil, m);
-      const tasks = snaps.flatMap((x) => (x.content.kind === "SPEAKING" ? [{ thinkSeconds: x.content.thinkSeconds, answerSeconds: x.content.answerSeconds }] : []));
+      const tasks = snaps.flatMap((x) =>
+        x.content.kind === "SPEAKING"
+          ? [{ thinkSeconds: x.content.thinkSeconds, answerSeconds: x.content.answerSeconds, ...(x.content.dialog && x.key.kind === "DIALOG" ? { extraSeconds: dialogExtraSeconds(x.key) } : {}) }]
+          : [],
+      );
       const expected = section === "SPEAKING" ? teilSpeakingMinutes(template, tasks) : template;
       const minutes = (run.deadlineAt!.getTime() - run.startedAt!.getTime()) / 60_000;
       const parts = [...new Set(snaps.map((x) => x.teil?.part ?? "?"))];
@@ -1184,6 +1198,42 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     const leaked = transcripts.filter((t) => bodies.includes(t));
     if (leaked.length === 0) ok(`no transcript text of ${transcripts.length} recordings`);
     else bad(`${leaked.length} transcript(s) reached the student`);
+
+    // Dialogue parts (step 6, P1.6): turn by turn through the dialogue server, as the routes drive it.
+    const dialogParts = teil.parts.filter((p) => !p.deferred && modules.includes(p.skill) && isDialogPart(p)).map((p) => p.id);
+    if (dialogParts.length > 0) {
+      const rows = await db
+        .select({ id: s.itemResponses.id, snapshot: s.itemResponses.itemSnapshot, answer: s.itemResponses.answer })
+        .from(s.itemResponses)
+        .innerJoin(s.sectionRuns, eq(s.sectionRuns.id, s.itemResponses.sectionRunId))
+        .where(eq(s.sectionRuns.attemptId, attempt.id));
+      const dialogues = rows.filter((r) => r.snapshot.content.kind === "SPEAKING" && !!r.snapshot.content.dialog && r.snapshot.key.kind === "DIALOG");
+      const servedParts = [...new Set(dialogues.map((r) => r.snapshot.teil?.part ?? "?"))];
+      if (JSON.stringify(servedParts) === JSON.stringify(dialogParts)) ok(`the speaking module serves its dialogue part(s) ${dialogParts.join(" ")}`);
+      else bad(`dialogue parts served ${servedParts.join(" ") || "none"}, expected ${dialogParts.join(" ")}`);
+      for (const d of dialogues) {
+        const shape = dialogShape(level, d.snapshot.teil?.part ?? "");
+        const turns = d.answer?.turns ?? [];
+        const decided = turns.filter((t) => !!t?.partner);
+        const once = turns.every((t) => t?.partner?.serves === 1);
+        const closed = turns.every((t) => dialogTurnClosed(t));
+        const reasons = [...new Set(decided.map((t) => t.partner!.reason))].join(",");
+        const line = `${d.snapshot.teil?.part}: ${turns.length} turn(s) (shape ${shape?.turns}), ${decided.length} decided (${reasons}), each served once ${once}, all closed ${closed}`;
+        if (shape && turns.length === shape.turns && decided.length === shape.turns && once && closed) ok(`dialogue ${line}`);
+        else bad(`dialogue ${line}`);
+        const [{ n: gradings }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.responseGradings).where(eq(s.responseGradings.itemResponseId, d.id));
+        if (gradings === 1) ok(`${d.snapshot.teil?.part}: one grading row for the whole exchange`);
+        else bad(`${d.snapshot.teil?.part}: ${gradings} grading rows`);
+      }
+      const turnBodies = dialogBodies.slice(dialogBodiesFrom).join("\n");
+      const lines = dialogues.flatMap((d) => (d.snapshot.key.kind === "DIALOG" ? d.snapshot.key.turns.flatMap((t) => [t.line.say, ...(t.alt ? [t.alt.line.say] : [])]) : []));
+      const leakedLines = lines.filter((l) => turnBodies.includes(l) || bodies.includes(l));
+      const leakedNames = forbiddenNames.filter((n) => turnBodies.includes(n));
+      const turnCount = dialogBodies.length - dialogBodiesFrom;
+      if (turnCount > 0 && leakedLines.length === 0 && leakedNames.length === 0 && !/"(reason|partner|from)"/.test(turnBodies))
+        ok(`${turnCount} dialogue turn bodies and ${states.length} states carry none of the ${lines.length} partner lines, no decision and no internal field`);
+      else bad(`dialogue bodies: ${turnCount} bodies, ${leakedLines.length} line(s) leaked, names ${leakedNames.join(",")}`);
+    }
 
     const [result] = await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attempt.id));
     if (result?.computed?.teil) ok(`result row ${result.status} with computed.teil (total ${result.computed.teil.total}, outcome ${result.computed.teil.outcome})`);
