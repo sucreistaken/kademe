@@ -46,6 +46,27 @@ export const TEIL_WAIVABLE_ISSUES = ["FORMAT_NOT_IN_PART"] as const satisfies re
 export const wordCount = (text: string): number =>
   text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
 
+/** "A  Kurs", "Anzeige B", "Text C: Aushang": a letter label, its words after the label on the same line. */
+const LETTER_LABEL = /^\s*((?:\p{L}+\s+)?[A-H])(?:\s*[:.)]\s*|\s{2,}|\s*$)(.*)$/u;
+/** "Text 1", "Schild 2 (an der Kasse)": a word and a number alone on the line. A numbered rule "1. ..." is not one. */
+const NUMBER_LABEL = /^\s*(\p{L}+\s+[1-9])\s*(?:[:(](.*))?$/u;
+
+/**
+ * The texts of a stimulus that holds several labelled short texts (adverts, notices, short news), one per label line
+ * with the lines up to the next label; the title before the first label belongs to none. Empty when the body has
+ * fewer than two distinct labels: then the whole body is one text.
+ */
+export function labelledTexts(body: string): Array<{ label: string; text: string }> {
+  const blocks: Array<{ label: string; lines: string[] }> = [];
+  for (const line of body.split("\n")) {
+    const m = LETTER_LABEL.exec(line) ?? NUMBER_LABEL.exec(line);
+    if (m) blocks.push({ label: m[1].trim(), lines: [m[2] ?? ""] });
+    else blocks.at(-1)?.lines.push(line);
+  }
+  if (new Set(blocks.map((b) => b.label)).size < 2) return [];
+  return blocks.map((b) => ({ label: b.label, text: b.lines.join("\n").trim() }));
+}
+
 export function checkTeilSet(set: CheckableSet): TeilIssue[] {
   const issues: TeilIssue[] = [];
   const add = (code: TeilIssueCode, message: string) => issues.push({ code, message });
@@ -101,9 +122,17 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
     const { min, max, per } = part.words;
     const outside = (n: number) => n < min || n > max;
     if (per === "TEXT") {
+      // A stimulus that holds several labelled texts (the adverts of a matching task) is measured text by text.
       for (const s of set.stimuli) {
-        const n = wordCount(s.body);
-        if (outside(n)) add("WORDS", `Text "${s.ref}" has ${n} words, the range is ${min}-${max}`);
+        const texts = labelledTexts(s.body);
+        if (texts.length === 0) {
+          const n = wordCount(s.body);
+          if (outside(n)) add("WORDS", `Text "${s.ref}" has ${n} words, the range is ${min}-${max}`);
+        }
+        for (const t of texts) {
+          const n = wordCount(t.text);
+          if (outside(n)) add("WORDS", `Text "${s.ref}", ${t.label}, has ${n} words, the range is ${min}-${max}`);
+        }
       }
     } else if (per === "TOTAL") {
       const n = set.stimuli.reduce((sum, s) => sum + wordCount(s.body), 0);

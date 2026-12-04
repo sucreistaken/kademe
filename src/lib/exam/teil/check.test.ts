@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkTeilSet, wordCount, type CheckableSet, type TeilIssueCode } from "./check";
+import { checkTeilSet, labelledTexts, wordCount, type CheckableSet, type TeilIssueCode } from "./check";
 import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
 import type { ItemContent, ItemKey, ItemType } from "../types";
 
@@ -213,6 +213,57 @@ describe("checkTeilSet", () => {
       expect(codes(ai)).toEqual(["WORDS"]);
       for (const source of ["OFFICIAL", "PUBLISHER"] as const) expect(checkTeilSet({ ...ai, source })).toEqual([]);
     }
+  });
+});
+
+describe("per-text word ranges on a stimulus that holds several texts", () => {
+  /** A1 L2: five situations to labelled adverts of 10-30 words each, all in one stimulus. */
+  function a1l2(adWords: number[]): CheckableSet {
+    const body = ["Anzeigen aus der Zeitung", "", ...adWords.flatMap((n, i) => [`Anzeige ${"ABCDEF"[i]}`, words(n), ""])].join("\n");
+    return {
+      level: "A1",
+      part: "L2",
+      format: "MATCH",
+      source: "SCHOOL",
+      stimuli: [{ ref: "ads", body, maxPlays: null, hasRecording: false, hasScript: false, seconds: null }],
+      items: [
+        {
+          type: "MATCHING",
+          skillTag: "reading.detail",
+          content: {
+            kind: "MATCHING",
+            left: Array.from({ length: 5 }, (_, i) => ({ id: `l${i}`, text: `Situation ${i}` })),
+            right: Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, text: `Anzeige ${"ABCDEF"[i]}` })),
+          },
+          key: { kind: "MATCHING", pairs: Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`l${i}`, `r${i}`])) },
+          stimulus: "ads",
+        },
+      ],
+    };
+  }
+
+  it("measures each labelled text, not the whole stimulus", () => {
+    expect(checkTeilSet(a1l2([12, 15, 20, 18, 25, 14]))).toEqual([]);
+  });
+
+  it("names the labelled text that is outside the range", () => {
+    const issues = checkTeilSet(a1l2([12, 15, 40, 18, 25, 14]));
+    expect(issues.map((i) => i.code)).toEqual(["WORDS"]);
+    expect(issues[0].message).toContain("Anzeige C");
+    expect(issues[0].message).toContain("40 words");
+  });
+
+  it("splits only at label lines: numbered rules inside one text stay one text", () => {
+    expect(labelledTexts("Anzeige A\neins zwei\n\nAnzeige B\ndrei\n").map((t) => [t.label, wordCount(t.text)])).toEqual([
+      ["Anzeige A", 2],
+      ["Anzeige B", 1],
+    ]);
+    expect(labelledTexts("A  Kurs am Abend\nSechs Abende.\nB  Foto\nSofort.").map((t) => [t.label, wordCount(t.text)])).toEqual([
+      ["A", 5],
+      ["B", 2],
+    ]);
+    expect(labelledTexts("Hausordnung\n1. Bitte leise sein.\n2. Kein Müll.")).toEqual([]);
+    expect(labelledTexts("Nur ein Text.\nA. Weber")).toEqual([]);
   });
 });
 
