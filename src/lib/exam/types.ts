@@ -1,3 +1,5 @@
+import type { TeilItemTag } from "./teil/types";
+
 /**
  * The shared vocabulary of the exam engine.
  *
@@ -99,6 +101,12 @@ export type ItemContent =
       maxTakes: number;
       /** Shown above the task, visible the whole time. */
       images?: ImageRef[];
+      /**
+       * Sub-questions of one monologue task (Teil exams, plan D12): one think time, one recording; each step is shown
+       * in turn with its own answer time, and the step times add up to `answerSeconds`. Dialogue turns are never
+       * written here.
+       */
+      steps?: Array<{ text: string; answerSeconds: number }>;
     };
 
 /** Server only. */
@@ -165,6 +173,8 @@ export type ItemSnapshot = {
   rubric: ItemRubric | null;
   points: number;
   stimulus: StimulusSnapshot | null;
+  /** A Teil exam's item: its set, part and format (plan P1.4). Absent on every other snapshot. */
+  teil?: TeilItemTag;
 };
 
 export type StimulusSnapshot = {
@@ -181,6 +191,8 @@ export type StimulusSnapshot = {
    * Absent or null, as in snapshots taken before the field existed, means the exam setting.
    */
   maxPlays?: number | null;
+  /** Pictures of the text (signs, notices, charts), in reading order. Absent when it has none or the snapshot predates them. */
+  images?: ImageRef[];
 };
 
 /**
@@ -217,6 +229,11 @@ export const CLOZE_SKILL_TAG = "grammar.cloze";
 export const WORD_BANK_SKILL_TAG = "grammar.wordbank";
 /** Skill tag of an open cloze text: one typed word per gap, every accepted spelling in the key (ÖSD ZB2/ZC1 style). */
 export const OPEN_CLOZE_SKILL_TAG = "grammar.open";
+/**
+ * Skill tag of a form (Teil format FORM, A1 Schreiben 1): a GAP_FILL item whose gaps are typed form fields, each
+ * labelled in the prompt ("Vorname: {{f1}}"). Not a text-gap kind: it never enters a GRAMMAR text plan.
+ */
+export const FORM_SKILL_TAG = "writing.form";
 
 /**
  * C-test-specific behaviour only: the stem drawn with its gap, the word-part

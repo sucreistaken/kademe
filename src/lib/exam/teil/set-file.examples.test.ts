@@ -4,9 +4,17 @@ import { describe, expect, it } from "vitest";
 import { itemProblems, problemText } from "../validate";
 import type { ItemContent, ItemKey, ItemRubric, ItemType } from "../types";
 import { checkTeilSet } from "./check";
-import { teilFormatOf } from "./format";
+import { teilFormatOf, teilUnits } from "./format";
 import { parseTeilSetFile, toCheckable } from "./set-file";
-import { BUILT_FORMATS, FORMAT_EXAMPLES, SET_FILE_EXAMPLE, WRITING_LENGTH_EXAMPLES } from "./set-file.examples";
+import {
+  BUILT_FORMATS,
+  FORM_SET_EXAMPLE,
+  FORMAT_EXAMPLES,
+  SET_FILE_EXAMPLE,
+  SHOWN_AS_SET,
+  SPEAKING_STEPS_SET_EXAMPLE,
+  WRITING_LENGTH_EXAMPLES,
+} from "./set-file.examples";
 
 const doc = readFileSync(path.join(process.cwd(), "docs/TEIL-SETS.md"), "utf8");
 
@@ -25,7 +33,7 @@ describe("docs/TEIL-SETS.md examples", () => {
     expect(teilFormatOf(item)).toBe(format);
   });
 
-  it.each(BUILT_FORMATS)("the doc shows the %s example exactly", (format) => {
+  it.each(BUILT_FORMATS.filter((f) => !SHOWN_AS_SET.includes(f)))("the doc shows the %s example exactly", (format) => {
     expect(doc).toContain(JSON.stringify(FORMAT_EXAMPLES[format], null, 2));
   });
 
@@ -36,10 +44,32 @@ describe("docs/TEIL-SETS.md examples", () => {
     expect(doc).toContain(JSON.stringify(content, null, 2));
   });
 
-  it("the whole-file example parses and passes the template checker", () => {
-    const r = parseTeilSetFile(SET_FILE_EXAMPLE);
+  it.each([
+    ["B1 L3 TF", SET_FILE_EXAMPLE],
+    ["A1 W1 FORM", FORM_SET_EXAMPLE],
+    ["A1 S1 speaking steps", SPEAKING_STEPS_SET_EXAMPLE],
+  ] as const)("the whole-file %s example parses, passes the template checker and the item rules, and the doc shows it exactly", (_, example) => {
+    const r = parseTeilSetFile(example);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(checkTeilSet(toCheckable(r.file, {}))).toEqual([]);
-    expect(doc).toContain(JSON.stringify(SET_FILE_EXAMPLE, null, 2));
+    if (!r.ok) return;
+    expect(checkTeilSet(toCheckable(r.file, {}))).toEqual([]);
+    for (const item of r.file.items) {
+      const problems = itemProblems({ type: item.type, prompt: item.prompt, content: item.content as ItemContent, key: item.key as ItemKey, rubric: (item.rubric ?? null) as ItemRubric | null, skillTag: item.skillTag });
+      expect(problems.map(problemText)).toEqual([]);
+    }
+    expect(doc).toContain(JSON.stringify(example, null, 2));
+  });
+
+  it("the FORM set counts its five fields as five units, at the part's format", () => {
+    const [item] = FORM_SET_EXAMPLE.items;
+    const shaped = { type: item.type as ItemType, skillTag: item.skillTag, content: item.content as ItemContent, key: item.key as ItemKey };
+    expect(teilFormatOf(shaped)).toBe("FORM");
+    expect(teilUnits(shaped)).toBe(5);
+  });
+
+  it("the speaking set's three steps of 25 s fill its answer time", () => {
+    const content = SPEAKING_STEPS_SET_EXAMPLE.items[0].content;
+    expect(content.steps.map((s) => s.answerSeconds)).toEqual([25, 25, 25]);
+    expect(content.answerSeconds).toBe(75);
   });
 });

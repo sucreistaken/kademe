@@ -15,8 +15,24 @@ export type ExampleItem = {
   rubric?: unknown;
 };
 
-export const BUILT_FORMATS = ["MC3", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "TEXT", "AUDIO"] as const satisfies readonly TeilFormat[];
+export const BUILT_FORMATS = ["MC3", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO"] as const satisfies readonly TeilFormat[];
 export type BuiltFormat = (typeof BUILT_FORMATS)[number];
+
+/**
+ * A form (A1 Schreiben 1): typed fields, each labelled in the prompt. The doc shows it inside its whole set
+ * (FORM_SET_EXAMPLE), with the info card the candidate copies from.
+ */
+const FORM_ITEM = {
+  type: "GAP_FILL",
+  skillTag: "writing.form",
+  prompt:
+    "Ihre Freundin Lena möchte im Sportverein schwimmen. Füllen Sie das Anmeldeformular für sie aus.\n\nVorname: {{f1}}\nFamilienname: {{f2}}\nWohnort: {{f3}}\nAlter: {{f4}}\nKurs: {{f5}}",
+  content: { kind: "GAP", gaps: [{ id: "f1" }, { id: "f2" }, { id: "f3" }, { id: "f4" }, { id: "f5" }] },
+  key: {
+    kind: "GAP",
+    answers: { f1: ["Lena"], f2: ["Hoffmann"], f3: ["Bremen"], f4: ["24", "vierundzwanzig"], f5: ["Schwimmen", "Schwimmkurs"] },
+  },
+} satisfies ExampleItem;
 
 export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
   MC3: {
@@ -142,6 +158,7 @@ export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
     content: { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }] },
     key: { kind: "GAP", answers: { g1: ["schwimmen"], g2: ["Eis"] }, distractors: ["Tisch", "gelb", "morgen"] },
   },
+  FORM: FORM_ITEM,
   TEXT: {
     type: "WRITING_PROMPT",
     skillTag: "writing.informal",
@@ -212,5 +229,78 @@ export const SET_FILE_EXAMPLE = {
     },
   ],
   answerSource: "Lösungen p. 40",
+  blind: { agreed: true, solver: "second reader" },
+};
+
+/** Formats the doc shows as a whole set file (the item needs its stimulus or its sub-questions to make sense). */
+export const SHOWN_AS_SET: readonly BuiltFormat[] = ["FORM"];
+
+/**
+ * A whole invented FORM set (A1 Schreiben 1): an info card and a form with five typed fields, two points each by the
+ * template. Shown in the doc; the lead imports it into a review database as a fixture (`--allow-unverified`).
+ */
+export const FORM_SET_EXAMPLE = {
+  schema: 1,
+  key: "publisher/example-publisher-a1-test-1/schreiben-1-form",
+  level: "A1",
+  part: "W1",
+  format: "FORM",
+  source: "PUBLISHER",
+  provider: "example-publisher",
+  sourceRef: { file: "example-a1-test-1.pdf", exam: "Test 1", part: "Schreiben 1" },
+  licenseNote: "Invented example, not an exam.",
+  title: "Schreiben 1: Formular",
+  instruction: "Lesen Sie die Informationen. Füllen Sie das Formular aus.",
+  stimuli: [
+    {
+      ref: "info",
+      title: "Lena",
+      body: "Lena Hoffmann ist 24 Jahre alt und wohnt in Bremen. Sie arbeitet in einem Café. Sie möchte einen Schwimmkurs machen, am liebsten am Abend.",
+    },
+  ],
+  items: [{ stimulus: "info", ...FORM_ITEM }],
+  answerSource: "Lösungen p. 20",
+  blind: { agreed: true, solver: "second reader" },
+};
+
+/**
+ * A whole invented A1 Sprechen 1 set: one monologue task with three sub-questions of 25 seconds each (`steps`, one
+ * recording of 75 seconds). Shown in the doc; a review-database fixture like FORM_SET_EXAMPLE.
+ */
+export const SPEAKING_STEPS_SET_EXAMPLE = {
+  schema: 1,
+  key: "publisher/example-publisher-a1-test-1/sprechen-1-steps",
+  level: "A1",
+  part: "S1",
+  format: "AUDIO",
+  source: "PUBLISHER",
+  provider: "example-publisher",
+  sourceRef: { file: "example-a1-test-1.pdf", exam: "Test 1", part: "Sprechen 1" },
+  licenseNote: "Invented example, not an exam.",
+  title: "Sprechen 1: Sich vorstellen",
+  instruction: "Stellen Sie sich vor. Beantworten Sie die Fragen nacheinander.",
+  stimuli: [],
+  items: [
+    {
+      stimulus: null,
+      type: "SPEAKING_PROMPT",
+      skillTag: "speaking.introduction",
+      prompt: "Stellen Sie sich vor. Beantworten Sie die drei Fragen.",
+      content: {
+        kind: "SPEAKING",
+        thinkSeconds: 30,
+        answerSeconds: 75,
+        maxTakes: 1,
+        steps: [
+          { text: "Wie heißen Sie und woher kommen Sie?", answerSeconds: 25 },
+          { text: "Wo wohnen Sie und mit wem?", answerSeconds: 25 },
+          { text: "Was machen Sie gern in Ihrer Freizeit?", answerSeconds: 25 },
+        ],
+      },
+      key: { kind: "NONE" },
+      rubric: { contentPoints: ["Name und Herkunft", "Wohnort und mit wem", "mindestens ein Hobby"] },
+    },
+  ],
+  answerSource: "No key: rated by the rubric.",
   blind: { agreed: true, solver: "second reader" },
 };

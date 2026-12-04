@@ -1,14 +1,14 @@
 import { courseUnits } from "../course/units";
-import { textGapKindOf, type ItemContent, type ItemKey, type ItemType } from "../types";
+import { FORM_SKILL_TAG, textGapKindOf, type ItemContent, type ItemKey, type ItemType } from "../types";
 import type { TeilFormat } from "./types";
 
-/** Teil formats the engine has no item type for yet. */
-export const TEIL_FORMATS_NOT_BUILT: readonly TeilFormat[] = ["FORM", "DIALOG"];
+/** Teil formats the engine has no item type for yet. A part made only of them is deferred (config.ts `isDeferredPart`). */
+export const TEIL_FORMATS_NOT_BUILT: readonly TeilFormat[] = ["DIALOG"];
 
 /** Skill tag of a sentence-gap (matching of removed sentences to gaps) reading item. */
 const SENTENCE_GAP_SKILL_TAG = "reading.structure";
 
-/** The Teil format of a bank item, or null when the engine has no such format yet (FORM, DIALOG) or the item fits none. */
+/** The Teil format of a bank item, or null when the engine has no such format yet (DIALOG) or the item fits none. */
 export function teilFormatOf(item: { type: ItemType; skillTag: string; content: ItemContent }): TeilFormat | null {
   const c = item.content;
   switch (item.type) {
@@ -21,6 +21,8 @@ export function teilFormatOf(item: { type: ItemType; skillTag: string; content: 
     case "SHORT_TEXT":
       return "SHORT";
     case "GAP_FILL": {
+      // A form: typed fields only. Read before the text kinds, which a form never is.
+      if (item.skillTag === FORM_SKILL_TAG) return c.kind === "GAP" && c.gaps.length > 0 && c.gaps.every((g) => !g.choices) ? "FORM" : null;
       const kind = textGapKindOf(item);
       if (kind === "WORDBANK") return "WORDBANK";
       if (kind === "CLOZE" && c.kind === "GAP" && c.gaps.length > 0) {
@@ -38,7 +40,7 @@ export function teilFormatOf(item: { type: ItemType; skillTag: string; content: 
   }
 }
 
-/** The scored units of an item: `courseUnits`, but one for a writing or speaking task. */
+/** The scored units of an item: `courseUnits` (a form: its fields), but one for a writing or speaking task. */
 export function teilUnits(item: { type: ItemType; content: ItemContent; key: ItemKey }): number {
   if (item.content.kind === "WRITING" || item.content.kind === "SPEAKING") return 1;
   return courseUnits(item);

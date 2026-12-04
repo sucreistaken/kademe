@@ -358,3 +358,70 @@ describe("validateItem: pictures", () => {
     expect(codes(w)).toEqual(["IMAGE_ALT_EMPTY"]);
   });
 });
+
+describe("validateItem: speaking sub-questions (steps)", () => {
+  const steps = (list: Array<{ text: string; answerSeconds: number }>, answerSeconds = 75): ValidatableItem => ({
+    type: "SPEAKING_PROMPT",
+    prompt: "Stellen Sie sich vor.",
+    content: { kind: "SPEAKING", thinkSeconds: 30, answerSeconds, maxTakes: 1, steps: list },
+    key: { kind: "NONE" },
+    rubric: { contentPoints: ["Name", "Wohnort", "Hobby"] },
+  });
+  const three = [
+    { text: "Wie heißen Sie?", answerSeconds: 25 },
+    { text: "Wo wohnen Sie?", answerSeconds: 25 },
+    { text: "Was machen Sie gern?", answerSeconds: 25 },
+  ];
+
+  it("passes three steps that fill the answer time, and a task without steps", () => {
+    expect(codes(steps(three))).toEqual([]);
+    const plain = steps(three);
+    delete (plain.content as { steps?: unknown }).steps;
+    expect(codes(plain)).toEqual([]);
+  });
+
+  it("needs two to six steps", () => {
+    expect(codes(steps([{ text: "Wie heißen Sie?", answerSeconds: 75 }]))).toEqual(["SPEAKING_STEPS_COUNT"]);
+    expect(codes(steps(Array.from({ length: 7 }, () => ({ text: "Frage?", answerSeconds: 20 })), 140))).toEqual(["SPEAKING_STEPS_COUNT"]);
+  });
+
+  it("needs a text of at least three characters per step", () => {
+    expect(itemProblems(steps([three[0], { text: " ab ", answerSeconds: 25 }, three[2]]))).toEqual([{ code: "SPEAKING_STEP_TEXT", n: 2 }]);
+  });
+
+  it("needs a whole number of 10 to 180 seconds per step", () => {
+    expect(codes(steps([{ ...three[0], answerSeconds: 9 }, { ...three[1], answerSeconds: 41 }, three[2]]))).toEqual(["SPEAKING_STEP_TIME"]);
+    expect(codes(steps([{ ...three[0], answerSeconds: 181 }, { ...three[1], answerSeconds: 181 }], 362))).toEqual(["SPEAKING_STEP_TIME", "SPEAKING_STEP_TIME"]);
+    expect(codes(steps([{ ...three[0], answerSeconds: 25.5 }, { ...three[1], answerSeconds: 24.5 }, three[2]]))).toEqual(["SPEAKING_STEP_TIME", "SPEAKING_STEP_TIME"]);
+  });
+
+  it("needs the step times to add up to the answer time", () => {
+    expect(validateItem(steps(three, 90))).toEqual(["the sub-questions' answer times must add up to the task's answer time (75/90)"]);
+  });
+});
+
+describe("validateItem: forms (writing.form)", () => {
+  const form = (gaps: Array<{ id: string; choices?: string[] }>): ValidatableItem => ({
+    type: "GAP_FILL",
+    skillTag: "writing.form",
+    prompt: gaps.map((g, i) => `Feld ${i + 1}: {{${g.id}}}`).join("\n"),
+    content: { kind: "GAP", gaps },
+    key: { kind: "GAP", answers: Object.fromEntries(gaps.map((g) => [g.id, g.choices ? [g.choices[0]] : ["Wert eins", "Wert 1"]])) },
+  });
+  const fields = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i + 1}` }));
+
+  it("passes three to eight typed fields, with several spellings and words per field (no text-kind rules)", () => {
+    expect(codes(form(fields(3)))).toEqual([]);
+    expect(codes(form(fields(8)))).toEqual([]);
+  });
+
+  it("needs three to eight fields", () => {
+    expect(codes(form(fields(2)))).toEqual(["FORM_GAP_COUNT"]);
+    expect(codes(form(fields(9)))).toEqual(["FORM_GAP_COUNT"]);
+  });
+
+  it("refuses a field with choices", () => {
+    const gaps = [{ id: "f1" }, { id: "f2", choices: ["ja", "nein", "vielleicht"] }, { id: "f3" }];
+    expect(itemProblems(form(gaps))).toEqual([{ code: "FORM_GAP_CHOICES", n: 2, ids: ["f2"] }]);
+  });
+});

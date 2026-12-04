@@ -1,4 +1,5 @@
 import type { Section } from "../types";
+import type { TeilSetSource } from "./sources";
 
 /** The Teil system covers A1 to C1; C2 has no parts. */
 export const TEIL_LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
@@ -70,4 +71,34 @@ export type TeilPart = {
   /** JSON input_spec, verbatim. */
   inputSpec: string;
   sources: Array<{ sourceId: string; part: string; role: "primary" | "supplementary" }>;
+};
+
+/**
+ * What a served item of a Teil exam carries of its set (`ItemSnapshot.teil`), frozen at serve time: the set, the part
+ * and format it fills, the set's German title and instruction, and the item's position in the set (`items.teil_order`).
+ */
+export type TeilItemTag = {
+  setId: string;
+  setKey: string;
+  source: TeilSetSource;
+  part: string;
+  format: TeilFormat;
+  title: string;
+  instruction: string;
+  order: number | null;
+};
+
+/** A set the draw may pick: APPROVED, served by its part and complete (`loadServableSets`, src/server/teil-sets.ts). */
+export type DrawableSet = { id: string; key: string; level: TeilLevel; part: string; format: TeilFormat; source: TeilSetSource };
+
+/** One item of a drawable set, for the section plan: its set and its order in the set and in its stimulus. */
+export type TeilPlanRow = { id: string; setId: string; teilOrder: number | null; orderInStimulus: number };
+
+/** Servable sets per level, part and format, with how many of them come from each source (the stock rule, P6). */
+export type TeilStockCount = {
+  level: TeilLevel;
+  part: string;
+  format: TeilFormat;
+  sets: number;
+  bySource: Partial<Record<TeilSetSource, number>>;
 };

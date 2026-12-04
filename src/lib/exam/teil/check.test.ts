@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { checkTeilSet, labelledTexts, wordCount, type CheckableSet, type TeilIssueCode } from "./check";
 import { TEIL_FORMATS_NOT_BUILT, teilFormatOf, teilUnits } from "./format";
-import type { ItemContent, ItemKey, ItemType } from "../types";
+import { parseTeilSetFile, toCheckable } from "./set-file";
+import { FORM_SET_EXAMPLE } from "./set-file.examples";
+import { FORM_SKILL_TAG, type ItemContent, type ItemKey, type ItemType } from "../types";
 
 type CheckItem = CheckableSet["items"][number];
 
@@ -140,10 +142,23 @@ describe("checkTeilSet", () => {
     expect(codes(set)).toEqual(["UNKNOWN_PART"]);
   });
 
-  it("flags a format the engine does not build", () => {
-    const set: CheckableSet = { level: "A1", part: "W1", format: "FORM", source: "AI", stimuli: [], items: [] };
+  it("flags a format the engine does not build (a DIALOG part)", () => {
+    const set: CheckableSet = { level: "A1", part: "S3", format: "DIALOG", source: "PUBLISHER", stimuli: [], items: [] };
     expect(codes(set)).toEqual(["FORMAT_NOT_BUILT"]);
-    expect(TEIL_FORMATS_NOT_BUILT).toEqual(["FORM", "DIALOG"]);
+    expect(TEIL_FORMATS_NOT_BUILT).toEqual(["DIALOG"]);
+  });
+
+  it("accepts the invented FORM set at A1 W1", () => {
+    const r = parseTeilSetFile(FORM_SET_EXAMPLE);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(codes(toCheckable(r.file, {}))).toEqual([]);
+  });
+
+  it("reads a form as FORM only while every field is typed", () => {
+    const form = { type: "GAP_FILL" as const, skillTag: FORM_SKILL_TAG, content: { kind: "GAP" as const, gaps: [{ id: "f1" }, { id: "f2" }, { id: "f3" }] } };
+    expect(teilFormatOf(form)).toBe("FORM");
+    expect(teilFormatOf({ ...form, content: { kind: "GAP", gaps: [{ id: "f1" }, { id: "f2", choices: ["a", "b", "c"] }, { id: "f3" }] } })).toBeNull();
+    expect(teilUnits({ ...form, key: { kind: "GAP", answers: { f1: ["x"], f2: ["y"], f3: ["z"] } } })).toBe(3);
   });
 
   it("flags an empty set", () => {

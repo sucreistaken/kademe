@@ -17,7 +17,7 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 - `schema`: always `1`.
 - `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
-- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `TEXT` or `AUDIO`. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT` or `AUDIO` (`DIALOG` is not built yet: such a set is refused with `FORMAT_NOT_BUILT`). A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
 - `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
@@ -280,6 +280,8 @@ Gap items (cloze and word bank): the text lives in the `prompt`. Write a marker 
 }
 ```
 
+List every spelling the official key accepts in `accepted` (for example "24" and "vierundzwanzig"): an answer is right when it matches one of them. Case, extra spaces, a final full stop, ß written as ss and ae/oe/ue for umlauts are forgiven already (`typedMatches`, `src/lib/exam/item-scoring.ts`), so they need no entry of their own. Do not add spellings the key does not accept. A non-empty answer that matches none is listed for the teacher, who can accept it as correct; the result waits for that check only when it could change the outcome or the band.
+
 ### SENTENCE_GAP (removed sentences matched to gaps; the skill tag `reading.structure` makes it one)
 
 ```json
@@ -447,6 +449,92 @@ Gap items (cloze and word bank): the text lives in the `prompt`. Write a marker 
 }
 ```
 
+### FORM (a form with typed fields, A1 Schreiben 1)
+
+A form is a `GAP_FILL` item with the skill tag `writing.form`: the `prompt` labels each field and marks it (`Vorname: {{f1}}`), every gap is typed (no `choices`), and `key.answers` lists every accepted spelling per field. A form has 3 to 8 fields (`FORM_GAP_COUNT`); a field with choices is refused (`FORM_GAP_CHOICES`). None of the cloze, word-bank or open-text rules apply to it. The information the candidate copies goes into a stimulus (the info card), shown next to the form. Each field is one scored unit; the template gives it its points (2 at A1 W1). A whole set:
+
+```json
+{
+  "schema": 1,
+  "key": "publisher/example-publisher-a1-test-1/schreiben-1-form",
+  "level": "A1",
+  "part": "W1",
+  "format": "FORM",
+  "source": "PUBLISHER",
+  "provider": "example-publisher",
+  "sourceRef": {
+    "file": "example-a1-test-1.pdf",
+    "exam": "Test 1",
+    "part": "Schreiben 1"
+  },
+  "licenseNote": "Invented example, not an exam.",
+  "title": "Schreiben 1: Formular",
+  "instruction": "Lesen Sie die Informationen. Füllen Sie das Formular aus.",
+  "stimuli": [
+    {
+      "ref": "info",
+      "title": "Lena",
+      "body": "Lena Hoffmann ist 24 Jahre alt und wohnt in Bremen. Sie arbeitet in einem Café. Sie möchte einen Schwimmkurs machen, am liebsten am Abend."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "info",
+      "type": "GAP_FILL",
+      "skillTag": "writing.form",
+      "prompt": "Ihre Freundin Lena möchte im Sportverein schwimmen. Füllen Sie das Anmeldeformular für sie aus.\n\nVorname: {{f1}}\nFamilienname: {{f2}}\nWohnort: {{f3}}\nAlter: {{f4}}\nKurs: {{f5}}",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "f1"
+          },
+          {
+            "id": "f2"
+          },
+          {
+            "id": "f3"
+          },
+          {
+            "id": "f4"
+          },
+          {
+            "id": "f5"
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "f1": [
+            "Lena"
+          ],
+          "f2": [
+            "Hoffmann"
+          ],
+          "f3": [
+            "Bremen"
+          ],
+          "f4": [
+            "24",
+            "vierundzwanzig"
+          ],
+          "f5": [
+            "Schwimmen",
+            "Schwimmkurs"
+          ]
+        }
+      }
+    }
+  ],
+  "answerSource": "Lösungen p. 20",
+  "blind": {
+    "agreed": true,
+    "solver": "second reader"
+  }
+}
+```
+
 ### TEXT (writing task)
 
 ```json
@@ -530,6 +618,74 @@ Write the length the task prints, never a number it does not print. The range ab
 }
 ```
 
+#### Sub-questions (`steps`)
+
+A monologue task that asks several questions in turn ("Wie heißen Sie? ... Wo wohnen Sie? ...") keeps one think time and one recording. Write the questions in `content.steps`, each with its own answer time: 2 to 6 steps (`SPEAKING_STEPS_COUNT`), each text at least 3 characters (`SPEAKING_STEP_TEXT`), each time a whole number from 10 to 180 seconds (`SPEAKING_STEP_TIME`), and the times add up to `answerSeconds` (`SPEAKING_STEPS_SUM`). The candidate sees one question at a time with its countdown and may move on early; the recording stops at `answerSeconds`. Dialogue turns are never written as steps. A whole set:
+
+```json
+{
+  "schema": 1,
+  "key": "publisher/example-publisher-a1-test-1/sprechen-1-steps",
+  "level": "A1",
+  "part": "S1",
+  "format": "AUDIO",
+  "source": "PUBLISHER",
+  "provider": "example-publisher",
+  "sourceRef": {
+    "file": "example-a1-test-1.pdf",
+    "exam": "Test 1",
+    "part": "Sprechen 1"
+  },
+  "licenseNote": "Invented example, not an exam.",
+  "title": "Sprechen 1: Sich vorstellen",
+  "instruction": "Stellen Sie sich vor. Beantworten Sie die Fragen nacheinander.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.introduction",
+      "prompt": "Stellen Sie sich vor. Beantworten Sie die drei Fragen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 75,
+        "maxTakes": 1,
+        "steps": [
+          {
+            "text": "Wie heißen Sie und woher kommen Sie?",
+            "answerSeconds": 25
+          },
+          {
+            "text": "Wo wohnen Sie und mit wem?",
+            "answerSeconds": 25
+          },
+          {
+            "text": "Was machen Sie gern in Ihrer Freizeit?",
+            "answerSeconds": 25
+          }
+        ]
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "Name und Herkunft",
+          "Wohnort und mit wem",
+          "mindestens ein Hobby"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "second reader"
+  }
+}
+```
+
 ## House rules and `waive`
 
 Every item passes the bank's checks (`validateItem`, `src/lib/exam/validate.ts`). Some of them are house rules of the school's own bank, not facts about an exam: at least 3 distractors in a word bank, one whole word per word-bank gap, distinct choices in a cloze gap, a writing task needs at least 10 words, and so on. When an official set breaks one on purpose, the set may keep it by listing the problem code in `waive` (for example `["WORDBANK_FEW_DISTRACTORS"]`); the codes are `ITEM_PROBLEM_CODES` in that file. A problem not listed still refuses the whole set. `OFFICIAL` and `PUBLISHER` sets keep their own counts, word lengths and plays. The import accepts only these two sources for now: a file with source `SCHOOL` or `AI` is refused ("not an intake source"); the template checker would bind such sets to the template's counts.
@@ -553,7 +709,7 @@ pnpm teil:import <root>                # write the sets (one transaction per set
 pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, unserved sets, refused files with reasons
 ```
 
-Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED` and are never drawn by placement, level verification, course tests or the bank screen.
+Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
 
 `teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets.
 

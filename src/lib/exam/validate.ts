@@ -1,7 +1,7 @@
 import { BANK_IMAGE_KEY, imageRefsOf } from "./image-refs";
 import { typedMatches } from "./item-scoring";
 import { targetLetter } from "./safe";
-import { textGapKindOf, type ImageRef, type ItemContent, type ItemKey, type ItemRubric, type ItemType } from "./types";
+import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemContent, type ItemKey, type ItemRubric, type ItemType } from "./types";
 import { writingLengthSensible } from "./writing-length";
 
 /**
@@ -91,6 +91,12 @@ export const ITEM_PROBLEM_CODES = [
   "SPEAKING_THINK_TIME",
   "SPEAKING_TAKES",
   "SPEAKING_POINTS",
+  "SPEAKING_STEPS_COUNT",
+  "SPEAKING_STEP_TEXT",
+  "SPEAKING_STEP_TIME",
+  "SPEAKING_STEPS_SUM",
+  "FORM_GAP_CHOICES",
+  "FORM_GAP_COUNT",
   "STUDENT_POINTS_COUNT",
   "STUDENT_POINT_TEXT",
 ] as const;
@@ -146,6 +152,14 @@ export const STUDENT_POINT_MAX_CHARS = 80;
 
 /** The longest typed answer a short text item may allow. */
 export const SHORT_TEXT_MAX_CHARS = 2000;
+
+/** Sub-questions of one speaking task (`steps`): how many, and each one's answer time in seconds. */
+export const SPEAKING_STEPS_MIN = 2;
+export const SPEAKING_STEPS_MAX = 6;
+export const SPEAKING_STEP_SECONDS = { min: 10, max: 180 } as const;
+
+/** Fields of a form (FORM_SKILL_TAG). */
+export const FORM_FIELDS = { min: 3, max: 8 } as const;
 
 export function itemProblems(item: ValidatableItem): ItemProblem[] {
   const out: ItemProblem[] = [];
@@ -228,7 +242,9 @@ export function itemProblems(item: ValidatableItem): ItemProblem[] {
     });
     const unknown = Object.keys(key.answers).filter((id) => !ids.includes(id));
     if (unknown.length) add("GAP_KEY_UNKNOWN", { ids: unknown });
-    textGapProblems(textGapKindOf({ skillTag: item.skillTag ?? "" }), content, key, add);
+    // A form is typed fields only; it is no text kind, so none of the cloze, word-bank or open-text rules apply.
+    if (item.skillTag === FORM_SKILL_TAG) formProblems(content, add);
+    else textGapProblems(textGapKindOf({ skillTag: item.skillTag ?? "" }), content, key, add);
   }
 
   if (content.kind === "MATCHING" && key.kind === "MATCHING") {
@@ -266,6 +282,7 @@ export function itemProblems(item: ValidatableItem): ItemProblem[] {
     if (content.thinkSeconds < 0 || content.thinkSeconds > 300) add("SPEAKING_THINK_TIME");
     if (content.maxTakes < 1 || content.maxTakes > 3) add("SPEAKING_TAKES");
     if (!item.rubric || item.rubric.contentPoints.length === 0) add("SPEAKING_POINTS");
+    if (content.steps !== undefined) stepProblems(content.steps, content.answerSeconds, add);
   }
 
   // Optional, but when a writing or speaking task names points for the student they stay short.
@@ -307,6 +324,33 @@ function pictureProblems(content: ItemContent, add: (code: ItemProblemCode, extr
       if (r.image && targetLetter(r.text) === null) add("MATCH_IMAGE_NOT_LETTERED", { n: i + 1 });
     });
   }
+}
+
+/**
+ * Sub-questions of a speaking task (plan D12): two to six, each a question of at least three characters with a whole
+ * number of seconds from 10 to 180, and the step times add up to the task's answer time (one recording, cut at it).
+ */
+function stepProblems(
+  steps: NonNullable<Extract<ItemContent, { kind: "SPEAKING" }>["steps"]>,
+  answerSeconds: number,
+  add: (code: ItemProblemCode, extra?: Omit<ItemProblem, "code">) => void,
+) {
+  if (steps.length < SPEAKING_STEPS_MIN || steps.length > SPEAKING_STEPS_MAX) add("SPEAKING_STEPS_COUNT", { detail: String(steps.length) });
+  steps.forEach((step, i) => {
+    if (typeof step.text !== "string" || step.text.trim().length < 3) add("SPEAKING_STEP_TEXT", { n: i + 1 });
+    const t = step.answerSeconds;
+    if (!Number.isInteger(t) || t < SPEAKING_STEP_SECONDS.min || t > SPEAKING_STEP_SECONDS.max) add("SPEAKING_STEP_TIME", { n: i + 1 });
+  });
+  const sum = steps.reduce((n, step) => n + (Number.isFinite(step.answerSeconds) ? step.answerSeconds : 0), 0);
+  if (sum !== answerSeconds) add("SPEAKING_STEPS_SUM", { detail: `${sum}/${answerSeconds}` });
+}
+
+/** A form (FORM_SKILL_TAG): three to eight fields, every one typed (no drop-down). */
+function formProblems(content: Extract<ItemContent, { kind: "GAP" }>, add: (code: ItemProblemCode, extra?: Omit<ItemProblem, "code">) => void) {
+  if (content.gaps.length < FORM_FIELDS.min || content.gaps.length > FORM_FIELDS.max) add("FORM_GAP_COUNT", { detail: String(content.gaps.length) });
+  content.gaps.forEach((g, i) => {
+    if (g.choices) add("FORM_GAP_CHOICES", { n: i + 1, ids: [g.id] });
+  });
 }
 
 /**
@@ -502,6 +546,18 @@ export function problemText(p: ItemProblem): string {
       return "speaking takes must be 1 to 3";
     case "SPEAKING_POINTS":
       return "speaking needs content points";
+    case "SPEAKING_STEPS_COUNT":
+      return `a speaking task has ${SPEAKING_STEPS_MIN} to ${SPEAKING_STEPS_MAX} sub-questions`;
+    case "SPEAKING_STEP_TEXT":
+      return `sub-question ${p.n ?? 0} needs a text of at least 3 characters`;
+    case "SPEAKING_STEP_TIME":
+      return `sub-question ${p.n ?? 0} answer time must be a whole number from ${SPEAKING_STEP_SECONDS.min} to ${SPEAKING_STEP_SECONDS.max} seconds`;
+    case "SPEAKING_STEPS_SUM":
+      return `the sub-questions' answer times must add up to the task's answer time (${p.detail ?? ""})`;
+    case "FORM_GAP_CHOICES":
+      return `form field ${one(p)} has choices; form fields are typed`;
+    case "FORM_GAP_COUNT":
+      return `a form has ${FORM_FIELDS.min} to ${FORM_FIELDS.max} fields`;
     case "STUDENT_POINTS_COUNT":
       return `at most ${STUDENT_POINTS_MAX} points for the student`;
     case "STUDENT_POINT_TEXT":
