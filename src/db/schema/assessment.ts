@@ -5,6 +5,7 @@ import {
   text,
   timestamp,
   integer,
+  smallint,
   bigint,
   boolean,
   jsonb,
@@ -305,6 +306,8 @@ export const mediaAssets = pgTable(
     parts: jsonb("parts").$type<UploadPart[]>().default([]),
     /** Set by the retention job before the object itself is removed. */
     purgeAfter: timestamp("purge_after", { withTimezone: true }),
+    /** The dialogue turn this recording answers (0-based, plan 2026-12-04 step 6, D5); null for every other recording. */
+    dialogTurn: smallint("dialog_turn"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
