@@ -19,15 +19,17 @@ import type { CandidateState } from "@/lib/exam-flow";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { introNeedsMixedPlaysRule } from "@/lib/exam/listening-plays";
-import { currentSitting } from "./teil-screens";
+import { currentSitting, teilPartChip } from "./teil-screens";
 
 /**
  * The screen before a section: its length, its rules, the "get ready" row
  * (the how-it-works video and the warm-up offer) and the start button.
  *
  * A Teil module (`teil` set) says what a Teil exam needs instead of the course test's words: the sitting it belongs
- * to ("Sitting 1 of 2" at B2 and C1), its parts by their German names, the parts not in this exam (dialogue parts
- * until they are built), and rules that promise nothing about difficulty order or one play count for every clip.
+ * to ("Sitting 1 of 2" at B2 and C1), its parts by their German names (a dialogue part as "Sprechen 3: Gespräch mit
+ * einer Computerstimme", with a line in the candidate's language under the list, D14), the parts not in this exam
+ * (dialogue parts without stock), and rules that promise nothing about difficulty order or one play count for every
+ * clip.
  */
 export function SectionIntro({
   sections,
@@ -65,6 +67,7 @@ export function SectionIntro({
   const sec = useT("section");
   const f = useT("examFlow");
   const te = useT("teilExam");
+  const td = useT("teilDialog");
   const tt = useTranslations("tutorial");
   const [watching, setWatching] = useState(false);
   useTutorialSuppression(watching);
@@ -127,12 +130,25 @@ export function SectionIntro({
               <div className="mt-4">
                 <h2 className="sr-only">{te("partsTitle")}</h2>
                 <ol lang="de" className="flex flex-wrap gap-2" data-role="teil-parts">
-                  {s.parts.map((p) => (
-                    <li key={p.id} className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3 text-[14px] font-semibold text-ink-2">
-                      {p.label}
-                    </li>
-                  ))}
+                  {s.parts.map((p) => {
+                    // A dialogue part says it is a conversation with a recorded voice (D14).
+                    const chip = teilPartChip(teil.level, p);
+                    return (
+                      <li
+                        key={p.id}
+                        data-dialog={chip.dialog ? "" : undefined}
+                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface px-3 py-1 text-[14px] font-semibold leading-[1.3] text-ink-2"
+                      >
+                        {chip.label}
+                      </li>
+                    );
+                  })}
                 </ol>
+                {s.parts.some((p) => teilPartChip(teil.level, p).dialog) ? (
+                  <p className="mt-2 text-[13.5px] leading-[1.5] text-ink-2" data-role="teil-dialog-note">
+                    {td("introNote")}
+                  </p>
+                ) : null}
                 {s.omittedParts?.length ? (
                   <p className="mt-2 text-[13.5px] leading-[1.5] text-muted" data-role="teil-omitted">
                     {te("omitted", { parts: s.omittedParts.join(", ") })}

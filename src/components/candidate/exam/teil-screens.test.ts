@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { SITTING_OF } from "@/lib/exam/teil/config";
 import { TEIL_SECTION, TEIL_SKILLS } from "@/lib/exam/teil/types";
 import type { CandidateState, SectionSummary } from "@/lib/exam-flow";
-import { currentSitting, durationParts, partStarts, sittingSummary, sittingTwoAhead, teilSittingOf } from "./teil-screens";
+import { isDialogPart } from "@/lib/exam/teil/dialog";
+import { teilParts } from "@/lib/exam/teil/template";
+import { TEIL_LEVELS } from "@/lib/exam/teil/types";
+import { teilPartLabelOf } from "@/lib/exam/safe";
+import { currentSitting, DIALOG_PART_NAME, durationParts, partStarts, sittingSummary, sittingTwoAhead, teilPartChip, teilSittingOf } from "./teil-screens";
 
 const summary = (section: SectionSummary["section"], position: number, minutes: number, done = false): SectionSummary => ({
   section,
@@ -72,5 +76,22 @@ describe("part dividers in the progress strip", () => {
 
   it("marks nothing when the entries name no parts", () => {
     expect(partStarts([e(1), e(2), e(3)]).size).toBe(0);
+  });
+});
+
+describe("a dialogue part in the section intro (D14)", () => {
+  it("is named 'Gespräch mit einer Computerstimme' after its German label", () => {
+    expect(teilPartChip("A2", { id: "S3", label: "Sprechen 3" })).toEqual({ label: "Sprechen 3: Gespräch mit einer Computerstimme", dialog: true });
+    expect(teilPartChip("A2", { id: "S2", label: "Sprechen 2" })).toEqual({ label: "Sprechen 2", dialog: false });
+    expect(teilPartChip(undefined, { id: "S3", label: "Sprechen 3" })).toEqual({ label: "Sprechen 3", dialog: false });
+  });
+
+  it("is exactly a template part made of DIALOG components, at every level", () => {
+    for (const level of TEIL_LEVELS)
+      for (const part of teilParts(level)) {
+        const chip = teilPartChip(level, { id: part.id, label: teilPartLabelOf(part.id) });
+        expect(chip.dialog, `${level} ${part.id}`).toBe(isDialogPart(part));
+        expect(chip.label.endsWith(DIALOG_PART_NAME)).toBe(isDialogPart(part));
+      }
   });
 });

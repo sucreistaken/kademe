@@ -1,4 +1,5 @@
 import type { CandidateState, SectionSummary } from "@/lib/exam-flow";
+import { dialogShape } from "@/lib/exam/teil/dialog";
 import type { NavEntry } from "@/lib/exam/navigation";
 import type { Section } from "@/lib/exam/types";
 
@@ -75,4 +76,20 @@ export function partStarts(entries: readonly PartNavEntry[]): Set<number> {
     if (part && entries[i - 1].part && part !== entries[i - 1].part) out.add(entries[i].sequence);
   }
   return out;
+}
+
+/**
+ * The German words a dialogue part carries in the section intro's part list (D14), after its label: "Sprechen 3:
+ * Gespräch mit einer Computerstimme". German in every interface language, like the part labels; the explanation under
+ * the list is in the candidate's language.
+ */
+export const DIALOG_PART_NAME = "Gespräch mit einer Computerstimme";
+
+/**
+ * A part as the section intro lists it: its German label, and for a dialogue part of the level (the shapes table of
+ * src/lib/exam/teil/dialog.ts, exactly the template's DIALOG parts) the dialogue words after it.
+ */
+export function teilPartChip(level: string | undefined, part: { id: string; label: string }): { label: string; dialog: boolean } {
+  const dialog = !!level && dialogShape(level, part.id) !== null;
+  return { label: dialog ? `${part.label}: ${DIALOG_PART_NAME}` : part.label, dialog };
 }
