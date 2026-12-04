@@ -18,9 +18,10 @@ unit count, plays or length. Minutes stay as they are (ledger 9). Each row names
 | 2026-12-04 | A2 L1 | MATCH 8 | MATCH 5 (5 texts, 10 headings) | OESD Zertifikat A2 Modellsatz, Lesen Aufgabe 1 (primary O_A2) |
 | 2026-12-04 | C1 SB2 | WORDBANK 13 | CLOZE_MC4 8 (one text, four options) | Goethe-Zertifikat C1 modular Modellsatz (02/2023), Lesen Teil 1 (primary G_C1 Lesen 1) |
 | 2026-12-04 | C1 L2 | MATCH 10 | MATCH 7 (statements to three texts, "fits none" allowed) | same Modellsatz, Lesen Teil 4 (primary G_C1 Lesen 4) |
+| 2026-12-04 | B1 H1 | MC3 8, two plays | TF 5 (five short texts, each heard once) | telc Deutsch B1 Hoeren Teil 1 as printed in two telc B1 practice books (Cornelsen Pruefungstraining, Klett Mit Erfolg; primary T_B1 Hoeren 1). This is the ledger 11 example itself. The MC3 sets at B1 H1 (publisher and school) stay in the bank unserved |
 
 Effect on unit totals: A1 Lesen 20 -> 15, A1 Hoeren 20 -> 17, A2 Lesen 24 -> 21, B2 Lesen 32 -> 29, B2 Sprachbausteine
-24 -> 20, C1 Lesen 36 -> 33, C1 Sprachbausteine 26 -> 21. The 200-point result is a ratio per skill, so the pass rule
+24 -> 20, C1 Lesen 36 -> 33, C1 Sprachbausteine 26 -> 21, B1 Hoeren 30 -> 27. The 200-point result is a ratio per skill, so the pass rule
 does not move. A1 and A2 have no Sprachbausteine in any official exam: SB1/SB2 there can only be school or AI sets.
 
 ## Seen, not applied yet

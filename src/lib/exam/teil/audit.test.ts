@@ -187,13 +187,13 @@ describe("planAudit: listening clips", () => {
     expect(b).toEqual(a);
   });
 
-  it("moves clips too short for their level one level down, and no further", () => {
+  it("leaves clips too short for their level when the level below has no part of their format", () => {
     const b2 = Array.from({ length: 8 }, (_, n) => clip("B2", 30, { seedKey: `b2-${n}` }));
     const c1 = clip("C1", 30, { seedKey: "c1-0", maxPlays: 1 });
     const plan = planAudit(input([...b2.map((c) => c.s), c1.s], [...b2.map((c) => c.i), c1.i]));
-    expect(plan.sets).toHaveLength(1);
-    expect(plan.sets[0]).toMatchObject({ level: "B1", part: "H1", moved: true, fromLevels: ["B2"] });
-    expect(verdictOf(plan, b2[0].i.id)).toMatchObject({ verdict: "MOVE", reason: "FITS_MOVED", toLevel: "B1" });
+    // B1 H1 took telc's true/false format (corrections log), so a short B2 choice clip has no home one level down.
+    expect(plan.sets).toHaveLength(0);
+    expect(verdictOf(plan, b2[0].i.id)).toMatchObject({ verdict: "LEAVE", toLevel: "B2" });
     // C1 to B2 is one level; B2's MC3 recordings are 120 s and longer, so the clip stays out.
     expect(verdictOf(plan, c1.i.id)).toMatchObject({ verdict: "LEAVE", reason: "CLIP_SECONDS" });
   });

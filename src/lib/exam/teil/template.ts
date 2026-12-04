@@ -1127,15 +1127,15 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "skill": "H",
     "components": [
       {
-        "format": "MC3",
-        "units": 8
+        "format": "TF",
+        "units": 5
       }
     ],
-    "units": 8,
-    "rawMax": 8,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 10,
     "pointsPerUnit": 1,
-    "plays": 2,
+    "plays": 1,
     "words": null,
     "clipSeconds": {
       "min": 20,
