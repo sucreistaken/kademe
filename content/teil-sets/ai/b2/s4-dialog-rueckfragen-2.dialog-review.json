@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s4-dialog/rueckfragen-2",
+  "contentHash": "1fd04d94d95e80a1146b9199bf45e47c04c96abab2ae182f183faec07ad49ee5",
+  "solver": "sonnet-dialog-review-dp5",
+  "overall": {
+    "fits": true,
+    "note": "Experience, generation difference and summary of arguments fit any B2 topic and follow all answers naturally."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich nutze Instagram seit sieben Jahren. Anfangs habe ich viel Zeit verloren, inzwischen habe ich gelernt, bewusster damit umzugehen.",
+      "topic": "Soziale Medien",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Sehen jüngere und ältere Menschen dieses Thema eigentlich unterschiedlich? Woran könnte das liegen?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich habe zwei Jahre in einem Tierheim geholfen. Dabei habe ich viel über Verantwortung gelernt, aber es war auch zeitaufwendig.",
+      "topic": "Ehrenamt",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Sehen jüngere und ältere Menschen dieses Thema eigentlich unterschiedlich? Woran könnte das liegen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Eigene Erfahrungen habe ich damit eigentlich nicht gemacht.",
+      "topic": "Künstliche Intelligenz im Job",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Sehen jüngere und ältere Menschen dieses Thema eigentlich unterschiedlich? Woran könnte das liegen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, ich glaube schon. Jüngere wachsen damit auf und sehen es als normal, während Ältere eher die Risiken betonen, weil sie es nicht kennen.",
+      "topic": "Soziale Medien",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke. Bitte fassen Sie zum Schluss Ihre wichtigsten Argumente noch einmal kurz zusammen."
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Meiner Meinung nach ja: Ältere haben oft mehr Zeit und sehen es als Pflicht, Jüngere müssen Job und Studium schaffen.",
+      "topic": "Ehrenamt",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke. Bitte fassen Sie zum Schluss Ihre wichtigsten Argumente noch einmal kurz zusammen."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, ich glaube, da gibt es keinen Unterschied.",
+      "topic": "Künstliche Intelligenz im Job",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke. Bitte fassen Sie zum Schluss Ihre wichtigsten Argumente noch einmal kurz zusammen."
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s4-dialog/rueckfragen-2",
+  "level": "B2",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S4, component DIALOG (follow-up of S2: 3 turns of 45 s, 15 s preparation, no alternatives)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12: generic follow-up questions about the candidate's own presentation (plan 2026-12-04 step 6). Reviewed after the fact.",
+  "title": "Sprechen 4: Fragen zu Ihrem Vortrag",
+  "instruction": "Beantworten Sie die Fragen zu Ihrem Vortrag aus Teil 2.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihr Gesprächspartner, Herr Lorenz, hat Ihren Vortrag aus Teil 2 gehört. Er stellt Ihnen jetzt drei Fragen dazu. Antworten Sie ausführlich und begründen Sie Ihre Meinung. Fassen Sie am Ende Ihre Position zusammen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 15,
+        "answerSeconds": 135,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Lorenz",
+          "turns": [
+            {
+              "answerSeconds": 45
+            },
+            {
+              "answerSeconds": 45
+            },
+            {
+              "answerSeconds": 45
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "B",
+        "turns": [
+          {
+            "line": {
+              "say": "Vielen Dank für Ihren Vortrag. Welche Erfahrungen haben Sie selbst mit diesem Thema gemacht?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich verstehe. Sehen jüngere und ältere Menschen dieses Thema eigentlich unterschiedlich? Woran könnte das liegen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Danke. Bitte fassen Sie zum Schluss Ihre wichtigsten Argumente noch einmal kurz zusammen."
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Frage 1: eigene Erfahrungen mit dem Thema schildern",
+          "Frage 2: Unterschiede zwischen den Generationen einschätzen und mögliche Gründe nennen",
+          "Frage 3: die wichtigsten Argumente des Vortrags kurz zusammenfassen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "auf jede Frage antworten",
+          "Beispiele nennen",
+          "die eigene Meinung begründen",
+          "zum Schluss zusammenfassen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dp5",
+    "notes": "Dialogue review: 6 answers routed (4 cooperative, 2 contrary), every next line fits. Experience, generation difference and summary of arguments fit any B2 topic and follow all answers naturally."
+  }
+}

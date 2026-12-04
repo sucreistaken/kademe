@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s4-dialog/rueckfragen-2",
+  "contentHash": "00c8266d5123e9271d1fba02b9af96ab7cd0083fe279aa84f0e58c27f25ad78e",
+  "solver": "sonnet-dialog-review-dp5-r2",
+  "overall": {
+    "fits": true,
+    "note": "Doable, natural, each line asks a question and works after cooperative and contrary answers for any topic."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Für mich ist am wichtigsten, dass man flexibel arbeiten kann. Ich spare viel Zeit, weil ich nicht jeden Tag mit dem Bus fahren muss, und dann habe ich mehr Zeit für meine Familie.",
+      "topic": "Homeoffice",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Kennen Sie jemanden, der mit diesem Thema gute oder schlechte Erfahrungen gemacht hat? Erzählen Sie bitte ein bisschen davon."
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich finde den Umweltschutz am wichtigsten. Wenn man gebrauchte Sachen kauft, muss man weniger Neues produzieren. Außerdem ist es billiger, das ist für Studenten auch wichtig.",
+      "topic": "Second-Hand kaufen",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Kennen Sie jemanden, der mit diesem Thema gute oder schlechte Erfahrungen gemacht hat? Erzählen Sie bitte ein bisschen davon."
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Hm, ich weiß nicht. Eigentlich ist nichts besonders wichtig für mich.",
+      "topic": "Sportvereine",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Kennen Sie jemanden, der mit diesem Thema gute oder schlechte Erfahrungen gemacht hat? Erzählen Sie bitte ein bisschen davon."
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, meine Schwester arbeitet seit zwei Jahren zu Hause. Sie sagt, es ist am Anfang schön, aber manchmal fühlt sie sich allein. Deshalb geht sie jetzt zweimal pro Woche ins Büro.",
+      "topic": "Homeoffice",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke schön. Ehrlich gesagt sehe ich dieses Thema ein bisschen anders als Sie. Warum finden Sie Ihre Meinung trotzdem richtig?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, ich kenne niemanden, der das gemacht hat. Meine Freunde kaufen alles neu.",
+      "topic": "Second-Hand kaufen",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke schön. Ehrlich gesagt sehe ich dieses Thema ein bisschen anders als Sie. Warum finden Sie Ihre Meinung trotzdem richtig?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Weiß ich nicht.",
+      "topic": "Sportvereine",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke schön. Ehrlich gesagt sehe ich dieses Thema ein bisschen anders als Sie. Warum finden Sie Ihre Meinung trotzdem richtig?"
+    }
+  ]
+}

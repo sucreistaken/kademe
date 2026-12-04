@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s4-dialog/rueckfragen-1",
+  "contentHash": "1184db32a2c8badaeb52c5bf7f37a71ac5f4f707bd94f2d43e5968e50b1375bf",
+  "solver": "sonnet-dialog-review-dp5-r2",
+  "overall": {
+    "fits": true,
+    "note": "Doable, natural, each line asks a question and works after cooperative and contrary answers for any topic."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde persönlich die Möglichkeit wählen, im Alltag auf Verpackungen zu verzichten, weil jeder sofort damit anfangen kann und es nichts kostet. Gesetze dauern viel zu lange.",
+      "topic": "Plastikmüll reduzieren",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Manche Leute meinen, dass sich bei diesem Thema im Alltag kaum etwas ändern lässt. Was würden Sie ihnen antworten?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde mich für mehr Neubau entscheiden, denn nur wenn es genug Wohnungen gibt, sinken langfristig die Mieten. Eine Mietpreisbremse allein löst das Problem meiner Meinung nach nicht.",
+      "topic": "Wohnungsnot in Großstädten",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Manche Leute meinen, dass sich bei diesem Thema im Alltag kaum etwas ändern lässt. Was würden Sie ihnen antworten?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Das ist schwierig. Ich kann mich ehrlich gesagt nicht entscheiden, alle Möglichkeiten haben Vor- und Nachteile.",
+      "topic": "Verkehr in der Stadt",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Manche Leute meinen, dass sich bei diesem Thema im Alltag kaum etwas ändern lässt. Was würden Sie ihnen antworten?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde sagen, dass das nicht stimmt. Wenn viele Leute weniger Plastik kaufen, müssen die Supermärkte reagieren. Das sieht man schon an den Mehrwegflaschen.",
+      "topic": "Plastikmüll reduzieren",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Vielen Dank. Fassen Sie bitte zum Schluss Ihre wichtigsten Gedanken noch einmal in zwei oder drei Sätzen zusammen."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Da haben sie vielleicht recht. Ich kann dazu nicht viel sagen.",
+      "topic": "Wohnungsnot in Großstädten",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Vielen Dank. Fassen Sie bitte zum Schluss Ihre wichtigsten Gedanken noch einmal in zwei oder drei Sätzen zusammen."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Weiß ich nicht, ich habe keine Meinung dazu.",
+      "topic": "Verkehr in der Stadt",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Vielen Dank. Fassen Sie bitte zum Schluss Ihre wichtigsten Gedanken noch einmal in zwei oder drei Sätzen zusammen."
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s4-dialog/rueckfragen-3",
+  "contentHash": "edc630b46da45a4320972080bac4ef5a65873c645001e9e5eacca917613b1840",
+  "solver": "sonnet-dialog-review-dp5",
+  "overall": {
+    "fits": true,
+    "note": "Most important point, future relevance and conclusion summary fit any B2 topic; all routed lines follow the answers."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Der wichtigste Punkt ist meiner Ansicht nach die Klimabilanz, denn die Produktion von Fleisch verursacht enorm viele Emissionen.",
+      "topic": "Fleischkonsum",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wird dieses Thema in zehn Jahren noch genauso wichtig sein wie heute? Warum oder warum nicht?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Für mich ist es die Chancengleichheit, weil Kinder mit mehreren Sprachen später bessere Berufschancen haben.",
+      "topic": "Mehrsprachigkeit in der Schule",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wird dieses Thema in zehn Jahren noch genauso wichtig sein wie heute? Warum oder warum nicht?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Alle Punkte sind wichtig. Ich kann keinen auswählen.",
+      "topic": "Tourismus",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wird dieses Thema in zehn Jahren noch genauso wichtig sein wie heute? Warum oder warum nicht?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich glaube, ja, noch wichtiger. Der Klimawandel wird sich verschärfen, deshalb werden die Menschen ihre Ernährung ändern müssen.",
+      "topic": "Fleischkonsum",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Und zum Schluss möchte ich Sie bitten, in wenigen Sätzen zusammenzufassen, zu welchem Ergebnis Sie in Ihrem Vortrag kommen."
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Wahrscheinlich ja, da die Welt immer vernetzter wird und Sprachkenntnisse in vielen Berufen verlangt werden.",
+      "topic": "Mehrsprachigkeit in der Schule",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Und zum Schluss möchte ich Sie bitten, in wenigen Sätzen zusammenzufassen, zu welchem Ergebnis Sie in Ihrem Vortrag kommen."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Weiß ich nicht. Das kann man schwer sagen.",
+      "topic": "Tourismus",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Und zum Schluss möchte ich Sie bitten, in wenigen Sätzen zusammenzufassen, zu welchem Ergebnis Sie in Ihrem Vortrag kommen."
+    }
+  ]
+}

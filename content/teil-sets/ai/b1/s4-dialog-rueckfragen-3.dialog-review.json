@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s4-dialog/rueckfragen-3",
+  "contentHash": "b4d2be8b81b62d631f734bb1458b9824f5c0a8fd5b18c9eb2df97f60df2bb9ac",
+  "solver": "sonnet-dialog-review-dp5",
+  "overall": {
+    "fits": true,
+    "note": "Advice, future and re-explanation questions suit any topic; every routed line is a natural follow-up at B1."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde ihm empfehlen, nur bei bekannten Shops zu kaufen und die Bewertungen zu lesen. Dann ist das Risiko kleiner.",
+      "topic": "Online einkaufen",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Glauben Sie, dass sich bei diesem Thema in den nächsten Jahren etwas ändern wird? Warum oder warum nicht?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde sagen: Probiere es zuerst für ein Jahr aus. Aber du brauchst ein Auto, sonst ist es schwierig.",
+      "topic": "Leben auf dem Land",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Glauben Sie, dass sich bei diesem Thema in den nächsten Jahren etwas ändern wird? Warum oder warum nicht?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Keine Ahnung. Das muss er selbst wissen.",
+      "topic": "Weniger fliegen",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Glauben Sie, dass sich bei diesem Thema in den nächsten Jahren etwas ändern wird? Warum oder warum nicht?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich glaube, ja. In Zukunft kaufen noch mehr Leute online, weil es bequem ist und die Lieferung schneller wird.",
+      "topic": "Online einkaufen",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ihre Präsentation hat mir gut gefallen. Aber ich bin nicht sicher, ob ich Ihren wichtigsten Punkt richtig verstanden habe. Können Sie ihn noch einmal mit einem Beispiel erklären?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich denke schon, denn mehr Leute arbeiten von zu Hause. Deshalb ziehen sie vielleicht aufs Land.",
+      "topic": "Leben auf dem Land",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ihre Präsentation hat mir gut gefallen. Aber ich bin nicht sicher, ob ich Ihren wichtigsten Punkt richtig verstanden habe. Können Sie ihn noch einmal mit einem Beispiel erklären?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, ich glaube nicht. Die Leute fliegen immer.",
+      "topic": "Weniger fliegen",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ihre Präsentation hat mir gut gefallen. Aber ich bin nicht sicher, ob ich Ihren wichtigsten Punkt richtig verstanden habe. Können Sie ihn noch einmal mit einem Beispiel erklären?"
+    }
+  ]
+}

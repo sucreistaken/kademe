@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s4-dialog/rueckfragen-3",
+  "level": "B1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S4, component DIALOG (follow-up of S2: 3 turns of 40 s, 15 s preparation, no alternatives)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12: generic follow-up questions about the candidate's own presentation (plan 2026-12-04 step 6). Reviewed after the fact.",
+  "title": "Sprechen 4: Fragen zu Ihrer Präsentation",
+  "instruction": "Beantworten Sie die Fragen zu Ihrer Präsentation aus Teil 2.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihre Gesprächspartnerin, Frau Berger, hat Ihre Präsentation aus Teil 2 gehört. Sie stellt Ihnen jetzt drei Fragen dazu. Antworten Sie ausführlich und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 15,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Berger",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Vielen Dank für Ihre Präsentation. Stellen Sie sich vor, ein Freund fragt Sie zu diesem Thema um Rat. Was würden Sie ihm empfehlen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Danke. Glauben Sie, dass sich bei diesem Thema in den nächsten Jahren etwas ändern wird? Warum oder warum nicht?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ihre Präsentation hat mir gut gefallen. Aber ich bin nicht sicher, ob ich Ihren wichtigsten Punkt richtig verstanden habe. Können Sie ihn noch einmal mit einem Beispiel erklären?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Frage 1: einem Freund einen passenden Rat zum Thema geben und ihn begründen",
+          "Frage 2: eine Vermutung über die Zukunft äußern und begründen",
+          "Frage 3: den wichtigsten Gedanken mit anderen Worten und einem Beispiel erklären"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "auf jede Frage antworten",
+          "Beispiele nennen",
+          "die eigene Meinung begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dp5",
+    "notes": "Dialogue review: 6 answers routed (4 cooperative, 2 contrary), every next line fits. Advice, future and re-explanation questions suit any topic; every routed line is a natural follow-up at B1."
+  }
+}

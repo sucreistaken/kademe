@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s4-dialog/rueckfragen-2",
+  "level": "B1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S4, component DIALOG (follow-up of S2: 3 turns of 40 s, 15 s preparation, no alternatives)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12: generic follow-up questions about the candidate's own presentation (plan 2026-12-04 step 6). Reviewed after the fact.",
+  "title": "Sprechen 4: Fragen zu Ihrer Präsentation",
+  "instruction": "Beantworten Sie die Fragen zu Ihrer Präsentation aus Teil 2.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihre Gesprächspartnerin, Frau Berger, hat Ihre Präsentation aus Teil 2 gehört. Sie stellt Ihnen jetzt drei Fragen dazu. Antworten Sie ausführlich und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 15,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Berger",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Vielen Dank für Ihre Präsentation. Was ist für Sie persönlich an diesem Thema am wichtigsten, und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich verstehe. Kennen Sie jemanden, der mit diesem Thema gute oder schlechte Erfahrungen gemacht hat? Erzählen Sie bitte ein bisschen davon."
+            }
+          },
+          {
+            "line": {
+              "say": "Danke schön. Ehrlich gesagt sehe ich dieses Thema ein bisschen anders als Sie. Warum finden Sie Ihre Meinung trotzdem richtig?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Frage 1: sagen, was am Thema persönlich am wichtigsten ist, und es begründen",
+          "Frage 2: von guten oder schlechten Erfahrungen anderer Menschen mit dem Thema erzählen",
+          "Frage 3: auf die andere Meinung eingehen und die eigene Meinung mit Gründen verteidigen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "auf jede Frage antworten",
+          "Beispiele nennen",
+          "die eigene Meinung begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dp5-r2",
+    "notes": "Dialogue review: 6 answers routed (3 cooperative, 3 contrary), every next line fits. Doable, natural, each line asks a question and works after cooperative and contrary answers for any topic."
+  }
+}

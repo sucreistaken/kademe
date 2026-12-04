@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s4-dialog/rueckfragen-1",
+  "level": "B1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S4, component DIALOG (follow-up of S2: 3 turns of 40 s, 15 s preparation, no alternatives)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12: generic follow-up questions about the candidate's own presentation (plan 2026-12-04 step 6). Reviewed after the fact.",
+  "title": "Sprechen 4: Fragen zu Ihrer Präsentation",
+  "instruction": "Beantworten Sie die Fragen zu Ihrer Präsentation aus Teil 2.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihre Gesprächspartnerin, Frau Berger, hat Ihre Präsentation aus Teil 2 gehört. Sie stellt Ihnen jetzt drei Fragen dazu. Antworten Sie ausführlich und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 15,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Berger",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Vielen Dank für Ihre Präsentation. Können Sie zu Ihrem Thema noch ein Beispiel aus Ihrem eigenen Leben erzählen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Danke. Wenn Sie bei diesem Thema etwas ändern könnten, was wäre das? Und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich fand Ihre Präsentation interessant. Aber ich glaube, viele Menschen sehen das anders als Sie. Was würden Sie diesen Menschen sagen?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Frage 1: ein konkretes Beispiel aus dem eigenen Leben zum Thema erzählen",
+          "Frage 2: eine Veränderung nennen und begründen",
+          "Frage 3: auf die Rückmeldung reagieren und die eigene Meinung gegen eine andere Sicht verteidigen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "auf jede Frage antworten",
+          "Beispiele nennen",
+          "die eigene Meinung begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dp5",
+    "notes": "Dialogue review: 6 answers routed (4 cooperative, 2 contrary), every next line fits. Three open questions (example, change, objection) work for any B1 topic and every routed line follows the answers, including the contrary ones."
+  }
+}

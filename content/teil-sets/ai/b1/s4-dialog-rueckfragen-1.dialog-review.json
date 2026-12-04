@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s4-dialog/rueckfragen-1",
+  "contentHash": "6cba2aaa7d7c33d3eab67c25e52765c023a6b96f12b819b5b458997815e31cc7",
+  "solver": "sonnet-dialog-review-dp5",
+  "overall": {
+    "fits": true,
+    "note": "Three open questions (example, change, objection) work for any B1 topic and every routed line follows the answers, including the contrary ones."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, meine Tochter hat mit zehn Jahren ein Handy bekommen. Am Anfang hat sie jeden Tag drei Stunden gespielt, und wir hatten oft Streit. Dann haben wir feste Zeiten gemacht.",
+      "topic": "Smartphones für Kinder",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wenn Sie bei diesem Thema etwas ändern könnten, was wäre das? Und warum?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich wohne seit zwei Jahren in Berlin. Hier ist es sehr laut, aber ich kann alles mit dem Bus erreichen. Das finde ich praktisch.",
+      "topic": "Leben in der Stadt",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wenn Sie bei diesem Thema etwas ändern könnten, was wäre das? Und warum?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Hm, ein Beispiel habe ich nicht. Ich kaufe nicht oft online.",
+      "topic": "Online einkaufen",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke. Wenn Sie bei diesem Thema etwas ändern könnten, was wäre das? Und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde ein Gesetz machen: Kinder unter zwölf Jahren bekommen kein Smartphone. Weil sie zuerst lernen sollen, draußen zu spielen.",
+      "topic": "Smartphones für Kinder",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ich fand Ihre Präsentation interessant. Aber ich glaube, viele Menschen sehen das anders als Sie. Was würden Sie diesen Menschen sagen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde mehr Parks bauen, weil die Stadt dann ruhiger und grüner ist.",
+      "topic": "Leben in der Stadt",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ich fand Ihre Präsentation interessant. Aber ich glaube, viele Menschen sehen das anders als Sie. Was würden Sie diesen Menschen sagen?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Weiß ich nicht. Ich möchte nichts ändern.",
+      "topic": "Online einkaufen",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Ich fand Ihre Präsentation interessant. Aber ich glaube, viele Menschen sehen das anders als Sie. Was würden Sie diesen Menschen sagen?"
+    }
+  ]
+}
