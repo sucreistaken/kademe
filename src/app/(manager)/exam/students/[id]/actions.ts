@@ -350,8 +350,9 @@ export async function acceptAsCorrect(formData: FormData) {
   const tab = String(formData.get("tab") ?? "");
   if (!row) redirect("/exam/students");
   if (row.final || !row.ended) redirect(back(row.assessmentId, tab));
-  if (!isObjectiveSection(row.run.section)) redirect(back(row.assessmentId, tab));
   const snapshot = row.response.itemSnapshot;
+  // Key-scored answers only: an objective section's, or a gap item inside Schreiben (a Teil exam's form, A1 W1).
+  if (!isObjectiveSection(row.run.section) && snapshot.type !== "GAP_FILL") redirect(back(row.assessmentId, tab));
   const existing = (await loadAcceptances(user.orgId, [row.response.id]))[row.response.id];
   let score = 1;
   let gapId: string | null = null;

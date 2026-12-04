@@ -245,6 +245,42 @@ describe("TeilResultPage, grading and short answers", () => {
     expect(out).toContain("Als geprüft markieren");
     expect(out).toContain("1 Kurzantworten warten auf eine Prüfung.");
   });
+
+  // A1 Schreiben 1: an invented form, two fields typed, one of them not in the key.
+  const form = {
+    id: "wf",
+    sectionRunId: "run-WRITING",
+    sequence: 1,
+    score: 0.5,
+    answer: { gaps: { g1: "Anna", g2: "Hamburgg" } },
+    itemSnapshot: {
+      prompt: "Füllen Sie das Formular aus.\n\nVorname: {{g1}}\nWohnort: {{g2}}",
+      level: "A1",
+      section: "WRITING",
+      type: "GAP_FILL",
+      skillTag: "writing.form",
+      content: { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }] },
+      key: { kind: "GAP", answers: { g1: ["Anna"], g2: ["Hamburg"] } },
+      teil: { part: "W1", format: "FORM", title: "Schreiben 1" },
+    },
+  };
+  const a1 = freezeTeil("VERIFICATION", "A1", ["W"]);
+
+  it("lists a form's unmatched field with its gap, so accepting it takes that field only", async () => {
+    const out = await page(view({ config: a1, responses: [form] }));
+    expect(text(out)).toContain("Hamburgg");
+    expect(text(out)).toContain("Schreiben 1");
+    expect(out).toMatch(/name="gapId" value="g2"/);
+  });
+
+  it("the Schreiben tab reviews the form by its key and keeps the task count to the graded tasks", async () => {
+    const task = { id: "wt", sectionRunId: "run-WRITING", sequence: 2, score: null, answer: { text: "Liebe Anna, ich komme am Samstag." }, itemSnapshot: { prompt: "Schreiben Sie eine Nachricht.", level: "A1", section: "WRITING", type: "WRITING_PROMPT", teil: { part: "W2", format: "TEXT", title: "Schreiben 2" } } };
+    const out = await page(view({ config: a1, responses: [form, task] }), { tab: "WRITING" });
+    const words = text(out);
+    expect(out).toMatch(/name="gapId" value="g2"/);
+    expect(words).toContain("Schreiben 2 · Aufgabe 1 von 1");
+    expect(words).not.toContain("Schreiben 1 · Aufgabe");
+  });
 });
 
 describe("IntegrityPanel with two sittings", () => {

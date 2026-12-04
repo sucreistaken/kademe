@@ -1,7 +1,7 @@
 import type { PanelLocale } from "@/i18n/locale";
 import type { ChecklistTask } from "@/lib/exam/finalize-blockers";
-import { canAcceptAsCorrect } from "@/lib/exam/review-rows";
 import type { ComputedResult } from "@/lib/exam/result";
+import { teilUnmatchedAnswers } from "@/lib/exam/teil/computed";
 import { SITTING_OF, TEIL_MODULE_ORDER, type ResolvedTeilConfig, type TeilPurpose } from "@/lib/exam/teil/config";
 import { TEIL_MODULE_DE, teilFocusLabel, teilPartLabel } from "@/lib/exam/teil/labels";
 import { TEIL_CRITERION_LABEL_DE } from "@/lib/exam/teil/rubric";
@@ -331,20 +331,32 @@ export function teilChecklistTasks(
   return out;
 }
 
-export type TeilShortAnswer = { responseId: string; part: string; label: string; text: string; sequence: number };
+/** One listed answer: a short answer as a whole (`gapId` null) or one typed field of a form or gap text. */
+export type TeilShortAnswer = { responseId: string; gapId: string | null; part: string; label: string; text: string; sequence: number };
 
 /**
- * The short answers the teacher should look at (plan D11): a typed SHORT answer of a Teil item that matches none of
- * the key's accepted spellings and that no teacher accepted yet. "Accept as correct" (the existing action) or
- * "checked" clears them; the same rule as P2's `unmatchedShort`.
+ * The typed answers the teacher should look at (plan D11): every answer of a Teil item that matches none of the key's
+ * accepted spellings and that no teacher accepted yet, a short answer whole or a form's field one by one. The very
+ * list P2 counts (`teilUnmatchedAnswers`, the result's `shortCheck.unmatched`), so the blocker's number and the list
+ * on screen never disagree. "Accept as correct" (the existing action, per field for a form) or "checked" clears them.
  */
 export function unmatchedShortAnswers(
-  responses: ReadonlyArray<{ id: string; sequence: number; answer: ItemAnswer | null; score: number | null; itemSnapshot: ItemSnapshot }>,
-  acceptances: Readonly<Record<string, unknown>>,
+  responses: ReadonlyArray<{ id: string; sequence: number; answer: ItemAnswer | null; score: number | null; itemSnapshot: ItemSnapshot; notReached?: boolean }>,
+  acceptances: Readonly<Record<string, { gapIds: string[] } | undefined>>,
 ): TeilShortAnswer[] {
   return responses
-    .filter((r) => r.itemSnapshot.teil?.format === "SHORT" && canAcceptAsCorrect(r) && !acceptances[r.id])
-    .map((r) => ({ responseId: r.id, part: r.itemSnapshot.teil!.part, label: teilPartLabel(r.itemSnapshot.teil!.part), text: (r.answer?.text ?? "").trim(), sequence: r.sequence }))
+    .flatMap((r) => {
+      const part = r.itemSnapshot.teil?.part;
+      if (!part) return [];
+      return teilUnmatchedAnswers({ ...r, notReached: r.notReached ?? false }, acceptances[r.id]).map((u) => ({
+        responseId: r.id,
+        gapId: u.gapId,
+        part,
+        label: teilPartLabel(part),
+        text: u.given,
+        sequence: r.sequence,
+      }));
+    })
     .sort((a, b) => a.sequence - b.sequence);
 }
 

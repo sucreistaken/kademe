@@ -165,6 +165,17 @@ describe("acceptAsCorrect", () => {
     expect(writes).toEqual([]);
   });
 
+  it("a Teil form's typed field inside Schreiben (A1 W1) is accepted like any gap; a writing task never", async () => {
+    store.found = found({ run: { id: "run1", attemptId: "t1", section: "WRITING" } }, { itemSnapshot: { ...gapSnapshot, skillTag: "writing.form" } });
+    await expect(acceptAsCorrect(form({ responseId: "r1", gapId: "g2", tab: "WRITING" }))).rejects.toThrow(/^REDIRECT .*undo=accept&response=r1&gap=g2/);
+    expect(writes[0]).toMatchObject({ kind: "update", values: { score: 0.5 } });
+    writes.length = 0;
+    const prompt = { type: "WRITING_PROMPT", content: { kind: "WRITING", minWords: 20, maxWords: 40 }, key: null };
+    store.found = found({ run: { id: "run1", attemptId: "t1", section: "WRITING" } }, { itemSnapshot: prompt, answer: { text: "Hallo" } });
+    await expect(acceptAsCorrect(form({ responseId: "r1", tab: "WRITING" }))).rejects.toThrow(/^REDIRECT /);
+    expect(writes).toEqual([]);
+  });
+
   it("does not accept a short text twice", async () => {
     store.found = found({}, { score: 0, itemSnapshot: shortSnapshot, answer: { text: "Bonn" } });
     store.accepted = { r1: { originalScore: 0, originalCorrect: false, gapIds: [] } };

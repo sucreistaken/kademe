@@ -349,7 +349,7 @@ export function TeilShortAnswersCard({
       <p className="mt-1 text-[13px] text-ink-2">{decisive && checkedBy === null ? t("teilPanel.shortsDecisive") : t("teilPanel.shortsText")}</p>
       <ul className="mt-3 divide-y divide-line">
         {answers.map((a) => (
-          <li key={a.responseId} className="flex flex-wrap items-center justify-between gap-3 py-2">
+          <li key={`${a.responseId}:${a.gapId ?? ""}`} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span className="text-[13.5px]">
               <span lang="de" className="font-semibold text-ink">
                 {a.label}
@@ -361,6 +361,7 @@ export function TeilShortAnswersCard({
             {canGrade ? (
               <form action={acceptAsCorrect}>
                 <input type="hidden" name="responseId" value={a.responseId} />
+                {a.gapId ? <input type="hidden" name="gapId" value={a.gapId} /> : null}
                 <input type="hidden" name="tab" value="summary" />
                 <button type="submit" title={t("resultReview.acceptHint")} className="whitespace-nowrap rounded-[8px] border border-line-strong px-2 py-0.5 text-[12px] font-medium text-ink hover:bg-canvas">
                   {t("resultReview.accept")}

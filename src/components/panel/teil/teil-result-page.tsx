@@ -130,10 +130,12 @@ export async function TeilResultPage({
   };
   const errorText = sp.error ? (errors[sp.error] ?? t("result.errNotReady")) : null;
 
-  // The first tab lists the short answers to check; an objective tab reviews its own questions.
-  const acceptanceSections = tab === "summary" ? view.sections.filter((s) => isObjectiveSection(s as Section)) : isObjectiveSection(tab as Section) ? [tab] : [];
+  // The first tab lists the typed answers to check (a form's fields inside Schreiben too); an objective tab reviews its
+  // own questions, and the Schreiben tab its form (A1 W1), which is key-scored like them.
+  const acceptanceSections = tab === "summary" ? view.sections : isObjectiveSection(tab as Section) || tab === "WRITING" ? [tab] : [];
   const acceptances = await loadAcceptances(user.orgId, acceptanceSections.flatMap((s) => responsesFor(s).map((r) => r.id)));
   const shortAnswers = tab === "summary" ? unmatchedShortAnswers(acceptanceSections.flatMap(responsesFor), acceptances) : [];
+  const isForm = (r: { itemSnapshot: { type: string } }) => r.itemSnapshot.type === "GAP_FILL";
 
   const integrity = tab === "integrity" && attempt ? await loadIntegrityView(attempt.id) : null;
   const canWatch = can(user, "media:view");
@@ -284,7 +286,11 @@ export async function TeilResultPage({
           {tab === "WRITING" || tab === "SPEAKING" ? (
             <div className="flex flex-col gap-8">
               {responsesFor(tab).length === 0 ? <p className="text-[14px] text-muted">{runFor(tab)?.submittedAt ? t("courseResult.noTasks") : t("result.inProgress")}</p> : null}
-              {responsesFor(tab).map((r, i, all) => {
+              {/* A form (A1 W1) is scored by its key: reviewed and accepted field by field like an objective module. */}
+              {responsesFor(tab).some(isForm) ? (
+                <ObjectiveSection t={t} section={tab as Section} tab={tab} responses={responsesFor(tab).filter(isForm)} run={runFor(tab)} acceptances={acceptances} canGrade={canGrade && !final} level={null} />
+              ) : null}
+              {responsesFor(tab).filter((r) => !isForm(r)).map((r, i, all) => {
                 const media = view.media.find((m) => m.id === r.answer?.mediaAssetId);
                 const transcript = view.transcripts.find((x) => x.mediaAssetId === media?.id);
                 const src = media ? view.mediaUrls[media.id] : undefined;

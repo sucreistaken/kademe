@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ComputedResult } from "@/lib/exam/result";
 import { freezeTeil } from "@/lib/exam/teil/config";
+import { teilUnmatchedAnswers } from "@/lib/exam/teil/computed";
 import { computeTeilResult, displayScore, type TeilPartInput, type TeilResultInput } from "@/lib/exam/teil/scoring";
 import type { TeilSkill } from "@/lib/exam/teil/types";
 import type { ItemSnapshot } from "@/lib/exam/types";
@@ -266,9 +267,29 @@ describe("unmatchedShortAnswers", () => {
   it("lists typed short answers the key did not take and nobody accepted", () => {
     const rows = [r("a", 3, "Bahnhof ", 0), r("b", 1, "Rathaus", 0), r("c", 2, "Markt", 1), r("d", 4, "", 0), r("e", 5, "Post", 0), r("f", 6, "x", 0, "MC3", "SINGLE_CHOICE")];
     expect(unmatchedShortAnswers(rows, { e: { gapIds: [] } })).toEqual([
-      { responseId: "b", part: "H3", label: "Hören 3", text: "Rathaus", sequence: 1 },
-      { responseId: "a", part: "H3", label: "Hören 3", text: "Bahnhof", sequence: 3 },
+      { responseId: "b", gapId: null, part: "H3", label: "Hören 3", text: "Rathaus", sequence: 1 },
+      { responseId: "a", gapId: null, part: "H3", label: "Hören 3", text: "Bahnhof", sequence: 3 },
     ]);
+  });
+
+  it("lists a form's typed fields the key did not take, field by field, exactly as P2 counts them (teilUnmatchedAnswers)", () => {
+    const formSnapshot = {
+      type: "GAP_FILL",
+      skillTag: "writing.form",
+      teil: { part: "W1", format: "FORM" },
+      content: { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }, { id: "g3" }] },
+      key: { kind: "GAP", answers: { g1: ["Anna"], g2: ["Berlin"], g3: ["12"] } },
+    } as unknown as ItemSnapshot;
+    const formRow = { id: "w", sequence: 1, answer: { gaps: { g1: "Anna", g2: "Berlinn", g3: "zwölf" } }, score: 1 / 3, itemSnapshot: formSnapshot };
+    const listed = unmatchedShortAnswers([formRow], {});
+    expect(listed).toEqual([
+      { responseId: "w", gapId: "g2", part: "W1", label: "Schreiben 1", text: "Berlinn", sequence: 1 },
+      { responseId: "w", gapId: "g3", part: "W1", label: "Schreiben 1", text: "zwölf", sequence: 1 },
+    ]);
+    expect(listed.length).toBe(teilUnmatchedAnswers({ ...formRow, notReached: false }, undefined).length);
+    // An accepted field leaves the list; a not reached item lists nothing.
+    expect(unmatchedShortAnswers([formRow], { w: { gapIds: ["g2"] } }).map((x) => x.gapId)).toEqual(["g3"]);
+    expect(unmatchedShortAnswers([{ ...formRow, notReached: true }], {})).toEqual([]);
   });
 });
 
