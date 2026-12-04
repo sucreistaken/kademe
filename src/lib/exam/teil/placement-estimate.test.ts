@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { eap } from "../adaptive";
 import type { ComputedResult } from "../result";
 import { CLOZE_SKILL_TAG, WORD_BANK_SKILL_TAG, type ItemContent, type ItemKey, type ItemSnapshot, type ItemType } from "../types";
-import { capPlacementAtC1, teilPlacementObservation, teilPlacementPosterior } from "./placement-estimate";
+import { poolPosteriors } from "../result";
+import { capPlacementAtC1, guessingShare, poolTeilPlacementPosteriors, teilPlacementObservation, teilPlacementPosterior } from "./placement-estimate";
 
 const snapshot = (type: ItemType, skillTag: string, content: ItemContent, key: ItemKey, difficulty = -0.5): ItemSnapshot => ({
   id: "i",
@@ -143,5 +144,50 @@ describe("capPlacementAtC1", () => {
     const out = capPlacementAtC1(b2, { overallOverridden: false });
     expect(out).toEqual(b2);
     expect(out.placement?.cappedAtC1).toBeUndefined();
+  });
+});
+
+describe("poolTeilPlacementPosteriors", () => {
+  const prior = { mean: -0.5, sd: 1.5 };
+
+  it("counts the shared prior once: normal sections pool to the prior times each section's evidence", () => {
+    // Two sections with normal evidence N(1, 0.6) and N(2, 0.8) on top of the prior.
+    const evidence = [
+      { mean: 1, sd: 0.6 },
+      { mean: 2, sd: 0.8 },
+    ];
+    const posteriorOf = (e: { mean: number; sd: number }) => poolPosteriors([prior, e])!;
+    const pooled = poolTeilPlacementPosteriors(evidence.map(posteriorOf), prior)!;
+    const once = poolPosteriors([prior, ...evidence])!;
+    expect(pooled.mean).toBeCloseTo(once.mean, 12);
+    expect(pooled.sd).toBeCloseTo(once.sd, 12);
+    // poolPosteriors counts the prior twice here and pulls the mean toward it.
+    expect(poolPosteriors(evidence.map(posteriorOf))!.mean).toBeLessThan(once.mean);
+  });
+
+  it("returns one section's posterior as it is, and null without a section", () => {
+    const one = { mean: 0.7, sd: 0.5 };
+    const pooled = poolTeilPlacementPosteriors([one], prior)!;
+    expect(pooled.mean).toBeCloseTo(0.7, 12);
+    expect(pooled.sd).toBeCloseTo(0.5, 12);
+    expect(poolTeilPlacementPosteriors([], prior)).toBeNull();
+  });
+
+  it("ignores a section whose posterior is not narrower than the prior", () => {
+    const pooled = poolTeilPlacementPosteriors([{ mean: 0.7, sd: 0.5 }, { mean: 3, sd: 1.6 }], prior)!;
+    expect(pooled.mean).toBeCloseTo(0.7, 12);
+  });
+});
+
+describe("guessingShare", () => {
+  it("is 1 with nothing blank, 0 with blanks and nothing wrong", () => {
+    expect(guessingShare([{ guess: 0.5, wrong: 3, blank: 0 }])).toBe(1);
+    expect(guessingShare([{ guess: 0.25, wrong: 0, blank: 0 }])).toBe(1);
+    expect(guessingShare([{ guess: 1 / 3, wrong: 0, blank: 4 }])).toBe(0);
+  });
+
+  it("counts a wrong answer as a guess that missed: W / (W + B), W = wrong / (1 - floor)", () => {
+    // 2 wrong at a floor of a half: 4 guessed units; 4 blank: share 4 / 8.
+    expect(guessingShare([{ guess: 0.5, wrong: 2, blank: 1 }, { guess: 1 / 3, wrong: 0, blank: 3 }])).toBeCloseTo(0.5, 12);
   });
 });

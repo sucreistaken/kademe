@@ -41,6 +41,46 @@ export function teilPlacementPosterior(rows: ReadonlyArray<{ itemSnapshot: ItemS
   return eap(observations, prior);
 }
 
+/**
+ * The pooled estimate of a Teil placement's objective sections with their shared prior counted once (FOUNDATION F2).
+ * Each section's posterior is `eap` from the same `prior`; taken as normal, a section's own evidence is its posterior
+ * over the prior (precision 1/sd^2 - 1/prior.sd^2, natural mean m/sd^2 - prior.mean/prior.sd^2), and the pooled
+ * posterior is the prior times every section's evidence. `poolPosteriors` multiplies the posteriors and so counts the
+ * prior once per section, which pulls a strong or weak student toward the prior's centre. A section whose posterior is
+ * not narrower than the prior adds nothing. Null without a section.
+ */
+export function poolTeilPlacementPosteriors(ps: readonly Posterior[], prior: Posterior): Posterior | null {
+  const usable = ps.filter((p) => p.sd > 0);
+  if (usable.length === 0) return null;
+  const priorPrecision = 1 / (prior.sd * prior.sd);
+  let precision = priorPrecision;
+  let natural = prior.mean * priorPrecision;
+  for (const p of usable) {
+    const own = 1 / (p.sd * p.sd) - priorPrecision;
+    if (own <= 0) continue;
+    precision += own;
+    natural += p.mean / (p.sd * p.sd) - prior.mean * priorPrecision;
+  }
+  return { mean: natural / precision, sd: Math.sqrt(1 / precision) };
+}
+
+/** One component's answers for `guessingShare`: its guessing floor, its wrong answered units and its blank units. */
+export type GuessTally = { guess: number; wrong: number; blank: number };
+
+/**
+ * The share of the units a student did not know that they guessed rather than left blank, over a section's components
+ * (a what-if of the placement simulation, not wired into the engine). A unit not known is guessed with share g and
+ * then wrong with 1 - floor, or left blank with 1 - g; so g = W / (W + B) with W = sum of wrong / (1 - floor) and B
+ * the blank units. Nothing blank (or nothing unknown): 1, the engine's assumption that every unknown unit is guessed.
+ * Scaling a section's floors by it keeps a student who leaves blanks from being read as guessing badly.
+ */
+export function guessingShare(tallies: readonly GuessTally[]): number {
+  const blank = tallies.reduce((sum, t) => sum + t.blank, 0);
+  if (blank === 0) return 1;
+  const wrong = tallies.reduce((sum, t) => sum + t.wrong / Math.max(1e-9, 1 - t.guess), 0);
+  return wrong / (wrong + blank);
+}
+
 const capped = (level: ResultLevel | null): ResultLevel | null => (level === "C2" ? "C1" : level);
 
 /**

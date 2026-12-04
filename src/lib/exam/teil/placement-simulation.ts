@@ -5,7 +5,7 @@ import { poolPosteriors } from "../result";
 import { CEFR_LEVELS, isObjectiveSection, type ResultLevel } from "../types";
 import type { TeilFrozenPart } from "./config";
 import { freezeTeilPlacement, teilPlacementStage, TEIL_PLACEMENT_SECTIONS, type ResolvedTeilPlacement } from "./placement";
-import { TEIL_PLACEMENT_GAPS_PER_WEIGHT } from "./placement-estimate";
+import { guessingShare, poolTeilPlacementPosteriors, TEIL_PLACEMENT_GAPS_PER_WEIGHT, type GuessTally } from "./placement-estimate";
 import type { TeilFormat } from "./types";
 
 /*
@@ -90,6 +90,18 @@ export type TeilPlacementSimOptions = {
   gapWeight?: number;
   /** What-if: the prior sd of each section's estimate instead of the engine's PLACEMENT prior, 1.5. */
   priorSd?: number;
+  /**
+   * What-if: how the sections are pooled. "SECTIONS" (the engine, `poolPosteriors`: each section's prior counted once
+   * per section) or "PRIOR_ONCE" (`poolTeilPlacementPosteriors`: the shared prior counted once). Default "SECTIONS".
+   */
+  pooling?: "SECTIONS" | "PRIOR_ONCE";
+  /** What-if: scale a section's guessing floors by the share of unknown units the student guessed (`guessingShare`). */
+  floorsFromBlanks?: boolean;
+  /**
+   * What-if: an extra objective block after listening, from the pooled estimate then (a confirmation stage); its
+   * minutes are added and it is estimated as one more section.
+   */
+  confirm?: (pooled: Posterior | null) => readonly TeilFrozenPart[];
 };
 
 /** Accuracy per true level, as `simulateFixedForm` gives it, and the routes' template minutes per true level. */
@@ -124,13 +136,11 @@ export function runTeilPlacementSimulation(o: TeilPlacementSimOptions): TeilPlac
       const draw = rng();
       const theta = level === "A0" ? PRE_A1_CUT - 1 + draw : BAND_CENTER[level] - 0.5 + draw;
       const posteriors: Posterior[] = [];
-      let taken = 0;
-      for (const section of TEIL_PLACEMENT_SECTIONS) {
-        const stage = teilPlacementStage(tp, section, poolPosteriors(posteriors)?.mean ?? null);
-        taken += stage.minutes;
-        if (!isObjectiveSection(section)) continue;
+      const pool = (): Posterior | null => (o.pooling === "PRIOR_ONCE" ? poolTeilPlacementPosteriors(posteriors, prior) : poolPosteriors(posteriors));
+      const take = (parts: readonly TeilFrozenPart[]) => {
         const observations: Observation[] = [];
-        for (const part of stage.parts) {
+        const tallies: GuessTally[] = [];
+        for (const part of parts) {
           const b = BAND_CENTER[part.level];
           const onThisPart = theta + o.partEffectSd * normal(rng);
           for (const c of part.components) {
@@ -141,11 +151,28 @@ export function runTeilPlacementSimulation(o: TeilPlacementSimOptions): TeilPlac
             const guess = floors ? unit.guess : 0;
             const weight = (isGapFormat(c.format) && o.gapWeight !== undefined ? o.gapWeight : unit.weight) * c.units;
             observations.push({ b, score: right / c.units, weight, ...(guess > 0 ? { guess } : {}) });
+            // A student who leaves blanks answers only right units; one who guesses leaves nothing blank.
+            tallies.push({ guess: unit.guess, wrong: blanks ? 0 : c.units - right, blank: blanks ? c.units - right : 0 });
           }
         }
+        if (o.floorsFromBlanks) {
+          const share = guessingShare(tallies);
+          for (const ob of observations) if (ob.guess) ob.guess *= share;
+        }
         if (observations.length > 0) posteriors.push(eap(observations, prior));
+      };
+      let taken = 0;
+      for (const section of TEIL_PLACEMENT_SECTIONS) {
+        const stage = teilPlacementStage(tp, section, pool()?.mean ?? null);
+        taken += stage.minutes;
+        if (isObjectiveSection(section)) take(stage.parts);
+        const extra = section === "LISTENING" && o.confirm ? o.confirm(pool()) : [];
+        if (extra.length > 0) {
+          taken += extra.reduce((sum, p) => sum + p.minutes, 0);
+          take(extra);
+        }
       }
-      const pooled = poolPosteriors(posteriors);
+      const pooled = pool();
       const raw: ResultLevel = pooled ? resultLevelFromTheta(pooled.mean) : "A0";
       const got: ResultLevel = raw === "C2" ? "C1" : raw;
       const signed = levelIndex(got) - levelIndex(level);

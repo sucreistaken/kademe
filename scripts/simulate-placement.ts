@@ -31,12 +31,15 @@
  * they do not know blank: exact / within one / placed too high / placed too low, the mean exact over A1 to C1, the
  * route's minutes per true level and the Teil gate (`teilPlacementGateFailures`). Rows: the default route (gaps / 2,
  * src/lib/exam/teil/placement-estimate.ts), the plan as written (gaps / 4) and the variants tried
- * (docs/EXAM-ENGINE.md, "Teil setleriyle yerleştirme").
+ * (docs/EXAM-ENGINE.md, "Teil setleriyle yerleştirme"), with the tuning round of 2026-12-04 (prior counted once,
+ * floors from blanks, a confirmation stage, a Goethe-like multistage route).
  */
 import { section, type BlueprintConfig, type SectionConfig } from "@/lib/exam/blueprint";
 import { gateFailures, simulateFixedForm, type FormAccuracy, type SimulationOptions } from "@/lib/exam/form-simulation";
 import { examTemplateByKey } from "@/lib/exam/templates";
-import { BAND_CENTER } from "@/lib/exam/cefr";
+import { BAND_CENTER, RESULT_CUTS } from "@/lib/exam/cefr";
+import { freezePart } from "@/lib/exam/teil/config";
+import { teilPart } from "@/lib/exam/teil/template";
 import { freezeTeilPlacement, TEIL_PLACEMENT_GRAMMAR_LEVELS, TEIL_PLACEMENT_PARTS } from "@/lib/exam/teil/placement";
 import { runTeilPlacementSimulation, teilPlacementGateFailures, type TeilPlacementSimOptions } from "@/lib/exam/teil/placement-simulation";
 import type { TeilLevel } from "@/lib/exam/teil/types";
@@ -130,6 +133,8 @@ const header = `| form | ${COLUMNS.join(" | ")} |\n|---|${COLUMNS.map(() => "---
 
 /** Teil placement variants: grammar levels, the estimate's guessing floors and gap weight; what-ifs are marked. */
 type TeilVariant = { name: string; grammar?: TeilLevel[]; opts?: Partial<TeilPlacementSimOptions> };
+const frozen = (level: TeilLevel, id: string) => freezePart(teilPart(level, id)!);
+const PRIOR_ONCE_BLANKS: Partial<TeilPlacementSimOptions> = { pooling: "PRIOR_ONCE", floorsFromBlanks: true };
 const TEIL_VARIANTS: TeilVariant[] = [
   { name: "Teil, default (gaps / 2)" },
   { name: "Teil, plan as written (gaps / 4)", opts: { gapWeight: 1 / 4 } },
@@ -138,6 +143,22 @@ const TEIL_VARIANTS: TeilVariant[] = [
   { name: "variant: gaps / 1", opts: { gapWeight: 1 } },
   { name: "variant: gaps / 1, grammar A2 + B2", grammar: ["A2", "B2"], opts: { gapWeight: 1 } },
   { name: "what-if, not a knob: section prior sd 2.0 (gaps / 2)", opts: { priorSd: 2 } },
+  // Tuning round 2026-12-04: none of these is the default (none keeps A1-C1 within 2 points of today for both students).
+  { name: "fix: prior counted once", opts: { pooling: "PRIOR_ONCE" } },
+  { name: "(c) prior once + floors from blanks", opts: PRIOR_ONCE_BLANKS },
+  {
+    name: "(a) (c) + confirmation C1 Hoeren 2 at B2 or higher",
+    opts: { ...PRIOR_ONCE_BLANKS, confirm: (p) => (p && p.mean >= RESULT_CUTS[3] ? [frozen("C1", "H2")] : []) },
+  },
+  {
+    name: "(a') (c) + confirmation B2 Hoeren 2 at C1",
+    opts: { ...PRIOR_ONCE_BLANKS, confirm: (p) => (p && p.mean >= RESULT_CUTS[4] ? [frozen("B2", "H2")] : []) },
+  },
+  {
+    name: "(b) multistage: grammar B1 only, then B2 Hoeren 2 at C1 or A2 Hoeren 1 below B2",
+    grammar: ["B1"],
+    opts: { ...PRIOR_ONCE_BLANKS, confirm: (p) => (p && p.mean >= RESULT_CUTS[4] ? [frozen("B2", "H2")] : p && p.mean < RESULT_CUTS[3] ? [frozen("A2", "H1")] : []) },
+  },
 ];
 
 function teilTables(): void {

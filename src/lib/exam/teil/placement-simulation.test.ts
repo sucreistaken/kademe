@@ -99,6 +99,21 @@ describe("simulateTeilPlacement", () => {
     }
   });
 
+  it("leaves the default unchanged under the what-ifs that do not apply, and adds a confirmation block's minutes", () => {
+    const o = { runs: 100, seed: 5, partEffectSd: 0.5, trueLevels: ["B2"] as const };
+    const plain = runTeilPlacementSimulation(o);
+    // A student who guesses leaves nothing blank: the floors stay as they are.
+    expect(runTeilPlacementSimulation({ ...o, floorsFromBlanks: true })).toEqual(plain);
+    const extra = freezeTeilPlacement().parts.find((p) => p.skill === "H" && p.level === "C1")!;
+    const confirmed = runTeilPlacementSimulation({ ...o, confirm: () => [extra] });
+    // Every run takes the block on top of a route (its draws change the later routes, so not the same ones).
+    const { min, max } = teilPlacementMinutes();
+    expect(confirmed.minutes.B2!.min).toBeGreaterThanOrEqual(min + extra.minutes);
+    expect(confirmed.minutes.B2!.max).toBeLessThanOrEqual(max + extra.minutes);
+    // The prior counted once moves the estimate, so the placements differ.
+    expect(runTeilPlacementSimulation({ ...o, pooling: "PRIOR_ONCE" }).accuracy).not.toEqual(plain.accuracy);
+  });
+
   // The gate of plan conflict 2 against today's placement with the guessing gate's options (templates.test.ts).
   describe.each([2026, 7])("passes the Teil placement gate at seed %s", (seed) => {
     it("against today's placement", () => {
