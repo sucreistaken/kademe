@@ -1,3 +1,32 @@
 {
-  "teilExam": {}
+  "teilExam": {
+    "parts": "{n, plural, one {# parte} other {# partes}}",
+    "partsTitle": "Partes de esta sección",
+    "omitted": "No forma parte de este examen: {parts}",
+    "sittingOf": "Sesión {n} de {total}",
+    "sittingMinutes": "Sesión {n}: {minutes} min",
+    "sittingsNote": "Puede hacer una pausa entre las dos sesiones.",
+    "titleFinal": "Examen final de alemán {level}",
+    "ruleGrammar": "Cada parte indica cómo rellenar sus huecos: elija una opción o una palabra.",
+    "ruleListening": "Cuántas veces suena una grabación depende de la parte (una o dos veces); el reproductor muestra cuántas escuchas le quedan. No se puede avanzar. Se recomiendan auriculares.",
+    "ruleSpeaking": "Cada tarea tiene un tiempo de preparación y después empieza la grabación. Responda en voz alta en alemán.",
+    "durSeconds": "{n} s",
+    "durMinutes": "{n} min",
+    "durMinutesSeconds": "{m} min {s} s",
+    "expectTimes": "{think} para pensar, {answer} para hablar",
+    "questionsTitle": "Preguntas",
+    "stepOf": "Pregunta {n} de {total}",
+    "stepLeft": "{time} para esta pregunta",
+    "nextQuestion": "Siguiente pregunta",
+    "sourceText": "Texto de esta tarea",
+    "sourceAudio": "Grabación de esta tarea",
+    "sourceFirst": "Escuche primero la grabación. El tiempo de preparación empieza cuando termina.",
+    "formLabel": "Formulario",
+    "breakTitle": "La sesión 1 ha terminado",
+    "breakPause": "Ahora puede hacer una pausa y cerrar esta página.",
+    "breakNext": "La sesión 2 ({modules}, unos {minutes} min) empieza tras una nueva comprobación del equipo y una nueva foto suya.",
+    "breakLastDay": "Puede volver con el mismo enlace hasta el {date}.",
+    "breakStart": "Continuar con la sesión 2",
+    "breakWait": "Espere a que se envíe la grabación de la sesión 1."
+  }
 }

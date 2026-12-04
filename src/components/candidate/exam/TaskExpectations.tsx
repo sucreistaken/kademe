@@ -2,6 +2,7 @@
 
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { writingLength, type WritingLength, type WritingLengthFields } from "@/lib/exam/writing-length";
+import { durationParts, MINUTES_FROM_SECONDS } from "./teil-screens";
 
 type Expectations = (
   | ({ section: "WRITING" } & WritingLengthFields)
@@ -30,6 +31,28 @@ export function lengthExpectation(t: TypedT<"examItems">, length: WritingLength)
   }
 }
 
+/** A duration as the candidate reads it: "30 s" below two minutes, "20 min" (or "2 min 30 s") from two minutes on. */
+export function durationText(te: TypedT<"teilExam">, seconds: number): string {
+  const d = durationParts(seconds);
+  switch (d.kind) {
+    case "SECONDS":
+      return te("durSeconds", { n: d.seconds });
+    case "MINUTES":
+      return te("durMinutes", { n: d.minutes });
+    case "MINUTES_SECONDS":
+      return te("durMinutesSeconds", { m: d.minutes, s: d.seconds });
+  }
+}
+
+/**
+ * The times line of a speaking task. Below two minutes each, the line every exam has always shown ("30 s to think,
+ * 60 s to speak"); a longer time (an official C1 task prepares for 20 minutes) is said in minutes, never "1200 s".
+ */
+export function speakingTimesLine(t: TypedT<"examItems">, te: TypedT<"teilExam">, think: number, answer: number): string {
+  if (think < MINUTES_FROM_SECONDS && answer < MINUTES_FROM_SECONDS) return t("expectTimes", { think, answer });
+  return te("expectTimes", { think: durationText(te, think), answer: durationText(te, answer) });
+}
+
 /**
  * What a writing or speaking task expects, said before the candidate starts:
  * the length or the times, and what the answer is looked at for. The list is
@@ -40,10 +63,11 @@ export function lengthExpectation(t: TypedT<"examItems">, length: WritingLength)
  */
 export function TaskExpectations(props: Expectations) {
   const t = useT("examItems");
+  const te = useT("teilExam");
   const line =
     props.section === "WRITING"
       ? lengthExpectation(t, writingLength(props))
-      : t("expectTimes", { think: props.thinkSeconds, answer: props.answerSeconds });
+      : speakingTimesLine(t, te, props.thinkSeconds, props.answerSeconds);
   return (
     <div id={props.id} className="mt-5 rounded-[12px] bg-canvas px-4 py-3" data-role="assessment">
       <div className="text-overline uppercase text-muted">{t("assessTitle")}</div>

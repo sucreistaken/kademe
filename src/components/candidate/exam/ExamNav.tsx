@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { progressState } from "@/components/candidate/exam/answer-progress";
 import { edgeFadeMask, overflowEdges } from "@/components/candidate/exam/exam-bar";
 import type { NavEntry } from "@/lib/exam/navigation";
+import { teilPartLabelOf } from "@/lib/exam/safe";
+import { partStarts, type PartNavEntry } from "./teil-screens";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
@@ -115,11 +117,22 @@ export function NavStrip({
       observer?.disconnect();
     };
   }, [compact, entries.length]);
-  const cells = entries.map((e) => {
+  // A Teil exam's entries name their part: a thin divider opens each part after the first, and the first cell of
+  // every part says the part's name to a screen reader ("Lesen 2, Question 6, ..."). Nothing changes without parts.
+  const starts = partStarts(entries);
+  const cells = entries.flatMap((e, i) => {
     const state = progressState(e);
     const here = Array.isArray(current) ? current.includes(e.sequence) : e.sequence === current;
-    const label = [n("cell", { n: e.sequence }), status[state], e.flagged ? n("statusFlagged") : null].filter(Boolean).join(", ");
-    return (
+    const part = (e as PartNavEntry).part;
+    const opensPart = !!part && (i === 0 || starts.has(e.sequence));
+    const label = [opensPart ? teilPartLabelOf(part) : null, n("cell", { n: e.sequence }), status[state], e.flagged ? n("statusFlagged") : null]
+      .filter(Boolean)
+      .join(", ");
+    const divider = starts.has(e.sequence) ? (
+      <li key={`part-${e.sequence}`} aria-hidden data-role="part-divider" className="mx-1 w-0.5 shrink-0 self-stretch rounded-full bg-line-strong" />
+    ) : null;
+    return [
+      divider,
       <li key={e.sequence} className="shrink-0">
         <button
           type="button"
@@ -138,8 +151,8 @@ export function NavStrip({
           {e.sequence}
           {e.flagged ? <MarkBadge className="absolute -end-1.5 -top-1.5" /> : null}
         </button>
-      </li>
-    );
+      </li>,
+    ];
   });
   if (compact) {
     return (

@@ -19,10 +19,15 @@ import type { CandidateState } from "@/lib/exam-flow";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { introNeedsMixedPlaysRule } from "@/lib/exam/listening-plays";
+import { currentSitting } from "./teil-screens";
 
 /**
  * The screen before a section: its length, its rules, the "get ready" row
  * (the how-it-works video and the warm-up offer) and the start button.
+ *
+ * A Teil module (`teil` set) says what a Teil exam needs instead of the course test's words: the sitting it belongs
+ * to ("Sitting 1 of 2" at B2 and C1), its parts by their German names, the parts not in this exam (dialogue parts
+ * until they are built), and rules that promise nothing about difficulty order or one play count for every clip.
  */
 export function SectionIntro({
   sections,
@@ -30,6 +35,7 @@ export function SectionIntro({
   maxPlays,
   mode,
   claimedLevel,
+  teil,
   clipboardBlock,
   warmHere,
   warmDo,
@@ -43,6 +49,8 @@ export function SectionIntro({
   maxPlays: number;
   mode: CandidateState["mode"];
   claimedLevel: CandidateState["claimedLevel"];
+  /** A Teil exam (CandidateState.teil); absent for every other exam. */
+  teil?: CandidateState["teil"];
   /** Writing: whether pasting is blocked, which changes the writing rule. */
   clipboardBlock: boolean;
   warmHere: WarmupState;
@@ -56,6 +64,7 @@ export function SectionIntro({
   const n = useT("examNav");
   const sec = useT("section");
   const f = useT("examFlow");
+  const te = useT("teilExam");
   const tt = useTranslations("tutorial");
   const [watching, setWatching] = useState(false);
   useTutorialSuppression(watching);
@@ -69,16 +78,31 @@ export function SectionIntro({
       ) : null}
       <div className="tnum text-overline uppercase text-muted">
         {t("sectionOf", { n: cur.position, total: cur.total })}
+        {teil?.sittings === 2 ? ` · ${te("sittingOf", { n: currentSitting({ teil }, cur.section), total: 2 })}` : null}
       </div>
       {(() => {
         const s = sections.find((x) => x.position === cur.position)!;
-        const count = s.itemsLabel.includes("-")
-          ? t("itemsAdaptive", { range: s.itemsLabel })
-          : cur.section === "WRITING" || cur.section === "SPEAKING"
-            ? t("tasks", { n: s.itemsLabel })
-            : s.textOnly
-              ? n("texts", { n: s.itemsLabel })
-              : t("items", { n: s.itemsLabel });
+        const count = teil
+          ? te("parts", { n: s.parts?.length ?? Number(s.itemsLabel) })
+          : s.itemsLabel.includes("-")
+            ? t("itemsAdaptive", { range: s.itemsLabel })
+            : cur.section === "WRITING" || cur.section === "SPEAKING"
+              ? t("tasks", { n: s.itemsLabel })
+              : s.textOnly
+                ? n("texts", { n: s.itemsLabel })
+                : t("items", { n: s.itemsLabel });
+        // A Teil module: its own first rule (no difficulty order, no single play count for every clip).
+        const teilRule = !teil
+          ? null
+          : cur.section === "GRAMMAR"
+            ? te("ruleGrammar")
+            : cur.section === "LISTENING"
+              ? te("ruleListening")
+              : cur.section === "SPEAKING"
+                ? te("ruleSpeaking")
+                : cur.section === "WRITING"
+                  ? f(clipboardBlock ? "ruleWritingPaste" : "ruleWritingPlain")
+                  : sec("ruleREADING");
         return (
           <>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -99,9 +123,27 @@ export function SectionIntro({
                 </span>
               </div>
             </div>
+            {teil && s.parts?.length ? (
+              <div className="mt-4">
+                <h2 className="sr-only">{te("partsTitle")}</h2>
+                <ol lang="de" className="flex flex-wrap gap-2" data-role="teil-parts">
+                  {s.parts.map((p) => (
+                    <li key={p.id} className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3 text-[14px] font-semibold text-ink-2">
+                      {p.label}
+                    </li>
+                  ))}
+                </ol>
+                {s.omittedParts?.length ? (
+                  <p className="mt-2 text-[13.5px] leading-[1.5] text-muted" data-role="teil-omitted">
+                    {te("omitted", { parts: s.omittedParts.join(", ") })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <ul className="mt-4 flex flex-col gap-1.5 text-[15px] leading-[1.5] text-ink">
               {[
-                s.textOnly
+                teilRule ??
+                (s.textOnly
                   ? n(textRuleKey(s.textKinds), { n: s.itemsLabel, minutes: Math.max(1, Math.round(s.minutes / Number(s.itemsLabel))) })
                   : s.navigable && cur.section === "GRAMMAR"
                     // A course test's form is not ordered by difficulty, so it must not promise "easier to harder".
@@ -113,7 +155,7 @@ export function SectionIntro({
                         ? sec("ruleLISTENINGCourse", { plays: maxPlays })
                         : cur.section === "LISTENING" && introNeedsMixedPlaysRule(maxPlays, mode, claimedLevel)
                           ? sec("ruleLISTENINGMixed", { plays: maxPlays })
-                          : sec(`rule${cur.section}` as "ruleGRAMMAR", { plays: maxPlays }),
+                          : sec(`rule${cur.section}` as "ruleGRAMMAR", { plays: maxPlays })),
                 ...(s.navigable ? [n("ruleBack"), n("ruleReview")] : [t("ruleNoBack")]),
                 t("ruleClock"),
               ].map((rule) => (

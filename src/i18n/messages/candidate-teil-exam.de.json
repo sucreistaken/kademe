@@ -1,3 +1,32 @@
 {
-  "teilExam": {}
+  "teilExam": {
+    "parts": "{n, plural, one {# Teil} other {# Teile}}",
+    "partsTitle": "Teile dieses Abschnitts",
+    "omitted": "Nicht Teil dieser Prüfung: {parts}",
+    "sittingOf": "Sitzung {n} von {total}",
+    "sittingMinutes": "Sitzung {n}: {minutes} Min.",
+    "sittingsNote": "Zwischen den beiden Sitzungen können Sie eine Pause machen.",
+    "titleFinal": "Deutsch {level} Abschlusstest",
+    "ruleGrammar": "Jeder Teil sagt, wie Sie die Lücken füllen: Wählen Sie eine Option oder ein Wort.",
+    "ruleListening": "Wie oft eine Aufnahme läuft, hängt vom Teil ab (einmal oder zweimal); der Player zeigt, wie oft Sie noch hören können. Vorspulen ist nicht möglich. Kopfhörer werden empfohlen.",
+    "ruleSpeaking": "Jede Aufgabe hat eine Vorbereitungszeit, danach beginnt die Aufnahme. Antworten Sie laut auf Deutsch.",
+    "durSeconds": "{n} s",
+    "durMinutes": "{n} Min.",
+    "durMinutesSeconds": "{m} Min. {s} s",
+    "expectTimes": "{think} zum Nachdenken, {answer} zum Sprechen",
+    "questionsTitle": "Fragen",
+    "stepOf": "Frage {n} von {total}",
+    "stepLeft": "{time} für diese Frage",
+    "nextQuestion": "Nächste Frage",
+    "sourceText": "Text zu dieser Aufgabe",
+    "sourceAudio": "Aufnahme zu dieser Aufgabe",
+    "sourceFirst": "Hören Sie zuerst die Aufnahme. Die Vorbereitungszeit beginnt, wenn sie zu Ende ist.",
+    "formLabel": "Formular",
+    "breakTitle": "Sitzung 1 ist abgeschlossen",
+    "breakPause": "Sie können jetzt eine Pause machen und diese Seite schließen.",
+    "breakNext": "Sitzung 2 ({modules}, etwa {minutes} Min.) beginnt nach einer neuen Geräteprüfung und einem neuen Foto von Ihnen.",
+    "breakLastDay": "Sie können mit demselben Link bis {date} zurückkommen.",
+    "breakStart": "Weiter zu Sitzung 2",
+    "breakWait": "Warten Sie, bis die Aufnahme von Sitzung 1 gesendet ist."
+  }
 }

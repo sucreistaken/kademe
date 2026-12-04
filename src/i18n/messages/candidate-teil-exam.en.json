@@ -1,3 +1,32 @@
 {
-  "teilExam": {}
+  "teilExam": {
+    "parts": "{n, plural, one {# part} other {# parts}}",
+    "partsTitle": "Parts of this section",
+    "omitted": "Not part of this exam: {parts}",
+    "sittingOf": "Sitting {n} of {total}",
+    "sittingMinutes": "Sitting {n}: {minutes} min",
+    "sittingsNote": "You can take a break between the two sittings.",
+    "titleFinal": "German {level} final test",
+    "ruleGrammar": "Each part says how to fill its gaps: choose an option or a word.",
+    "ruleListening": "How often a recording plays depends on the part (once or twice); the player shows how many plays you have left. You cannot skip ahead. Headphones are recommended.",
+    "ruleSpeaking": "Each task has a preparation time, then the recording starts. Answer out loud in German.",
+    "durSeconds": "{n} s",
+    "durMinutes": "{n} min",
+    "durMinutesSeconds": "{m} min {s} s",
+    "expectTimes": "{think} to think, {answer} to speak",
+    "questionsTitle": "Questions",
+    "stepOf": "Question {n} of {total}",
+    "stepLeft": "{time} for this question",
+    "nextQuestion": "Next question",
+    "sourceText": "Text for this task",
+    "sourceAudio": "Recording for this task",
+    "sourceFirst": "Listen to the recording first. The preparation time starts when it has played.",
+    "formLabel": "Form",
+    "breakTitle": "Sitting 1 is done",
+    "breakPause": "You can take a break now and close this page.",
+    "breakNext": "Sitting 2 ({modules}, about {minutes} min) starts after a new device check and a new photo of you.",
+    "breakLastDay": "You can come back with the same link until {date}.",
+    "breakStart": "Continue to sitting 2",
+    "breakWait": "Wait until the recording of sitting 1 is sent."
+  }
 }

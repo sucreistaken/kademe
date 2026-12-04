@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import type { CandidateState } from "@/lib/exam-flow";
 import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
+import { sittingSummary } from "@/components/candidate/exam/teil-screens";
 
 /**
  * The first screen: what this exam is, how long it takes, and exactly what is
@@ -30,6 +31,9 @@ import type { CandidateLocale } from "@/i18n/locale";
  * The exam is desktop only (user decision 2026-10-14): a phone or tablet gets
  * the MobileBlock instead, whatever the proctoring, with the real reasons for
  * this exam.
+ *
+ * A Teil exam (`state.teil`) is named by its purpose and level (a Teil Abschlusstest is a COURSE_TEST, but not the
+ * course test), counts parts instead of questions, and at B2 and C1 says the minutes of each of its two sittings.
  */
 export function IntroConsent({
   token,
@@ -57,6 +61,7 @@ export function IntroConsent({
   const common = useT("common");
   const res = useT("result");
   const v = useT("visual");
+  const te = useT("teilExam");
   const [accepted, setAccepted] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showTurkish, setShowTurkish] = useState(false);
@@ -102,32 +107,43 @@ export function IntroConsent({
   }
 
   // A course test claims no level and estimates none: it is a course test, called by its German name above (enter() sets it).
-  const title =
-    state.mode === "COURSE_TEST"
+  // A Teil exam is a level's final test or its verification, whatever its mode.
+  const teil = state.teil;
+  const title = teil
+    ? teil.purpose === "FINAL"
+      ? te("titleFinal", { level: teil.level })
+      : t("titleVerification", { level: teil.level })
+    : state.mode === "COURSE_TEST"
       ? t("titleCourseTest")
       : state.mode === "LEVEL_VERIFICATION" && state.claimedLevel
         ? t("titleVerification", { level: state.claimedLevel })
         : t("titlePlacement");
+
+  // Two sittings (B2 and C1): each one's minutes; the longest is the time to keep free in one go.
+  const sittings = teil?.sittings === 2 ? sittingSummary(state.sections, 2) : [];
+  const unbroken = sittings.length > 1 ? Math.max(...sittings.map((s) => s.minutes)) : state.estimatedMinutes;
 
   // What to bring: a computer always (desktop only), a camera when the exam watches.
   const needs: Array<{ icon: LucideIcon; text: string }> = [
     { icon: Laptop, text: t("needComputer") },
     ...(proctored && p.camera ? [{ icon: Camera, text: t("needCamera") }] : []),
     { icon: VolumeX, text: t("needQuiet") },
-    { icon: Clock, text: t("needTime", { n: state.estimatedMinutes }) },
+    { icon: Clock, text: t("needTime", { n: unbroken }) },
   ];
 
   // The amount on a section tile: "10 soru", "6 metin", "2 görev". An adaptive
   // range reads "12-18 soru" here (short enough for one line); the exam's own
-  // section intro explains that it depends on the answers.
+  // section intro explains that it depends on the answers. A Teil module counts its parts.
   const amount = (s: CandidateState["sections"][number]) =>
-    s.itemsLabel.includes("-")
-      ? t("items", { n: s.itemsLabel })
-      : s.section === "WRITING" || s.section === "SPEAKING"
-        ? t("tasks", { n: s.itemsLabel })
-        : s.textOnly
-          ? nav("texts", { n: s.itemsLabel })
-          : t("items", { n: s.itemsLabel });
+    teil
+      ? te("parts", { n: s.parts?.length ?? Number(s.itemsLabel) })
+      : s.itemsLabel.includes("-")
+        ? t("items", { n: s.itemsLabel })
+        : s.section === "WRITING" || s.section === "SPEAKING"
+          ? t("tasks", { n: s.itemsLabel })
+          : s.textOnly
+            ? nav("texts", { n: s.itemsLabel })
+            : t("items", { n: s.itemsLabel });
 
   return (
     <CandidateColumn width={1000} padding="px-7 pt-5 pb-5">
@@ -145,7 +161,15 @@ export function IntroConsent({
               <Clock aria-hidden strokeWidth={2.25} />
               {t("total", { n: state.estimatedMinutes })}
             </Badge>
+            {sittings.length > 1
+              ? sittings.map((s) => (
+                  <Badge key={s.sitting} tone="outline" className="tnum" data-role="teil-sitting">
+                    {te("sittingMinutes", { n: s.sitting, minutes: s.minutes })}
+                  </Badge>
+                ))
+              : null}
           </div>
+          {sittings.length > 1 ? <p className="mt-1.5 text-[13.5px] text-muted">{te("sittingsNote")}</p> : null}
           <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{t("lead", { org: state.orgName })}</p>
         </div>
         <Mascot pose="wave" size="small" className="-mb-1 hidden sm:block" />

@@ -1,3 +1,32 @@
 {
-  "teilExam": {}
+  "teilExam": {
+    "parts": "{n, plural, other {# kısım}}",
+    "partsTitle": "Bu bölümün kısımları",
+    "omitted": "Bu sınavda yok: {parts}",
+    "sittingOf": "Oturum {n} / {total}",
+    "sittingMinutes": "Oturum {n}: {minutes} dk",
+    "sittingsNote": "İki oturum arasında ara verebilirsiniz.",
+    "titleFinal": "Almanca {level} kurs sonu sınavı",
+    "ruleGrammar": "Her kısım boşlukları nasıl dolduracağınızı söyler: bir seçenek ya da bir kelime seçin.",
+    "ruleListening": "Bir kaydın kaç kez çalındığı kısma göre değişir (bir ya da iki kez); oynatıcı kalan dinleme hakkını gösterir. İleri sarılamaz. Kulaklık önerilir.",
+    "ruleSpeaking": "Her görevde önce hazırlık süresi var, sonra kayıt başlar. Cevabınızı Almanca ve yüksek sesle verin.",
+    "durSeconds": "{n} sn",
+    "durMinutes": "{n} dk",
+    "durMinutesSeconds": "{m} dk {s} sn",
+    "expectTimes": "Düşünme süresi {think}, konuşma süresi {answer}",
+    "questionsTitle": "Sorular",
+    "stepOf": "Soru {n} / {total}",
+    "stepLeft": "Bu soru için {time}",
+    "nextQuestion": "Sonraki soru",
+    "sourceText": "Bu görevin metni",
+    "sourceAudio": "Bu görevin kaydı",
+    "sourceFirst": "Önce kaydı dinleyin. Hazırlık süresi kayıt bitince başlar.",
+    "formLabel": "Form",
+    "breakTitle": "1. oturum tamamlandı",
+    "breakPause": "Şimdi ara verebilir, bu sayfayı kapatabilirsiniz.",
+    "breakNext": "2. oturum ({modules}, yaklaşık {minutes} dk) yeni bir cihaz kontrolü ve yeni bir fotoğrafınızla başlar.",
+    "breakLastDay": "Aynı linkle {date} tarihine kadar dönebilirsiniz.",
+    "breakStart": "2. oturuma geç",
+    "breakWait": "1. oturumun kaydı gönderilene kadar bekleyin."
+  }
 }

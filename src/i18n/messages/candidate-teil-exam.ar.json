@@ -1,3 +1,32 @@
 {
-  "teilExam": {}
+  "teilExam": {
+    "parts": "{n, plural, zero {# أجزاء} one {جزء واحد} two {جزءان} few {# أجزاء} many {# جزءًا} other {# جزء}}",
+    "partsTitle": "أجزاء هذا القسم",
+    "omitted": "ليس ضمن هذا الامتحان: {parts}",
+    "sittingOf": "الجلسة {n} من {total}",
+    "sittingMinutes": "الجلسة {n}: {minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
+    "sittingsNote": "يمكنك أخذ استراحة بين الجلستين.",
+    "titleFinal": "الامتحان النهائي للغة الألمانية {level}",
+    "ruleGrammar": "كل جزء يوضح كيف تملأ فراغاته: اختر خيارًا أو كلمة.",
+    "ruleListening": "عدد مرات تشغيل التسجيل يعتمد على الجزء (مرة أو مرتين)؛ يعرض المشغل عدد مرات الاستماع المتبقية. لا يمكن التقديم. يُنصح باستخدام سماعات الرأس.",
+    "ruleSpeaking": "لكل مهمة وقت للتحضير، ثم يبدأ التسجيل. تكون الإجابة شفهيًا باللغة الألمانية.",
+    "durSeconds": "{n, plural, zero {{n} ثانية} one {ثانية واحدة} two {ثانيتان} few {{n} ثوانٍ} many {{n} ثانية} other {{n} ثانية}}",
+    "durMinutes": "{n, plural, zero {{n} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{n} دقائق} many {{n} دقيقة} other {{n} دقيقة}}",
+    "durMinutesSeconds": "{m, plural, zero {{m} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{m} دقائق} many {{m} دقيقة} other {{m} دقيقة}} و{s, plural, zero {{s} ثانية} one {ثانية واحدة} two {ثانيتان} few {{s} ثوانٍ} many {{s} ثانية} other {{s} ثانية}}",
+    "expectTimes": "{think} للتفكير، {answer} للتحدث",
+    "questionsTitle": "الأسئلة",
+    "stepOf": "السؤال {n} من {total}",
+    "stepLeft": "{time} لهذا السؤال",
+    "nextQuestion": "السؤال التالي",
+    "sourceText": "نص هذه المهمة",
+    "sourceAudio": "تسجيل هذه المهمة",
+    "sourceFirst": "استمع إلى التسجيل أولًا. يبدأ وقت التحضير عند انتهائه.",
+    "formLabel": "الاستمارة",
+    "breakTitle": "انتهت الجلسة 1",
+    "breakPause": "يمكنك الآن أخذ استراحة وإغلاق هذه الصفحة.",
+    "breakNext": "تبدأ الجلسة 2 ({modules}، حوالي {minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}) بعد فحص جديد للجهاز وصورة جديدة لك.",
+    "breakLastDay": "يمكنك العودة بالرابط نفسه حتى {date}.",
+    "breakStart": "المتابعة إلى الجلسة 2",
+    "breakWait": "انتظر حتى يُرسل تسجيل الجلسة 1."
+  }
 }
