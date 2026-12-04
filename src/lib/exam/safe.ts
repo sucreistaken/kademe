@@ -89,11 +89,24 @@ function ownLetter(text: string): { letter: string; label: string } | null {
 /** The letter a matching target names itself by ("Bild A" gives "A"), or null when it names none. */
 export const targetLetter = (text: string): string | null => ownLetter(text)?.letter ?? null;
 
+/**
+ * The number a picture target names itself by ("Bild 3"). The school's own picture targets are lettered (the bank
+ * rule MATCH_IMAGE_NOT_LETTERED); an official task that numbers its pictures keeps the numbers (it waives the rule),
+ * and they are shown as printed. Text targets never name themselves by a number: "Person 1" stays a plain target.
+ */
+function ownPictureNumber(x: { text: string; image?: unknown }): { letter: string; label: string } | null {
+  if (!x.image) return null;
+  const t = x.text.trim();
+  const m = t.match(/^(?:\p{L}+\s+)?(\d{1,2})$/u);
+  return m ? { letter: m[1], label: t } : null;
+}
+
 export type LetteredTarget<T> = T & { badge: string; label: string };
 
 /**
  * A matching column whose targets carry their own letters (Anzeige A to H,
- * "B: Tobias Hahn"), in letter order, or null for any other column.
+ * "B: Tobias Hahn"), or whose pictures carry their own numbers (Bild 1 to 6),
+ * in that order, or null for any other column.
  *
  * The reading text refers to such targets by their letter, so they are shown
  * in that order instead of shuffled: the letter is visible anyway, so the
@@ -101,8 +114,8 @@ export type LetteredTarget<T> = T & { badge: string; label: string };
  * ("Keine Anzeige passt"); it goes last with the badge 0, as in the Goethe
  * format.
  */
-export function letteredTargets<T extends { text: string }>(xs: T[]): Array<LetteredTarget<T>> | null {
-  const own = xs.map((x) => ownLetter(x.text));
+export function letteredTargets<T extends { text: string; image?: unknown }>(xs: T[]): Array<LetteredTarget<T>> | null {
+  const own = xs.map((x) => ownLetter(x.text) ?? ownPictureNumber(x));
   const letters = own.flatMap((o) => (o ? [o.letter] : []));
   if (letters.length < 2 || xs.length - letters.length > 1 || new Set(letters).size !== letters.length) return null;
   const withLetter = xs
@@ -110,13 +123,13 @@ export function letteredTargets<T extends { text: string }>(xs: T[]): Array<Lett
       const o = own[i];
       return o ? [{ ...x, badge: o.letter, label: o.label }] : [];
     })
-    .sort((a, b) => a.badge.localeCompare(b.badge));
+    .sort((a, b) => a.badge.localeCompare(b.badge, "en", { numeric: true }));
   const rest = xs.filter((_, i) => !own[i]).map((x) => ({ ...x, badge: "0", label: x.text.trim() }));
   return [...withLetter, ...rest];
 }
 
-/** The right column as the student sees it: its own letters, or A, B, C by position. */
-export function matchingTargets<T extends { text: string }>(xs: T[]): Array<LetteredTarget<T>> {
+/** The right column as the student sees it: its own letters (or picture numbers), or A, B, C by position. */
+export function matchingTargets<T extends { text: string; image?: unknown }>(xs: T[]): Array<LetteredTarget<T>> {
   return (
     letteredTargets(xs) ??
     xs.map((x, i) => ({ ...x, badge: i < 26 ? String.fromCharCode(65 + i) : String(i + 1), label: x.text }))

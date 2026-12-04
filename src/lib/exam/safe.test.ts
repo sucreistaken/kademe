@@ -207,6 +207,34 @@ describe("matching target letters", () => {
   it("letters any other list A, B, C in the order shown", () => {
     expect(matchingTargets(list("beide", "Frau Demir", "keiner von beiden")).map((t) => t.badge)).toEqual(["A", "B", "C"]);
   });
+
+  it("numbers an official task's numbered pictures by their own number, in number order, and never a text target", () => {
+    const image = { storageKey: "bank/images/0000000000000000.webp", w: 1, h: 1, alt: "Bild" };
+    const pictures = ["Bild 10", "Bild 2", "Bild 1"].map((text, i) => ({ id: `p${i + 1}`, text, image }));
+    expect(letteredTargets(pictures)?.map((t) => [t.id, t.badge])).toEqual([
+      ["p3", "1"],
+      ["p2", "2"],
+      ["p1", "10"],
+    ]);
+    // "Person 1" without a picture stays a plain target, lettered by position as before.
+    expect(letteredTargets(list("Person 1", "Person 2"))).toBe(null);
+    expect(matchingTargets(list("Person 2", "Person 1")).map((t) => t.badge)).toEqual(["A", "B"]);
+  });
+
+  it("keeps numbered pictures in number order instead of shuffling them", () => {
+    const image = { storageKey: "bank/images/0000000000000000.webp", w: 1, h: 1, alt: "Bild" };
+    const snap = {
+      ...listening,
+      type: "MATCHING",
+      content: {
+        kind: "MATCHING",
+        left: [{ id: "l1", text: "Text A" }, { id: "l2", text: "Text B" }],
+        right: [3, 1, 2].map((n) => ({ id: `r${n}`, text: `Bild ${n}`, image })),
+      },
+      key: { kind: "MATCHING", pairs: { l1: "r1", l2: "r2" } },
+    } as ItemSnapshot;
+    for (const seed of [1, 2, 3]) expect(makePresentation(snap, mulberry32(seed)).order).toEqual(["r1", "r2", "r3"]);
+  });
 });
 
 describe("aliased ids", () => {

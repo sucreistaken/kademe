@@ -11,7 +11,7 @@ import { pictureCaption } from "./ExamImage";
  */
 export type TargetView = {
   id: string;
-  /** A, B, C ... or 0 ("fits nobody"). */
+  /** A, B, C ..., a picture's own number (an official "Bild 1" to "Bild 6"), or 0 ("fits nobody"). */
   badge: string;
   /** What the list shows next to the letter: the advert's title, the picture's caption, or the sentence itself. */
   label: string;
@@ -59,11 +59,14 @@ export function cardTitles(text: string, title: string): Map<string, string> {
   return out;
 }
 
+/** "Bild 3" on a picture that wears the number 3 (an official task's numbered pictures) only repeats it. */
+const repeatsNumber = (r: { badge: string; text: string }) => /^(?:\p{L}+\s+)?(\d+)$/u.exec(r.text.trim())?.[1] === r.badge;
+
 export function targetViews(right: ReadonlyArray<{ id: string; text: string; image?: CandidateImage }>, titles: ReadonlyMap<string, string> = new Map()): TargetView[] {
   const targets = matchingTargets([...right]);
   const bare = targets.every(isBare);
   return targets.map((r, i) => {
-    const caption = r.image ? pictureCaption(r.text) : null;
+    const caption = r.image ? (repeatsNumber(r) ? null : pictureCaption(r.text)) : null;
     const label = r.image ? (caption ?? r.image.alt) : bare && r.badge !== "0" ? (titles.get(r.badge) ?? r.label) : r.label;
     const disc = !r.image && bare && r.badge !== "0" ? AD_TONE_CLASSES[adTone(r.badge, i)].disc : null;
     return { id: r.id, badge: r.badge, label, image: r.image, caption, disc };

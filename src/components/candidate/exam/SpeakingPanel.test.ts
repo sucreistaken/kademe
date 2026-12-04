@@ -65,6 +65,16 @@ describe("the speaking recorder panel", () => {
       expect(gone).toBeGreaterThan(half);
       expect(panel("THINKING", { leftMs: 0 })).toContain(">0:00<");
     });
+
+    it("counts down an official 20-minute preparation like any other (as long as a 10-minute answer time)", () => {
+      const dash = (h: string) => Number(h.match(/stroke-dashoffset="([\d.]+)"/)?.[1]);
+      const long = panel("THINKING", { leftMs: 1_200_000, totalMs: 1_200_000 });
+      expect(long).toContain(">20:00<");
+      expect(dash(long)).toBe(0);
+      expect(panel("THINKING", { leftMs: 599_000, totalMs: 1_200_000 })).toContain(">9:59<");
+      // The same five characters an answer time of 600 s (allowed today) shows.
+      expect(panel("RECORDING", { leftMs: 600_000, totalMs: 600_000 })).toContain(">10:00<");
+    });
   });
 
   describe("while recording", () => {

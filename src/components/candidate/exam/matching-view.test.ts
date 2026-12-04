@@ -275,6 +275,35 @@ describe("other matching: one dropdown per row", () => {
     expect(open).toContain("Wählen Sie für jede Nummer das passende Bild.");
     expect(badgesOf(open)).toEqual(["A", "B"]);
   });
+
+  it("shows an official task's numbered pictures with their own numbers, in number order, without repeating them as a caption", () => {
+    const image = (slot: string, alt: string) => ({ slot, w: 640, h: 480, alt });
+    const item: CandidateItem = {
+      ...persons(),
+      content: {
+        kind: "MATCHING",
+        left: [
+          { id: "l1", text: "Text A" },
+          { id: "l2", text: "Text B" },
+        ],
+        right: [
+          { id: "p3", text: "Bild 3", image: image("p3", "Ein Bahnhof") },
+          { id: "p1", text: "Bild 1", image: image("p1", "Ein Café") },
+          { id: "p2", text: "Bild 2", image: image("p2", "Ein Strand") },
+        ],
+      },
+    };
+    const open = screen(item, { matches: { l1: "p2" } }, "l2").column;
+    const gallery = open.slice(0, open.indexOf("data-match-row"));
+    // The badges on the pictures are the printed numbers, never letters that clash with "Text A", "Text B".
+    expect([...gallery.matchAll(/shadow-sm">([^<]*)<\/span>/g)].map((m) => m[1])).toEqual(["1", "2", "3"]);
+    expect(gallery).not.toContain("<figcaption");
+    expect(badgesOf(open)).toEqual(["1", "3", "2"]);
+    expect(open).toContain("Ein Bahnhof");
+    const button = open.match(/<button[^>]*data-match-trigger="l1"[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(button).toMatch(/>2<\/span>/);
+    expect(button).toContain("Ein Strand");
+  });
 });
 
 describe("matchInstruction", () => {
