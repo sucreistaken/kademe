@@ -6,7 +6,7 @@ import { courseBlueprint } from "./course/config";
 import { courseCoverage } from "./course/coverage";
 import { courseConfigSchema } from "./course/types";
 import { teilConfigSchema } from "./teil/config";
-import { teilPlacementConfigSchema } from "./teil/placement";
+import { resolvedTeilPlacement, teilPlacementConfigSchema, teilPlacementMinutes } from "./teil/placement";
 import {
   CEFR_LEVELS,
   isObjectiveSection,
@@ -289,8 +289,13 @@ export function defaultBlueprint(mode: ExamMode): BlueprintConfig {
 export const enabledSections = (cfg: BlueprintConfig): SectionConfig[] =>
   cfg.sections.filter((s) => s.enabled);
 
+/**
+ * The exam's length: its sections' minutes added up. A Teil placement's sections are each as long as their longest
+ * route, so it is the longest whole route instead (`teilPlacementMinutes`, what the wizard, the invitation message and
+ * the consent screen name).
+ */
 export const estimatedMinutes = (cfg: BlueprintConfig): number =>
-  enabledSections(cfg).reduce((m, s) => m + s.durationMinutes, 0);
+  cfg.teilPlacement ? teilPlacementMinutes(resolvedTeilPlacement(cfg) ?? undefined).max : enabledSections(cfg).reduce((m, s) => m + s.durationMinutes, 0);
 
 /**
  * Where a relative distribution is anchored: the claim in a verification, B1

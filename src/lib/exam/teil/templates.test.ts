@@ -3,7 +3,7 @@ import { bankCoverage, blueprintConfigSchema, estimatedMinutes } from "../bluepr
 import { courseExamTemplate } from "../course/templates";
 import { examTemplateByKey, readyTemplateByKey, EXAM_TEMPLATES } from "../templates";
 import { freezeTeil, resolvedTeil, teilSections, TEIL_MODULE_ORDER, TEIL_PURPOSES } from "./config";
-import { resolvedTeilPlacement, teilPlacementSections } from "./placement";
+import { freezeTeilPlacement, resolvedTeilPlacement, teilPlacementSections, teilPlacementSnapshot } from "./placement";
 import {
   isTeilTemplateKey,
   teilExamTemplate,
@@ -105,6 +105,9 @@ describe("teilPlacementTemplate", () => {
     expect(resolvedTeil(t.config)).toBeNull();
     expect(t.summary.en).toContain("76-108 minutes");
     expect(t.summary.tr).toContain("76-108 dakika");
+    // Its length is the longest route (what the wizard, the message and the consent screen say), not 23 + 30 + 22 + 25 + 10.
+    expect(estimatedMinutes(t.config)).toBe(108);
+    expect(estimatedMinutes(teilPlacementSnapshot(t.config, freezeTeilPlacement()))).toBe(108);
     expect(JSON.stringify([t.name, t.summary])).not.toContain("—");
   });
 

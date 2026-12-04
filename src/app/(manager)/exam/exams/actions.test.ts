@@ -86,6 +86,13 @@ describe("copyBlueprint", () => {
     expect(await copy()).toBe("REDIRECT /exam/exams/b0");
     expect(inserted).toEqual([]);
   });
+
+  it("never copies the Teil placement: a copy would be a placement without its frozen parts, which nobody can invite", async () => {
+    const teilPlacement = { version: 1, parts: null };
+    store.selected = [{ id: "b0", orgId: "o1", name: "Yerleştirme sınavı", description: null, mode: "PLACEMENT", config: { ...placement.config, teilPlacement } }];
+    expect(await copy()).toBe("REDIRECT /exam/exams/b0");
+    expect(inserted).toEqual([]);
+  });
 });
 
 describe("createExamAction", () => {

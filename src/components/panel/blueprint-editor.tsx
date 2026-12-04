@@ -374,8 +374,8 @@ export function BlueprintEditor({
                   {t("publish")}
                 </button>
               </form>
-            ) : initialConfig.teil ? null : (
-              // A Teil exam is never copied (copyBlueprint refuses it): it runs only through its own invitation path.
+            ) : initialConfig.teil || initialConfig.teilPlacement ? null : (
+              // A Teil exam or the Teil placement is never copied (copyBlueprint refuses it): it runs only through its own invitation path.
               <form action={copyBlueprint}>
                 <input type="hidden" name="id" value={id} />
                 <button type="submit" className="h-10 rounded-[10px] border border-line-strong px-4 text-[14px] font-medium text-ink hover:bg-canvas">

@@ -134,8 +134,9 @@ export async function copyBlueprint(formData: FormData) {
   const user = await requireUser("blueprint:write");
   const b = await own(String(formData.get("id")), user.orgId);
   if (!b) redirect("/exam/exams");
-  // A Teil exam is sat only through its own invitation path (level and modules frozen per student): never copied.
-  if (b.config.teil) redirect(`/exam/exams/${b.id}`);
+  // A Teil exam is sat only through its own invitation path (level and modules frozen per student), and the Teil
+  // placement only with its parts frozen by the placement route: neither is ever copied (a copy could not be invited).
+  if (b.config.teil || b.config.teilPlacement) redirect(`/exam/exams/${b.id}`);
   const [c] = await db
     .insert(examBlueprints)
     .values({ orgId: user.orgId, name: `${b.name} (2)`, description: b.description, mode: b.mode, status: "DRAFT", config: b.config, createdBy: user.id })
