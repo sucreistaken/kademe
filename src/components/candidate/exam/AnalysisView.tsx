@@ -5,6 +5,8 @@ import type { StudentCourseResult } from "@/lib/exam/course/student-view";
 import type { Section } from "@/lib/exam/types";
 import { isPreA1, levelLabel } from "@/lib/exam/level-label";
 import { cn } from "@/lib/cn";
+import type { CandidateLocale } from "@/i18n/locale";
+import { TeilOutcome, type TeilTr } from "./teil-outcome";
 
 /**
  * The student's analysis, shared by the finish screen and the print page: the
@@ -21,6 +23,10 @@ import { cn } from "@/lib/cn";
  * the course to continue in and, when it applies, the skill to practise; each
  * section row carries its points instead of right, wrong and blank. The
  * topics, the strong topics and the approved note below are the same.
+ *
+ * A Teil exam (`result.teil`, plan 2026-12-04) has no level either: `TeilOutcome` draws the outcome, the points per
+ * module with their minimum and the parts to practise, and replaces the per-section counts. It needs the translator of
+ * its own `teilOutcome` namespace (`teil`); without it a Teil result draws no box.
  */
 type Tr = (key: keyof CandidateMessages["analysis"] & string, values?: Record<string, string | number>) => string;
 
@@ -46,17 +52,21 @@ export function AnalysisView({
   result,
   t,
   sectionName,
+  teil: teilView,
   className,
 }: {
   result: StudentResult;
   /** Translator for the `analysis` namespace. */
   t: Tr;
   sectionName: (section: Section) => string;
+  /** Translator (`teilOutcome` namespace) and locale for a Teil result's box. */
+  teil?: { t: TeilTr; locale: CandidateLocale };
   className?: string;
 }) {
   const analysis = result.analysis;
   const course = result.course ?? null;
-  if (!analysis && !course) return null;
+  const teil = result.teil ?? null;
+  if (!analysis && !course && !teil) return null;
   const feedback = result.feedback;
   const levelBySection = new Map((result.skills ?? []).map((s) => [s.section, s.level]));
   const reachedBySection = new Map((result.verification?.skills ?? []).map((s) => [s.section, s.reached]));
@@ -64,7 +74,9 @@ export function AnalysisView({
   const missedTopics = analysis?.missedTopics ?? [];
   return (
     <div className={cn("flex flex-col gap-5", className)}>
-      {course ? (
+      {teil ? (
+        teilView ? <TeilOutcome teil={teil} t={teilView.t} locale={teilView.locale} sectionName={sectionName} /> : null
+      ) : course ? (
         <CourseOutcome course={course} t={t} />
       ) : result.levelShown && result.verification && result.outcome ? (
         <div className="rounded-xl bg-mint-soft px-5 py-4">
@@ -82,6 +94,7 @@ export function AnalysisView({
         </div>
       ) : null}
 
+      {teil ? null : (
       <section>
         <h3 className="text-[13px] font-bold text-muted">{t("sectionsTitle")}</h3>
         <ul className="mt-2 flex flex-col gap-2.5">
@@ -115,6 +128,7 @@ export function AnalysisView({
               })}
         </ul>
       </section>
+      )}
 
       {missedTopics.length ? (
         <section>

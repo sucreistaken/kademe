@@ -1,4 +1,5 @@
 import { AnalysisView } from "@/components/candidate/exam/AnalysisView";
+import type { TeilTr } from "@/components/candidate/exam/teil-outcome";
 import { BrandMark } from "@/components/visual/brand-mark";
 import { candidateT } from "@/i18n/candidate";
 import { dirOf, type CandidateLocale } from "@/i18n/locale";
@@ -10,6 +11,7 @@ import { candidateExamName } from "@/lib/exam/candidate-exam-name";
  * an A4 sheet, in the student's language. It has no questions, no answers and
  * no keys (owner, 2026-10-23); the teacher's copy is the question-by-question
  * report. The teacher prints this same sheet from the panel with `?copy=student`.
+ * A Teil exam's copy (`result.teil`) is drawn by `TeilOutcome` inside the analysis.
  */
 const PRINT_CSS = `
 @page { size: A4; margin: 0; }
@@ -74,7 +76,13 @@ export function StudentSheet({
           </div>
         </div>
 
-        <AnalysisView result={result} t={an as never} sectionName={(s) => t(`section.${s}` as never)} className="mt-8" />
+        <AnalysisView
+          result={result}
+          t={an as never}
+          sectionName={(s) => t(`section.${s}` as never)}
+          teil={{ t: ((key: string, values?: Record<string, string | number>) => t(`teilOutcome.${key}` as never, values as never)) as TeilTr, locale }}
+          className="mt-8"
+        />
       </article>
     </>
   );

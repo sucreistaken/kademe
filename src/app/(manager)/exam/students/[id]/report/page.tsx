@@ -9,6 +9,10 @@ import { ReportSheet } from "@/components/panel/report/report-sheet";
 import { buildReport, TEACHER_COPY_LOCALE } from "@/components/panel/report/model";
 import { buildCourseReport, courseStudentResult } from "@/components/panel/report/course-model";
 import { CourseReportSheet } from "@/components/panel/report/course-report-sheet";
+import { buildTeilReport } from "@/components/panel/report/teil-model";
+import { TeilReportSheet } from "@/components/panel/report/teil-report-sheet";
+import { resolvedTeil } from "@/lib/exam/teil/config";
+import { studentTeilResult } from "@/lib/exam/teil/student-view";
 import { buildDetail } from "@/components/panel/report/detail-model";
 import { DetailSheet } from "@/components/panel/report/detail-sheet";
 import { StudentSheet } from "@/components/candidate/exam/student-sheet";
@@ -140,6 +144,62 @@ export default async function ResultReportPage({
           nameOf: view.nameOf,
         })
       : [];
+
+  // A Teil exam (plan 2026-12-04): the frozen `teil` of the snapshot decides, before any mode or course test.
+  if (resolvedTeil(cfg)) {
+    const built = buildTeilReport(
+      {
+        status: result?.status,
+        schoolName: org?.name ?? "Kademe",
+        studentName: candidate.fullName ?? "-",
+        examDate: examDateOf(attempt),
+        teacherName,
+        finalizedAt: result?.finalizedAt ?? null,
+        attemptId: attempt.id,
+        teil: result?.computed?.teil,
+        finalOutcome: result?.finalOutcome,
+        skillOverrides: result?.skillOverrides,
+      },
+      resolveSigningSecret(process.env),
+    );
+    if (!built.ok) return notFinal;
+
+    if (studentCopy) {
+      // The sheet the student prints from their own link: the Teil result and the topics, never a level.
+      const analysis = await loadStudentAnalysis(user.orgId, attempt.id, view.sections, assessment.locale);
+      return (
+        <main className="report-wrap bg-canvas px-6 py-8">
+          {studentToolbar}
+          <StudentSheet
+            schoolName={built.model.header.schoolName}
+            studentName={built.model.header.studentName}
+            examName={sheetT(`teilReport.kind${built.model.header.purpose}`, { level: built.model.header.level })}
+            date={studentSheetDate({ finalizedAt: built.model.finalizedAt, examDate: built.model.header.examDate })}
+            result={{
+              visibility: cfg.resultVisibility,
+              released: true,
+              awaitingTeacher: false,
+              levelShown: false,
+              analysis: analysis ?? undefined,
+              feedback: studentFacingFeedback(result?.studentFeedback),
+              teil: studentTeilResult(result?.computed?.teil, result?.finalOutcome, cfg.resultVisibility) ?? undefined,
+            }}
+            locale={assessment.locale}
+          />
+        </main>
+      );
+    }
+
+    // A Teil exam has no CEFR level: the detail is printed without one (`levels={false}`).
+    const detail = await detailOf({});
+    return (
+      <main className="report-wrap bg-canvas px-6 py-8">
+        {teacherToolbar}
+        <TeilReportSheet model={built.model} t={sheetT} locale={TEACHER_COPY_LOCALE} />
+        <DetailSheet sections={detail} studentName={built.model.header.studentName} levels={false} t={sheetT} locale={TEACHER_COPY_LOCALE} />
+      </main>
+    );
+  }
 
   if (assessment.mode === "COURSE_TEST") {
     const built = buildCourseReport(

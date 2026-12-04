@@ -1,3 +1,23 @@
 {
-  "teilOutcome": {}
+  "teilOutcome": {
+    "label": "Dein Ergebnis",
+    "outcomePASS": "Bestanden",
+    "outcomeFAIL": "Nicht bestanden",
+    "bandSEHR_GUT": "Sehr gut bestanden",
+    "bandGUT": "Gut bestanden",
+    "bandBESTANDEN": "Bestanden",
+    "partial": "Das war eine Teilprüfung: Es zählen nur die Module, die du abgelegt hast.",
+    "skillsTitle": "Nach Modulen",
+    "skillPoints": "{points} von {max} Punkten",
+    "skillMinimum": "Mindestpunktzahl: {minimum}",
+    "skillReached": "Mindestpunktzahl erreicht",
+    "skillNotReached": "Mindestpunktzahl nicht erreicht",
+    "total": "Gesamt: {points} von {max} Punkten",
+    "next": "Kurs zum Weitermachen: {course}",
+    "focus": "Besonders üben: {skills}.",
+    "weakTitle": "Prüfungsteile zum Üben",
+    "omitted": "Nicht Teil dieser Prüfung: {parts}.",
+    "caution": "Eine einzelne Prüfung erlaubt keine sichere Diagnose. Teile mit weniger als 5 Aufgaben sagen wenig aus.",
+    "wait": "Deine Lehrkraft sieht deine Prüfung durch. Das Ergebnis erscheint unter diesem Link, sobald es freigegeben ist."
+  }
 }

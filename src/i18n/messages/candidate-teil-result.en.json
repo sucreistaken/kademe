@@ -1,3 +1,23 @@
 {
-  "teilOutcome": {}
+  "teilOutcome": {
+    "label": "Your result",
+    "outcomePASS": "Passed",
+    "outcomeFAIL": "Not passed",
+    "bandSEHR_GUT": "Passed very well",
+    "bandGUT": "Passed well",
+    "bandBESTANDEN": "Passed",
+    "partial": "This was a partial exam: only the modules you sat count.",
+    "skillsTitle": "By module",
+    "skillPoints": "{points} of {max} points",
+    "skillMinimum": "Minimum: {minimum}",
+    "skillReached": "Minimum reached",
+    "skillNotReached": "Minimum not reached",
+    "total": "Total: {points} of {max} points",
+    "next": "Course to continue in: {course}",
+    "focus": "Practise in particular: {skills}.",
+    "weakTitle": "Parts to practise",
+    "omitted": "Not part of this exam: {parts}.",
+    "caution": "One exam does not give a reliable diagnosis. Parts with fewer than 5 tasks say little.",
+    "wait": "Your teacher is going over your exam. You can see the result on this link once it is released."
+  }
 }

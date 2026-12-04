@@ -1,3 +1,23 @@
 {
-  "teilOutcome": {}
+  "teilOutcome": {
+    "label": "Tu resultado",
+    "outcomePASS": "Aprobado",
+    "outcomeFAIL": "No aprobado",
+    "bandSEHR_GUT": "Aprobado con muy buena nota",
+    "bandGUT": "Aprobado con buena nota",
+    "bandBESTANDEN": "Aprobado",
+    "partial": "Fue un examen parcial: solo cuentan los módulos que hiciste.",
+    "skillsTitle": "Por módulo",
+    "skillPoints": "{points} de {max} puntos",
+    "skillMinimum": "Mínimo: {minimum}",
+    "skillReached": "Mínimo alcanzado",
+    "skillNotReached": "Mínimo no alcanzado",
+    "total": "Total: {points} de {max} puntos",
+    "next": "Curso para continuar: {course}",
+    "focus": "Practica sobre todo: {skills}.",
+    "weakTitle": "Partes para practicar",
+    "omitted": "No formaban parte de este examen: {parts}.",
+    "caution": "Un solo examen no da un diagnóstico fiable. Las partes con menos de 5 tareas dicen poco.",
+    "wait": "Tu profesor está revisando tu examen. Podrás ver el resultado en este enlace cuando se publique."
+  }
 }

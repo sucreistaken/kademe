@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Check, Loader2, Mail, PowerOff, WifiOff } from "lucide-react";
+import { useLocale } from "next-intl";
+import type { CandidateLocale } from "@/i18n/locale";
 import { clearAllNotes } from "@/components/candidate/exam/notes/notes-store";
 import { AnalysisView } from "@/components/candidate/exam/AnalysisView";
 import { ExamEndReport } from "@/components/candidate/ExamEndReport";
@@ -49,6 +51,7 @@ export function Finished({
   feedbackAnswered,
   sections = [],
   mode,
+  teil = false,
 }: {
   token: string;
   name: string;
@@ -60,6 +63,8 @@ export function Finished({
   feedbackAnswered: boolean;
   /** What kind of exam this was; a course test has no level and says so. Absent: a level exam. */
   mode?: ExamMode;
+  /** A Teil exam (`CandidateState.teil` is set): no level anywhere, and while the teacher works the screen says so. */
+  teil?: boolean;
   /**
    * The exam's sections, in order; empty draws no row. A finished, not
    * terminated attempt has every section closed (handed in or timed out), so
@@ -70,6 +75,8 @@ export function Finished({
   const t = useT("result");
   const sec = useT("section");
   const an = useT("analysis");
+  const teilT = useT("teilOutcome");
+  const locale = useLocale() as CandidateLocale;
   const v = useT("visual");
   const m = useT("mascot");
   const rec = useT("recordingSafety");
@@ -103,8 +110,10 @@ export function Finished({
   const uploading = upload === "sending" || upload === "slow";
   const released = result.released;
   const courseTest = mode === "COURSE_TEST";
-  // The analysis, or a course test's result: both are drawn by AnalysisView.
-  const analysed = released && !!(result.analysis || result.course);
+  // A Teil exam has no level and its own box; a result that carries `teil` is one even if the flag was not passed.
+  const teilExam = teil || !!result.teil;
+  // The analysis, or a course or Teil exam's result: all of them are drawn by AnalysisView.
+  const analysed = released && !!(result.analysis || result.course || result.teil);
   const survey = !terminated && !feedbackAnswered;
   return (
     <CandidateColumn width={survey ? 1040 : 560}>
@@ -199,7 +208,7 @@ export function Finished({
             <h2 className="text-[15px] font-extrabold text-ink">{analysed ? an("title") : v("nextTitle")}</h2>
             {analysed ? (
               <>
-                <AnalysisView result={result} t={an} sectionName={(s) => sec(s)} className="mt-3" />
+                <AnalysisView result={result} t={an} sectionName={(s) => sec(s)} teil={{ t: teilT, locale }} className="mt-3" />
                 <p className="mt-5 text-center">
                   <a
                     className="text-[14px] font-semibold text-ink underline decoration-underline underline-offset-2"
@@ -211,7 +220,7 @@ export function Finished({
                   </a>
                 </p>
               </>
-            ) : released && result.levelShown && !courseTest ? (
+            ) : released && result.levelShown && !courseTest && !teilExam ? (
               result.verification ? (
                 <>
                   {/* A level verification: whether the stated level holds, never a letter or a point. */}
@@ -269,11 +278,15 @@ export function Finished({
               )
             ) : (
               <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-2">
-                {courseTest
-                  ? t("courseWait")
-                  : result.visibility === "NONE"
-                    ? t("none")
-                    : result.awaitingTeacher
+                {result.visibility === "NONE" && teilExam
+                  ? t("none")
+                  : teilExam
+                    ? teilT("wait")
+                    : courseTest
+                      ? t("courseWait")
+                      : result.visibility === "NONE"
+                        ? t("none")
+                        : result.awaitingTeacher
                       ? t(result.waitingFor === "REVIEW" ? "pendingReview" : "pending")
                       : t("notReleased")}
               </p>
