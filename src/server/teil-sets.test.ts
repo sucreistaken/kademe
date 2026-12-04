@@ -5,7 +5,7 @@ vi.mock("@/db", () => ({ db: {} }));
 
 import type { Executor } from "@/db/executor";
 import { proxyDb, type FakeDbState } from "@/server/create/test-fake-db";
-import { isServableSet, loadServableSets, teilStockCounts } from "./teil-sets";
+import { isServableSet, loadServableSets, teilSetServability, teilStockCounts } from "./teil-sets";
 
 const fake: FakeDbState = { results: [], calls: [] };
 const x = proxyDb(fake) as Executor;
@@ -52,7 +52,7 @@ describe("isServableSet", () => {
   });
 
   it("refuses a listening set with a clip without audio", () => {
-    const h = set({ part: "H1", format: "MC3" });
+    const h = set({ part: "H1", format: "TF" });
     expect(isServableSet(h, approved, [{ audioKey: "bank/audio/a.mp3", speakers: [{ label: "A" }] }])).toBe(true);
     expect(isServableSet(h, approved, [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe(false);
     expect(isServableSet(h, approved, [{ audioKey: null, speakers: null }])).toBe(false);
@@ -63,6 +63,40 @@ describe("isServableSet", () => {
     expect(isServableSet(s5, approved, [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe(false);
     expect(isServableSet(s5, approved, [{ audioKey: "bank/audio/s.mp3", speakers: [{ label: "A" }] }])).toBe(true);
     expect(isServableSet(s5, approved, [{ audioKey: null, speakers: [] }])).toBe(true);
+  });
+});
+
+describe("teilSetServability", () => {
+  const audio = [{ audioKey: "bank/audio/a.mp3", speakers: [{ label: "A" }] }];
+
+  it("names the first reason a set is not served, or SERVABLE", () => {
+    expect(teilSetServability(set(), approved, [])).toBe("SERVABLE");
+    expect(teilSetServability(set({ status: "RETIRED" }), approved, [])).toBe("NOT_APPROVED");
+    expect(teilSetServability(set({ level: "A1", part: "L1", format: "MC2" }), approved, [])).toBe("FORMAT_NOT_IN_PART");
+    expect(teilSetServability(set(), [], [])).toBe("NO_ITEMS");
+    expect(teilSetServability(set(), [{ status: "APPROVED" }, { status: "DRAFT" }], [])).toBe("ITEM_NOT_APPROVED");
+    expect(teilSetServability(set({ part: "H1", format: "TF" }), approved, [{ audioKey: null, speakers: null }])).toBe("NO_AUDIO");
+    expect(teilSetServability(set({ part: "H1", format: "TF" }), approved, audio)).toBe("SERVABLE");
+    expect(teilSetServability(set({ level: "C1", part: "S5", format: "AUDIO" }), approved, [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe("NO_AUDIO");
+  });
+
+  it("checks in order: status, format, items, item status, audio", () => {
+    expect(teilSetServability(set({ status: "DRAFT", format: "TF" }), [], [])).toBe("NOT_APPROVED");
+    expect(teilSetServability(set({ format: "TF" }), [], [{ audioKey: null, speakers: [{ label: "A" }] }])).toBe("FORMAT_NOT_IN_PART");
+    expect(teilSetServability(set({ part: "H1", format: "TF" }), [], [{ audioKey: null, speakers: null }])).toBe("NO_ITEMS");
+    expect(teilSetServability(set({ part: "H1", format: "TF" }), [{ status: "DRAFT" }], [{ audioKey: null, speakers: null }])).toBe("ITEM_NOT_APPROVED");
+  });
+
+  it("agrees with isServableSet on every case", () => {
+    const cases: Array<Parameters<typeof isServableSet>> = [
+      [set(), approved, []],
+      [set({ status: "RETIRED" }), approved, []],
+      [set({ format: "TF" }), approved, []],
+      [set(), [], []],
+      [set({ part: "H1", format: "TF" }), approved, [{ audioKey: null, speakers: null }]],
+      [set({ part: "H1", format: "TF" }), approved, audio],
+    ];
+    for (const c of cases) expect(isServableSet(...c)).toBe(teilSetServability(...c) === "SERVABLE");
   });
 });
 
@@ -98,7 +132,7 @@ describe("loadServableSets", () => {
       [
         set({ id: "sB", key: "official/b/lesen-1" }),
         set({ id: "sA", key: "official/a/lesen-1" }),
-        set({ id: "sH", key: "official/a/hoeren-1", part: "H1", format: "MC3" }),
+        set({ id: "sH", key: "official/a/hoeren-1", part: "H1", format: "TF" }),
         set({ id: "sX", key: "official/x/lesen-1" }),
       ],
       [

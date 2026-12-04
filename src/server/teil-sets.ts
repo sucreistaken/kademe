@@ -12,20 +12,35 @@ import type { DrawableSet, TeilFormat, TeilLevel, TeilPlanRow, TeilStockCount } 
  * the invite wizard (P6) both go through `isServableSet`, so a set the wizard counts is a set the exam can serve.
  */
 
+/** Why a set is or is not served, one named reason (the review list shows it; the draw and the stock rule use it). */
+export type TeilSetServability = "SERVABLE" | "NOT_APPROVED" | "FORMAT_NOT_IN_PART" | "NO_ITEMS" | "ITEM_NOT_APPROVED" | "NO_AUDIO";
+
 /**
- * A set the exam may serve: APPROVED, served by its part (`isServedTeilSet`: its format is a component of the part),
- * with at least one item and every item APPROVED (a set is never split), and never without sound: every clip of a
- * listening part, and every stimulus with speakers in any part (a spoken source in a speaking set), has its audio.
+ * Whether the exam may serve a set, as the first failing reason in this order: APPROVED; served by its part
+ * (`isServedTeilSet`: its format is a component of the part); at least one item; every item APPROVED (a set is never
+ * split); never without sound: every clip of a listening part, and every stimulus with speakers in any part (a spoken
+ * source in a speaking set), has its audio.
  */
+export function teilSetServability(
+  set: { level: string; part: string; format: string; source: TeilSetSource; status: string },
+  items: ReadonlyArray<{ status: string }>,
+  stimuli: ReadonlyArray<{ audioKey: string | null; speakers: unknown[] | null }>,
+): TeilSetServability {
+  if (set.status !== "APPROVED") return "NOT_APPROVED";
+  if (!isServedTeilSet(set)) return "FORMAT_NOT_IN_PART";
+  if (items.length === 0) return "NO_ITEMS";
+  if (items.some((i) => i.status !== "APPROVED")) return "ITEM_NOT_APPROVED";
+  const listening = isTeilLevel(set.level) && teilPart(set.level, set.part)?.skill === "H";
+  return stimuli.every((s) => !!s.audioKey || (!listening && (s.speakers?.length ?? 0) === 0)) ? "SERVABLE" : "NO_AUDIO";
+}
+
+/** A set the exam may serve (`teilSetServability` is SERVABLE), so the screen, the stock rule and the draw agree. */
 export function isServableSet(
   set: { level: string; part: string; format: string; source: TeilSetSource; status: string },
   items: ReadonlyArray<{ status: string }>,
   stimuli: ReadonlyArray<{ audioKey: string | null; speakers: unknown[] | null }>,
 ): boolean {
-  if (set.status !== "APPROVED" || !isServedTeilSet(set)) return false;
-  if (items.length === 0 || items.some((i) => i.status !== "APPROVED")) return false;
-  const listening = isTeilLevel(set.level) && teilPart(set.level, set.part)?.skill === "H";
-  return stimuli.every((s) => !!s.audioKey || (!listening && (s.speakers?.length ?? 0) === 0));
+  return teilSetServability(set, items, stimuli) === "SERVABLE";
 }
 
 type SetRow = { id: string; key: string; version: number; level: string; part: string; format: string; source: TeilSetSource; status: string };
