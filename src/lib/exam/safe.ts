@@ -49,7 +49,7 @@ export type CandidateContent =
        * Never says which fits where.
        */
       pool?: string[];
-      /** A form (Teil format FORM): each prompt line "Label: {{id}}" is one labelled field. */
+      /** A form (Teil format FORM): each prompt line with a marker is a labelled field row, see formLayout. */
       layout?: "FORM";
     }
   | {

@@ -23,7 +23,7 @@ import { MatchingView } from "./MatchingView";
 export { withMatch } from "./match-targets";
 import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
-import { fieldPieces, formBlocks } from "./form-layout";
+import { formLayout } from "./form-layout";
 import { PartHeader } from "./PartHeader";
 import { promptSaidByPart } from "./part-instruction";
 import { TaskSourceText } from "./TaskSource";
@@ -672,9 +672,11 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
 }
 
 /**
- * A form (Teil format FORM, A1 Schreiben 1): the text before the form as the instruction, then one row per field,
- * its German label beside a typed field, the way a printed form looks. The info card the candidate copies from is
- * the item's text, in the reading pane beside it. Typed like any gap: no spell check, the umlaut bar underneath.
+ * A form (Teil format FORM, A1 Schreiben 1): the prompt's first paragraph as the instruction, then the form the way a
+ * printed one looks, in one card: every line in its order, a line with a marker as a labelled row with one typed field
+ * per marker, any other line as a read-only row in the same label and value columns, its tick boxes drawn as read-only
+ * checkboxes (see formLayout). The info card the candidate copies from is the item's text, in
+ * the reading pane beside it. Typed like any gap: no spell check, the umlaut bar underneath.
  */
 function FormItem({ item, answer, onChange, disabled }: ItemProps) {
   const te = useT("teilExam");
@@ -682,18 +684,18 @@ function FormItem({ item, answer, onChange, disabled }: ItemProps) {
   const lastFocused = useRef<{ id: string; el: HTMLInputElement } | null>(null);
   if (item.content.kind !== "GAP") return null;
   const known = new Set(item.content.gaps.map((g) => g.id));
-  const blocks = formBlocks(item.prompt);
-  const firstField = blocks.findIndex((b) => b.kind === "field");
+  const { instruction, rows } = formLayout(item.prompt);
+  // The lines above the first labelled row (site, name, form title) are the form's own header, set in bold.
+  const firstLabelled = rows.findIndex((r) => r.kind === "field" || (r.kind === "given" && r.label !== ""));
+  const headerEnd = firstLabelled < 0 ? 0 : firstLabelled;
   const set = (id: string, value: string) => onChange({ gaps: { ...(answer.gaps ?? {}), [id]: value } });
   return (
     <div>
-      {blocks.slice(0, firstField < 0 ? blocks.length : firstField).map((b, i) =>
-        b.kind === "text" ? (
-          <div key={i} lang="de" className="mb-4">
-            <Instruction text={b.text} />
-          </div>
-        ) : null,
-      )}
+      {instruction ? (
+        <div lang="de" className="mb-4">
+          <Instruction text={instruction} />
+        </div>
+      ) : null}
       <div
         role="group"
         aria-label={te("formLabel")}
@@ -701,30 +703,36 @@ function FormItem({ item, answer, onChange, disabled }: ItemProps) {
         className="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[14px] border border-line bg-surface px-5 py-4"
         data-layout="form"
       >
-        {blocks.slice(firstField < 0 ? blocks.length : firstField).map((b, bi) => {
-          if (b.kind === "text") {
-            return (
-              <p key={bi} className="col-span-2 whitespace-pre-line text-[15px] leading-[1.5] text-ink-2">
-                {b.text}
+        {rows.map((row, ri) => {
+          if (row.kind === "break") return <div key={ri} aria-hidden className="col-span-2 h-1" />;
+          if (row.kind === "given") {
+            return row.label ? (
+              <div key={ri} className="contents">
+                <span className="text-[16px] font-semibold leading-[1.4] text-ink">{row.label}</span>
+                <span className="min-w-0 text-[16px] leading-[1.4] text-ink">{withBoxes(row.text)}</span>
+              </div>
+            ) : (
+              <p key={ri} data-row={ri < headerEnd ? "header" : undefined} className={`col-span-2 text-[16px] leading-[1.5] text-ink${ri < headerEnd ? " font-semibold" : ""}`}>
+                {withBoxes(row.text)}
               </p>
             );
           }
-          const labelId = `${uid}-l${bi}`;
+          const labelId = `${uid}-l${ri}`;
           return (
-            <div key={bi} className="contents">
+            <div key={ri} className="contents">
               <span id={labelId} className="text-[16px] font-semibold leading-[1.4] text-ink">
-                {b.label}
+                {row.label}
               </span>
               <span className="flex min-w-0 flex-wrap items-center gap-2 text-[16px] text-ink">
-                {fieldPieces(b.rest).map((p, pi) =>
+                {row.pieces.map((p, pi) =>
                   p.kind === "text" ? (
-                    <span key={pi}>{p.text}</span>
+                    <span key={pi}>{withBoxes(p.text)}</span>
                   ) : known.has(p.id) ? (
                     <input
                       key={pi}
                       value={answer.gaps?.[p.id] ?? ""}
                       disabled={disabled}
-                      aria-labelledby={labelId}
+                      {...(row.label ? { "aria-labelledby": labelId } : { "aria-label": te("formLabel") })}
                       onFocus={(e) => (lastFocused.current = { id: p.id, el: e.currentTarget })}
                       onChange={(e) => set(p.id, e.target.value)}
                       className="h-10 min-w-0 flex-1 basis-40 rounded-[10px] border border-line-strong bg-surface px-3 text-[16px] text-ink"
@@ -747,6 +755,28 @@ function FormItem({ item, answer, onChange, disabled }: ItemProps) {
         }}
       />
     </div>
+  );
+}
+
+/** A printed form's tick boxes (☐, ☑, ☒) drawn as read-only checkboxes; the rest of the text as it is. */
+function withBoxes(text: string) {
+  const parts = text.split(/([☐☑☒])/);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    part === "☐" || part === "☑" || part === "☒" ? (
+      <span
+        key={i}
+        role="checkbox"
+        aria-checked={part !== "☐"}
+        aria-disabled="true"
+        data-box={part === "☐" ? "empty" : "ticked"}
+        className="mx-0.5 inline-flex h-[1.05em] w-[1.05em] items-center justify-center rounded-[3px] border border-ink-2 align-[-0.15em] text-[0.8em] leading-none text-ink"
+      >
+        {part === "☐" ? "" : "✓"}
+      </span>
+    ) : (
+      part
+    ),
   );
 }
 

@@ -152,6 +152,59 @@ describe("a form (FORM)", () => {
     expect(html.match(/spellcheck="false"/gi)).toHaveLength(5);
   });
 
+  it("turns every marked line into a field, also without a colon, and keeps the header lines out of the instruction", () => {
+    const prompt = [
+      "Tragen Sie die fünf fehlenden Angaben in das Formular ein.",
+      "",
+      "www.pension-seeblick.example",
+      "Pension Seeblick",
+      "",
+      "Ankunft: 12.05.",
+      "Abreise: {{f1}}",
+      "Kinder: {{f2}}",
+      "Essen Frühstück ☑  Abendessen ☐",
+      "Nachname {{f3}}",
+      "Vorname Mira",
+      "Ort {{f4}}",
+      "Land {{f5}} (5)",
+    ].join("\n");
+    const item = candidate(snapshotOf({ ...FORM_SET_EXAMPLE.items[0], prompt }, "WRITING"));
+    const html = inLocale("de", createElement(ItemView, { item, answer: { gaps: { f3: "Berg" } }, onChange: () => {} }));
+    expect(html).not.toContain("{{");
+    expect(html.match(/<input /g)).toHaveLength(5);
+    for (const label of ["Abreise", "Kinder", "Nachname", "Ort", "Land"]) expect(html).toMatch(new RegExp(`<span id="[^"]+"[^>]*>${label}</span>`));
+    expect(html).toContain('value="Berg"');
+    const [before, form] = html.split('data-layout="form"');
+    expect(before).toContain("Tragen Sie die fünf fehlenden Angaben in das Formular ein.");
+    expect(before).not.toContain("Pension Seeblick");
+    expect(form).toContain("www.pension-seeblick.example");
+    expect(form).toMatch(/Pension Seeblick[\s\S]*Ankunft[\s\S]*12\.05\.[\s\S]*Abreise[\s\S]*Vorname Mira[\s\S]*Ort/);
+    expect(form).toContain("(5)");
+  });
+
+  it("reads as one card: header lines on top, given and blank rows in the same label and value columns, tick boxes drawn", () => {
+    const prompt = "Füllen Sie das Formular aus.\n\nPension Seeblick\nBuchungsanfrage\n\nAnkunft: 12.05.\nAbreise: {{f1}}\nEssen Frühstück ☑  Abendessen ☐\nKinder: {{f2}}\nOrt: {{f3}}";
+    const item = candidate(snapshotOf({ ...FORM_SET_EXAMPLE.items[0], prompt, content: { kind: "GAP", gaps: [{ id: "f1" }, { id: "f2" }, { id: "f3" }] } }, "WRITING"));
+    const html = inLocale("de", createElement(ItemView, { item, answer: {}, onChange: () => {} }));
+    const instructionBlocks = html.split('data-layout="form"')[0].match(/<p [^>]*>[^<]*<\/p>/g) ?? [];
+    expect(instructionBlocks.join("")).toContain("Füllen Sie das Formular aus.");
+    expect(instructionBlocks.join("")).not.toMatch(/Pension|Buchungsanfrage/);
+    expect(html.match(/data-layout="form"/g)).toHaveLength(1);
+    expect(html.match(/<p data-row="header"[^>]*>(Pension Seeblick|Buchungsanfrage)<\/p>/g)).toHaveLength(2);
+    // A given row and a field row: the same label class, then the value column (the given value in normal ink).
+    const given = html.match(/<div class="contents"><span class="([^"]+)">Ankunft<\/span><span class="([^"]+)">12\.05\.<\/span><\/div>/);
+    const field = html.match(/<div class="contents"><span id="[^"]+" class="([^"]+)">Abreise<\/span><span class="[^"]+"><input /);
+    expect(given).not.toBeNull();
+    expect(field).not.toBeNull();
+    expect(given?.[1]).toBe(field?.[1]);
+    expect(given?.[2]).toContain("text-ink");
+    expect(given?.[2]).not.toContain("text-ink-2");
+    expect(html).not.toMatch(/[☐☑]/);
+    expect(html.match(/role="checkbox" aria-checked="true" aria-disabled="true"/g)).toHaveLength(1);
+    expect(html.match(/role="checkbox" aria-checked="false" aria-disabled="true"/g)).toHaveLength(1);
+    expect(html.match(/<input /g)).toHaveLength(3);
+  });
+
   it("puts the info card beside it as the reading text, with the form's own fields only", () => {
     const withCard = candidate(
       snapshotOf(FORM_SET_EXAMPLE.items[0], "WRITING", {
