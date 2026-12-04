@@ -41,7 +41,7 @@ describe("criteria", () => {
     for (const ids of Object.values(TEIL_RUBRIC_CRITERIA)) for (const id of ids) expect(TEIL_CRITERION_LABEL_DE[id], id).toBeTruthy();
     const all = new Set(Object.values(TEIL_RUBRIC_CRITERIA).flat());
     for (const id of TEIL_TEACHER_ONLY_CRITERIA) expect(all.has(id)).toBe(true);
-    expect(JSON.stringify(TEIL_CRITERION_LABEL_DE)).not.toContain("—");
+    expect(JSON.stringify(TEIL_CRITERION_LABEL_DE)).not.toContain("\u2014");
   });
 });
 
@@ -134,7 +134,7 @@ describe("teilRuleProposal", () => {
     expect(p.criteria.map((c) => c.id)).toEqual([...TEIL_RUBRIC_CRITERIA[scoring]]);
     expect(p.criteria.every((c) => c.band === 0)).toBe(true);
     expect(confirmableBands(scoring, p)).not.toBeNull();
-    expect(JSON.stringify(p)).not.toContain("—");
+    expect(JSON.stringify(p)).not.toContain("\u2014");
     expect(p.wordCount).toBe(scoring.startsWith("W_") ? 0 : undefined);
   });
 });

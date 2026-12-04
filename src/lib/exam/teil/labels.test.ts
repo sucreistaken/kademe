@@ -30,7 +30,7 @@ describe("teilFocusLabel", () => {
       expect(de, where).not.toBe(teilPartLabel(p.id));
       expect(en, where).not.toBe(teilPartLabel(p.id));
       for (const text of [de, en]) {
-        expect(text, where).not.toContain("—");
+        expect(text, where).not.toContain("\u2014");
         // No Turkish letters in the German or English labels.
         expect(text, where).not.toMatch(/[çğışİÇĞŞ]/);
       }

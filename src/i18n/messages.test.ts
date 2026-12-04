@@ -308,7 +308,7 @@ describe("Teil message files", () => {
         return typeof value === "string" && value.trim() === "";
       });
       expect(empty, name).toEqual([]);
-      expect(JSON.stringify(dict), name).not.toContain("—");
+      expect(JSON.stringify(dict), name).not.toContain("\u2014");
     }
   });
 
