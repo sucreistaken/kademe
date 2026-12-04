@@ -248,6 +248,33 @@ describe("serving a Teil placement's items", () => {
     ]);
   });
 
+  it("names the parts on the progress strip as the candidate sees them, never by the official part id", async () => {
+    const reading = { ...doneRun("READING", 2), submittedAt: null, completion: null, deadlineAt: new Date(Date.now() + 20 * 60_000), navigable: true, itemPlan: ["b1", "b2"], navCursor: null, navReview: false, stimulusPlays: {} };
+    const snapshotOf = (id: string, part: string, label: string) => {
+      const { item, set } = tagged(id, "B1", part, "MATCH");
+      return { ...item, key: item.answerKey, stimulus: null, teil: { setId: `set-${id}`, setKey: set.key, source: set.source, part, format: set.format, title: set.title, instruction: set.instruction, order: 1, candidateLabel: label } };
+    };
+    const rows = [
+      { id: "r1", sequence: 1, snapshot: snapshotOf("b1", "L1", "Teil 1"), answer: null, flagged: false },
+      { id: "r2", sequence: 2, snapshot: snapshotOf("b2", "L2", "Teil 2"), answer: null, flagged: false },
+    ];
+    fake.results = [
+      [h.attempt],
+      [doneRun("GRAMMAR", 1, -0.3), reading],
+      [doneRun("GRAMMAR", 1, -0.3)],
+      [reading],
+      // serveWholePlan finds the whole plan served; the view reads the run, its rows, the item on screen and its recording.
+      [reading],
+      [{ itemId: "b1" }, { itemId: "b2" }],
+      [reading],
+      rows,
+      [{ response: { id: "r1", sequence: 1, itemSnapshot: rows[0].snapshot, presentation: {}, answer: null }, run: reading }],
+      [],
+    ];
+    const state = await loadState(placementCtx());
+    expect(state.current?.nav?.entries.map((e) => e.part)).toEqual(["Teil 1", "Teil 2"]);
+  });
+
   it("labels a one-way section's next set by the sets served before it", async () => {
     const speaking = { id: "run-SPEAKING", section: "SPEAKING", orderIndex: 5, startedAt: T0, deadlineAt: new Date(Date.now() + 9 * 60_000), submittedAt: null, navigable: false, itemPlan: ["s1", "s2"] };
     const firstSnap = { section: "SPEAKING", teil: { setId: "set-s1", part: "S1", candidateLabel: "Teil 1" } };

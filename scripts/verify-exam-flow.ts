@@ -33,11 +33,18 @@
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_p1_check pnpm verify:exam --teil B2
  * The picture check reads the bank's pictures from storage (`LOCAL_STORAGE_DIR`, default `./.storage`); in a git
  * worktree point it at the main checkout's `.storage`. Nothing is written there.
+ *
+ * `--teil-placement` runs only the placement on Teil sets (plan 2026-12-04-teil-placement, P1.7), on the same kind of
+ * copy, whatever `TEIL_PLACEMENT` says: a B1 and an A1 student through every section, and today's placement beside it:
+ *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_pp1_check pnpm verify:exam --teil-placement
  */
 import "dotenv/config";
 import { refuseUnlessWorkingDb } from "../src/db/working-db-guard";
 import type { CandidateState } from "../src/lib/exam-flow";
+import type { ResolvedTeilPlacement } from "../src/lib/exam/teil/placement";
 import type { TeilLevel, TeilSkill } from "../src/lib/exam/teil/types";
+import type { ItemAnswer, ItemSnapshot, ResultLevel, Section } from "../src/lib/exam/types";
+import type { InviteInput } from "../src/server/invite";
 
 const RED = "\x1b[31m";
 const GREEN = "\x1b[32m";
@@ -57,6 +64,18 @@ async function main() {
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);
+    return;
+  }
+  if (process.argv.includes("--teil-placement")) {
+    const name = new URL(process.env.DATABASE_URL!).pathname;
+    if (!name.endsWith("_teil") && !name.endsWith("_check")) {
+      console.error(`Refusing: --teil-placement runs only on a copy whose name ends in _teil or _check (${name}).`);
+      process.exit(2);
+      return;
+    }
+    await verifyTeilPlacement();
+    console.log(failed === 0 ? `\n${GREEN}All Teil placement checks passed.${OFF}` : `\n${RED}${failed} Teil placement check(s) failed.${OFF}`);
+    process.exit(failed === 0 ? 0 : 1);
     return;
   }
   const teilAt = process.argv.indexOf("--teil");
@@ -1313,6 +1332,360 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     else bad(`late return: step ${lateState?.step}, completed ${lateAttempt.completedAt}, runs ${lateRuns.map((r) => r.section).join(",")}`);
 
     if (proctored && modules.some((m) => m === "W" || m === "S") && modules.some((m) => m !== "W" && m !== "S")) await partialRun(level, modules);
+  }
+}
+
+/**
+ * The placement on Teil sets end to end (plan 2026-12-04-teil-placement, P1.7), whatever `TEIL_PLACEMENT` says:
+ *  - today's placement first: the published placement sat by today's scripted student runs on its own engine (no Teil
+ *    tag, the config's clocks, a CEFR result without a cap), and gives the section order and the result shape;
+ *  - an invitation through `createInvitation` with the frozen `teilPlacement` on the published Teil placement (as the
+ *    invite action makes it), checked to be exactly `teilPlacementSnapshot` of it;
+ *  - a B1 and an A1 student who know each unit (gap, row, statement, question) with the Rasch probability at the item's
+ *    difficulty and guess the rest at the format's floor (T6), through every section: today's order, grammar A1 SB2 then
+ *    B1 SB2, reading and listening at the two levels bracketing the pooled estimate, writing and speaking at the placed
+ *    level, every clock as T5 and as the intro and the running clock said, nothing the student was sent carrying a key,
+ *    a CEFR level, an official part id or a set key;
+ *  - the result after a stand-in for the AI proposes each writing and speaking task at the student's level: today's
+ *    CEFR shape, no Teil points, nothing C2; a C2 proposal reads C1 (dry run).
+ * Prints levels, part ids, minutes and counts only, never set content or keys.
+ */
+async function verifyTeilPlacement() {
+  const { and, asc, eq, inArray } = await import("drizzle-orm");
+  const { db } = await import("../src/db");
+  const s = await import("../src/db/schema");
+  const { createInvitation } = await import("../src/server/invite");
+  const { simulateStudent } = await import("../src/server/simulate");
+  const flow = await import("../src/lib/exam-flow");
+  const { candidateSafe } = await import("../src/lib/candidate-safe");
+  const { BAND_CENTER, levelFromTheta } = await import("../src/lib/exam/cefr");
+  const { mulberry32, pWithGuess } = await import("../src/lib/exam/adaptive");
+  const { answerFor } = await import("../src/lib/exam/key-answer");
+  const { poolPosteriors } = await import("../src/lib/exam/result");
+  const { enabledSections } = await import("../src/lib/exam/blueprint");
+  const { CEFR_LEVELS, isObjectiveSection } = await import("../src/lib/exam/types");
+  const P = await import("../src/lib/exam/teil/placement");
+  const { teilPlacementObservation } = await import("../src/lib/exam/teil/placement-estimate");
+  const { resolvedTeil, teilSpeakingMinutes } = await import("../src/lib/exam/teil/config");
+  const { teilUnits } = await import("../src/lib/exam/teil/format");
+  const { teilPlacementTemplate } = await import("../src/lib/exam/teil/templates");
+  const { ensureTemplateBlueprint, canonicalJson } = await import("../src/server/template-blueprint");
+  const { teilStockCounts } = await import("../src/server/teil-sets");
+  const { recomputeResult } = await import("../src/lib/exam-results");
+
+  const [org] = await db.select().from(s.organizations).limit(1);
+  if (!org) throw new Error("no organisation in this database");
+  const [teacher] = await db.select().from(s.users).where(eq(s.users.orgId, org.id)).limit(1);
+  if (!teacher) throw new Error("no user in this organisation");
+  const WRITING_TEXT = "Ich wohne in Izmir und lerne seit zwei Jahren Deutsch, weil ich in Deutschland studieren möchte.";
+  const SPOKEN_TEXT = "ich heiße test und ich wohne in izmir ich arbeite als lehrerin";
+  const minutesOf = (run: { startedAt: Date | null; deadlineAt: Date | null }) =>
+    run.startedAt && run.deadlineAt ? Math.round((run.deadlineAt.getTime() - run.startedAt.getTime()) / 60_000) : null;
+  const theta = (mean: number | null | undefined, sd?: number | null) => (mean === null || mean === undefined ? "none" : `${mean.toFixed(2)}${sd ? ` sd ${sd.toFixed(2)}` : ""}`);
+  const resultOf = async (attemptId: string) => (await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attemptId)))[0];
+
+  // ---------------------------------------------------------------- today's placement
+  console.log("\nToday's placement (the published placement, today's scripted student)");
+  const published = await db.select().from(s.examBlueprints).where(and(eq(s.examBlueprints.orgId, org.id), eq(s.examBlueprints.mode, "PLACEMENT"), eq(s.examBlueprints.status, "PUBLISHED")));
+  const old = published.find((b) => !b.config.teilPlacement && !b.config.teil);
+  if (!old) throw new Error("no published placement of today's engine in this organisation");
+  const todayOrder = enabledSections(old.config).map((x) => x.section);
+  const oldInvite = await createInvitation({ orgId: org.id, blueprintId: old.id, fullName: "Verify today's placement", email: `placement-today-${Date.now()}@example.com`, claimedLevel: null, locale: "tr", invitedBy: teacher.id });
+  if (!oldInvite.ok) throw new Error(oldInvite.code);
+  const oldStates: CandidateState[] = [];
+  const oldEnd = await simulateStudent(oldInvite.rawToken, { theta: BAND_CENTER.B1, rng: mulberry32(2026), writing: () => WRITING_TEXT, speaking: () => SPOKEN_TEXT, onState: (st) => oldStates.push(st) });
+  const [oldExam] = await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, oldInvite.assessmentId));
+  const [oldAttempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, oldInvite.assessmentId));
+  const oldRuns = await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, oldAttempt.id)).orderBy(asc(s.sectionRuns.orderIndex));
+  const oldResponses = await db.select().from(s.itemResponses).where(inArray(s.itemResponses.sectionRunId, oldRuns.map((r) => r.id)));
+  const durationOf = (section: Section) => old.config.sections.find((x) => x.section === section)!.durationMinutes;
+  const oldClocks = oldRuns.filter((r) => r.completion !== "SKIPPED").map((r) => `${r.section} ${minutesOf(r)}/${durationOf(r.section)}`);
+  const configMinutes = enabledSections(old.config).reduce((n, x) => n + x.durationMinutes, 0);
+  const statesAsConfig = oldStates.every((st) => st.estimatedMinutes === configMinutes && st.sections.every((x) => x.minutes === durationOf(x.section)));
+  if (
+    oldEnd.step === "DONE" &&
+    canonicalJson(oldExam.blueprintSnapshot) === canonicalJson(old.config) &&
+    !oldExam.blueprintSnapshot.teilPlacement &&
+    oldResponses.every((r) => !r.itemSnapshot.teil) &&
+    oldRuns.filter((r) => r.completion !== "SKIPPED").every((r) => minutesOf(r) === durationOf(r.section)) &&
+    statesAsConfig
+  )
+    ok(`"${old.name}" ran on today's engine: snapshot = the published config, no Teil tag on ${oldResponses.length} items, clocks as configured (${oldClocks.join(", ")}), ${configMinutes} min announced`);
+  else bad(`today's placement: step ${oldEnd.step}, clocks ${oldClocks.join(", ")}, states as config ${statesAsConfig}, Teil tags ${oldResponses.filter((r) => r.itemSnapshot.teil).length}`);
+  const oldObjective = oldRuns.filter((r) => r.thetaMean !== null && r.thetaSd !== null);
+  const oldPooled = poolPosteriors(oldObjective.map((r) => ({ mean: r.thetaMean!, sd: r.thetaSd! })));
+  for (const r of oldObjective) console.log(`       ${r.section}: ${levelFromTheta(r.thetaMean!).level} (theta ${theta(r.thetaMean, r.thetaSd)})`);
+  const oldResult = await resultOf(oldAttempt.id);
+  const oldComputed = oldResult?.computed;
+  const oldLevel = oldPooled ? levelFromTheta(oldPooled.mean).level : null;
+  if (oldComputed?.placement && !oldComputed.placement.cappedAtC1 && !oldComputed.teil && oldLevel && Math.abs(CEFR_LEVELS.indexOf(oldLevel) - CEFR_LEVELS.indexOf("B1")) <= 1)
+    ok(`result: ${oldResult.status}, pooled ${oldLevel} (theta ${theta(oldPooled?.mean, oldPooled?.sd)}) for a B1 student, sublevel ${oldComputed.placement.sublevel}, no cap, no Teil points`);
+  else bad(`today's result: ${JSON.stringify(oldComputed?.placement)}, pooled ${oldLevel}, teil ${!!oldComputed?.teil}`);
+
+  // ---------------------------------------------------------------- the Teil placement invitation
+  console.log("\nTeil placement: stock and invitation");
+  const tp = P.freezeTeilPlacement();
+  const stock = P.teilPlacementStock(await teilStockCounts(org.id), tp);
+  if (stock.stocked) ok(`all ${tp.parts.length} placement parts have a servable set`);
+  else bad(`placement parts without a servable set: ${stock.emptyParts.map((p) => `${p.level} ${p.part}`).join(", ")} (the routes below assume full stock)`);
+  const ensured = await ensureTemplateBlueprint(org.id, teacher.id, teilPlacementTemplate(), "tr");
+  if (!ensured.ok) throw new Error(`Teil placement template: ${ensured.code}`);
+  const expectedSnapshot = P.teilPlacementSnapshot(ensured.blueprint.config, tp);
+
+  const invite = async (who: string) => {
+    const input: InviteInput & { teilPlacement: ResolvedTeilPlacement } = {
+      orgId: org.id,
+      blueprintId: ensured.blueprint.id,
+      fullName: `Verify Teil placement ${who}`,
+      email: `teil-placement-${who.toLowerCase()}-${Date.now()}@example.com`,
+      claimedLevel: null,
+      locale: "tr",
+      invitedBy: teacher.id,
+      teilPlacement: tp,
+    };
+    const made = await createInvitation(input);
+    if (!made.ok) throw new Error(made.code);
+    const examOf = async () => (await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, made.assessmentId)))[0];
+    let exam = await examOf();
+    if (!P.resolvedTeilPlacement(exam.blueprintSnapshot)) {
+      // PLACEMENT-MERGE: `createInvitation` freezes `teilPlacement` once P3's src/server/invite.ts is merged; before that
+      // it copies the published Teil placement (parts null), so the script writes the snapshot P3 writes.
+      await db.update(s.examAssessments).set({ blueprintSnapshot: expectedSnapshot }).where(eq(s.examAssessments.assessmentId, made.assessmentId));
+      exam = await examOf();
+      console.log("  note createInvitation did not freeze teilPlacement (P3 not merged in this tree): the script wrote teilPlacementSnapshot");
+    }
+    const snap = exam.blueprintSnapshot;
+    const sections = enabledSections(snap).map((x) => `${x.section} ${x.durationMinutes}`).join(", ");
+    const line = `${who}: ${exam.mode}, claim ${exam.claimedLevel ?? "-"}, ${P.resolvedTeilPlacement(snap)?.parts.length ?? 0} frozen parts, sections ${sections}`;
+    const same = canonicalJson(snap) === canonicalJson(expectedSnapshot);
+    if (same && exam.mode === "PLACEMENT" && exam.claimedLevel === null && resolvedTeil(snap) === null && sections === "GRAMMAR 23, READING 30, LISTENING 22, WRITING 25, SPEAKING 10") ok(`invited ${line}`);
+    else bad(`invitation ${line}; same snapshot ${same}, teil ${!!resolvedTeil(snap)}`);
+    return made;
+  };
+
+  /** Each unit known with the Rasch probability at the item's difficulty, the rest guessed at the format's floor (T6). */
+  const unitAnswer = (snap: ItemSnapshot, ability: number, rng: () => number): ItemAnswer => {
+    const p = pWithGuess(ability, snap.difficulty, teilPlacementObservation(snap, 0).guess ?? 0);
+    const right = answerFor(snap, true);
+    const wrong = answerFor(snap, false);
+    const mix = <T>(r: Record<string, T>, w: Record<string, T> | undefined) => Object.fromEntries(Object.keys(r).map((k) => [k, rng() < p || !w ? r[k] : w[k]]));
+    if (right.gaps) return { gaps: mix(right.gaps, wrong.gaps) };
+    if (right.tfng) return { tfng: mix(right.tfng, wrong.tfng) };
+    if (right.matches) return { matches: mix(right.matches, wrong.matches) };
+    return rng() < p ? right : wrong;
+  };
+
+  /** The student's whole sitting through the functions the routes call; every state it was shown, the consent first. */
+  const sit = async (rawToken: string, ability: number, seed: number): Promise<CandidateState[]> => {
+    const resolved = await flow.resolveExamToken(rawToken);
+    if (!resolved.ok) throw new Error(`token: ${resolved.problem}`);
+    const ctx = resolved.ctx;
+    const states = [await flow.loadState(ctx)];
+    await flow.recordConsent(ctx, (await flow.getConsentText(ctx)).id, "127.0.0.1", "kademe-verify");
+    const { attempt } = await flow.workingAttempt(ctx.assessment.id);
+    await flow.recordDeviceCheck(attempt.id);
+    const rng = mulberry32(seed);
+    for (let guard = 0; guard < 400; guard++) {
+      const state = await flow.loadState(ctx);
+      states.push(state);
+      if (state.step === "DONE") return states;
+      if (state.step === "SECTION_INTRO") {
+        const started = await flow.startSection(ctx, state.current!.position);
+        if (!started.ok) throw new Error(`section start refused: ${started.code}`);
+        continue;
+      }
+      if (state.step === "ITEM" && state.current?.nav?.review) {
+        const current = await flow.currentSection(ctx);
+        if (!current?.run) throw new Error("review step without an open section");
+        await flow.closeSectionRun(current.run.id, "SUBMIT");
+        continue;
+      }
+      if (state.step !== "ITEM" || !state.current?.item) throw new Error(`unexpected step ${state.step}`);
+      const check = await flow.checkWrite(ctx, state.current.position, state.current.item.sequence);
+      if (!check.ok) throw new Error(`write refused: ${check.code}`);
+      const snap = check.response.itemSnapshot;
+      const answer: ItemAnswer =
+        snap.content.kind === "WRITING" ? { text: WRITING_TEXT } : snap.content.kind === "SPEAKING" ? { text: SPOKEN_TEXT, usedTextAlternative: true } : unitAnswer(snap, ability, rng);
+      const al = (id: string) => check.response.presentation.alias?.[id] ?? id;
+      if (answer.choiceIds) answer.choiceIds = answer.choiceIds.map(al);
+      if (answer.matches) answer.matches = Object.fromEntries(Object.entries(answer.matches).map(([k, v]) => [k, al(v)]));
+      await flow.commitAnswer(ctx, check.run, check.response, answer);
+    }
+    throw new Error("the placement did not finish");
+  };
+
+  // The template minutes of the plan's T5, written out here so the engine is checked against the plan, not itself.
+  const T5_PAIR: Record<"READING" | "LISTENING", Record<string, number>> = {
+    READING: { "A1+A2": 18, "A2+B1": 22, "B1+B2": 27, "B2+C1": 30 },
+    LISTENING: { "A1+A2": 16, "A2+B1": 21, "B1+B2": 22, "B2+C1": 20 },
+  };
+  const T5_WRITING: Record<TeilLevel, number> = { A1: 20, A2: 10, B1: 10, B2: 25, C1: 20 };
+  const T5_PRODUCTIVE: Record<TeilLevel, number> = { A1: 27, A2: 19, B1: 20, B2: 33, C1: 28 };
+  const forbiddenNames = ["answerKey", "answer_key", '"key"', '"pairs"', '"correct"', '"accepted"', "rubric", "contentPoints", "difficulty", "skillTag", "explanation", "itemSnapshot", "audioKey", "thetaAfter", "thetaMean", "isCorrect", "storageKey", "bank/images/", "bank/audio/", "setKey", "setId", "candidateLabel", "taskLevels", '"level"'];
+  const LEVEL = /\b(?:A0|A1|A2|B1|B2|C1|C2)(?:\.[12])?\b/;
+  const PART_ID = /^(?:SB|L|H|W|S)\d+$/;
+  /** Every string the student was sent (their own answers left out) that names a CEFR level, an official part or a set key: "path ~ token". */
+  const leaksOf = (bodies: unknown[], setKeys: Set<string>): string[] => {
+    const out = new Set<string>();
+    const walk = (value: unknown, path: string) => {
+      if (typeof value === "string") {
+        const token = LEVEL.exec(value)?.[0] ?? (PART_ID.test(value) ? value : setKeys.has(value) ? "a set key" : null);
+        if (token) out.add(`${path.replace(/\[\d+\]/g, "[]")} ~ ${token}`);
+      } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) if (k !== "answer") walk(v, `${path}.${k}`);
+    };
+    bodies.forEach((b) => walk(b, "state"));
+    return [...out];
+  };
+
+  type Sat = { who: string; level: TeilLevel; reading: string; overall: ResultLevel | null; lines: string[] };
+  const sitAndCheck = async (who: string, level: TeilLevel, seed: number): Promise<Sat> => {
+    console.log(`\nTeil placement: a ${level} student (theta ${BAND_CENTER[level].toFixed(2)})`);
+    const made = await invite(level);
+    const states = await sit(made.rawToken, BAND_CENTER[level], seed);
+    const bodies = states.map((st) => candidateSafe(st));
+    const consent = states[0];
+    if (consent.step === "CONSENT" && consent.estimatedMinutes === 108 && consent.sections.map((x) => x.section).join() === todayOrder.join())
+      ok(`the consent overview announces up to ${consent.estimatedMinutes} min over ${consent.sections.length} sections (${consent.sections.map((x) => `${x.section} ${x.minutes}`).join(", ")})`);
+    else bad(`consent overview: ${consent.step}, ${consent.estimatedMinutes} min, ${consent.sections.map((x) => x.section).join(",")}`);
+    const last = states[states.length - 1];
+    if (last.step === "DONE") ok(`reached the end in ${states.length} states`);
+    else bad(`ended on ${last.step}`);
+
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, made.assessmentId));
+    const runs = await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, attempt.id)).orderBy(asc(s.sectionRuns.orderIndex));
+    const responses = await db.select().from(s.itemResponses).where(inArray(s.itemResponses.sectionRunId, runs.map((r) => r.id))).orderBy(asc(s.itemResponses.sequence));
+    const setIds = [...new Set(responses.flatMap((r) => (r.itemSnapshot.teil ? [r.itemSnapshot.teil.setId] : [])))];
+    const sets = setIds.length ? await db.select({ id: s.teilSets.id, level: s.teilSets.level, part: s.teilSets.part, key: s.teilSets.key }).from(s.teilSets).where(inArray(s.teilSets.id, setIds)) : [];
+    const setOf = new Map(sets.map((x) => [x.id, x]));
+
+    const order = runs.map((r) => r.section);
+    if (order.join() === todayOrder.join()) ok(`sections in today's order: ${order.join(", ")}`);
+    else bad(`section order ${order.join(", ")}, today's ${todayOrder.join(", ")}`);
+    const untagged = responses.filter((r) => !r.itemSnapshot.teil).length;
+    if (untagged === 0) ok(`every one of ${responses.length} served items is a Teil set's item, tagged with its part`);
+    else bad(`${untagged} served item(s) without a Teil tag`);
+
+    const lines: string[] = [];
+    let readingLevels = "";
+    const labels = (parts: ReadonlyArray<{ label: string | undefined }>) => parts.map((p) => p.label ?? "no label").join(", ");
+    for (const run of runs) {
+      const rows = responses.filter((r) => r.sectionRunId === run.id);
+      const parts: Array<{ setId: string; level: string; part: string; label: string | undefined }> = [];
+      for (const r of rows) {
+        const t = r.itemSnapshot.teil;
+        if (t && !parts.some((p) => p.setId === t.setId)) parts.push({ setId: t.setId, level: setOf.get(t.setId)?.level ?? "?", part: t.part, label: t.candidateLabel });
+      }
+      const minutes = minutesOf(run);
+      const pooled = poolPosteriors(runs.filter((r) => r.orderIndex < run.orderIndex && r.thetaMean !== null && r.thetaSd !== null).map((r) => ({ mean: r.thetaMean!, sd: r.thetaSd! })));
+      const served = parts.map((p) => `${p.level} ${p.part}`).join(" + ");
+      const levels = parts.map((p) => p.level);
+      let expectedLevels: string[];
+      let expectedMinutes: number;
+      let route: string;
+      if (run.section === "GRAMMAR") {
+        expectedLevels = ["A1", "B1"];
+        expectedMinutes = 23;
+        route = "always A1 SB2 then B1 SB2";
+      } else if (run.section === "READING" || run.section === "LISTENING") {
+        expectedLevels = P.bracketLevels(pooled?.mean ?? BAND_CENTER.B1);
+        expectedMinutes = T5_PAIR[run.section][expectedLevels.join("+")];
+        route = `pooled ${theta(pooled?.mean, pooled?.sd)} bracketed by ${expectedLevels.join(" + ")}`;
+        if (run.section === "READING") readingLevels = levels.join("+");
+      } else {
+        const placed = P.placementLevelOf(pooled?.mean ?? null);
+        expectedLevels = [placed];
+        const timers = rows.flatMap((r) => (r.itemSnapshot.content.kind === "SPEAKING" ? [{ thinkSeconds: r.itemSnapshot.content.thinkSeconds, answerSeconds: r.itemSnapshot.content.answerSeconds }] : []));
+        expectedMinutes = run.section === "WRITING" ? T5_WRITING[placed] : teilSpeakingMinutes(T5_PRODUCTIVE[placed] - T5_WRITING[placed], timers);
+        route = `pooled ${theta(pooled?.mean, pooled?.sd)} placed ${placed}`;
+        const taskLevels = run.taskLevels ?? [];
+        if (taskLevels.length !== rows.length || taskLevels.some((l) => l !== placed)) bad(`${run.section} task levels ${taskLevels.join(",")} for ${rows.length} task(s), placed ${placed}`);
+      }
+      // Writing and speaking: every task at the one placed level (speaking may serve two parts of it).
+      const partsOk = run.section === "GRAMMAR" ? served === "A1 SB2 + B1 SB2" : [...new Set(levels)].join() === expectedLevels.join();
+      const labelsOk = parts.every((p, i) => p.label === `Teil ${i + 1}`);
+      const position = run.orderIndex;
+      const intro = [...states].reverse().find((st) => st.step === "SECTION_INTRO" && st.current?.position === position)?.sections[position - 1];
+      const clock = states.find((st) => st.step === "ITEM" && st.current?.position === position);
+      const units = isObjectiveSection(run.section) ? rows.reduce((n, r) => n + teilUnits(r.itemSnapshot), 0) : rows.length;
+      // The intro is read before the draw, so it announces the route's template amount (P1.4); a stocked set can hold fewer.
+      const route0 = P.teilPlacementStage(tp, run.section, pooled?.mean ?? null);
+      const announced = String(isObjectiveSection(run.section) ? route0.units : route0.parts.length);
+      // Likewise its minutes: the template's; only speaking can then run longer, to the drawn tasks' own timers (P1.1).
+      const stretched = run.section === "SPEAKING" && minutes !== null && minutes > route0.minutes;
+      const told = `intro ${intro?.minutes} min / ${intro?.itemsLabel}${intro?.itemsLabel !== String(units) ? ` (template amount; ${units} served)` : ""}, running clock ${clock?.sections[position - 1]?.minutes} min${stretched ? ` (stretched from the template's ${route0.minutes} to the drawn tasks' timers)` : ""}, deadline ${clock?.current?.deadlineAt === run.deadlineAt?.toISOString() ? "same" : "differs"}`;
+      const clockOk =
+        intro?.minutes === (stretched ? route0.minutes : minutes) &&
+        intro?.itemsLabel === announced &&
+        clock?.sections[position - 1]?.minutes === minutes &&
+        clock?.current?.deadlineAt === run.deadlineAt?.toISOString();
+      const estimate = run.thetaMean !== null ? `, estimate ${theta(run.thetaMean, run.thetaSd)} (${levelFromTheta(run.thetaMean).level})` : "";
+      const line = `${run.section}: ${served} (${labels(parts)}), ${minutes} min, ${units} ${isObjectiveSection(run.section) ? "units" : "task(s)"}; ${route}${estimate}`;
+      lines.push(line);
+      if (partsOk && labelsOk && minutes === expectedMinutes && clockOk && run.completion !== "SKIPPED") ok(`${line}; ${told}`);
+      else bad(`${line}; expected ${expectedLevels.join(" + ")} in ${expectedMinutes} min; ${told}; parts ${partsOk}, labels ${labelsOk}`);
+    }
+
+    const sent = bodies.map((b) => JSON.stringify(b)).join("\n");
+    const names = forbiddenNames.filter((n) => sent.includes(n));
+    if (names.length === 0) ok(`no key or internal field in ${bodies.length} states (${forbiddenNames.length} names checked)`);
+    else bad(`internal names in the student's states: ${names.join(", ")}`);
+    const leaks = leaksOf(bodies, new Set(sets.map((x) => x.key)));
+    if (leaks.length === 0) ok("no CEFR level, official part id or set key in anything the student was sent");
+    else
+      bad(
+        `the student was sent a level, part id or set key: ${leaks.join("; ")}${leaks.every((l) => l.includes(".part.")) ? " (all in the item's part header, built by toCandidateItem in safe.ts: plan package P4)" : ""}`,
+      );
+
+    // The result: a stand-in for the AI proposes each writing and speaking task at the student's own level.
+    const gradings = await db
+      .select({ id: s.responseGradings.id, status: s.responseGradings.status, taskLevel: s.responseGradings.taskLevel, section: s.sectionRuns.section })
+      .from(s.responseGradings)
+      .innerJoin(s.itemResponses, eq(s.itemResponses.id, s.responseGradings.itemResponseId))
+      .innerJoin(s.sectionRuns, eq(s.sectionRuns.id, s.itemResponses.sectionRunId))
+      .where(eq(s.sectionRuns.attemptId, attempt.id));
+    const tasks = responses.filter((r) => r.itemSnapshot.type === "WRITING_PROMPT" || r.itemSnapshot.type === "SPEAKING_PROMPT").length;
+    if (gradings.length === tasks && tasks > 0) ok(`${gradings.length} writing/speaking task(s) opened for the old CEFR grader (${gradings.map((g) => `${g.section} ${g.taskLevel} ${g.status}`).join(", ")})`);
+    else bad(`${gradings.length} grading rows for ${tasks} task(s)`);
+    if (gradings.length) {
+      await db
+        .update(s.responseGradings)
+        .set({ status: "AI_PROPOSED", aiLevel: level, aiModel: "verify-stand-in", proposedAt: new Date(), updatedAt: new Date() })
+        .where(inArray(s.responseGradings.id, gradings.map((g) => g.id)));
+    }
+    await recomputeResult(attempt.id);
+    const result = await resultOf(attempt.id);
+    const c = result?.computed;
+    const skills = (["GRAMMAR", "READING", "LISTENING", "WRITING", "SPEAKING"] as const).map((x) => `${x} ${c?.skills[x]?.level ?? "-"} (${c?.skills[x]?.decider ?? "-"})`);
+    const final = c ? `${skills.join(", ")}; overall ${c.overall ?? "-"}, sublevel ${c.placement?.sublevel ?? "-"}, recommended ${c.placement?.recommended ?? "-"}, pooled ${theta(c.pooled?.mean, c.pooled?.sd)}; ${result.status}` : "no result";
+    const shapeOk = !!c && Object.keys(oldComputed ?? {}).every((k) => k === "reviewReasons" || k in c) && Object.keys(c).every((k) => k === "reviewReasons" || k in (oldComputed ?? {}));
+    const fiveSkills = !!c && (["GRAMMAR", "READING", "LISTENING", "WRITING", "SPEAKING"] as const).every((x) => !!c.skills[x]?.level);
+    if (c && shapeOk && fiveSkills && c.overall && c.placement && !c.teil && !JSON.stringify(c).includes('"C2"') && result.status === "AWAITING_REVIEW")
+      ok(`result in today's shape, no Teil points, nothing C2: ${final}`);
+    else bad(`result: ${final}; shape ${shapeOk}, five skills ${fiveSkills}, teil ${!!c?.teil}, C2 ${JSON.stringify(c ?? {}).includes('"C2"')}`);
+
+    // The cap, end to end: a C2 proposal for the writing task reads C1 (a dry run, then the proposal is put back).
+    const writingGrading = gradings.find((g) => g.section === "WRITING");
+    if (writingGrading) {
+      await db.update(s.responseGradings).set({ aiLevel: "C2" }).where(eq(s.responseGradings.id, writingGrading.id));
+      const dry = await recomputeResult(attempt.id, { dryRun: true });
+      await db.update(s.responseGradings).set({ aiLevel: level }).where(eq(s.responseGradings.id, writingGrading.id));
+      const w = dry?.computed.skills.WRITING;
+      if (w?.level === "C1" && w.decider === "AI" && dry?.computed.placement?.cappedAtC1 && !JSON.stringify(dry.computed).includes('"C2"')) ok("an AI proposal of C2 for the writing task reads C1, the placement is marked capped (dry run)");
+      else bad(`C2 proposal: writing ${w?.level} (${w?.decider}), capped ${dry?.computed.placement?.cappedAtC1}`);
+    }
+    return { who, level, reading: readingLevels, overall: c?.overall ?? null, lines: [...lines, `result: ${final}`] };
+  };
+
+  const runsSat = [await sitAndCheck("B1", "B1", 2026), await sitAndCheck("A1", "A1", 7)];
+  const [b1, a1] = runsSat;
+  if (b1.reading && a1.reading && b1.reading !== a1.reading) ok(`reading served different levels to the two students (B1 student ${b1.reading}, A1 student ${a1.reading})`);
+  else bad(`reading levels: B1 student ${b1.reading}, A1 student ${a1.reading}`);
+
+  console.log("\nSummary");
+  for (const r of runsSat) {
+    console.log(`  ${r.who} student:`);
+    for (const l of r.lines) console.log(`    ${l}`);
   }
 }
 
