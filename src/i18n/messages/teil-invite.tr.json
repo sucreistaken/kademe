@@ -17,6 +17,11 @@
     "lineOldLevel": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: önceki sınav (bu seviyenin Teil sınavı yok)",
     "lineNone": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: davet edilemez, boş: {parts}",
     "waitStock": "{levels} için bankada hazır modül yok ve önceki bir sınav da yok.",
-    "errTEIL_STOCK": "Bu seviyede bankada hazır Teil modülü yok."
+    "errTEIL_STOCK": "Bu seviyede bankada hazır Teil modülü yok.",
+    "placementTeil": "Teil setleriyle, {min}-{max} dk (seviyeye göre)",
+    "placementOldStock": "Önceki yerleştirme sınavı, {minutes} dk; Teil için eksik: {parts}",
+    "placementOldChoice": "Önceki yerleştirme sınavı, {minutes} dk (senin seçimin)",
+    "placementPreferOld": "Önceki yerleştirme sınavını kullan",
+    "placementPreferOldHint": "Herkes için aynı, {minutes} dk. Teil setleri bu davette kullanılmaz."
   }
 }

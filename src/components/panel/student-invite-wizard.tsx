@@ -29,11 +29,13 @@ import {
   type InvitedStudent,
 } from "@/app/(manager)/exam/students/new/rows";
 import { teilApplies, teilDefaultModules, teilLevelPlans, teilListLevels, teilRowLevel, teilTargetOf } from "@/app/(manager)/exam/students/new/teil-plan";
+import { PLACEMENT_TEMPLATE_KEY, placementOffersOld, placementRouteWithChoice } from "@/app/(manager)/exam/students/new/placement-plan";
 import { flowJourney } from "@/components/manager/flow-model";
 import { GuidedFlow, useFlowStep, type FlowStep } from "@/components/manager/guided-flow";
 import { SummaryRows } from "@/components/manager/summary-rows";
 import { CourseFormPicker, CourseKindChoice, TEIL_FINAL_EXTRA_LEVEL } from "@/components/panel/course/invite-choice";
 import { examStepBlocks } from "@/components/panel/invite/exam-step-order";
+import { PlacementPreferOld, usePlacementLine } from "@/components/panel/invite/placement-route";
 import { TeilModulePicker, TeilPlanLines } from "@/components/panel/invite/teil-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +50,7 @@ import { bankCoverage, type BankCount, type BlueprintConfig } from "@/lib/exam/b
 import { COURSE_TESTS } from "@/lib/exam/course/catalog";
 import type { CourseKey, CourseTestKind } from "@/lib/exam/course/types";
 import { examChoiceValue } from "@/lib/exam/exam-choice";
+import type { TeilPlacementRoute } from "@/lib/exam/teil/placement";
 import { teilOldExamExists, type TeilModuleStock } from "@/lib/exam/teil/stock";
 import { isTeilLevel } from "@/lib/exam/teil/template";
 import { TEIL_FINAL_TEMPLATE_KEY } from "@/lib/exam/teil/templates";
@@ -138,6 +141,7 @@ export function StudentInviteWizard({
   options,
   counts,
   teilStock,
+  teilPlacement,
   openEmails,
   timeZone,
   nowIso,
@@ -149,6 +153,12 @@ export function StudentInviteWizard({
   counts: BankCount[];
   /** The Teil modules each level offers (plan 2026-12-04, P6.4); the server counts them again on invite. */
   teilStock: Record<TeilLevel, TeilModuleStock[]>;
+  /**
+   * The placement card's route (plan 2026-12-04-teil-placement, P3), decided on the server (the TEIL_PLACEMENT switch
+   * and the stock; the teacher's choice not yet in it), and the Teil placement's minutes over every route. SWITCH_OFF
+   * shows nothing new. The server routes again on invite.
+   */
+  teilPlacement: { route: TeilPlacementRoute; minutes: { min: number; max: number } };
   /** The school's zone (ORG_TIMEZONE; the browser has no env), the page's "now" so the defaults match the server render, and the school's name for the ready messages. */
   timeZone: string;
   nowIso: string;
@@ -167,6 +177,7 @@ export function StudentInviteWizard({
   const w = useMT("examWindow");
   const cw = useMT("courseInvite");
   const ti = useMT("teilInvite");
+  const placementLine = usePlacementLine();
   const uiLocale = useLocale() === "tr" ? "tr" : "en";
   const own = options.filter((o) => o.group === "own");
   const [text, setText] = useState("");
@@ -180,6 +191,8 @@ export function StudentInviteWizard({
   // The Teil step (plan 2026-12-04): the modules for the whole list (null: every module stocked at a level of the list) and the previous exam by choice.
   const [teilPick, setTeilPick] = useState<TeilSkill[] | null>(null);
   const [preferOld, setPreferOld] = useState(false);
+  // The placement's one choice (plan 2026-12-04-teil-placement): the previous placement test while the Teil one is possible.
+  const [placementPreferOld, setPlacementPreferOld] = useState(false);
   const [courseForm, setCourseForm] = useState<CourseFormChoice>("AUTO");
   const [batch, setBatch] = useState<Cefr | null>(initialClaimed ?? null);
   /** Verification only: easier (-1) or harder (1) for this list; null keeps the exam's own setting. */
@@ -223,6 +236,11 @@ export function StudentInviteWizard({
   const unservable = teilPlans.filter((p) => p.route.engine === "NONE").map((p) => p.level);
   const oldOffered = teilOn && teilLevels.some((l) => teilOldExamExists(teilTarget!.purpose, l) && !teilStock[l].every((m) => m.offered));
   const oldExamName = teilTarget?.purpose === "FINAL" ? (exam?.name ?? "") : (options.find((o) => o.templateKey === "level-check")?.name ?? "");
+  // The placement on Teil sets (placement-plan.ts): the route with the teacher's choice in it; nothing of it is shown while the switch is off.
+  const placementRoute = placementRouteWithChoice(teilPlacement.route, placementPreferOld);
+  const isPlacement = exam?.templateKey === PLACEMENT_TEMPLATE_KEY;
+  const placementOffered = isPlacement && placementOffersOld(teilPlacement.route);
+  const placementOnTeil = isPlacement && placementRoute.engine === "TEIL";
   // A course test's form: only while the course test itself still runs for the list (the C1 Abschlusstest has none).
   const courseFormShown = isCourse && choice !== TEIL_FINAL_CHOICE && anyOld;
   const examReason = examWait({ mode: exam?.mode ?? null, rows: parsed.rows, batch, courseKind });
@@ -239,8 +257,8 @@ export function StudentInviteWizard({
   const shiftChosen = shiftScope?.applies && shift !== null ? shift : null;
   const effectiveShift = shiftChosen ?? exam?.config?.difficultyOffset ?? 0;
   const examConfig = exam?.config ? (shiftChosen !== null ? { ...exam.config, difficultyOffset: shiftChosen } : exam.config) : null;
-  // A course test has no bank coverage to check here: its form is stored whole, and the server refuses an invite whose form is missing.
-  const missing = exam && examConfig
+  // A course test has no bank coverage to check here: its form is stored whole, and the server refuses an invite whose form is missing. The placement on Teil sets does not draw from the old bank either.
+  const missing = exam && examConfig && !placementOnTeil
     ? claims.flatMap((c) => bankCoverage(counts, examConfig, exam.mode, exam.published ? c : null).rows.filter((r) => !r.ok)).slice(0, 1)[0] ?? null
     : null;
   const formLabel = (f: CourseFormChoice) => cw(`form${f}`);
@@ -262,10 +280,11 @@ export function StudentInviteWizard({
     change();
   }
 
-  /** Another exam: the Teil step starts again from what that exam's levels offer. */
+  /** Another exam: the Teil step starts again from what that exam's levels offer, and the placement on its route. */
   function resetTeil() {
     setTeilPick(null);
     setPreferOld(false);
+    setPlacementPreferOld(false);
   }
 
   async function readFile(file: File | undefined) {
@@ -312,6 +331,8 @@ export function StudentInviteWizard({
           ...(isCourse ? { courseForm: courseFormOf(courseForm) } : {}),
           // The Teil step as shown; the server counts the stock again and routes each row itself.
           ...(teilRequest ? { teil: teilRequest } : {}),
+          // The placement's choice, only where it was offered; the server routes the placement again on its own count.
+          ...(placementOffered ? { placementPreferOld } : {}),
         });
         if (r.ok) setDone(r);
         else {
@@ -482,6 +503,8 @@ export function StudentInviteWizard({
       : o.config
         ? inv("examMeta", { minutes: o.minutes, sections: o.sections, preset: inv(`preset${o.config.proctoring.preset}`) })
         : "";
+  // The placement card, while the switch is on, names its route instead: Teil sets and their minutes, or the previous test and why.
+  const examLine = (o: ExamOption) => (o.templateKey === PLACEMENT_TEMPLATE_KEY ? placementLine(placementRoute, teilPlacement.minutes, o.minutes) : null) ?? examMeta(o);
   const examItems = (group: "own" | "template") =>
     options
       .filter((o) => o.group === group)
@@ -504,7 +527,7 @@ export function StudentInviteWizard({
             <>
               {forWhom ? <span className="block">{forWhom}</span> : null}
               <span className="mt-0.5 block text-[13px] text-muted">
-                {m(o.mode)} · {examMeta(o)}
+                {m(o.mode)} · {examLine(o)}
               </span>
             </>
           ),
@@ -576,9 +599,10 @@ export function StudentInviteWizard({
         oldOffered={oldOffered}
       />
     ) : null;
+  const placementPicker = placementOffered && exam ? <PlacementPreferOld checked={placementPreferOld} onChange={(next) => edit(() => setPlacementPreferOld(next))} minutes={exam.minutes} /> : null;
 
-  // What the chosen exam asks next, in this order: the claimed level, the Teil modules, the difficulty, the course form,
-  // then a bank shortfall. Drawn under the group the exam was picked in.
+  // What the chosen exam asks next, in this order: the claimed level, the Teil modules (or the placement's previous
+  // test), the difficulty, the course form, then a bank shortfall. Drawn under the group the exam was picked in.
   const examSettings = (
     <>
       {exam?.mode === "LEVEL_VERIFICATION" ? (
@@ -602,6 +626,7 @@ export function StudentInviteWizard({
         </fieldset>
       ) : null}
       {teilPicker}
+      {placementPicker}
       {shiftScope?.applies ? (
         <fieldset className="space-y-2">
           <legend className="text-[14px] font-medium text-ink">{t("inviteShift")}</legend>
@@ -768,7 +793,7 @@ export function StudentInviteWizard({
                   .concat(parsed.rows.length > 3 ? ` +${parsed.rows.length - 3}` : ""),
                 edit: { onClick: change("list") },
               },
-              { id: "exam", label: t("inviteRowExam"), value: exam?.name ?? "", detail: exam && !teilOn ? examMeta(exam) : null, edit: { onClick: change("exam") } },
+              { id: "exam", label: t("inviteRowExam"), value: exam?.name ?? "", detail: exam && !teilOn ? examLine(exam) : null, edit: { onClick: change("exam") } },
               ...(exam?.mode === "LEVEL_VERIFICATION"
                 ? [{ id: "claim", label: t("inviteClaim"), value: batch ?? t("inviteClaimPerRow"), edit: { onClick: change("exam") } }]
                 : []),

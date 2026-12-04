@@ -17,6 +17,11 @@
     "lineOldLevel": "{level} · {count, plural, one {# Lernende/r} other {# Lernende}}: bisherige Prüfung (keine Teil-Prüfung auf diesem Niveau)",
     "lineNone": "{level} · {count, plural, one {# Lernende/r} other {# Lernende}}: keine Einladung möglich, leer: {parts}",
     "waitStock": "Für {levels} hat die Aufgabenbank kein bereites Modul, und es gibt keine bisherige Prüfung.",
-    "errTEIL_STOCK": "Für dieses Niveau hat die Aufgabenbank kein bereites Teil-Modul."
+    "errTEIL_STOCK": "Für dieses Niveau hat die Aufgabenbank kein bereites Teil-Modul.",
+    "placementTeil": "Mit Teil-Sätzen, {min}-{max} Min. (je nach Niveau)",
+    "placementOldStock": "Bisheriger Einstufungstest, {minutes} Min.; für Teil fehlt: {parts}",
+    "placementOldChoice": "Bisheriger Einstufungstest, {minutes} Min. (Ihre Wahl)",
+    "placementPreferOld": "Bisherigen Einstufungstest verwenden",
+    "placementPreferOldHint": "Für alle gleich, {minutes} Min. Teil-Sätze werden in dieser Einladung nicht verwendet."
   }
 }

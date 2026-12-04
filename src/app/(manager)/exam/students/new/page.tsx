@@ -8,8 +8,9 @@ import { COURSE_TESTS } from "@/lib/exam/course/catalog";
 import { courseKeyOfTemplate, courseTemplateKey } from "@/lib/exam/course/template-keys";
 import { COURSE_KEYS } from "@/lib/exam/course/types";
 import { examChoiceValue } from "@/lib/exam/exam-choice";
+import { teilPlacementMinutes, teilPlacementRoute } from "@/lib/exam/teil/placement";
 import { teilLevelsStock } from "@/lib/exam/teil/stock";
-import { TEIL_FINAL_TEMPLATE_KEY, TEIL_VERIFICATION_TEMPLATE_KEY } from "@/lib/exam/teil/templates";
+import { TEIL_FINAL_TEMPLATE_KEY, TEIL_PLACEMENT_TEMPLATE_KEY, TEIL_VERIFICATION_TEMPLATE_KEY } from "@/lib/exam/teil/templates";
 import { EXAM_TEMPLATES } from "@/lib/exam/templates";
 import { CEFR_LEVELS, type Cefr } from "@/lib/exam/types";
 import { bankCounts, listStudents, publishedBlueprints } from "@/server/panel";
@@ -19,6 +20,7 @@ import { isCurrentTemplate } from "@/server/template-blueprint";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
 import { contentLocale } from "@/i18n/locale";
+import { PLACEMENT_TEMPLATE_KEY } from "./placement-plan";
 import { courseChoiceValue, courseTotals } from "./rows";
 
 export const dynamic = "force-dynamic";
@@ -101,13 +103,15 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
       sections: 5,
     },
   ];
-  // The exam wizard and Advanced "create" send a just-published exam here (`?exam=<id>&claimed=<level>`); a course test's exam page sends its own blueprint, which is the course's ready exam. The published Teil exams open the level check card and the C1 Abschlusstest, whose Teil steps they are.
+  // The exam wizard and Advanced "create" send a just-published exam here (`?exam=<id>&claimed=<level>`); a course test's exam page sends its own blueprint, which is the course's ready exam. The published Teil exams open the level check card and the C1 Abschlusstest, whose Teil steps they are; the Teil placement opens the placement card.
   const sp = await searchParams;
   const fromTemplate = typeof sp.exam === "string" ? (blueprints.find((b) => b.id === sp.exam)?.templateKey ?? "") : "";
   const courseBlueprintKey = courseKeyOfTemplate(fromTemplate);
   const wanted =
     fromTemplate === TEIL_VERIFICATION_TEMPLATE_KEY
       ? examChoiceValue({ kind: "template", key: "level-check" })
+      : fromTemplate === TEIL_PLACEMENT_TEMPLATE_KEY
+        ? examChoiceValue({ kind: "template", key: PLACEMENT_TEMPLATE_KEY })
       : fromTemplate === TEIL_FINAL_TEMPLATE_KEY
         ? examChoiceValue({ kind: "template", key: TEIL_FINAL_TEMPLATE_KEY })
         : courseBlueprintKey
@@ -122,10 +126,12 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   const now = new Date();
   // The ready messages name the school; the window's times are the school's (ORG_TIMEZONE).
   const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, user.orgId));
+  // The placement card's route (plan 2026-12-04-teil-placement, T10): the switch is read here, on the server; SWITCH_OFF shows nothing new.
+  const teilPlacement = { route: teilPlacementRoute({ counts: teilCounts, preferOld: false }), minutes: teilPlacementMinutes() };
   // The flow draws its own head (the flow's name and "Çık") and its steps' titles, as the hiring invite.
   return (
     <main className="mx-auto max-w-[1080px] px-page pt-6">
-      <StudentInviteWizard options={options} counts={counts} teilStock={teilLevelsStock(teilCounts)} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} />
+      <StudentInviteWizard options={options} counts={counts} teilStock={teilLevelsStock(teilCounts)} teilPlacement={teilPlacement} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} />
     </main>
   );
 }

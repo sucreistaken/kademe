@@ -17,6 +17,11 @@
     "lineOldLevel": "{level} · {count, plural, one {# student} other {# students}}: previous exam (no Teil exam at this level)",
     "lineNone": "{level} · {count, plural, one {# student} other {# students}}: cannot be invited, empty: {parts}",
     "waitStock": "The bank has no stocked module at {levels}, and there is no previous exam.",
-    "errTEIL_STOCK": "The bank has no stocked Teil module at this level."
+    "errTEIL_STOCK": "The bank has no stocked Teil module at this level.",
+    "placementTeil": "On Teil sets, {min}-{max} min (by level)",
+    "placementOldStock": "Previous placement test, {minutes} min; missing for Teil: {parts}",
+    "placementOldChoice": "Previous placement test, {minutes} min (your choice)",
+    "placementPreferOld": "Use the previous placement test",
+    "placementPreferOldHint": "The same for everyone, {minutes} min. Teil sets are not used in this invitation."
   }
 }
