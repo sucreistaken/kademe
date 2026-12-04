@@ -98,6 +98,27 @@
     "csvBand": "Note (Teil)",
     "bandSEHR_GUT": "Sehr gut",
     "bandGUT": "Gut",
-    "bandBESTANDEN": "Bestanden"
+    "bandBESTANDEN": "Bestanden",
+    "dialogTitle": "Gesprächsverlauf",
+    "dialogAnswerAudio": "Antwort {n}",
+    "dialogLineDEFAULT": "Standard",
+    "dialogLineALT": "Alternative",
+    "dialogReasonMATCH": "Treffer",
+    "dialogReasonNO_MATCH": "kein Treffer",
+    "dialogReasonNO_ANSWER": "keine Antwort davor",
+    "dialogReasonTIMEOUT": "Zeit überschritten",
+    "dialogReasonSTT_FAILED": "Transkription fehlgeschlagen",
+    "dialogFromTyped": "getippte Antwort",
+    "dialogSeconds": "{s} s",
+    "dialogShownAsText": "kein Ton, als Text gezeigt",
+    "dialogNotReached": "Nicht erreicht.",
+    "dialogTyped": "Getippt statt gesprochen.",
+    "dialogNoSpeech": "Keine Sprache erkannt.",
+    "dialogNoTranscript": "Transkript noch nicht fertig.",
+    "dialogReportPartner": "Partner/in ({name})",
+    "dialogReportCandidate": "Kandidat/in",
+    "dialogReportTyped": "Kandidat/in (getippt)",
+    "dialogReportNone": "(keine Antwort)",
+    "dialogReportNoTranscript": "(kein Transkript)"
   }
 }

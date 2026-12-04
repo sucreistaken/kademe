@@ -98,6 +98,27 @@
     "csvBand": "Derece (Teil)",
     "bandSEHR_GUT": "Çok iyi",
     "bandGUT": "İyi",
-    "bandBESTANDEN": "Geçti"
+    "bandBESTANDEN": "Geçti",
+    "dialogTitle": "Konuşma akışı",
+    "dialogAnswerAudio": "Cevap {n}",
+    "dialogLineDEFAULT": "Standart",
+    "dialogLineALT": "Alternatif",
+    "dialogReasonMATCH": "eşleşti",
+    "dialogReasonNO_MATCH": "eşleşmedi",
+    "dialogReasonNO_ANSWER": "önceki cevap yok",
+    "dialogReasonTIMEOUT": "süre aşıldı",
+    "dialogReasonSTT_FAILED": "transkripsiyon başarısız",
+    "dialogFromTyped": "yazılı cevap",
+    "dialogSeconds": "{s} sn",
+    "dialogShownAsText": "ses yok, metin olarak gösterildi",
+    "dialogNotReached": "Bu adıma gelinmedi.",
+    "dialogTyped": "Konuşmak yerine yazdı.",
+    "dialogNoSpeech": "Konuşma algılanmadı.",
+    "dialogNoTranscript": "Transkript henüz hazır değil.",
+    "dialogReportPartner": "Partner ({name})",
+    "dialogReportCandidate": "Aday",
+    "dialogReportTyped": "Aday (yazılı)",
+    "dialogReportNone": "(cevap yok)",
+    "dialogReportNoTranscript": "(transkript yok)"
   }
 }

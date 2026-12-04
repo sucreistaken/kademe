@@ -30,6 +30,7 @@ import { loadIntegrityView, type loadResultView, type StudentRow } from "@/serve
 import type { listProblemReports } from "@/server/problem-reports";
 import { loadRecordingSegments, recordingConsent } from "@/server/recordings";
 import { loadAcceptances } from "@/server/result-review";
+import { dialogTurnsView } from "./dialog-view";
 import { teilChecklistTasks, teilHistory, teilModuleName, teilModuleNames, teilResultView, teilSittingState, unmatchedShortAnswers } from "./model";
 import { teilPointsText } from "./numbers";
 import { TeilDecisionCard, TeilModulesCard, TeilOpenCard, TeilPartsCard, TeilShortAnswersCard } from "./result-cards";
@@ -308,6 +309,7 @@ export async function TeilResultPage({
                     total={all.length}
                     studentName={candidate.fullName ?? "transcript"}
                     recording={src ? { src, words: transcript?.words ?? [], text: transcript?.text ?? "", noSpeech: !!transcript && !transcript.text.trim() } : null}
+                    dialog={dialogTurnsView({ snapshot: r.itemSnapshot, answer: r.answer, mediaUrls: view.mediaUrls, transcripts: view.transcripts })}
                     locale={locale}
                   />
                 );

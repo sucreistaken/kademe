@@ -98,6 +98,27 @@
     "csvBand": "Band (Teil)",
     "bandSEHR_GUT": "Very good",
     "bandGUT": "Good",
-    "bandBESTANDEN": "Passed"
+    "bandBESTANDEN": "Passed",
+    "dialogTitle": "Conversation",
+    "dialogAnswerAudio": "Answer {n}",
+    "dialogLineDEFAULT": "Default",
+    "dialogLineALT": "Alternative",
+    "dialogReasonMATCH": "matched",
+    "dialogReasonNO_MATCH": "no match",
+    "dialogReasonNO_ANSWER": "no answer before",
+    "dialogReasonTIMEOUT": "timed out",
+    "dialogReasonSTT_FAILED": "transcription failed",
+    "dialogFromTyped": "typed answer",
+    "dialogSeconds": "{s} s",
+    "dialogShownAsText": "no audio, shown as text",
+    "dialogNotReached": "Not reached.",
+    "dialogTyped": "Typed instead of spoken.",
+    "dialogNoSpeech": "No speech detected.",
+    "dialogNoTranscript": "Transcript not ready yet.",
+    "dialogReportPartner": "Partner ({name})",
+    "dialogReportCandidate": "Candidate",
+    "dialogReportTyped": "Candidate (typed)",
+    "dialogReportNone": "(no answer)",
+    "dialogReportNoTranscript": "(no transcript)"
   }
 }

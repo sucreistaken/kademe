@@ -9,6 +9,8 @@ import type { TeilFrozenPart } from "@/lib/exam/teil/config";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { bandPoints, isTeilProductiveScoring, type TeilBands, type TeilProductiveScoring, type TeilRubricProposal } from "@/lib/exam/teil/rubric";
 import type { ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
+import { DialogExchange } from "./dialog-exchange";
+import type { DialogTurnView } from "./dialog-view";
 import { TeilGradingEditor } from "./grading-editor";
 import { bandsPoints, isTeilDecidedStatus, proposedBands, teilEditorCriteria, type TeilGradingStatus } from "./grading-model";
 import { teilPointsText } from "./numbers";
@@ -177,7 +179,8 @@ const wordCount = (text: string): number => text.trim().split(/\s+/).filter(Bool
 
 /**
  * One writing or speaking task of a Teil exam: the part and the task as the student saw it, the answer (the text with
- * its word count, or the recording with its transcript), the AI's Leitpunkt check, and on the right the bands.
+ * its word count, the recording with its transcript, or a dialogue's exchange turn by turn), the AI's Leitpunkt check,
+ * and on the right the bands.
  */
 export function TeilTaskBlock({
   t,
@@ -191,6 +194,7 @@ export function TeilTaskBlock({
   total,
   studentName,
   recording,
+  dialog = null,
   locale,
 }: {
   t: T;
@@ -206,6 +210,8 @@ export function TeilTaskBlock({
   total: number;
   studentName: string;
   recording: { src: string; words: TranscriptWord[]; text: string; noSpeech: boolean } | null;
+  /** A dialogue's turns (dialogTurnsView); null for every other task. */
+  dialog?: DialogTurnView[] | null;
   locale: PanelLocale;
 }) {
   const snapshot = response.itemSnapshot;
@@ -222,7 +228,9 @@ export function TeilTaskBlock({
           <TaskPrompt prompt={snapshot.prompt} label={snapshot.teil?.title || t("result.taskLevel", { level: snapshot.level })} />
         </div>
         <div id={`rec-${response.id}`} className="scroll-mt-6 rounded-[14px] border border-line bg-surface p-5">
-          {!speaking || typed ? (
+          {dialog ? (
+            <DialogExchange turns={dialog} t={t} locale={locale} />
+          ) : !speaking || typed ? (
             <>
               {typed ? <p className="mb-2 text-[12.5px] text-muted">{t("result.typedAlternative")}</p> : null}
               {text ? (
