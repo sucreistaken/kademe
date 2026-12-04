@@ -9,7 +9,7 @@ import type { ExamCandidateContext } from "@/lib/exam-flow";
 import { dialogTurnClosed, withTurnClosed, withTurnPartner, withTurnRecording, type DialogErrorCode, type DialogTurnResponse } from "@/lib/exam/dialog-answer";
 import { chooseDialogLine, dialogLine } from "@/lib/exam/teil/dialog";
 import type { DialogBranchReason, DialogKey, DialogPartnerTurn, DialogTurnAnswer, DialogTurnKey, ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
-import { candidateMessages, candidateT } from "@/i18n/candidate";
+import { candidateT } from "@/i18n/candidate";
 import { getStorage } from "@/lib/storage";
 import { getTranscriber, type Transcriber } from "@/lib/transcription";
 
@@ -304,13 +304,7 @@ export async function attachDialogRecording(asset: { id: string; itemResponseId:
   return after?.turns?.[dialogTurn]?.mediaAssetId === asset.id;
 }
 
-/**
- * The refusal body of a dialogue route: the code, and its message in the candidate's language.
- * DIALOG-MERGE: the dialogue codes have no entry in `candidate.*.json` `errors` yet (not in P1's files); until they do,
- * a code without its own message reads the "reload the page" message, which is what the client should do.
- */
-export function dialogRefusal(ctx: CandidateContext, code: DialogErrorCode | "ITEM_MISMATCH" | ErrorCode, status = 409): Response {
-  const errors = candidateMessages[ctx.locale]?.errors as Record<string, string> | undefined;
-  const known = !!errors && typeof errors[code] === "string";
-  return candidateJson({ error: code, message: candidateT(ctx.locale)(`errors.${(known ? code : "ITEM_MISMATCH") as ErrorCode}`) }, { status });
+/** The refusal body of a dialogue route: the code, and its message in the candidate's language (`candidate.*.json` `errors`). */
+export function dialogRefusal(ctx: CandidateContext, code: DialogErrorCode | ErrorCode, status = 409): Response {
+  return candidateJson({ error: code, message: candidateT(ctx.locale)(`errors.${code}`) }, { status });
 }

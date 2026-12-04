@@ -197,4 +197,17 @@ describe("POST /exam/dialog/turn and /exam/dialog/close", () => {
     const r = await turn({ sectionPosition: 5, sequence: 1, turn: 0 });
     expect([r.status, r.body.error]).toEqual([409, "NOT_A_DIALOG"]);
   });
+
+  it("names every dialogue refusal in its own words in every candidate language, never the reload fallback", async () => {
+    const { candidateMessages } = await import("@/i18n/candidate");
+    const { DIALOG_ERROR_CODES } = await import("@/lib/exam/dialog-answer");
+    for (const [locale, messages] of Object.entries(candidateMessages)) {
+      const errors = messages.errors as Record<string, string>;
+      for (const code of DIALOG_ERROR_CODES) {
+        expect(errors[code], `${locale} ${code}`).toMatch(/\S/);
+        expect(errors[code], `${locale} ${code}`).not.toBe(errors.ITEM_MISMATCH);
+        expect(errors[code]).not.toContain("—");
+      }
+    }
+  });
 });

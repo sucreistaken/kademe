@@ -289,7 +289,14 @@
     "RECORDING_TYPE_REJECTED": "Bu soru için bu kayıt türü kabul edilmiyor.",
     "RECORDING_TOO_LARGE": "Kayıt izin verilen boyuttan büyük.",
     "STORAGE_LOW": "Sunucuda kayıt için yer kalmadı. Sınavınız devam ediyor, cevaplarınız kaydediliyor.",
-    "REQUEST_INVALID": "Bu istek eksik ya da hatalı. Sayfayı yenile."
+    "REQUEST_INVALID": "Bu istek eksik ya da hatalı. Sayfayı yenile.",
+    "NOT_A_DIALOG": "Bu soru bir konuşma değil. Sayfayı yenileyin.",
+    "TURN_OUT_OF_RANGE": "Konuşmanın bu adımı yok. Sayfayı yenileyin.",
+    "TURN_NOT_READY": "Konuşmanın önceki adımı henüz bitmedi. Sayfayı yenileyin.",
+    "TURN_NOT_SERVED": "Konuşmanın bu adımı henüz başlamadı. Sayfayı yenileyin.",
+    "TURN_HAS_RECORDING": "Konuşmanın bu adımına verdiğiniz cevap zaten kaydedildi.",
+    "NO_AUDIO": "Bu adımın sesi yüklenemedi. Tekrar deneyin.",
+    "NOT_AUDIO": "Bu konuşmada cevaplar yalnızca ses olarak kaydedilir. Sayfayı yenileyin."
   },
   "invite": {
     "subject": "{position} değerlendirmesi",

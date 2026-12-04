@@ -289,7 +289,14 @@
     "RECORDING_TYPE_REJECTED": "This kind of recording is not accepted for this question.",
     "RECORDING_TOO_LARGE": "The recording is larger than allowed.",
     "STORAGE_LOW": "The server has no room left for the recording. Your exam continues and your answers are saved.",
-    "REQUEST_INVALID": "This request is incomplete or malformed. Reload the page."
+    "REQUEST_INVALID": "This request is incomplete or malformed. Reload the page.",
+    "NOT_A_DIALOG": "This question is not a conversation. Please reload the page.",
+    "TURN_OUT_OF_RANGE": "This step of the conversation does not exist. Please reload the page.",
+    "TURN_NOT_READY": "The previous step of the conversation is not finished yet. Please reload the page.",
+    "TURN_NOT_SERVED": "This step of the conversation has not started yet. Please reload the page.",
+    "TURN_HAS_RECORDING": "Your answer to this step of the conversation is already saved.",
+    "NO_AUDIO": "The voice for this step could not be loaded. Please try again.",
+    "NOT_AUDIO": "Answers in this conversation are recorded as sound only. Please reload the page."
   },
   "invite": {
     "subject": "{position} assessment",

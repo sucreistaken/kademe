@@ -289,7 +289,14 @@
     "RECORDING_TYPE_REJECTED": "Este tipo de grabación no se acepta para esta pregunta.",
     "RECORDING_TOO_LARGE": "La grabación es mayor de lo permitido.",
     "STORAGE_LOW": "El servidor no tiene espacio para la grabación. Su examen continúa y sus respuestas están guardadas.",
-    "REQUEST_INVALID": "Esta solicitud está incompleta o es incorrecta. Recargue la página."
+    "REQUEST_INVALID": "Esta solicitud está incompleta o es incorrecta. Recargue la página.",
+    "NOT_A_DIALOG": "Esta pregunta no es una conversación. Recargue la página.",
+    "TURN_OUT_OF_RANGE": "Este paso de la conversación no existe. Recargue la página.",
+    "TURN_NOT_READY": "El paso anterior de la conversación aún no ha terminado. Recargue la página.",
+    "TURN_NOT_SERVED": "Este paso de la conversación aún no ha empezado. Recargue la página.",
+    "TURN_HAS_RECORDING": "Su respuesta a este paso de la conversación ya está guardada.",
+    "NO_AUDIO": "No se pudo cargar la voz de este paso. Inténtelo de nuevo.",
+    "NOT_AUDIO": "En esta conversación las respuestas se graban solo como sonido. Recargue la página."
   },
   "invite": {
     "subject": "Evaluación de {position}",

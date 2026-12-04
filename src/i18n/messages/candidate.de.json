@@ -289,7 +289,14 @@
     "RECORDING_TYPE_REJECTED": "Diese Art von Aufnahme wird für diese Frage nicht akzeptiert.",
     "RECORDING_TOO_LARGE": "Die Aufnahme ist größer als erlaubt.",
     "STORAGE_LOW": "Auf dem Server ist kein Platz mehr für die Aufnahme. Ihre Prüfung läuft weiter und Ihre Antworten sind gespeichert.",
-    "REQUEST_INVALID": "Diese Anfrage ist unvollständig oder fehlerhaft. Laden Sie die Seite neu."
+    "REQUEST_INVALID": "Diese Anfrage ist unvollständig oder fehlerhaft. Laden Sie die Seite neu.",
+    "NOT_A_DIALOG": "Diese Aufgabe ist kein Gespräch. Bitte laden Sie die Seite neu.",
+    "TURN_OUT_OF_RANGE": "Diesen Gesprächsschritt gibt es nicht. Bitte laden Sie die Seite neu.",
+    "TURN_NOT_READY": "Der vorige Gesprächsschritt ist noch nicht abgeschlossen. Bitte laden Sie die Seite neu.",
+    "TURN_NOT_SERVED": "Dieser Gesprächsschritt hat noch nicht begonnen. Bitte laden Sie die Seite neu.",
+    "TURN_HAS_RECORDING": "Ihre Antwort auf diesen Gesprächsschritt ist schon gespeichert.",
+    "NO_AUDIO": "Die Stimme für diesen Gesprächsschritt konnte nicht geladen werden. Bitte versuchen Sie es noch einmal.",
+    "NOT_AUDIO": "Antworten in diesem Gespräch werden nur als Ton aufgenommen. Bitte laden Sie die Seite neu."
   },
   "invite": {
     "subject": "Assessment {position}",
