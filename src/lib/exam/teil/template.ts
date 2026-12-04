@@ -10,12 +10,12 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "skill": "L",
     "components": [
       {
-        "format": "MC3",
-        "units": 6
+        "format": "TF",
+        "units": 5
       }
     ],
-    "units": 6,
-    "rawMax": 6,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 7,
     "pointsPerUnit": 1,
     "plays": null,
@@ -54,11 +54,11 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "components": [
       {
         "format": "MATCH",
-        "units": 6
+        "units": 5
       }
     ],
-    "units": 6,
-    "rawMax": 6,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 8,
     "pointsPerUnit": 1,
     "plays": null,
@@ -97,15 +97,11 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "components": [
       {
         "format": "TF",
-        "units": 4
-      },
-      {
-        "format": "MC3",
-        "units": 4
+        "units": 5
       }
     ],
-    "units": 8,
-    "rawMax": 8,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 12,
     "pointsPerUnit": 1,
     "plays": null,
@@ -209,11 +205,11 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "components": [
       {
         "format": "MC3",
-        "units": 8
+        "units": 5
       }
     ],
-    "units": 8,
-    "rawMax": 8,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 10,
     "pointsPerUnit": 1,
     "plays": 2,
@@ -517,11 +513,11 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "components": [
       {
         "format": "MATCH",
-        "units": 8
+        "units": 5
       }
     ],
-    "units": 8,
-    "rawMax": 8,
+    "units": 5,
+    "rawMax": 5,
     "minutes": 10,
     "pointsPerUnit": 1,
     "plays": null,
@@ -2236,11 +2232,11 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "components": [
       {
         "format": "MATCH",
-        "units": 10
+        "units": 7
       }
     ],
-    "units": 10,
-    "rawMax": 10,
+    "units": 7,
+    "rawMax": 7,
     "minutes": 18,
     "pointsPerUnit": 1,
     "plays": null,
@@ -2498,12 +2494,12 @@ export const TEIL_TEMPLATE: readonly TeilPart[] = [
     "skill": "SB",
     "components": [
       {
-        "format": "WORDBANK",
-        "units": 13
+        "format": "CLOZE_MC4",
+        "units": 8
       }
     ],
-    "units": 13,
-    "rawMax": 13,
+    "units": 8,
+    "rawMax": 8,
     "minutes": 17,
     "pointsPerUnit": 1,
     "plays": null,

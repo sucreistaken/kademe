@@ -6,12 +6,13 @@ const PARTS_PER_LEVEL: Record<TeilLevel, number> = { A1: 13, A2: 13, B1: 15, B2:
 const MINUTES_PER_LEVEL: Record<TeilLevel, number> = { A1: 105, A2: 138, B1: 196, B2: 221, C1: 263 };
 // [parts, units, rawMax, minutes] per level and skill
 const SKILL_TOTALS: Record<TeilLevel, Record<TeilSkill, number[]>> = {
-  A1: { L: [3, 20, 20, 27], H: [3, 20, 20, 24], SB: [2, 16, 16, 16], W: [2, 6, 50, 25], S: [3, 3, 50, 13] },
-  A2: { L: [3, 24, 24, 35], H: [3, 24, 24, 32], SB: [2, 20, 20, 20], W: [2, 2, 50, 35], S: [3, 3, 50, 16] },
+  // Rows carry the corrections of docs/superpowers/specs/2026-12-04-teil-corrections.md (the template bends to the official exam).
+  A1: { L: [3, 15, 15, 27], H: [3, 17, 17, 24], SB: [2, 16, 16, 16], W: [2, 6, 50, 25], S: [3, 3, 50, 13] },
+  A2: { L: [3, 21, 21, 35], H: [3, 24, 24, 32], SB: [2, 20, 20, 20], W: [2, 2, 50, 35], S: [3, 3, 50, 16] },
   B1: { L: [3, 30, 30, 50], H: [3, 30, 30, 40], SB: [2, 24, 24, 30], W: [3, 3, 50, 55], S: [4, 4, 50, 21] },
   // B2 L and SB carry the corrections of 2026-12-04 (official telc B2: Lesen 1 has 5 texts, both Sprachbausteine 10 gaps).
   B2: { L: [3, 29, 29, 57], H: [3, 32, 32, 45], SB: [2, 20, 20, 30], W: [2, 2, 50, 65], S: [4, 4, 50, 24] },
-  C1: { L: [3, 36, 36, 65], H: [3, 34, 34, 47], SB: [2, 26, 26, 34], W: [3, 3, 50, 85], S: [5, 5, 50, 32] },
+  C1: { L: [3, 33, 33, 65], H: [3, 34, 34, 47], SB: [2, 21, 21, 34], W: [3, 3, 50, 85], S: [5, 5, 50, 32] },
 };
 
 describe("Teil template", () => {
