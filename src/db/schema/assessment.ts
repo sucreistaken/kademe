@@ -149,6 +149,11 @@ export const attempts = pgTable(
     deviceCheckedAt: timestamp("device_checked_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    /**
+     * A two-sitting Teil exam (B2, C1; plan 2026-12-04): set when the device check before the second sitting passed,
+     * with a reference photo taken after the first sitting ended. Null before then and for every other exam.
+     */
+    secondSittingCheckedAt: timestamp("second_sitting_checked_at", { withTimezone: true }),
     /** Proctoring summary, recomputed when events, AI reviews or teacher flags change. */
     integritySummary: jsonb("integrity_summary").$type<IntegrityResult>(),
     integrityComputedAt: timestamp("integrity_computed_at", { withTimezone: true }),

@@ -19,6 +19,7 @@ import type { BlueprintConfig } from "@/lib/exam/blueprint";
 import type { CommonWritingError, CoursePoints, CourseRubricProposal } from "@/lib/exam/course/types";
 import type { GradingProposal } from "@/lib/exam/grading";
 import type { ComputedResult } from "@/lib/exam/result";
+import type { TeilBands, TeilRubricProposal } from "@/lib/exam/teil/rubric";
 import type { StudentFeedbackStore } from "@/lib/exam/student-feedback";
 import type { ImageRef, ItemContent, ItemKey, ItemRubric } from "@/lib/exam/types";
 import { assessments, attempts, itemResponses } from "./assessment";
@@ -274,6 +275,10 @@ export const responseGradings = pgTable(
     courseProposal: jsonb("course_proposal").$type<CourseRubricProposal>(),
     /** Course tests: the decided points per criterion and the ticked common errors. Null until decided. */
     coursePoints: jsonb("course_points").$type<{ points: CoursePoints; commonErrors?: CommonWritingError[] }>(),
+    /** Teil exams (plan 2026-12-04): the AI's (or a rule's) rubric bands 0-4 per criterion (purpose TEIL_RUBRIC). Null otherwise. */
+    teilProposal: jsonb("teil_proposal").$type<TeilRubricProposal>(),
+    /** Teil exams: the decided bands per criterion. Null until a teacher confirms or changes them. */
+    teilBands: jsonb("teil_bands").$type<{ bands: TeilBands }>(),
     decider: decider("decider"),
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
