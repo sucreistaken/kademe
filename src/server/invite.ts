@@ -7,6 +7,9 @@ import type { CandidateLocale } from "@/i18n/locale";
 import { candidateExamName } from "@/lib/exam/candidate-exam-name";
 import { isCourseForm, singleInviteForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
+import type { BlueprintConfig } from "@/lib/exam/blueprint";
+import { teilSnapshot, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { teilInvitationName, teilNameLocale } from "@/lib/exam/teil/templates";
 import type { Cefr } from "@/lib/exam/types";
 import { outboxLinkPlaceholder } from "@/lib/outbox";
 import { resolveSigningSecret } from "@/lib/signing-secret";
@@ -51,6 +54,12 @@ export type InviteInput = {
    * else A (a list of students chooses per row, see course/forms.ts).
    */
   courseForm?: CourseForm | null;
+  /**
+   * A Teil exam (plan 2026-12-04, P6.3): the level, modules, frozen parts and sittings this student sits
+   * (`freezeTeil`), written into their copy of the exam with `teilSnapshot`. Only on the published Teil exam of the
+   * same purpose (teil/templates.ts). A verification claims the Teil level; a final exam claims none and has no form.
+   */
+  teil?: ResolvedTeilConfig;
 };
 
 export type InviteResult =
@@ -129,6 +138,7 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
     .where(and(eq(examBlueprints.id, input.blueprintId), eq(examBlueprints.orgId, input.orgId)));
   if (!blueprint) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (blueprint.status !== "PUBLISHED") return { ok: false, code: "NOT_PUBLISHED" };
+  if (input.teil) return createTeilInvitation(input, blueprint, input.teil);
   if (blueprint.mode === "LEVEL_VERIFICATION" && !input.claimedLevel) return { ok: false, code: "CLAIM_REQUIRED" };
 
   // Only a verification has a claim; a course test never needs one (spec 2026-10-28). It sits one of
@@ -141,8 +151,44 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
   const shifted = input.difficultyOffset === undefined ? blueprint.config : { ...blueprint.config, difficultyOffset: input.difficultyOffset };
   const snapshot = course && courseForm ? { ...shifted, course: { ...course, form: courseForm } } : shifted;
 
+  const written = await writeInvitation(input, {
+    blueprint,
+    snapshot,
+    storedName: blueprint.name,
+    claimedLevel,
+    auditExtra: course && courseForm ? { course: course.key, form: courseForm } : {},
+  });
+  return { ...written, ...(courseForm ? { courseForm } : {}) };
+}
+
+type Blueprint = typeof examBlueprints.$inferSelect;
+
+/**
+ * A Teil invitation (plan 2026-12-04, P6.3): only on the published Teil exam of the same purpose, so one invitation
+ * never mixes engines. The student's copy is `teilSnapshot` (the modules as sections, `teil` frozen, no course and no
+ * level shift); a verification claims the Teil level, a final exam none; the stored name is the Teil name in the
+ * language the exam was published in.
+ */
+async function createTeilInvitation(input: InviteInput, blueprint: Blueprint, teil: ResolvedTeilConfig): Promise<InviteResult> {
+  const mode = teil.purpose === "VERIFICATION" ? "LEVEL_VERIFICATION" : "COURSE_TEST";
+  if (blueprint.mode !== mode || blueprint.config.teil?.purpose !== teil.purpose) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
+  return writeInvitation(input, {
+    blueprint,
+    snapshot: teilSnapshot(blueprint.config, teil),
+    storedName: teilInvitationName(teil.purpose, teil.level, teilNameLocale(teil.purpose, blueprint.name)),
+    claimedLevel: teil.purpose === "VERIFICATION" ? teil.level : null,
+    auditExtra: { teil: { purpose: teil.purpose, level: teil.level, modules: teil.modules } },
+  });
+}
+
+/** The rows of one invitation, in one transaction: candidate, assessment, the student's copy, link, outbox, audit. */
+async function writeInvitation(
+  input: InviteInput,
+  w: { blueprint: Blueprint; snapshot: BlueprintConfig; storedName: string; claimedLevel: Cefr | null; auditExtra: Record<string, unknown> },
+): Promise<Extract<InviteResult, { ok: true }>> {
+  const { blueprint, snapshot, claimedLevel } = w;
   // A template's default name is shown in the student's own language, as on the exam screen.
-  const shownName = candidateExamName(blueprint.name, input.locale);
+  const shownName = candidateExamName(w.storedName, input.locale);
   const linkId = randomUUID();
   const s = linkSecret();
   const raw = s ? examLinkToken(linkId, s) : mintToken().raw;
@@ -169,7 +215,7 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
     await tx.insert(examAssessments).values({
       assessmentId: assessment.id,
       blueprintId: blueprint.id,
-      blueprintName: blueprint.name,
+      blueprintName: w.storedName,
       blueprintSnapshot: snapshot,
       mode: blueprint.mode,
       claimedLevel,
@@ -197,11 +243,11 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
       action: "student.invite",
       subjectType: "assessment",
       subjectId: assessment.id,
-      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...(course && courseForm ? { course: course.key, form: courseForm } : {}) },
+      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...w.auditExtra },
     });
     return { assessmentId: assessment.id, candidateId: candidate.id };
   });
-  return { ok: true, ...result, rawToken: raw, url, expiresAt, notBefore, outboxId, ...(courseForm ? { courseForm } : {}) };
+  return { ok: true, ...result, rawToken: raw, url, expiresAt, notBefore, outboxId };
 }
 
 export type InviteLinkResult =

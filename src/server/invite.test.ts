@@ -56,7 +56,10 @@ vi.mock("@/server/exam-exposure", () => ({
   },
 }));
 
+import { blueprintConfigSchema, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { courseBlueprint } from "@/lib/exam/course/config";
+import { freezeTeil, resolvedTeil } from "@/lib/exam/teil/config";
+import { teilExamTemplate } from "@/lib/exam/teil/templates";
 import { outboxLinkPlaceholder } from "@/lib/outbox";
 import { createInvitation, examLinkToken, inviteLink, linkVerdict } from "./invite";
 
@@ -215,6 +218,89 @@ describe("createInvitation: a course test", () => {
     expect("courseForm" in r).toBe(false);
     expect(exposure.asked).toEqual([]);
     expect(stored().blueprintSnapshot).toBe(blueprint.config);
+  });
+});
+
+describe("createInvitation: a Teil exam (plan 2026-12-04, P6.3)", () => {
+  const teilRow = (purpose: "VERIFICATION" | "FINAL", over: Record<string, unknown> = {}) => {
+    const t = teilExamTemplate(purpose);
+    return { id: `bp-${t.key}`, orgId: "o1", name: t.name.tr, mode: t.mode, status: "PUBLISHED", config: t.config, ...over };
+  };
+  const invite = (teil: ReturnType<typeof freezeTeil>, over: Record<string, unknown> = {}) =>
+    createInvitation({ orgId: "o1", blueprintId: "bp-teil", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "en", invitedBy: "u1", teil, ...over });
+  const stored = () =>
+    state.inserts.find((i) => i.table === "examAssessments")!.values as { mode: string; claimedLevel: unknown; blueprintName: string; blueprintSnapshot: BlueprintConfig };
+  const audit = () => (state.inserts.find((i) => i.table === "auditLogs")!.values as { meta: Record<string, unknown> }).meta;
+
+  it("freezes the level and the modules into the student's copy: B2 final, two sittings, module clocks", async () => {
+    const teil = freezeTeil("FINAL", "B2", ["S", "L", "H", "SB", "W"]);
+    state.selects = [[teilRow("FINAL")]];
+    const r = await invite(teil);
+    expect(r).toMatchObject({ ok: true });
+    expect("courseForm" in r).toBe(false);
+    const snap = stored().blueprintSnapshot;
+    expect(() => blueprintConfigSchema.parse(snap)).not.toThrow();
+    expect(resolvedTeil(snap)).toEqual(teil);
+    expect(resolvedTeil(snap)?.sittings).toBe(2);
+    expect(snap.sections.map((s) => [s.section, s.durationMinutes])).toEqual([
+      ["READING", 57],
+      ["GRAMMAR", 30],
+      ["LISTENING", 45],
+      ["WRITING", 65],
+      ["SPEAKING", 8],
+    ]);
+    expect(snap.course).toBeUndefined();
+    expect(snap.proctoring.preset).toBe("STRICT");
+    expect(stored()).toMatchObject({ mode: "COURSE_TEST", claimedLevel: null, blueprintName: "Kurs sonu sınavı B2" });
+    expect(audit()).toMatchObject({ mode: "COURSE_TEST", claimedLevel: null, teil: { purpose: "FINAL", level: "B2", modules: ["L", "SB", "H", "W", "S"] } });
+    // A final Teil exam has no forms: nobody is looked up.
+    expect(exposure.asked).toEqual([]);
+    const mail = state.inserts.find((i) => i.table === "messageOutbox")!.values as { subject: string };
+    expect(mail.subject).toBe("Your German exam: Abschlusstest B2");
+  });
+
+  it("C1 final: a level the course tests do not have", async () => {
+    state.selects = [[teilRow("FINAL", { name: teilExamTemplate("FINAL").name.en })]];
+    expect(await invite(freezeTeil("FINAL", "C1", ["L"]))).toMatchObject({ ok: true });
+    expect(stored().blueprintName).toBe("End-of-course test C1");
+    expect(stored().blueprintSnapshot.sections.map((s) => [s.section, s.durationMinutes])).toEqual([["READING", 65]]);
+    expect(resolvedTeil(stored().blueprintSnapshot)?.sittings).toBe(1);
+  });
+
+  it("a verification claims the Teil level, whatever claim was passed, and keeps the level check's name", async () => {
+    state.selects = [[teilRow("VERIFICATION")]];
+    expect(await invite(freezeTeil("VERIFICATION", "B1", ["L", "SB"]), { claimedLevel: "A2" })).toMatchObject({ ok: true });
+    expect(stored()).toMatchObject({ mode: "LEVEL_VERIFICATION", claimedLevel: "B1", blueprintName: "Dört beceride seviye kontrolü" });
+    expect(stored().blueprintSnapshot.sections.map((s) => s.section)).toEqual(["READING", "GRAMMAR"]);
+    expect(audit()).toMatchObject({ mode: "LEVEL_VERIFICATION", claimedLevel: "B1", teil: { purpose: "VERIFICATION", level: "B1", modules: ["L", "SB"] } });
+  });
+
+  it("leaves the published exam as it was", async () => {
+    const row = teilRow("VERIFICATION");
+    const before = JSON.stringify(row.config);
+    state.selects = [[row]];
+    await invite(freezeTeil("VERIFICATION", "B1", ["L"]));
+    expect(JSON.stringify(row.config)).toBe(before);
+    expect(resolvedTeil(row.config)).toBeNull();
+  });
+
+  it("refuses a Teil invitation on an exam that is not the Teil exam of that purpose, writing nothing", async () => {
+    state.selects = [[teilRow("VERIFICATION")]];
+    expect(await invite(freezeTeil("FINAL", "B1", ["L"]))).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[{ ...blueprint, mode: "LEVEL_VERIFICATION" }]];
+    expect(await invite(freezeTeil("VERIFICATION", "B1", ["L"]))).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[{ id: "bp-course", orgId: "o1", name: "Kurs sonu sınavı B1", mode: "COURSE_TEST", status: "PUBLISHED", config: courseBlueprint("B1") }]];
+    expect(await invite(freezeTeil("FINAL", "B1", ["L"]))).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[teilRow("FINAL", { status: "DRAFT" })]];
+    expect(await invite(freezeTeil("FINAL", "B1", ["L"]))).toEqual({ ok: false, code: "NOT_PUBLISHED" });
+    expect(state.inserts).toEqual([]);
+  });
+
+  it("an invitation without teil keeps its snapshot without teil", async () => {
+    state.selects = [[{ ...blueprint, config: courseBlueprint("B1") }]];
+    await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" });
+    expect("teil" in stored().blueprintSnapshot).toBe(false);
+    expect("teil" in audit()).toBe(false);
   });
 });
 
