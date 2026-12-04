@@ -6,7 +6,7 @@ import type { CreateExamInput } from "./actions";
 
 /** createExamAction (the exam wizard's last step) with a fake database that records what it inserts. */
 const inserted: Array<Record<string, unknown>> = [];
-const store = vi.hoisted(() => ({ locale: "tr" as "tr" | "en", coverageOk: true, coverageCalls: 0 }));
+const store = vi.hoisted(() => ({ locale: "tr" as "tr" | "en", coverageOk: true, coverageCalls: 0, selected: [] as unknown[] }));
 
 function insertChain() {
   let values: Record<string, unknown> = {};
@@ -23,7 +23,7 @@ function insertChain() {
   return chain;
 }
 
-vi.mock("@/db", () => ({ db: { insert: () => insertChain() } }));
+vi.mock("@/db", () => ({ db: { insert: () => insertChain(), select: () => ({ from: () => ({ where: async () => store.selected }) }) } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -43,7 +43,7 @@ vi.mock("@/lib/exam/blueprint", async (importOriginal) => ({
   },
 }));
 
-import { createExamAction } from "./actions";
+import { copyBlueprint, createExamAction } from "./actions";
 
 const blueprintRow = () => inserted.find((v) => v.config) as Record<string, unknown> & { config: ReturnType<typeof defaultBlueprint> };
 const audits = () => inserted.filter((v) => v.action).map((v) => v.action);
@@ -64,6 +64,28 @@ beforeEach(() => {
   store.locale = "tr";
   store.coverageOk = true;
   store.coverageCalls = 0;
+  store.selected = [];
+});
+
+describe("copyBlueprint", () => {
+  const copy = async () => {
+    const data = new FormData();
+    data.set("id", "b0");
+    return copyBlueprint(data).catch((e: Error) => e.message);
+  };
+
+  it("copies an exam as a draft", async () => {
+    store.selected = [{ id: "b0", orgId: "o1", name: "Seviye", description: null, mode: "PLACEMENT", config: placement.config }];
+    expect(await copy()).toBe("REDIRECT /exam/exams/b1");
+    expect(blueprintRow()).toMatchObject({ name: "Seviye (2)", status: "DRAFT" });
+  });
+
+  it("never copies a Teil exam: a copy would be an exam without its frozen level and modules", async () => {
+    const teil = { purpose: "VERIFICATION", level: null, modules: null, parts: null, sittings: null };
+    store.selected = [{ id: "b0", orgId: "o1", name: "Teil", description: null, mode: "LEVEL_VERIFICATION", config: { ...placement.config, teil } }];
+    expect(await copy()).toBe("REDIRECT /exam/exams/b0");
+    expect(inserted).toEqual([]);
+  });
 });
 
 describe("createExamAction", () => {

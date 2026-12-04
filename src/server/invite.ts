@@ -139,6 +139,9 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
   if (!blueprint) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (blueprint.status !== "PUBLISHED") return { ok: false, code: "NOT_PUBLISHED" };
   if (input.teil) return createTeilInvitation(input, blueprint, input.teil);
+  // A Teil exam (or a copy of one) is only ever sat with its level and modules frozen in: without them its placeholder
+  // sections would run on the old engine.
+  if (blueprint.config.teil) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (blueprint.mode === "LEVEL_VERIFICATION" && !input.claimedLevel) return { ok: false, code: "CLAIM_REQUIRED" };
 
   // Only a verification has a claim; a course test never needs one (spec 2026-10-28). It sits one of

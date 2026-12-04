@@ -296,6 +296,20 @@ describe("createInvitation: a Teil exam (plan 2026-12-04, P6.3)", () => {
     expect(state.inserts).toEqual([]);
   });
 
+  it("refuses an invitation without teil on a Teil exam (or a copy of it), so it never runs the old engine on placeholder sections", async () => {
+    state.selects = [[teilRow("VERIFICATION", { id: "bp-copy", name: "Kopie (2)" })]];
+    expect(await createInvitation({ orgId: "o1", blueprintId: "bp-copy", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: "B1", locale: "tr", invitedBy: "u1" })).toEqual({
+      ok: false,
+      code: "BLUEPRINT_NOT_FOUND",
+    });
+    state.selects = [[teilRow("FINAL")]];
+    expect(await createInvitation({ orgId: "o1", blueprintId: "bp-teil", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" })).toEqual({
+      ok: false,
+      code: "BLUEPRINT_NOT_FOUND",
+    });
+    expect(state.inserts).toEqual([]);
+  });
+
   it("an invitation without teil keeps its snapshot without teil", async () => {
     state.selects = [[{ ...blueprint, config: courseBlueprint("B1") }]];
     await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" });
