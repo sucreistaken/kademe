@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { Dot, INTEGRITY_TONE, STATUS_TONE, shortDateTime } from "@/components/panel/bits";
 import { CourseResultPage } from "@/components/panel/course/course-result-page";
+import { TeilResultPage } from "@/components/panel/teil/teil-result-page";
+import { resolvedTeil } from "@/lib/exam/teil/config";
 import { ExamFeedbackBox } from "@/components/panel/result/exam-feedback-box";
 import { FeedbackCard } from "@/components/panel/result/feedback-card";
 import { GradingCard } from "@/components/panel/result/grading-card";
@@ -68,6 +70,11 @@ export default async function ResultPage({
   // What the student rated after the exam (the end-of-exam survey), if they answered.
   const feedback = await examFeedbackOf(user.orgId, id);
   const { assessment, candidate, attempt, result } = view;
+  // A Teil exam (a snapshot with a frozen `teil`, plan 2026-12-04) has its own screen, whatever its mode; every older snapshot never gets here.
+  const teil = resolvedTeil(assessment.blueprintSnapshot);
+  if (teil) {
+    return <TeilResultPage user={user} locale={locale} view={view} teil={teil} row={row} problems={problems} feedback={feedback} sp={sp} id={id} />;
+  }
   // A course test is graded on its own screen: Halil Bey's marking sheet (src/components/panel/course). The level exams keep this page.
   if (assessment.mode === "COURSE_TEST") {
     return <CourseResultPage user={user} locale={locale} view={view} row={row} problems={problems} feedback={feedback} sp={sp} id={id} />;

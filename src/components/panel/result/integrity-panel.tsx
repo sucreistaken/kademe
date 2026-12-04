@@ -21,6 +21,10 @@ export const SEVERITY_STYLE = {
   INFO: { chip: "bg-subtle text-muted", edge: "border-l-line" },
 } as const;
 
+/** Day and clock time of a reference frame in the school's zone ("04.12 09:58"): two sittings may fall on different days. */
+const frameTime = (d: Date): string =>
+  new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(d);
+
 /** The raw rows as the pure grouping code wants them. */
 export function toFlagEvents(rows: View["events"]): FlagEvent[] {
   return rows.map(({ event, review }) => ({
@@ -79,7 +83,8 @@ export function IntegrityPanel({
   const flat = toFlagEvents(view.events);
   const sum = summarizeFlags(flat);
   const rowById = new Map(view.events.map((r) => [r.event.id, r]));
-  const reference = view.evidence.find((e) => e.trigger === "REFERENCE");
+  // Every reference frame: a Teil exam in two sittings takes a second one before sitting 2 (plan 2026-12-04, D13).
+  const references = view.evidence.filter((e) => e.trigger === "REFERENCE");
   const span = Math.max(1, endedAt - startedAt);
   const xPct = (ms: number) => `${Math.max(0, Math.min(100, ((ms - startedAt) / span) * 100))}%`;
   const env = (view.sessions[0]?.env ?? {}) as Record<string, unknown>;
@@ -171,11 +176,24 @@ export function IntegrityPanel({
         </div>
       )}
 
-      {reference ? (
+      {references.length === 1 ? (
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={view.urls[reference.id]} alt="" className="h-[90px] w-[120px] rounded-[8px] border border-line object-cover" />
+          <img src={view.urls[references[0].id]} alt="" className="h-[90px] w-[120px] rounded-[8px] border border-line object-cover" />
           <p className="text-[13px] text-muted">{t("integrity.reference")}</p>
+        </div>
+      ) : references.length > 1 ? (
+        <div data-testid="reference-frames">
+          <p className="mb-2 text-[13px] text-muted">{t("integrity.reference")}</p>
+          <ul className="flex flex-wrap gap-4">
+            {references.map((ref, i) => (
+              <li key={ref.id} className="flex flex-col gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={view.urls[ref.id]} alt="" className="h-[90px] w-[120px] rounded-[8px] border border-line object-cover" />
+                <span className="tnum text-[12px] text-muted">{t("teilPanel.referenceN", { n: i + 1, time: frameTime(ref.capturedAt) })}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
