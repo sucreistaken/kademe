@@ -1,3 +1,4 @@
+import { hasDialogAnswer } from "./dialog-answer";
 import type { ItemAnswer, ItemContent, ItemKey, ItemSnapshot, ItemType } from "./types";
 
 /**
@@ -114,6 +115,7 @@ export function scoreItem(
   const a = answer ?? {};
   switch (key.kind) {
     case "NONE":
+    case "DIALOG":
       return null;
     case "CHOICE": {
       const picked = new Set(a.choiceIds ?? []);
@@ -174,7 +176,7 @@ export function hasAnswer(type: ItemType, answer: ItemAnswer | null | undefined)
     case "WRITING_PROMPT":
       return (answer.text?.trim().length ?? 0) > 0 || !!answer.mediaAssetId;
     case "SPEAKING_PROMPT":
-      return !!answer.mediaAssetId || (answer.text?.trim().length ?? 0) > 0;
+      return !!answer.mediaAssetId || (answer.text?.trim().length ?? 0) > 0 || hasDialogAnswer(answer);
   }
 }
 

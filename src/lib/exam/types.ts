@@ -107,7 +107,22 @@ export type ItemContent =
        * written here.
        */
       steps?: Array<{ text: string; answerSeconds: number }>;
+      /**
+       * A dialogue with a scripted partner (Teil format DIALOG, plan 2026-12-04 step 6, D1): what the candidate may know,
+       * the partner's name and the answer time of each turn (they add up to `answerSeconds`). The script itself is the
+       * item's DIALOG key, which never leaves the server. Never together with `steps`.
+       */
+      dialog?: { partner: string; turns: Array<{ answerSeconds: number }> };
     };
+
+/** Voices of `src/lib/tts.ts` VOICES (A Kore, B Charon, C Puck, D Leda). */
+export type DialogVoice = "A" | "B" | "C" | "D";
+/** A phrase rule on the previous answer: some `any` phrase occurs, no `none` phrase occurs (dialog.ts, D17). */
+export type DialogRule = { any: string[]; none?: string[] };
+/** A partner line. `audioKey`/`audioMs` are written by `pnpm bank:tts`, never by a set file. */
+export type DialogLine = { say: string; audioKey?: string; audioMs?: number };
+/** One turn of the script: the partner's default line and at most one alternative, chosen by a rule on the previous answer. */
+export type DialogTurnKey = { line: DialogLine; alt?: { line: DialogLine; when: DialogRule } };
 
 /** Server only. */
 export type ItemKey =
@@ -128,7 +143,25 @@ export type ItemKey =
     }
   | { kind: "MATCHING"; pairs: Record<string, string> }
   | { kind: "SHORT_TEXT"; accepted: string[] }
-  | { kind: "NONE" };
+  | { kind: "NONE" }
+  /** The script of a dialogue (SPEAKING content with `dialog`): the partner's voice and one entry per turn. */
+  | { kind: "DIALOG"; voice: DialogVoice; turns: DialogTurnKey[] };
+
+export type DialogKey = Extract<ItemKey, { kind: "DIALOG" }>;
+
+export type DialogBranchReason = "NO_ALT" | "MATCH" | "NO_MATCH" | "NO_ANSWER" | "TIMEOUT" | "STT_FAILED";
+/** Server only: which line the partner said before this turn's answer, why, and how often it was served. */
+export type DialogPartnerTurn = {
+  line: "DEFAULT" | "ALT";
+  reason: DialogBranchReason;
+  from: "TRANSCRIPT" | "TYPED" | null;
+  ms: number;
+  at: string;
+  serves: number;
+  shownAsText?: boolean;
+};
+/** One turn of a dialogue answer, written by the server only. */
+export type DialogTurnAnswer = { partner?: DialogPartnerTurn; mediaAssetId?: string; text?: string; closedEmpty?: boolean };
 
 /** Server only. Guidance for the grader of a writing or speaking task. */
 export type ItemRubric = {
@@ -155,6 +188,8 @@ export type ItemAnswer = {
   mediaAssetId?: string;
   /** Set when a speaking task was answered in writing because recording failed. */
   usedTextAlternative?: boolean;
+  /** A dialogue's turns, by turn index (written by the server only, under a row lock). */
+  turns?: DialogTurnAnswer[];
 };
 
 /** The full item as the server knows it. Frozen into `item_responses.item_snapshot`. */

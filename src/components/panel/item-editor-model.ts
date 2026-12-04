@@ -379,7 +379,8 @@ export function saveInput(d: EditorDraft, itemId: string | null): SaveItemInput 
     prompt: item.prompt,
     // The editor writes a writing task as a range only (draftToItem), the shape the save schema takes.
     content: item.content as SaveItemInput["content"],
-    key: item.key,
+    // draftToItem never writes a dialogue's DIALOG key (a Teil import writes those), so the key is one the schema takes.
+    key: item.key as SaveItemInput["key"],
     rubric: item.rubric,
     explanation: cleanText(d.explanation),
     text: itemId === null && body && d.section !== "GRAMMAR" ? { title: cleanText(d.textTitle), body } : null,
