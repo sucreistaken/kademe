@@ -8771,6 +8771,14 @@
         "AI"
       ]
     },
+    "public.teil_set_verdict": {
+      "name": "teil_set_verdict",
+      "schema": "public",
+      "values": [
+        "FINE",
+        "RETIRED"
+      ]
+    },
     "public.user_role": {
       "name": "user_role",
       "schema": "public",
