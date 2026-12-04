@@ -5,6 +5,7 @@ import { BAND_CENTER, levelIndex, shiftLevel } from "./cefr";
 import { courseBlueprint } from "./course/config";
 import { courseCoverage } from "./course/coverage";
 import { courseConfigSchema } from "./course/types";
+import { teilConfigSchema } from "./teil/config";
 import {
   CEFR_LEVELS,
   isObjectiveSection,
@@ -59,8 +60,8 @@ export const sectionConfigSchema = z.object({
   minItems: z.number().int().min(1).max(60),
   maxItems: z.number().int().min(1).max(80),
   targetSe: z.number().min(0.2).max(1),
-  /** Writing and speaking: how many tasks. */
-  tasks: z.number().int().min(1).max(4),
+  /** Writing and speaking: how many tasks (5: C1 Sprechen of a Teil exam once its dialogue parts are built). */
+  tasks: z.number().int().min(1).max(5),
   /** Writing and speaking overrides; null keeps the item's own value. */
   thinkSeconds: z.number().int().min(0).max(300).nullable(),
   answerSeconds: z.number().int().min(20).max(600).nullable(),
@@ -132,6 +133,12 @@ export const blueprintConfigSchema = z
      * Optional so stored configs stay valid.
      */
     course: courseConfigSchema.optional(),
+    /**
+     * A Teil exam (plan 2026-12-04): the purpose, and per invitation the level, modules, frozen template parts and
+     * sittings (null on the published exam, see `resolvedTeil`). Optional so stored configs stay valid; a snapshot
+     * without it runs the old engine.
+     */
+    teil: teilConfigSchema.optional(),
   })
   .superRefine((cfg, ctx) => {
     const seen = new Set<Section>();
@@ -770,7 +777,8 @@ export type BankCount = {
  * exam could reach. The editor shows this live and invite and publish are
  * refused while it fails, so nobody meets an empty section mid-exam. A course
  * test is covered by its own two forms, not by the bank (courseCoverage), and
- * the other modes never count a course form's rows.
+ * the other modes never count a course form's rows. A Teil exam's stock is
+ * checked per invitation by its sets (teilRoute), never by these counts.
  */
 export function bankCoverage(
   counts: BankCount[],
@@ -778,6 +786,7 @@ export function bankCoverage(
   mode: ExamMode,
   claimed: Cefr | null,
 ): { ok: boolean; rows: CoverageRow[] } {
+  if (cfg.teil) return { ok: true, rows: [] };
   if (mode === "COURSE_TEST") return courseCoverage(counts, cfg);
   const rows: CoverageRow[] = [];
   const get = (section: Section, level: Cefr) => {
