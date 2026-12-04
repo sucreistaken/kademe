@@ -1,4 +1,4 @@
-import { eap, itemWeight, type Observation, type Posterior } from "../adaptive";
+import { eap, type Observation, type Posterior } from "../adaptive";
 import { medianLevel } from "../cefr";
 import { chanceUnitsOf } from "../chance";
 import type { ComputedResult, SkillResult } from "../result";
@@ -12,16 +12,26 @@ import { teilUnits } from "./format";
  */
 
 /**
+ * Gaps of one text (cloze, word bank) per unit of weight in a Teil placement's estimate: a 12-gap word bank weighs 6.
+ * The plan had today's `itemWeight` (C_TEST_GAPS_PER_WEIGHT, 4: weight 3); with 2 the simulation (P2,
+ * docs/EXAM-ENGINE.md "Teil setleriyle yerleştirme") placed as many or more students exactly at every level A0 to C1,
+ * at both seeds, for students who guess and for students who leave blanks, in the same minutes. Still an uncalibrated
+ * choice: the gaps of one text are not independent, so a text counts less than its gaps.
+ */
+export const TEIL_PLACEMENT_GAPS_PER_WEIGHT = 2;
+
+/**
  * The observation one scored Teil item adds to a placement section's estimate (T6): `b` the item's difficulty (the
  * import writes its set level's band centre); weight its units (a 10-row matching item counts 10, a statement block its
- * statements), but a gap text max(1, gaps / 4) as `itemWeight` gives it; the guessing floor the per-unit chance the
+ * statements), but a gap text max(1, gaps / TEIL_PLACEMENT_GAPS_PER_WEIGHT); the guessing floor the per-unit chance the
  * chance rule uses (`chanceUnitsOf`: one over the options, a half or a third per statement, one over the targets of a
  * matching row, a gap text's `guessOf`, nothing for a typed answer).
  */
 export function teilPlacementObservation(snapshot: Pick<ItemSnapshot, "difficulty" | "type" | "skillTag" | "content" | "key">, score: number): Observation {
   const units = chanceUnitsOf(snapshot, score);
   const guess = units && units.answered > 0 ? units.expected / units.answered : 0;
-  const weight = isTextGap(snapshot) ? itemWeight(snapshot, true) : Math.max(1, teilUnits(snapshot));
+  const gaps = snapshot.content.kind === "GAP" ? snapshot.content.gaps.length : 0;
+  const weight = isTextGap(snapshot) ? Math.max(1, gaps / TEIL_PLACEMENT_GAPS_PER_WEIGHT) : Math.max(1, teilUnits(snapshot));
   return { b: snapshot.difficulty, score, weight, ...(guess > 0 ? { guess } : {}) };
 }
 

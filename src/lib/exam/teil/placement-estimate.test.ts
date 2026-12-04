@@ -43,8 +43,10 @@ describe("teilPlacementObservation", () => {
     ["Richtig/Falsch, 5 statements", statements(5, true), 5, 1 / 2],
     ["three-way, 6 statements", statements(6, false), 6, 1 / 3],
     ["matching 5 left, 8 right", matching(5, 8), 5, 0.125],
-    ["word bank, 12 gaps and 4 distractors", wordBank(12, 4), 3, 1 / 16],
-    ["cloze, 13 gaps of 4 choices", cloze(13, 4), 3.25, 0.25],
+    ["word bank, 12 gaps and 4 distractors", wordBank(12, 4), 6, 1 / 16],
+    ["cloze, 13 gaps of 4 choices", cloze(13, 4), 6.5, 0.25],
+    ["cloze, 8 gaps of 3 choices", cloze(8, 3), 4, 1 / 3],
+    ["a one-gap text weighs at least 1", wordBank(1, 4), 1, 1 / 5],
   ] as const)("%s: weight %s, guess %s, b the difficulty", (_name, item, weight, guess) => {
     const o = teilPlacementObservation(item, 0.6);
     expect(o.b).toBe(item.difficulty);
