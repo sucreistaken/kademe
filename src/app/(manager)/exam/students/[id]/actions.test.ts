@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
+import { freezeTeil } from "@/lib/exam/teil/config";
 
 /**
  * The exam panel's actions take an id from a form and must only ever touch the
@@ -9,7 +10,12 @@ import type { SQL } from "drizzle-orm";
  * on another solution, which is how Postgres would answer the same query.
  */
 type Solution = "LANGUAGE_EXAM" | "HIRING";
-const store = { solution: "HIRING" as Solution, resultStatus: "DRAFT" as "DRAFT" | "FINAL" };
+const store = {
+  solution: "HIRING" as Solution,
+  resultStatus: "DRAFT" as "DRAFT" | "FINAL",
+  /** The invitation's snapshot (`exam_assessments.blueprint_snapshot`): a Teil exam has `teil` frozen in. */
+  config: {} as Record<string, unknown>,
+};
 const writes: string[] = [];
 const dialect = new PgDialect();
 
@@ -26,6 +32,7 @@ function row() {
     grading: { id: "g1", status: "AI_PROPOSED", aiLevel: "B1", finalLevel: null },
     attemptId: "t1",
     assessmentId: "a1",
+    config: store.config,
     ended: true,
     final: false,
     // resultInOrg
@@ -126,6 +133,28 @@ const cases: Array<[string, (f: FormData) => Promise<void>, Record<string, strin
 beforeEach(() => {
   writes.length = 0;
   sideEffects.mockClear();
+  store.config = {};
+});
+
+describe("the level exam's overrides on a Teil exam", () => {
+  const teilCases = cases.filter(([name]) => name === "overrideGrading" || name === "overrideOverall");
+
+  it.each(teilCases)("%s refuses a Teil snapshot and writes nothing", async (_name, action, fields, status) => {
+    store.solution = "LANGUAGE_EXAM";
+    store.resultStatus = status;
+    store.config = { teil: freezeTeil("FINAL", "B2", ["L", "SB", "H", "W", "S"]) };
+    await expect(action(form(fields))).rejects.toThrow(/^REDIRECT \/exam\/students\/a1(\?tab=)?$/);
+    expect(writes).toEqual([]);
+    expect(sideEffects).not.toHaveBeenCalled();
+  });
+
+  it.each(teilCases)("%s still acts on a level exam's snapshot", async (_name, action, fields, status) => {
+    store.solution = "LANGUAGE_EXAM";
+    store.resultStatus = status;
+    store.config = { teil: { purpose: "FINAL", level: null, modules: null, parts: null, sittings: null } };
+    await expect(action(form(fields))).rejects.toThrow(/^REDIRECT /);
+    expect(writes.length).toBeGreaterThan(0);
+  });
 });
 
 describe("exam panel actions on another solution's invitation", () => {

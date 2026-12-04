@@ -8,6 +8,7 @@ import {
   assessments,
   attempts,
   auditLogs,
+  examAssessments,
   examResultRevisions,
   examResults,
   itemResponses,
@@ -34,6 +35,7 @@ import {
   type FeedbackContent,
   type StudentFeedbackStore,
 } from "@/lib/exam/student-feedback";
+import { resolvedTeil } from "@/lib/exam/teil/config";
 import { isObjectiveSection } from "@/lib/exam/types";
 import { finalizeResult, recomputeResult } from "@/lib/exam-results";
 import { withQuery } from "@/lib/redirect";
@@ -58,6 +60,7 @@ async function gradingInOrg(gradingId: string, orgId: string) {
       grading: responseGradings,
       attemptId: sectionRuns.attemptId,
       assessmentId: assessments.id,
+      config: examAssessments.blueprintSnapshot,
       ended: sql<boolean>`(${attempts.completedAt} is not null or ${attempts.terminatedAt} is not null)`,
       final: sql<boolean>`exists (select 1 from ${examResults} where ${examResults.attemptId} = ${attempts.id} and ${examResults.status} = 'FINAL')`,
     })
@@ -66,16 +69,18 @@ async function gradingInOrg(gradingId: string, orgId: string) {
     .innerJoin(sectionRuns, eq(sectionRuns.id, itemResponses.sectionRunId))
     .innerJoin(attempts, eq(attempts.id, sectionRuns.attemptId))
     .innerJoin(assessments, eq(assessments.id, attempts.assessmentId))
+    .leftJoin(examAssessments, eq(examAssessments.assessmentId, assessments.id))
     .where(and(eq(responseGradings.id, gradingId), eq(assessments.orgId, orgId), eq(assessments.solution, "LANGUAGE_EXAM")));
   return row ?? null;
 }
 
 async function resultInOrg(assessmentId: string, orgId: string) {
   const [row] = await db
-    .select({ result: examResults, attempt: attempts, assessment: assessments })
+    .select({ result: examResults, attempt: attempts, assessment: assessments, config: examAssessments.blueprintSnapshot })
     .from(assessments)
     .innerJoin(attempts, eq(attempts.assessmentId, assessments.id))
     .leftJoin(examResults, eq(examResults.attemptId, attempts.id))
+    .leftJoin(examAssessments, eq(examAssessments.assessmentId, assessments.id))
     .where(and(eq(assessments.id, assessmentId), eq(assessments.orgId, orgId), eq(assessments.solution, "LANGUAGE_EXAM")));
   return row ?? null;
 }
@@ -133,7 +138,8 @@ export async function overrideGrading(formData: FormData) {
   const level = String(formData.get("level") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
   if (!row) redirect("/exam/students");
-  if (row.final || !row.ended) redirect(back(row.assessmentId, tab));
+  // A Teil exam is graded in rubric bands by its own actions (teil-actions.ts), never with a level.
+  if (row.final || !row.ended || resolvedTeil(row.config)) redirect(back(row.assessmentId, tab));
   // A0 (Pre-A1) is a valid choice: a task with no German to score.
   if (!isResultLevel(level) || reason.length < 3) redirect(withQuery(back(row.assessmentId, tab), { error: "reason" }));
   const now = new Date();
@@ -168,7 +174,8 @@ export async function overrideOverall(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim();
   const row = await resultInOrg(assessmentId, user.orgId);
   if (!row?.result) redirect("/exam/students");
-  if (row.result.status === "FINAL") redirect(back(assessmentId));
+  // A Teil exam has no overall level: its outcome is the 200-point rule's, closed by teil-actions.ts.
+  if (row.result.status === "FINAL" || resolvedTeil(row.config)) redirect(back(assessmentId));
   if (!isResultLevel(level) || reason.length < 3) redirect(withQuery(back(assessmentId), { error: "reason" }));
   await db
     .update(examResults)
