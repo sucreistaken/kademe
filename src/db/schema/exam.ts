@@ -20,7 +20,7 @@ import type { CommonWritingError, CoursePoints, CourseRubricProposal } from "@/l
 import type { GradingProposal } from "@/lib/exam/grading";
 import type { ComputedResult } from "@/lib/exam/result";
 import type { StudentFeedbackStore } from "@/lib/exam/student-feedback";
-import type { ItemContent, ItemKey, ItemRubric } from "@/lib/exam/types";
+import type { ImageRef, ItemContent, ItemKey, ItemRubric } from "@/lib/exam/types";
 import { assessments, attempts, itemResponses } from "./assessment";
 import { aiRuns } from "./compliance";
 import {
@@ -36,6 +36,7 @@ import {
   resultLevel,
   resultStatus,
   section,
+  teilSetSource,
   verificationOutcome,
 } from "./enums";
 import { organizations, users } from "./org";
@@ -104,6 +105,46 @@ export const examAssessments = pgTable(
   ],
 );
 
+/**
+ * A fixed part ("Teil") of an exam as one unit: stimuli and items that are
+ * served whole (spec 2026-12-04). Official and publisher sets are never edited;
+ * a changed file becomes a new version.
+ */
+export const teilSets = pgTable(
+  "teil_sets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Natural key of the set file, e.g. "official/telc-b1-uebungstest-1/lesen-1". */
+    key: text("key").notNull(),
+    version: integer("version").notNull().default(1),
+    level: cefrLevel("level").notNull(),
+    /** Part id in the template, e.g. "L3". */
+    part: text("part").notNull(),
+    /** One TeilFormat: a set fills one component of its part. */
+    format: text("format").notNull(),
+    source: teilSetSource("source").notNull(),
+    /** "goethe" | "telc" | "oesd" | "testdaf" | a publisher name. */
+    provider: text("provider"),
+    sourceRef: jsonb("source_ref").$type<{ file: string; exam: string; part: string; pages?: string }>(),
+    licenseNote: text("license_note").notNull().default(""),
+    title: text("title").notNull(),
+    instruction: text("instruction").notNull().default(""),
+    status: itemStatus("status").notNull().default("DRAFT"),
+    /** sha256 of the canonical set file content. */
+    contentHash: text("content_hash").notNull(),
+    blind: jsonb("blind").$type<{ agreed: boolean; solver: string; notes?: string }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("teil_sets_org_key_version").on(t.orgId, t.key, t.version),
+    index("teil_sets_org_level_part_idx").on(t.orgId, t.level, t.part, t.status),
+  ],
+);
+
 /** A reading passage or a listening clip that several items share. */
 export const stimuli = pgTable(
   "stimuli",
@@ -135,6 +176,11 @@ export const stimuli = pgTable(
     seedKey: text("seed_key"),
     /** A course test form this text belongs to ("B1.1:A", spec 2026-10-28); null for the bank. */
     courseForm: text("course_form"),
+    /** The Teil set this text belongs to (spec 2026-12-04); null for the bank. */
+    teilSetId: uuid("teil_set_id").references(() => teilSets.id, { onDelete: "restrict" }),
+    teilOrder: integer("teil_order"),
+    /** Pictures of the text (signs, notices, charts), in reading order. */
+    images: jsonb("images").$type<ImageRef[]>(),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -183,6 +229,9 @@ export const items = pgTable(
      */
     courseForm: text("course_form"),
     courseOrder: integer("course_order"),
+    /** The Teil set this item belongs to and its position in the set (spec 2026-12-04); null for the bank. */
+    teilSetId: uuid("teil_set_id").references(() => teilSets.id, { onDelete: "restrict" }),
+    teilOrder: integer("teil_order"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -191,6 +240,7 @@ export const items = pgTable(
     index("items_stimulus_idx").on(t.stimulusId),
     uniqueIndex("items_seed_key_per_org").on(t.orgId, t.seedKey),
     index("items_course_form_idx").on(t.orgId, t.courseForm, t.section, t.courseOrder),
+    index("items_teil_set_idx").on(t.teilSetId, t.teilOrder),
   ],
 );
 

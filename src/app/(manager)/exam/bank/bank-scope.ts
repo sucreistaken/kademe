@@ -1,4 +1,5 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { inBankPool } from "@/db/bank-pool";
 import { items } from "@/db/schema";
 
 /**
@@ -8,4 +9,4 @@ import { items } from "@/db/schema";
  * address or request says. Every items query of this folder starts from this
  * condition (bank-scope.test.ts keeps it that way).
  */
-export const bankItem = (orgId: string) => and(eq(items.orgId, orgId), isNull(items.courseForm));
+export const bankItem = (orgId: string) => and(eq(items.orgId, orgId), inBankPool());

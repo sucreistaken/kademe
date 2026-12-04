@@ -1,4 +1,5 @@
 import { and, count, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
+import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import { auditLogs, items, stimuli } from "@/db/schema";
 import { readFile } from "node:fs/promises";
@@ -224,8 +225,8 @@ export async function previewTopUp(orgId: string, options: TopUpOptions = {}) {
  */
 type PlanScope = { items: () => SQL; stimuli: () => SQL; retireAction: string; syncAction: string };
 const BANK_SCOPE: PlanScope = {
-  items: () => isNull(items.courseForm),
-  stimuli: () => isNull(stimuli.courseForm),
+  items: () => inBankPool(),
+  stimuli: () => stimulusInBankPool(),
   retireAction: "bank.retire_stale",
   syncAction: "bank.sync_seed",
 };
@@ -409,9 +410,9 @@ export async function clipsWithoutAudio() {
 /** Seed counts of the bank in an organisation (course rows are not part of it), for the top-up script's before/after line. */
 export async function seedCounts(orgId: string) {
   const [[i], [a], [s]] = await Promise.all([
-    db.select({ n: count() }).from(items).where(and(eq(items.orgId, orgId), eq(items.origin, "SEED"), isNull(items.courseForm))),
-    db.select({ n: count() }).from(items).where(and(eq(items.orgId, orgId), eq(items.origin, "SEED"), eq(items.status, "APPROVED"), isNull(items.courseForm))),
-    db.select({ n: count() }).from(stimuli).where(and(eq(stimuli.orgId, orgId), eq(stimuli.origin, "SEED"), isNull(stimuli.courseForm))),
+    db.select({ n: count() }).from(items).where(and(eq(items.orgId, orgId), eq(items.origin, "SEED"), inBankPool())),
+    db.select({ n: count() }).from(items).where(and(eq(items.orgId, orgId), eq(items.origin, "SEED"), eq(items.status, "APPROVED"), inBankPool())),
+    db.select({ n: count() }).from(stimuli).where(and(eq(stimuli.orgId, orgId), eq(stimuli.origin, "SEED"), stimulusInBankPool())),
   ]);
   return { items: i.n, approved: a.n, stimuli: s.n };
 }

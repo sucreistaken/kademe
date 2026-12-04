@@ -1,4 +1,5 @@
-import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, notInArray } from "drizzle-orm";
+import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import { items, stimuli } from "@/db/schema";
 import { callJson } from "@/lib/ai-runs";
@@ -35,7 +36,7 @@ export async function generateItems(orgId: string, userId: string, spec: Generat
         eq(items.level, spec.level),
         eq(items.type, spec.itemType),
         eq(items.status, "APPROVED"),
-        isNull(items.courseForm),
+        inBankPool(),
         notInArray(items.skillTag, Object.values(TEXT_GAP_SKILL_TAGS)),
       ),
     )
@@ -44,7 +45,7 @@ export async function generateItems(orgId: string, userId: string, spec: Generat
   const topics = await db
     .select({ topic: stimuli.topic })
     .from(stimuli)
-    .where(and(eq(stimuli.orgId, orgId), eq(stimuli.section, spec.section), eq(stimuli.level, spec.level), isNull(stimuli.courseForm)))
+    .where(and(eq(stimuli.orgId, orgId), eq(stimuli.section, spec.section), eq(stimuli.level, spec.level), stimulusInBankPool()))
     .limit(20);
   const messages = buildGenerationMessages(spec, examples, topics.map((t) => t.topic).filter(Boolean));
   const meta = { orgId, purpose: "ITEM_GENERATION" as const, requestedBy: userId, inputRef: `${spec.section}/${spec.level}/${spec.itemType}` };

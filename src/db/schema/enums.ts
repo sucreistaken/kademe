@@ -1,6 +1,7 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 import { PROCTOR_EVENT_TYPES } from "../../lib/proctor/taxonomy";
 import { CANDIDATE_LOCALES } from "../../i18n/locale";
+import { TEIL_SET_SOURCES } from "../../lib/exam/teil/sources";
 import { CEFR_LEVELS, EXAM_MODES, ITEM_TYPES, RESULT_LEVELS, SECTIONS } from "../../lib/exam/types";
 
 /**
@@ -33,6 +34,9 @@ export const itemStatus = pgEnum("item_status", [
 ]);
 
 export const itemOrigin = pgEnum("item_origin", ["SEED", "TEACHER", "AI"]);
+
+/** Where a Teil set comes from (src/lib/exam/teil/sources.ts). */
+export const teilSetSource = pgEnum("teil_set_source", TEIL_SET_SOURCES);
 
 export const blueprintStatus = pgEnum("blueprint_status", ["DRAFT", "PUBLISHED", "ARCHIVED"]);
 

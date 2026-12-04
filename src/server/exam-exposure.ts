@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { inBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import { assessments, attempts, candidates, itemResponses, items, sectionRuns } from "@/db/schema";
 import type { Avoid } from "@/lib/exam/blueprint";
@@ -46,7 +47,7 @@ export async function seenBy(
         sql`lower(${candidates.email}) = lower(${email})`,
         eq(assessments.orgId, orgId),
         ne(assessments.id, excludeAssessmentId),
-        isNull(items.courseForm),
+        inBankPool(),
       ),
     );
   for (const r of rows) {

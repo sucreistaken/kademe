@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import {
   assessmentLinks,
@@ -176,8 +177,8 @@ export async function bankCounts(orgId: string): Promise<BankCount[]> {
       and(
         eq(items.orgId, orgId),
         eq(items.status, "APPROVED"),
-        isNull(items.courseForm),
-        isNull(stimuli.courseForm),
+        inBankPool(),
+        stimulusInBankPool(),
         sql`(${items.section} <> 'LISTENING' or ${stimuli.audioKey} is not null)`,
       ),
     )

@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import type { Executor } from "@/db/executor";
 import {
@@ -536,7 +537,7 @@ export async function loadPool(orgId: string, section: Section, x: Executor = db
     })
     .from(items)
     .leftJoin(stimuli, eq(stimuli.id, items.stimulusId))
-    .where(and(eq(items.orgId, orgId), eq(items.section, section), eq(items.status, "APPROVED"), isNull(items.courseForm), isNull(stimuli.courseForm)));
+    .where(and(eq(items.orgId, orgId), eq(items.section, section), eq(items.status, "APPROVED"), inBankPool(), stimulusInBankPool()));
   return rows
     .filter((r) => section !== "LISTENING" || !!r.audioKey)
     .map((r) => ({
@@ -564,7 +565,7 @@ export async function formatsOf(orgId: string, section: Section, x: Executor = d
   const rows = await x
     .select({ id: items.id, type: items.type, skillTag: items.skillTag, content: items.content })
     .from(items)
-    .where(and(eq(items.orgId, orgId), eq(items.section, section), eq(items.status, "APPROVED"), isNull(items.courseForm)));
+    .where(and(eq(items.orgId, orgId), eq(items.section, section), eq(items.status, "APPROVED"), inBankPool()));
   return new Map(rows.map((r) => [r.id, drawFormatOf(r)]));
 }
 

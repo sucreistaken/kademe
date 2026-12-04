@@ -32,7 +32,9 @@ beforeEach(() => {
 describe("the bank screen's scope", () => {
   it("is the organisation's rows without a course form", () => {
     const q = dialect.sqlToQuery(bankItem("o1")!);
-    expect(q.sql).toBe('("items"."org_id" = $1 and "items"."course_form" is null)');
+    expect(q.sql).toBe(
+      '("items"."org_id" = $1 and ("items"."course_form" is null and ("items"."teil_set_id" is null or "items"."teil_set_id" in (select "teil_sets"."id" from "teil_sets" where "teil_sets"."source" = \'SCHOOL\'))))',
+    );
     expect(q.params).toEqual(["o1"]);
   });
 
