@@ -554,3 +554,16 @@ pnpm teil:report --root <root> --markdown <file>   # coverage per level and part
 ```
 
 Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED` and are never drawn by placement, level verification, course tests or the bank screen.
+
+`teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets.
+
+## The school's own bank: `pnpm teil:audit`
+
+The existing bank (the pool and Halil Bey's course-test forms) is not imported from files: `teil:audit` reads it from the database, proposes `SCHOOL` sets (keys `school/audit/...`) and with `--apply` tags the rows into them. Tagging writes a `teil_sets` row and `teil_set_id` / `teil_order` on the set's stimuli and items, nothing else: level, status and course form stay, so placement, verification, the Zwischentest and the course tests draw exactly what they drew before (`inBankPool()` lets `SCHOOL` sets through; `--apply` compares the pool before and after and fails when it moved).
+
+```
+pnpm teil:audit [--out <dir>]     # writes teil-audit.tsv (one row per item) and teil-audit-summary.txt; default: a new folder in the OS temp dir
+pnpm teil:audit --apply           # also writes the sets, one transaction per set; a second run changes nothing
+```
+
+The rules (`src/lib/exam/teil/audit.ts`): a set holds one format of one part and passes the template checker as a `SCHOOL` set (units, word range, plays, clip seconds). It joins whole pieces (a stimulus with its items of that format, or one gap text, writing or speaking task): one, two for parts made of two texts or recordings, or a row of single-question clips or signs (A1 L1, A1 H1, A1 H3, A2 H1, B1 H1). Pieces are taken in a stable order and joined first-fit. A text with more one-unit questions than the part needs serves its first ones; a question is never cut. A text or clip shorter than every part of its format at its level moves one level down. Not tagged: C2, single grammar sentences, four-option choice, C-tests, open and note gaps, picture matching in reading, "which text says ..." questions and collections of adverts in the detailed-reading parts (L3), speaking tasks that are not the monologue part's task (dialogues are not built), writing tasks whose word range is not exactly the part's. A stimulus that holds several labelled texts ("Anzeige A", "Text 1") is measured text by text against a per-text word range. Refuses a database not named `*_teil` / `*_check` unless `--allow-working-db`, and an `--out` folder inside the repository.

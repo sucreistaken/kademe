@@ -10,6 +10,7 @@
     "teil:template": "tsx scripts/teil-template-build.ts",
     "teil:import": "tsx scripts/teil-import.ts",
     "teil:report": "tsx scripts/teil-report.ts",
+    "teil:audit": "tsx scripts/teil-audit.ts",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
