@@ -234,6 +234,29 @@ describe("TeilResultPage, grading and short answers", () => {
     expect(out).toMatch(/<button[^>]*disabled=""[^>]*>Vorschlag bestätigen|<button[^>]*disabled=""[^>]*>Bänder speichern/);
   });
 
+  it("keeps the band form's total and button in a sticky footer at the bottom of the column", async () => {
+    const gradings = [{ id: "g1", itemResponseId: "rs2", status: "AI_PROPOSED", teilProposal: speakingProposal, teilBands: null, aiError: null, reason: null, decidedBy: null, updatedAt: at(15) }];
+    const out = await page(view({ responses: [speaking], gradings }), { tab: "SPEAKING" });
+    expect(out).toMatch(/<div data-editor-footer="" class="sticky bottom-0[^"]*bg-surface[^"]*"><p[^>]*>Summe: [^<]*<\/p><div[^>]*><button type="submit"/);
+    // The AI proposed: its band stands under each criterion and no "not yet" line opens the form.
+    expect(text(out)).not.toContain("Die KI hat noch keine Bänder vorgeschlagen.");
+  });
+
+  it("says once at the top that the AI has not proposed, instead of no AI band under every criterion", async () => {
+    const decided = { bands: { task_content: 3, coherence: 3, lexis: 3, grammar: 3, intelligibility_pronunciation: 3 } };
+    const teacherOnly = [{ id: "g1", itemResponseId: "rs2", status: "OVERRIDDEN", teilProposal: null, teilBands: decided, aiError: null, reason: "ohne KI", decidedBy: null, updatedAt: at(15) }];
+    const words = text(await page(view({ responses: [speaking], gradings: teacherOnly }), { tab: "SPEAKING" }));
+    expect(words.match(/Die KI hat noch keine Bänder vorgeschlagen\./g)).toHaveLength(1);
+    expect(words).not.toContain("Kein KI-Band");
+    // While the AI is on its way the card above the form already says so: no second line, still none per criterion.
+    const pending = [{ ...teacherOnly[0], status: "PENDING", teilBands: null, reason: null }];
+    const waiting = text(await page(view({ responses: [speaking], gradings: pending }), { tab: "SPEAKING" }));
+    expect(waiting).toContain("KI-Vorschlag ist unterwegs");
+    expect(waiting).not.toContain("Die KI hat noch keine Bänder vorgeschlagen.");
+    expect(waiting).not.toContain("Kein KI-Band");
+    expect(text(await page(view({ responses: [speaking], gradings: teacherOnly }), { tab: "SPEAKING" }, "tr"))).toContain("AI henüz bant önermedi.");
+  });
+
   it("lists short answers the key did not take, with accept and checked", async () => {
     const shortCheck = computed();
     shortCheck.teil = { ...shortCheck.teil!, shortCheck: { unmatched: 1, decisive: true, checked: false } };

@@ -20,7 +20,7 @@ import type { TeilRubricProposal } from "@/lib/exam/teil/rubric";
 import { FORMAT_EXAMPLES } from "@/lib/exam/teil/set-file.examples";
 import type { DialogKey, DialogPartnerTurn, ItemAnswer, ItemContent, ItemSnapshot } from "@/lib/exam/types";
 import { DialogExchange } from "./dialog-exchange";
-import { dialogTurnMeta, dialogTurnsView, type DialogTurnView } from "./dialog-view";
+import { dialogTurnMeta, dialogTurnNote, dialogTurnsView, dialogTurnTitle, type DialogTurnView } from "./dialog-view";
 import { TeilResultPage } from "./teil-result-page";
 
 // The invented A2 Sprechen 3 dialogue of the set-file examples (partner Jonas, five turns, alternatives on turns 2 and 4).
@@ -94,11 +94,11 @@ describe("dialogTurnsView", () => {
 
   it("gives a recording its player URL and transcript, an empty transcript as no speech, a missing one as not ready", () => {
     const turns = view();
-    expect(turns[0].answer).toEqual({ kind: "RECORDING", src: "https://signed/m0", text: "Wir fahren an den See.", words: [{ text: "Wir", startMs: 0, endMs: 300 }], noSpeech: false });
+    expect(turns[0].answer).toEqual({ kind: "RECORDING", src: "https://signed/m0", text: "Wir fahren an den See.", words: [{ text: "Wir", startMs: 0, endMs: 300 }], noSpeech: false, empty: false });
     expect(turns[1].answer).toMatchObject({ kind: "RECORDING", words: [] });
     expect(turns[3].answer).toMatchObject({ kind: "RECORDING", text: "", noSpeech: true });
     const waiting = view({ transcripts: [], mediaUrls: {} })[0];
-    expect(waiting.answer).toEqual({ kind: "RECORDING", src: null, text: "", words: [], noSpeech: false });
+    expect(waiting.answer).toEqual({ kind: "RECORDING", src: null, text: "", words: [], noSpeech: false, empty: false });
   });
 
   it("shows a typed turn as typed and an unserved or empty turn as no answer", () => {
@@ -128,6 +128,24 @@ describe("dialogTurnMeta", () => {
     expect(meta({ ...turns[0], shownAsText: true }, "de")).toBe("kein Ton, als Text gezeigt");
   });
 
+  it("gives a plain note only for the second path, a failed reading or a line shown as text", () => {
+    const note = (turn: DialogTurnView, locale: "de" | "en" | "tr" = "tr") => dialogTurnNote(turn, managerT(locale));
+    expect(note(turns[0])).toBeNull();
+    expect(note(turns[4])).toBeNull();
+    expect(note({ ...turns[1], lineKind: "DEFAULT", reason: "NO_MATCH" })).toBeNull();
+    expect(note({ ...turns[1], lineKind: "DEFAULT", reason: "NO_ANSWER" })).toBeNull();
+    expect(note(turns[1])).toBe("Önceki cevaba göre ikinci yol seçildi.");
+    expect(note(turns[1], "en")).toBe("Second path, chosen from the previous answer.");
+    expect(note(turns[3], "tr")).toBe("Önceki cevap zamanında okunamadı, ilk yol seçildi. Replik yazı olarak gösterildi.");
+    expect(note({ ...turns[3], reason: "STT_FAILED", shownAsText: false }, "de")).toBe("Die vorige Antwort war nicht rechtzeitig lesbar, erster Weg gewählt.");
+  });
+
+  it("titles a partner line with the engine's account and the reason code", () => {
+    expect(dialogTurnTitle(turns[1], managerT("tr"), "tr")).toBe("Alternatif · eşleşti, 1,8 sn (MATCH)");
+    expect(dialogTurnTitle(turns[0], managerT("tr"), "tr")).toBeNull();
+    expect(dialogTurnTitle({ ...turns[0], shownAsText: true }, managerT("en"), "en")).toBe("no audio, shown as text");
+  });
+
   it("marks a decision taken on a typed answer", () => {
     const typed: DialogTurnView = { ...turns[1], from: "TYPED", ms: null, reason: "NO_MATCH", lineKind: "DEFAULT" };
     expect(meta(typed, "de")).toBe("Standard · kein Treffer, getippte Antwort");
@@ -148,8 +166,8 @@ describe("DialogExchange", () => {
     expect(out.match(/<li/g)).toHaveLength(5);
     expect(words).toContain(key.turns[1].alt!.line.say);
     expect(words).not.toContain(key.turns[1].line.say);
-    expect(words).toContain("Alternative · Treffer, 1,8 s");
-    expect(words).toContain("Standard · Zeit überschritten, 4,0 s · kein Ton, als Text gezeigt");
+    expect(words).toContain("Zweiter Weg, gewählt nach der vorigen Antwort.");
+    expect(words).toContain("Die vorige Antwort war nicht rechtzeitig lesbar, erster Weg gewählt. Die Replik wurde als Text gezeigt.");
     expect(out).toContain('<audio controls="" preload="none" src="https://signed/m0" aria-label="Antwort 1"');
     expect(words).toContain("Wir fahren an den See.");
     expect(words).toContain("Getippt statt gesprochen. Mit dem Bus, das ist billig.");
@@ -174,11 +192,11 @@ describe("DialogExchange", () => {
 
   it("speaks the panel's language around the German lines, without an em dash", () => {
     const en = text(exchange("en"));
-    expect(en).toContain("Alternative · matched, 1.8 s");
+    expect(en).toContain("Second path, chosen from the previous answer.");
     expect(en).toContain("Typed instead of spoken.");
     expect(en).toContain("Not reached.");
     const tr = text(exchange("tr"));
-    expect(tr).toContain("Alternatif · eşleşti, 1,8 sn");
+    expect(tr).toContain("Önceki cevaba göre ikinci yol seçildi.");
     expect(tr).toContain("Konuşmak yerine yazdı.");
     expect(tr).toContain("Bu adıma gelinmedi.");
     for (const locale of ["de", "en", "tr"] as const) expect(exchange(locale)).not.toContain(EM_DASH);
@@ -188,6 +206,36 @@ describe("DialogExchange", () => {
     const out = renderToStaticMarkup(createElement(DialogExchange, { turns: view({ transcripts: [], mediaUrls: {} }), t: managerT("de"), locale: "de" }));
     expect(out).not.toContain("<audio");
     expect(text(out)).toContain("Transkript noch nicht fertig.");
+  });
+
+  it("puts each answer in its own labelled white block, indented under the partner's grey box", () => {
+    const out = exchange("de");
+    const blocks = out.match(/<div class="[^"]*ml-6[^"]*bg-surface[^"]*"><p[^>]*>Kandidat\/in<\/p>/g) ?? [];
+    // Four turns were reached (recorded, recorded, typed, empty recording); the fifth never was and has no block.
+    expect(blocks).toHaveLength(4);
+    expect(out.match(/<div class="rounded-md bg-canvas/g)).toHaveLength(5);
+    const tr = renderToStaticMarkup(createElement(DialogExchange, { turns: view({ answer: { turns: [{ partner: partner({}), closedEmpty: true }] } }), t: managerT("tr"), locale: "tr" }));
+    expect(text(tr)).toContain("Aday Cevap yok.");
+    expect(text(exchange("en"))).toContain("Candidate Wir fahren an den See.");
+  });
+
+  it("says nothing under a default line chosen the normal way and keeps the engine's account in the tooltip", () => {
+    const out = exchange("de");
+    const words = text(out);
+    for (const jargon of ["Standard", "Treffer", "kein Treffer", "1,8 s", "4,0 s", "MATCH", "TIMEOUT"]) expect(words, jargon).not.toContain(jargon);
+    expect(out).toContain('title="Alternative · Treffer, 1,8 s (MATCH)"');
+    expect(out).toContain('title="Standard · Zeit überschritten, 4,0 s · kein Ton, als Text gezeigt (TIMEOUT)"');
+  });
+
+  it("shows Recording empty for a recording whose stored length is zero, and keeps the player when the length is unknown", () => {
+    const durations = { m0: 0, m1: null };
+    const out = renderToStaticMarkup(createElement(DialogExchange, { turns: view({ durations, transcripts: [] }), t: managerT("en"), locale: "en" }));
+    expect(text(out)).toContain("Candidate Recording empty.");
+    expect(out).not.toContain('src="https://signed/m0"');
+    expect(out).toContain('src="https://signed/m1"');
+    expect(out).toContain('src="https://signed/m3"');
+    expect(text(renderToStaticMarkup(createElement(DialogExchange, { turns: view({ durations }), t: managerT("tr"), locale: "tr" })))).not.toContain("Kayıt boş.");
+    expect(text(renderToStaticMarkup(createElement(DialogExchange, { turns: view({ durations, transcripts: [] }), t: managerT("tr"), locale: "tr" })))).toContain("Kayıt boş.");
   });
 });
 
@@ -240,7 +288,7 @@ describe("TeilResultPage, a dialogue on the Sprechen tab", () => {
     expect(out).toMatch(/<div id="rec-r1"[^>]*><ol aria-label="Gesprächsverlauf"/);
     expect(out).toContain('href="#rec-r1"');
     expect(words).toContain("Verständlichkeit und Flüssigkeit");
-    expect(words).toContain("Alternative · Treffer, 1,8 s");
+    expect(words).toContain("Zweiter Weg, gewählt nach der vorigen Antwort.");
     // One filled button on the screen: the band form's, nothing in the exchange.
     expect(out.match(/text-on-brand/g)?.length).toBe(1);
     expect(words).not.toContain("Keine Aufnahme.");

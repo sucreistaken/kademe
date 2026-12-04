@@ -64,11 +64,16 @@ export function TeilGradingEditor({
   const sum = bandsPoints(maxima, picks);
   const total = criteria.reduce((s, c) => s + c.max, 0);
   const formAction = action.kind === "confirm" ? actions.confirm : action.kind === "change" ? actions.change : undefined;
+  // No AI band on any criterion: one line at the top instead of "no AI band" under every criterion. While the AI is
+  // still on its way or has failed, the card above the editor already says so, so the line is left out there.
+  const aiNone = criteria.every((c) => c.proposed === null);
+  const aiNoteAbove = status === "PENDING" || status === "AI_FAILED";
 
   return (
     <form action={formAction} className="flex flex-col gap-1">
       <input type="hidden" name="gradingId" value={gradingId} />
       <input type="hidden" name="tab" value={tab} />
+      {aiNone && !aiNoteAbove ? <p className="mb-2 text-[12.5px] font-medium text-ink-2">{t("editorAiNotYet")}</p> : null}
       <div className="divide-y divide-line">
         {criteria.map((c) => {
           const labelId = `${gradingId}-${c.id}`;
@@ -91,23 +96,25 @@ export function TeilGradingEditor({
                 ))}
                 {typeof pick === "number" ? <span className="tnum ml-1 text-[12.5px] text-ink-2">{t("editorPoints", { points: teilPointsText(bandPoints(pick, c.max), locale) })}</span> : null}
               </div>
-              <p className="mt-1.5 text-[12.5px] leading-5 text-muted">
-                {open ? (
-                  <a href={`#rec-${responseId}`} className="font-medium text-ink underline underline-offset-2">
-                    {t("editorTeacherOnly")}
-                  </a>
-                ) : c.proposed === null ? (
-                  <span className="font-medium text-ink">{t("editorAiNone")}</span>
-                ) : (
-                  <span className="tnum font-medium text-ink-2">{t("editorAi", { band: c.proposed })}</span>
-                )}
-                {c.rationale && !open ? (
-                  <span lang="de">
-                    {" · "}
-                    {c.rationale}
-                  </span>
-                ) : null}
-              </p>
+              {open || !aiNone ? (
+                <p className="mt-1.5 text-[12.5px] leading-5 text-muted">
+                  {open ? (
+                    <a href={`#rec-${responseId}`} className="font-medium text-ink underline underline-offset-2">
+                      {t("editorTeacherOnly")}
+                    </a>
+                  ) : c.proposed === null ? (
+                    <span className="font-medium text-ink">{t("editorAiNone")}</span>
+                  ) : (
+                    <span className="tnum font-medium text-ink-2">{t("editorAi", { band: c.proposed })}</span>
+                  )}
+                  {c.rationale && !open ? (
+                    <span lang="de">
+                      {" · "}
+                      {c.rationale}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
             </div>
           );
         })}
@@ -128,19 +135,22 @@ export function TeilGradingEditor({
         </label>
       ) : null}
 
-      <p className="tnum mt-3 text-[13px] font-semibold text-ink">{t("editorSum", { points: sum === null ? "-" : teilPointsText(sum, locale), max: teilPointsText(total, locale) })}</p>
-      <div className="mt-2 flex flex-col gap-1.5">
-        <Button
-          type="submit"
-          variant="secondary"
-          id={`${gradingId}-save`}
-          disabled={action.kind === "none"}
-          disabledReason={action.kind === "none" ? t(`why${action.why}`) : undefined}
-          className="w-full"
-        >
-          {action.kind === "confirm" ? t("actionConfirm") : t("actionChange")}
-        </Button>
-        {action.kind === "none" ? <DisabledReason id={`${gradingId}-save-why`}>{t(`why${action.why}`)}</DisabledReason> : null}
+      {/* The total and the button stick to the bottom of the screen while the criteria scroll past (inside the card's padding). */}
+      <div data-editor-footer="" className="sticky bottom-0 z-10 -mx-5 mt-3 border-t border-line bg-surface px-5 pb-4 pt-3">
+        <p className="tnum text-[13px] font-semibold text-ink">{t("editorSum", { points: sum === null ? "-" : teilPointsText(sum, locale), max: teilPointsText(total, locale) })}</p>
+        <div className="mt-2 flex flex-col gap-1.5">
+          <Button
+            type="submit"
+            variant="secondary"
+            id={`${gradingId}-save`}
+            disabled={action.kind === "none"}
+            disabledReason={action.kind === "none" ? t(`why${action.why}`) : undefined}
+            className="w-full"
+          >
+            {action.kind === "confirm" ? t("actionConfirm") : t("actionChange")}
+          </Button>
+          {action.kind === "none" ? <DisabledReason id={`${gradingId}-save-why`}>{t(`why${action.why}`)}</DisabledReason> : null}
+        </div>
       </div>
     </form>
   );

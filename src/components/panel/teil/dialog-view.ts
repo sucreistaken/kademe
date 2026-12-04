@@ -15,7 +15,15 @@ import type { DialogBranchReason, ItemAnswer, ItemSnapshot } from "@/lib/exam/ty
 type T = ReturnType<typeof managerT>;
 
 export type DialogAnswerView =
-  | { kind: "RECORDING"; src: string | null; text: string; words: TranscriptWord[]; noSpeech: boolean }
+  | {
+      kind: "RECORDING";
+      src: string | null;
+      text: string;
+      words: TranscriptWord[];
+      noSpeech: boolean;
+      /** The stored length is zero: nothing to play, so the page says "recording empty" instead of a 0:00 player. */
+      empty: boolean;
+    }
   | { kind: "TYPED"; text: string }
   | { kind: "NONE" };
 
@@ -43,6 +51,8 @@ export type DialogViewInput = {
   /** Signed URLs by media asset id (only playable recordings have one). */
   mediaUrls: Record<string, string>;
   transcripts: ReadonlyArray<{ mediaAssetId: string; text: string; words: TranscriptWord[] | null }>;
+  /** Stored length in milliseconds by media asset id; null or missing when unknown (then the player stays). */
+  durations?: Readonly<Record<string, number | null>>;
 };
 
 /** A transcription was attempted for the decision: it read a transcript, or it ran out of time or failed. */
@@ -64,7 +74,8 @@ export function dialogTurnsView(input: DialogViewInput): DialogTurnView[] | null
     if (turn?.mediaAssetId) {
       const tr = transcriptOf.get(turn.mediaAssetId);
       const text = tr?.text.trim() ?? "";
-      view = { kind: "RECORDING", src: input.mediaUrls[turn.mediaAssetId] ?? null, text, words: tr?.words ?? [], noSpeech: !!tr && !text };
+      const empty = input.durations?.[turn.mediaAssetId] === 0;
+      view = { kind: "RECORDING", src: input.mediaUrls[turn.mediaAssetId] ?? null, text, words: tr?.words ?? [], noSpeech: !!tr && !text, empty };
     } else if (turn?.text?.trim()) {
       view = { kind: "TYPED", text: turn.text.trim() };
     }
@@ -83,8 +94,9 @@ export function dialogTurnsView(input: DialogViewInput): DialogTurnView[] | null
 }
 
 /**
- * The small line beside a partner line: which line played and why ("Alternative · Treffer, 1,8 s"), and whether it was
- * shown as text. Null when there is nothing to say: a turn without an alternative plays its only line.
+ * The engine's account of a partner line: which line played and why ("Alternative · Treffer, 1,8 s"), and whether it
+ * was shown as text. Null when there is nothing to say: a turn without an alternative plays its only line. The page
+ * keeps it out of sight, in the tooltip of the partner's name (`dialogTurnTitle`); the visible line is `dialogTurnNote`.
  */
 export function dialogTurnMeta(turn: DialogTurnView, t: T, locale: PanelLocale): string | null {
   if (!turn.lineKind || !turn.reason) return null;
@@ -100,4 +112,25 @@ export function dialogTurnMeta(turn: DialogTurnView, t: T, locale: PanelLocale):
   }
   if (turn.shownAsText) parts.push(t("teilPanel.dialogShownAsText"));
   return parts.length ? parts.join(" · ") : null;
+}
+
+/** The tooltip of a partner line: the engine's account with the reason code ("Alternative · Treffer, 1,8 s (MATCH)"). */
+export function dialogTurnTitle(turn: DialogTurnView, t: T, locale: PanelLocale): string | null {
+  const meta = dialogTurnMeta(turn, t, locale);
+  if (!meta) return null;
+  return turn.reason && turn.reason !== "NO_ALT" ? `${meta} (${turn.reason})` : meta;
+}
+
+/**
+ * The one plain line under a partner line, or null. A default line chosen the normal way says nothing; the second
+ * path says it followed the previous answer; a default line taken because the previous answer could not be read in
+ * time says so; a line shown as text says so. Never a rule phrase, a reason code or a time.
+ */
+export function dialogTurnNote(turn: DialogTurnView, t: T): string | null {
+  if (!turn.lineKind || !turn.reason) return null;
+  const parts: string[] = [];
+  if (turn.lineKind === "ALT") parts.push(t("teilPanel.dialogNoteALT"));
+  else if (turn.reason === "TIMEOUT" || turn.reason === "STT_FAILED") parts.push(t("teilPanel.dialogNoteFALLBACK"));
+  if (turn.shownAsText) parts.push(t("teilPanel.dialogNoteShownAsText"));
+  return parts.length ? parts.join(" ") : null;
 }

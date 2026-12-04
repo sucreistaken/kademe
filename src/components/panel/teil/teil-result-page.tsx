@@ -86,6 +86,8 @@ export async function TeilResultPage({
   const who = (userId: string | null | undefined) => (userId ? (view.nameOf[userId] ?? "") : "");
 
   const runFor = (s: string) => view.runs.find((r) => r.section === s);
+  // Each recording's stored length: a dialogue turn whose length is zero says "recording empty" instead of a 0:00 player.
+  const durations = Object.fromEntries(view.media.map((m) => [m.id, m.durationMs ?? null]));
   const responsesFor = (s: string) => {
     const run = runFor(s);
     return run ? view.responses.filter((r) => r.sectionRunId === run.id) : [];
@@ -309,7 +311,7 @@ export async function TeilResultPage({
                     total={all.length}
                     studentName={candidate.fullName ?? "transcript"}
                     recording={src ? { src, words: transcript?.words ?? [], text: transcript?.text ?? "", noSpeech: !!transcript && !transcript.text.trim() } : null}
-                    dialog={dialogTurnsView({ snapshot: r.itemSnapshot, answer: r.answer, mediaUrls: view.mediaUrls, transcripts: view.transcripts })}
+                    dialog={dialogTurnsView({ snapshot: r.itemSnapshot, answer: r.answer, mediaUrls: view.mediaUrls, transcripts: view.transcripts, durations })}
                     locale={locale}
                   />
                 );
