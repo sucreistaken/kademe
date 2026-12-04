@@ -1,3 +1,22 @@
 {
-  "teilInvite": {}
+  "teilInvite": {
+    "modulesLegend": "Modules",
+    "modulesHint": "The chosen modules are taken as a Teil exam (the 200-point rule). A module the bank has no sets for cannot be chosen.",
+    "moduleMeta": "{section} · {minutes} min",
+    "empty": "Empty: {parts}",
+    "emptyAt": "{level} empty: {parts}",
+    "deferred": "Dialogue parts come later and are not in this exam: {parts}.",
+    "preferOld": "Use the previous exam",
+    "preferOldHint": "{exam}. This choice goes away for a level once all five modules are stocked there.",
+    "planRow": "Exam per level",
+    "lineTeil": "{level} · {count, plural, one {# student} other {# students}}: Teil exam, {modules}, {minutes} min",
+    "lineTeilSittings": "{level} · {count, plural, one {# student} other {# students}}: Teil exam, {modules}, sitting 1 {first} min, sitting 2 {second} min",
+    "lineOld": "{level} · {count, plural, one {# student} other {# students}}: previous exam",
+    "lineOldStock": "{level} · {count, plural, one {# student} other {# students}}: previous exam, empty: {parts}",
+    "lineOldChoice": "{level} · {count, plural, one {# student} other {# students}}: previous exam (your choice)",
+    "lineOldLevel": "{level} · {count, plural, one {# student} other {# students}}: previous exam (no Teil exam at this level)",
+    "lineNone": "{level} · {count, plural, one {# student} other {# students}}: cannot be invited, empty: {parts}",
+    "waitStock": "The bank has no stocked module at {levels}, and there is no previous exam.",
+    "errTEIL_STOCK": "The bank has no stocked Teil module at this level."
+  }
 }

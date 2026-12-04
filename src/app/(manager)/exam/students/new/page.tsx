@@ -8,10 +8,13 @@ import { COURSE_TESTS } from "@/lib/exam/course/catalog";
 import { courseKeyOfTemplate, courseTemplateKey } from "@/lib/exam/course/template-keys";
 import { COURSE_KEYS } from "@/lib/exam/course/types";
 import { examChoiceValue } from "@/lib/exam/exam-choice";
+import { teilLevelsStock } from "@/lib/exam/teil/stock";
+import { TEIL_FINAL_TEMPLATE_KEY, TEIL_VERIFICATION_TEMPLATE_KEY } from "@/lib/exam/teil/templates";
 import { EXAM_TEMPLATES } from "@/lib/exam/templates";
 import { CEFR_LEVELS, type Cefr } from "@/lib/exam/types";
 import { bankCounts, listStudents, publishedBlueprints } from "@/server/panel";
 import { requireUser } from "@/server/session";
+import { teilStockCounts } from "@/server/teil-sets";
 import { isCurrentTemplate } from "@/server/template-blueprint";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
@@ -36,7 +39,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   const user = await requireUser("student:invite");
   const locale = await managerLocale();
   const t = managerT(locale);
-  const [blueprints, counts, students] = await Promise.all([publishedBlueprints(user.orgId), bankCounts(user.orgId), listStudents(user.orgId)]);
+  const [blueprints, counts, students, teilCounts] = await Promise.all([publishedBlueprints(user.orgId), bankCounts(user.orgId), listStudents(user.orgId), teilStockCounts(user.orgId)]);
   const publishedTemplates = new Set(
     blueprints.flatMap((b) => {
       const tpl = b.templateKey ? EXAM_TEMPLATES.find((x) => x.key === b.templateKey) : undefined;
@@ -84,11 +87,34 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
         course: { key, points },
       };
     }),
+    // The Teil Abschlusstest at C1 (plan 2026-12-04, P6.4): no course test to fall back on, so it is the Teil exam itself. Picked as the course kind's C1 chip, never as a card; its length depends on the modules (the summary per level says it).
+    {
+      value: examChoiceValue({ kind: "template", key: TEIL_FINAL_TEMPLATE_KEY }),
+      group: "teil" as const,
+      templateKey: TEIL_FINAL_TEMPLATE_KEY,
+      name: `${t("courseInvite.kindFINAL")} C1`,
+      summary: null,
+      mode: "COURSE_TEST" as const,
+      published: blueprints.some((b) => b.templateKey === TEIL_FINAL_TEMPLATE_KEY),
+      config: null,
+      minutes: 0,
+      sections: 5,
+    },
   ];
-  // The exam wizard and Advanced "create" send a just-published exam here (`?exam=<id>&claimed=<level>`); a course test's exam page sends its own blueprint, which is the course's ready exam.
+  // The exam wizard and Advanced "create" send a just-published exam here (`?exam=<id>&claimed=<level>`); a course test's exam page sends its own blueprint, which is the course's ready exam. The published Teil exams open the level check card and the C1 Abschlusstest, whose Teil steps they are.
   const sp = await searchParams;
-  const courseBlueprintKey = typeof sp.exam === "string" ? courseKeyOfTemplate(blueprints.find((b) => b.id === sp.exam)?.templateKey ?? "") : null;
-  const wanted = courseBlueprintKey ? courseChoiceValue(courseBlueprintKey) : typeof sp.exam === "string" ? examChoiceValue({ kind: "blueprint", id: sp.exam }) : null;
+  const fromTemplate = typeof sp.exam === "string" ? (blueprints.find((b) => b.id === sp.exam)?.templateKey ?? "") : "";
+  const courseBlueprintKey = courseKeyOfTemplate(fromTemplate);
+  const wanted =
+    fromTemplate === TEIL_VERIFICATION_TEMPLATE_KEY
+      ? examChoiceValue({ kind: "template", key: "level-check" })
+      : fromTemplate === TEIL_FINAL_TEMPLATE_KEY
+        ? examChoiceValue({ kind: "template", key: TEIL_FINAL_TEMPLATE_KEY })
+        : courseBlueprintKey
+        ? courseChoiceValue(courseBlueprintKey)
+        : typeof sp.exam === "string"
+          ? examChoiceValue({ kind: "blueprint", id: sp.exam })
+          : null;
   const initialChoice = wanted && options.some((o) => o.value === wanted) ? wanted : undefined;
   const initialClaimed = typeof sp.claimed === "string" && (CEFR_LEVELS as readonly string[]).includes(sp.claimed) ? (sp.claimed as Cefr) : undefined;
   // A student who still has a link to use: a new invitation would be a second exam, so the last step names them.
@@ -99,7 +125,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   // The flow draws its own head (the flow's name and "Çık") and its steps' titles, as the hiring invite.
   return (
     <main className="mx-auto max-w-[1080px] px-page pt-6">
-      <StudentInviteWizard options={options} counts={counts} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} />
+      <StudentInviteWizard options={options} counts={counts} teilStock={teilLevelsStock(teilCounts)} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} />
     </main>
   );
 }

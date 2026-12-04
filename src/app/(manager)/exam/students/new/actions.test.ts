@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { courseExamTemplate } from "@/lib/exam/course/templates";
+import { freezeTeil } from "@/lib/exam/teil/config";
+import { teilExamTemplate } from "@/lib/exam/teil/templates";
+import type { TeilFormat, TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 import { examTemplateByKey, type ExamTemplate } from "@/lib/exam/templates";
 import { orgTime } from "@/lib/exam-window";
 import type { InviteStudentsInput } from "./actions";
@@ -23,6 +26,9 @@ const state = vi.hoisted(() => ({
   /** Which forms of the course test each e-mail sat before (server/exam-exposure.ts), and what was asked. */
   seen: new Map<string, Set<string>>(),
   seenAsked: [] as unknown[][],
+  /** Servable Teil sets (server/teil-sets.ts), and a published exam per template key where one is set. */
+  teilStock: [] as unknown[],
+  ensureByKey: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/db", () => ({
@@ -57,9 +63,10 @@ vi.mock("@/server/invite", () => ({
 vi.mock("@/server/template-blueprint", () => ({
   ensureTemplateBlueprint: async (orgId: string, _userId: string, template: ExamTemplate, locale: string) => {
     state.ensured.push({ orgId, key: template.key, locale });
-    return state.ensureResult;
+    return state.ensureByKey[template.key] ?? state.ensureResult;
   },
 }));
+vi.mock("@/server/teil-sets", () => ({ teilStockCounts: async () => state.teilStock }));
 
 import { inviteStudentsAction } from "./actions";
 
@@ -81,6 +88,8 @@ beforeEach(() => {
   state.revalidated = [];
   state.seen = new Map();
   state.seenAsked = [];
+  state.teilStock = [];
+  state.ensureByKey = {};
 });
 
 describe("inviteStudentsAction: the list", () => {
@@ -377,5 +386,152 @@ describe("inviteStudentsAction: a course test", () => {
   it("an unknown course template is no exam", async () => {
     expect(await inviteStudentsAction(input({ exam: "template:course-c1" }))).toEqual({ ok: false, code: "EXAM" });
     expect(state.ensured).toEqual([]);
+  });
+});
+
+describe("inviteStudentsAction: the Teil exam (plan 2026-12-04, P6.4)", () => {
+  const sets = (level: TeilLevel, pairs: Array<[string, TeilFormat]>): TeilStockCount[] => pairs.map(([part, format]) => ({ level, part, format, sets: 1, bySource: { OFFICIAL: 1 } }));
+  /** B1 Lesen and Sprachbausteine stocked, nothing else. */
+  const B1_L_SB = sets("B1", [["L1", "MATCH"], ["L2", "MATCH"], ["L3", "TF"], ["L3", "MC3"], ["SB1", "CLOZE_MC3"], ["SB2", "WORDBANK"]]);
+  const C1_L = sets("C1", [["L1", "MATCH"], ["L2", "MATCH"], ["L3", "TFN"], ["L3", "SENTENCE_GAP"], ["L3", "MC3"]]);
+  const teilRow = (purpose: "VERIFICATION" | "FINAL"): Row => {
+    const t = teilExamTemplate(purpose);
+    return { id: `bp-${t.key}`, orgId: "o1", mode: t.mode as Row["mode"], status: "PUBLISHED", config: t.config, name: t.name.en };
+  };
+  const publishTemplates = () => {
+    state.ensureByKey = {
+      "level-check": { ok: true, blueprint: published("level-check"), created: false },
+      "teil-verification": { ok: true, blueprint: teilRow("VERIFICATION"), created: false },
+      "teil-final": { ok: true, blueprint: teilRow("FINAL"), created: false },
+      "course-b1": { ok: true, blueprint: { ...published("placement", "bp-course-b1"), mode: "COURSE_TEST", config: courseExamTemplate("B1").config, name: "End-of-course test B1" }, created: false },
+    };
+  };
+  const echo = (i: Record<string, unknown>) => ({ ok: true, url: "http://localhost:3100/a/x", expiresAt: new Date("2026-10-28T10:00:00Z"), ...(i.courseForm ? { courseForm: i.courseForm } : {}) });
+  const keys = () => state.ensured.map((e) => e.key);
+
+  beforeEach(() => {
+    publishTemplates();
+    state.invite = echo;
+  });
+
+  it("a verification at a stocked level: the Teil exam with the chosen modules, claimed at that level, no level shift", async () => {
+    state.teilStock = B1_L_SB;
+    const r = await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", shift: 1, teil: { modules: ["SB", "L"], preferOld: false } }));
+    expect(keys()).toEqual(["teil-verification"]);
+    expect(state.invited).toHaveLength(3);
+    for (const i of state.invited) {
+      expect(i).toMatchObject({ blueprintId: "bp-teil-verification", claimedLevel: "B1", teil: freezeTeil("VERIFICATION", "B1", ["L", "SB"]) });
+      expect(i.difficultyOffset).toBeUndefined();
+    }
+    // The old bank is not asked for a Teil row.
+    expect(state.coverageClaims).toEqual([]);
+    expect(r).toMatchObject({ ok: true, examName: "Four-skill level check", created: [{ minutes: 80 }, { minutes: 80 }, { minutes: 80 }], failed: [] });
+  });
+
+  it("a chosen module that is not stocked: the previous exam, whole, with its claim, shift and bank check", async () => {
+    state.teilStock = B1_L_SB;
+    await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", shift: -1, teil: { modules: ["L", "H"], preferOld: false } }));
+    expect(keys()).toEqual(["level-check"]);
+    expect(state.invited.every((i) => !("teil" in i) && i.blueprintId === "bp-level-check" && i.claimedLevel === "B1" && i.difficultyOffset === -1)).toBe(true);
+    expect(state.coverageClaims).toEqual(["B1"]);
+  });
+
+  it("never trusts the wizard's stock: the server's own count decides", async () => {
+    state.teilStock = [];
+    await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", teil: { modules: ["L"], preferOld: false } }));
+    expect(keys()).toEqual(["level-check"]);
+    expect(state.invited.every((i) => !("teil" in i))).toBe(true);
+  });
+
+  it("splits a list by each row's claim: Teil where stocked, the previous exam elsewhere, in list order", async () => {
+    state.teilStock = B1_L_SB;
+    const text = "Ayşe Yılmaz, ayse@ornek.com, B1\nCan Demir, can@ornek.com, B2\nDeniz Kaya, deniz@ornek.com";
+    const r = await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", text, teil: { modules: ["L", "SB"], preferOld: false } }));
+    expect(state.invited.map((i) => [i.email, i.claimedLevel, i.blueprintId, "teil" in i])).toEqual([
+      ["ayse@ornek.com", "B1", "bp-teil-verification", true],
+      ["can@ornek.com", "B2", "bp-level-check", false],
+      ["deniz@ornek.com", "B1", "bp-teil-verification", true],
+    ]);
+    expect(state.coverageClaims).toEqual(["B2"]);
+    expect(new Set(keys())).toEqual(new Set(["level-check", "teil-verification"]));
+    expect(r).toMatchObject({ ok: true, created: [{ minutes: 80 }, { email: "can@ornek.com" }, { minutes: 80 }] });
+    expect((r as { created: Array<Record<string, unknown>> }).created[1]).not.toHaveProperty("minutes");
+  });
+
+  it("honours the previous exam the teacher chose", async () => {
+    state.teilStock = B1_L_SB;
+    await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", teil: { modules: ["L", "SB"], preferOld: true } }));
+    expect(keys()).toEqual(["level-check"]);
+    expect(state.invited.every((i) => !("teil" in i))).toBe(true);
+  });
+
+  it("an Abschlusstest course at a stocked level: the Teil final exam, no forms, nobody looked up", async () => {
+    state.teilStock = B1_L_SB;
+    const r = await inviteStudentsAction(input({ exam: "template:course-b1", courseForm: "B", teil: { level: "C1", modules: ["L", "SB"], preferOld: false } }));
+    expect(keys()).toEqual(["teil-final"]);
+    // The course's own level wins over a level the wizard sent.
+    expect(state.invited.every((i) => i.blueprintId === "bp-teil-final" && i.claimedLevel === null && !("courseForm" in i))).toBe(true);
+    expect(state.invited[0].teil).toEqual(freezeTeil("FINAL", "B1", ["L", "SB"]));
+    expect(state.seenAsked).toEqual([]);
+    expect(r).toMatchObject({ ok: true, examName: "End-of-course test B1" });
+  });
+
+  it("an Abschlusstest course with an unstocked module: the course test with its forms, as before", async () => {
+    state.teilStock = B1_L_SB;
+    await inviteStudentsAction(input({ exam: "template:course-b1", teil: { modules: ["L", "W"], preferOld: false } }));
+    expect(keys()).toEqual(["course-b1"]);
+    expect(state.invited.map((i) => i.courseForm)).toEqual(["A", "B", "A"]);
+    expect(state.invited.every((i) => !("teil" in i))).toBe(true);
+  });
+
+  it("the C1 Abschlusstest: Teil when stocked, refused per row when not (there is no previous exam)", async () => {
+    state.teilStock = C1_L;
+    const ok = await inviteStudentsAction(input({ exam: "template:teil-final", teil: { level: "C1", modules: ["L"], preferOld: false } }));
+    expect(ok).toMatchObject({ ok: true, examName: "End-of-course test C1", created: [{ minutes: 65 }, { minutes: 65 }, { minutes: 65 }], failed: [] });
+    expect(state.invited[0].teil).toEqual(freezeTeil("FINAL", "C1", ["L"]));
+
+    state.invited = [];
+    state.ensured = [];
+    state.teilStock = [];
+    const refused = await inviteStudentsAction(input({ exam: "template:teil-final", teil: { level: "C1", modules: ["L"], preferOld: true } }));
+    expect(refused).toMatchObject({
+      ok: true,
+      created: [],
+      failed: [
+        { line: 1, code: "TEIL_STOCK" },
+        { line: 2, code: "TEIL_STOCK" },
+        { line: 3, code: "TEIL_STOCK" },
+      ],
+    });
+    expect(state.invited).toEqual([]);
+    expect(state.ensured).toEqual([]);
+  });
+
+  it("the Teil final exam without a level, and the Teil exams without a Teil request, are no exam", async () => {
+    expect(await inviteStudentsAction(input({ exam: "template:teil-final", teil: { modules: ["L"], preferOld: false } }))).toEqual({ ok: false, code: "EXAM" });
+    expect(await inviteStudentsAction(input({ exam: "template:teil-final" }))).toEqual({ ok: false, code: "EXAM" });
+    expect(await inviteStudentsAction(input({ exam: "template:teil-verification", claimed: "B1" }))).toEqual({ ok: false, code: "EXAM" });
+    expect(state.invited).toEqual([]);
+  });
+
+  it("a verification still needs a claim on every row before anything is published", async () => {
+    state.teilStock = B1_L_SB;
+    expect(await inviteStudentsAction(input({ exam: "template:level-check", teil: { modules: ["L"], preferOld: false } }))).toEqual({ ok: false, code: "CLAIM_REQUIRED" });
+    expect(state.ensured).toEqual([]);
+  });
+
+  it("without a Teil request the level check and the course test run exactly as before", async () => {
+    state.teilStock = B1_L_SB;
+    await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1" }));
+    await inviteStudentsAction(input({ exam: "template:course-b1" }));
+    expect(keys()).toEqual(["level-check", "course-b1"]);
+    expect(state.invited.every((i) => !("teil" in i))).toBe(true);
+  });
+
+  it("a Teil request on an exam with no Teil path is ignored", async () => {
+    state.teilStock = B1_L_SB;
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    await inviteStudentsAction(input({ teil: { level: "B1", modules: ["L"], preferOld: false } }));
+    expect(state.invited.every((i) => !("teil" in i) && i.blueprintId === "bp-placement")).toBe(true);
   });
 });

@@ -1,3 +1,22 @@
 {
-  "teilInvite": {}
+  "teilInvite": {
+    "modulesLegend": "Modüller",
+    "modulesHint": "Seçili modüller Teil sınavı olarak yapılır (200 puan kuralı). Bankada seti olmayan modül seçilemez.",
+    "moduleMeta": "{section} · {minutes} dk",
+    "empty": "Boş: {parts}",
+    "emptyAt": "{level} boş: {parts}",
+    "deferred": "Diyalog bölümleri sonra gelecek, bu sınavda yok: {parts}.",
+    "preferOld": "Önceki sınavı kullan",
+    "preferOldHint": "{exam}. Bir seviyede beş modülün hepsi hazır olunca bu seçenek o seviye için kalkar.",
+    "planRow": "Seviyeye göre sınav",
+    "lineTeil": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: Teil sınavı, {modules}, {minutes} dk",
+    "lineTeilSittings": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: Teil sınavı, {modules}, 1. oturum {first} dk, 2. oturum {second} dk",
+    "lineOld": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: önceki sınav",
+    "lineOldStock": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: önceki sınav, boş: {parts}",
+    "lineOldChoice": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: önceki sınav (senin seçimin)",
+    "lineOldLevel": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: önceki sınav (bu seviyenin Teil sınavı yok)",
+    "lineNone": "{level} · {count, plural, one {# öğrenci} other {# öğrenci}}: davet edilemez, boş: {parts}",
+    "waitStock": "{levels} için bankada hazır modül yok ve önceki bir sınav da yok.",
+    "errTEIL_STOCK": "Bu seviyede bankada hazır Teil modülü yok."
+  }
 }

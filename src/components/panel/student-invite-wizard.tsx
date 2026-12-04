@@ -28,10 +28,12 @@ import {
   type InviteStep,
   type InvitedStudent,
 } from "@/app/(manager)/exam/students/new/rows";
+import { teilApplies, teilDefaultModules, teilLevelPlans, teilListLevels, teilRowLevel, teilTargetOf } from "@/app/(manager)/exam/students/new/teil-plan";
 import { flowJourney } from "@/components/manager/flow-model";
 import { GuidedFlow, useFlowStep, type FlowStep } from "@/components/manager/guided-flow";
 import { SummaryRows } from "@/components/manager/summary-rows";
-import { CourseFormPicker, CourseKindChoice } from "@/components/panel/course/invite-choice";
+import { CourseFormPicker } from "@/components/panel/course/invite-choice";
+import { TeilCourseKindChoice, TeilModulePicker, TeilPlanLines, TEIL_FINAL_EXTRA_LEVEL } from "@/components/panel/invite/teil-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +46,11 @@ import { CANDIDATE_LANGUAGE_NAME, CANDIDATE_LOCALES, DEFAULT_CANDIDATE_LOCALE, i
 import { bankCoverage, type BankCount, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { COURSE_TESTS } from "@/lib/exam/course/catalog";
 import type { CourseKey, CourseTestKind } from "@/lib/exam/course/types";
+import { examChoiceValue } from "@/lib/exam/exam-choice";
+import { teilOldExamExists, type TeilModuleStock } from "@/lib/exam/teil/stock";
+import { isTeilLevel } from "@/lib/exam/teil/template";
+import { TEIL_FINAL_TEMPLATE_KEY } from "@/lib/exam/teil/templates";
+import type { TeilLevel, TeilSkill } from "@/lib/exam/teil/types";
 import { CEFR_LEVELS, type Cefr, type ExamMode } from "@/lib/exam/types";
 import { cn } from "@/lib/cn";
 import { DEFAULT_WINDOW_DAYS, orgTime, resolveWindow, zonedMoment, type WindowInput } from "@/lib/exam-window";
@@ -58,8 +65,11 @@ import { orgDay, zoneLabel } from "@/lib/org-timezone";
  */
 export type ExamOption = {
   value: string;
-  /** "course": the eight course tests (spec 2026-10-28), picked as a kind and then a course, not as a card of their own. */
-  group: "own" | "template" | "course";
+  /**
+   * "course": the eight course tests (spec 2026-10-28), picked as a kind and then a course, not as a card of their own.
+   * "teil": the Teil Abschlusstest at C1 (plan 2026-12-04), picked as the course kind's C1 chip.
+   */
+  group: "own" | "template" | "course" | "teil";
   name: string;
   summary: string | null;
   mode: ExamMode;
@@ -76,6 +86,9 @@ export type ExamOption = {
 
 type Done = Extract<InviteStudentsResult, { ok: true }>;
 type Refusal = Extract<InviteStudentsResult, { ok: false }>["code"];
+
+/** The C1 Abschlusstest's choice value: the Teil final exam itself (there is no C1 course test). */
+const TEIL_FINAL_CHOICE = examChoiceValue({ kind: "template", key: TEIL_FINAL_TEMPLATE_KEY });
 
 /** The ready exam a school runs for new students; it carries the "Önerilen" pill. */
 const RECOMMENDED_TEMPLATE = "placement";
@@ -123,6 +136,7 @@ function useCopied() {
 export function StudentInviteWizard({
   options,
   counts,
+  teilStock,
   openEmails,
   timeZone,
   nowIso,
@@ -132,6 +146,8 @@ export function StudentInviteWizard({
 }: {
   options: ExamOption[];
   counts: BankCount[];
+  /** The Teil modules each level offers (plan 2026-12-04, P6.4); the server counts them again on invite. */
+  teilStock: Record<TeilLevel, TeilModuleStock[]>;
   /** The school's zone (ORG_TIMEZONE; the browser has no env), the page's "now" so the defaults match the server render, and the school's name for the ready messages. */
   timeZone: string;
   nowIso: string;
@@ -149,15 +165,20 @@ export function StudentInviteWizard({
   const flow = useMT("flow");
   const w = useMT("examWindow");
   const cw = useMT("courseInvite");
+  const ti = useMT("teilInvite");
   const uiLocale = useLocale() === "tr" ? "tr" : "en";
   const own = options.filter((o) => o.group === "own");
   const [text, setText] = useState("");
   const [choice, setChoice] = useState(initialChoice ?? (own.length === 1 ? own[0].value : ""));
   // Course tests are picked in two moves: the kind (Zwischentest, Abschlusstest), then the course. The kind is kept apart from `choice`, which names a course only once both are chosen.
   const [courseKind, setCourseKind] = useState<CourseTestKind | null>(() => {
+    if (initialChoice === TEIL_FINAL_CHOICE) return "FINAL";
     const key = courseKeyOfChoice(initialChoice ?? "");
     return key ? COURSE_TESTS[key].kind : null;
   });
+  // The Teil step (plan 2026-12-04): the modules for the whole list (null: every module stocked at a level of the list) and the previous exam by choice.
+  const [teilPick, setTeilPick] = useState<TeilSkill[] | null>(null);
+  const [preferOld, setPreferOld] = useState(false);
   const [courseForm, setCourseForm] = useState<CourseFormChoice>("AUTO");
   const [batch, setBatch] = useState<Cefr | null>(initialClaimed ?? null);
   /** Verification only: easier (-1) or harder (1) for this list; null keeps the exam's own setting. */
@@ -184,13 +205,36 @@ export function StudentInviteWizard({
   const listReason = listWait(parsed);
   const exam = options.find((o) => o.value === choice) ?? null;
   const isCourse = exam?.mode === "COURSE_TEST";
+  // The Teil step: which Teil exam the choice can open, each row's level, and per level the exam it gets (teil-plan.ts). Off while no level of the list has a stocked module (the exam then runs exactly as before).
+  const teilTarget = exam?.templateKey ? teilTargetOf(exam.templateKey, choice === TEIL_FINAL_CHOICE ? { level: TEIL_FINAL_EXTRA_LEVEL } : null) : null;
+  const rowLevels = teilTarget ? parsed.rows.map((r) => teilRowLevel(teilTarget, claimFor(r, "LEVEL_VERIFICATION", batch))) : [];
+  const listLevels = teilListLevels(rowLevels);
+  const teilOn = !!teilTarget && listLevels.length > 0 && teilApplies(teilTarget, listLevels, teilStock);
+  const teilOffered = teilOn ? teilDefaultModules(listLevels, teilStock) : [];
+  const teilRequest = teilOn
+    ? { ...(choice === TEIL_FINAL_CHOICE ? { level: TEIL_FINAL_EXTRA_LEVEL } : {}), modules: (teilPick ?? teilOffered).filter((m) => teilOffered.includes(m)), preferOld }
+    : null;
+  const teilPlans = teilTarget && teilRequest ? teilLevelPlans({ target: teilTarget, levels: rowLevels, request: teilRequest, stock: teilStock }) : [];
+  const teilLevels = listLevels.filter(isTeilLevel);
+  const routeOf = (level: Cefr | null) => teilPlans.find((p) => p.level === level)?.route ?? null;
+  // The previous exam still runs for some row: its own choices (difficulty, course form) and its bank check apply.
+  const anyOld = !teilOn || teilPlans.some((p) => p.route.engine === "OLD");
+  const unservable = teilPlans.filter((p) => p.route.engine === "NONE").map((p) => p.level);
+  const oldOffered = teilOn && teilLevels.some((l) => teilOldExamExists(teilTarget!.purpose, l) && !teilStock[l].every((m) => m.offered));
+  const oldExamName = teilTarget?.purpose === "FINAL" ? (exam?.name ?? "") : (options.find((o) => o.templateKey === "level-check")?.name ?? "");
+  // A course test's form: only while the course test itself still runs for the list (the C1 Abschlusstest has none).
+  const courseFormShown = isCourse && choice !== TEIL_FINAL_CHOICE && anyOld;
   const examReason = examWait({ mode: exam?.mode ?? null, rows: parsed.rows, batch, courseKind });
-  const nav = useFlowStep({ steps: INVITE_STEPS, firstInvalid: inviteFirstInvalid({ listReady: !listReason, examReady: !examReason }), mode: "hash" });
+  const teilReason = unservable.length ? ti("waitStock", { levels: unservable.join(", ") }) : null;
+  const nav = useFlowStep({ steps: INVITE_STEPS, firstInvalid: inviteFirstInvalid({ listReady: !listReason, examReady: !examReason && !teilReason }), mode: "hash" });
   const step = nav.step;
-  // A verification exam is checked for each claim on the list; a template's first use for every claim (it is published here).
-  const claims = exam?.mode === "LEVEL_VERIFICATION" ? [...new Set(parsed.rows.map((r) => claimFor(r, "LEVEL_VERIFICATION", batch)))] : [null];
-  // The difficulty choice: verification exams whose fixed sections a level shift can move.
-  const shiftScope = exam?.mode === "LEVEL_VERIFICATION" && exam.config ? levelShiftScope(exam.config) : null;
+  // A verification exam is checked for each claim on the list that keeps the previous exam; a template's first use for every claim (it is published here).
+  const claims =
+    exam?.mode === "LEVEL_VERIFICATION"
+      ? [...new Set(parsed.rows.map((r) => claimFor(r, "LEVEL_VERIFICATION", batch)))].filter((c) => !teilOn || routeOf(c)?.engine === "OLD")
+      : [null];
+  // The difficulty choice: verification exams whose fixed sections a level shift can move, while some row keeps the previous exam.
+  const shiftScope = exam?.mode === "LEVEL_VERIFICATION" && exam.config && anyOld ? levelShiftScope(exam.config) : null;
   const shiftChosen = shiftScope?.applies && shift !== null ? shift : null;
   const effectiveShift = shiftChosen ?? exam?.config?.difficultyOffset ?? 0;
   const examConfig = exam?.config ? (shiftChosen !== null ? { ...exam.config, difficultyOffset: shiftChosen } : exam.config) : null;
@@ -215,6 +259,12 @@ export function StudentInviteWizard({
   function edit(change: () => void) {
     setRefusal(null);
     change();
+  }
+
+  /** Another exam: the Teil step starts again from what that exam's levels offer. */
+  function resetTeil() {
+    setTeilPick(null);
+    setPreferOld(false);
   }
 
   async function readFile(file: File | undefined) {
@@ -259,6 +309,8 @@ export function StudentInviteWizard({
           shift: shiftChosen,
           // A course test: null alternates A, B, A, B on the server; an exam of any other kind has no form.
           ...(isCourse ? { courseForm: courseFormOf(courseForm) } : {}),
+          // The Teil step as shown; the server counts the stock again and routes each row itself.
+          ...(teilRequest ? { teil: teilRequest } : {}),
         });
         if (r.ok) setDone(r);
         else {
@@ -294,7 +346,7 @@ export function StudentInviteWizard({
       url: c.url,
       expiresAt: new Date(c.expiresAt),
       notBefore: c.notBefore ? new Date(c.notBefore) : null,
-      minutes: exam?.minutes ?? 0,
+      minutes: c.minutes ?? exam?.minutes ?? 0,
       locale,
       timeZone,
     }));
@@ -393,7 +445,7 @@ export function StudentInviteWizard({
                 {done.failed.map((f) => (
                   <li key={`${f.line}-${f.email}`} className="tnum">
                     <StatusDot tone="warn" className="text-ink">
-                      {t("inviteFailedRow", { line: f.line, name: f.fullName, email: f.email })} {inv(`err${f.code}`)}
+                      {t("inviteFailedRow", { line: f.line, name: f.fullName, email: f.email })} {f.code === "TEIL_STOCK" ? ti("errTEIL_STOCK") : inv(`err${f.code}`)}
                     </StatusDot>
                   </li>
                 ))}
@@ -474,29 +526,55 @@ export function StudentInviteWizard({
               setChoice(v ?? "");
               setCourseKind(null);
               setShift(null);
+              resetTeil();
             })
           }
           items={examItems(g)}
         />
       </div>
     ) : null;
-  // Course tests: the two kinds as cards, then (once a kind is picked, right under it) the course. No claimed level: a course test is scored by points.
+  // Course tests: the two kinds as cards, then (once a kind is picked, right under it) the course. No claimed level: a course test is scored by points. The Abschlusstest also offers C1, which only the Teil exam has.
   const chosenCourse = courseKeyOfChoice(choice);
   const courseGroup = options.some((o) => o.group === "course") ? (
-    <CourseKindChoice
+    <TeilCourseKindChoice
       kind={courseKind}
-      course={chosenCourse}
+      course={choice === TEIL_FINAL_CHOICE ? TEIL_FINAL_EXTRA_LEVEL : chosenCourse}
       onKind={(kind) =>
         edit(() => {
           setCourseKind(kind);
           // A course of the other kind no longer applies; one of the same kind stays chosen.
-          if (!chosenCourse || COURSE_TESTS[chosenCourse].kind !== kind) setChoice("");
+          if (choice === TEIL_FINAL_CHOICE ? kind !== "FINAL" : !chosenCourse || COURSE_TESTS[chosenCourse].kind !== kind) setChoice("");
           setShift(null);
+          resetTeil();
         })
       }
-      onCourse={(key) => edit(() => setChoice(courseChoiceValue(key)))}
+      onCourse={(key) =>
+        edit(() => {
+          setChoice(courseChoiceValue(key));
+          resetTeil();
+        })
+      }
+      onFinalC1={() =>
+        edit(() => {
+          setChoice(TEIL_FINAL_CHOICE);
+          resetTeil();
+        })
+      }
     />
   ) : null;
+  const teilPicker =
+    teilOn && teilRequest ? (
+      <TeilModulePicker
+        levels={teilLevels}
+        stock={teilStock}
+        value={teilRequest.modules}
+        onChange={(next) => edit(() => setTeilPick(next))}
+        preferOld={preferOld}
+        onPreferOld={(next) => edit(() => setPreferOld(next))}
+        oldName={oldExamName}
+        oldOffered={oldOffered}
+      />
+    ) : null;
 
   const screens: Record<InviteStep, FlowStep> = {
     list: {
@@ -591,7 +669,7 @@ export function StudentInviteWizard({
       lead: <p>{t("inviteExamLead")}</p>,
       layout: "single",
       mascot: "think",
-      primary: { kind: "button", id: "invite-next", label: primaryLabel, waitReason: examReason ? t(`inviteWait${examReason}`) : null, onClick: () => next("exam") },
+      primary: { kind: "button", id: "invite-next", label: primaryLabel, waitReason: examReason ? t(`inviteWait${examReason}`) : teilReason, onClick: () => next("exam") },
       note: refusal === "EXAM" || refusal === "CLAIM_REQUIRED" ? refusalNote : null,
       body: (
         <div className="space-y-6">
@@ -618,6 +696,7 @@ export function StudentInviteWizard({
               <p className="text-[13px] text-muted">{t("inviteClaimHint")}</p>
             </fieldset>
           ) : null}
+          {teilPicker}
           {shiftScope?.applies ? (
             <fieldset className="space-y-2">
               <legend className="text-[14px] font-medium text-ink">{t("inviteShift")}</legend>
@@ -638,7 +717,7 @@ export function StudentInviteWizard({
               <p className="text-[13px] text-muted">{t("inviteShiftHint", { list: shiftScope.fixed.map((s) => sec(s)).join(", ") })}</p>
             </fieldset>
           ) : null}
-          {isCourse ? <CourseFormPicker value={courseForm} onChange={(f) => edit(() => setCourseForm(f))} /> : null}
+          {courseFormShown ? <CourseFormPicker value={courseForm} onChange={(f) => edit(() => setCourseForm(f))} /> : null}
           {missing ? (
             <p className="text-[14px] leading-[22px] text-ink">
               {inv(exam?.published ? "coverageBlocked" : "templateCoverageBlocked", { section: sec(missing.section), level: missing.level, available: missing.available, needed: missing.needed })}{" "}
@@ -661,7 +740,7 @@ export function StudentInviteWizard({
         label: t("inviteCreate", { count: parsed.rows.length }),
         busy: pending,
         busyLabel: t("inviteCreating"),
-        waitReason: listReason ? t(`inviteWait${listReason}`, { max: MAX_STUDENT_ROWS }) : examReason ? t(`inviteWait${examReason}`) : missing ? t("inviteWaitCOVERAGE") : windowReason,
+        waitReason: listReason ? t(`inviteWait${listReason}`, { max: MAX_STUDENT_ROWS }) : examReason ? t(`inviteWait${examReason}`) : teilReason ? teilReason : missing ? t("inviteWaitCOVERAGE") : windowReason,
         onClick: submit,
       },
       note: refusal && refusal !== "LIST" && refusal !== "EXAM" && refusal !== "CLAIM_REQUIRED" && refusal !== "WINDOW" ? refusalNote : null,
@@ -680,12 +759,13 @@ export function StudentInviteWizard({
                   .concat(parsed.rows.length > 3 ? ` +${parsed.rows.length - 3}` : ""),
                 edit: { onClick: change("list") },
               },
-              { id: "exam", label: t("inviteRowExam"), value: exam?.name ?? "", detail: exam ? examMeta(exam) : null, edit: { onClick: change("exam") } },
+              { id: "exam", label: t("inviteRowExam"), value: exam?.name ?? "", detail: exam && !teilOn ? examMeta(exam) : null, edit: { onClick: change("exam") } },
               ...(exam?.mode === "LEVEL_VERIFICATION"
                 ? [{ id: "claim", label: t("inviteClaim"), value: batch ?? t("inviteClaimPerRow"), edit: { onClick: change("exam") } }]
                 : []),
+              ...(teilOn ? [{ id: "teil", label: ti("planRow"), value: <TeilPlanLines plans={teilPlans} />, edit: { onClick: change("exam") } }] : []),
               ...(shiftScope?.applies ? [{ id: "shift", label: t("inviteShift"), value: shiftLabel(effectiveShift), edit: { onClick: change("exam") } }] : []),
-              ...(isCourse ? [{ id: "form", label: cw("formRow"), value: formLabel(courseForm), edit: { onClick: change("exam") } }] : []),
+              ...(courseFormShown ? [{ id: "form", label: cw("formRow"), value: formLabel(courseForm), edit: { onClick: change("exam") } }] : []),
               { id: "language", label: inv("language"), value: <span lang={locale}>{CANDIDATE_LANGUAGE_NAME[locale]}</span>, edit: { onClick: change("language") } },
               {
                 id: "opens",

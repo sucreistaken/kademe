@@ -9,6 +9,11 @@ import { isCefr } from "@/lib/exam/cefr";
 import { assignCourseForms, isCourseForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
 import { parseExamChoice } from "@/lib/exam/exam-choice";
+import { freezeTeil } from "@/lib/exam/teil/config";
+import { teilLevelsStock } from "@/lib/exam/teil/stock";
+import { isTeilLevel } from "@/lib/exam/teil/template";
+import { isTeilTemplateKey, teilExamTemplate, teilInvitationName } from "@/lib/exam/teil/templates";
+import type { TeilLevel } from "@/lib/exam/teil/types";
 import { readyTemplateByKey } from "@/lib/exam/templates";
 import type { Cefr } from "@/lib/exam/types";
 import { resolveWindow, type WindowFault, type WindowInput } from "@/lib/exam-window";
@@ -19,8 +24,10 @@ import { bankCounts } from "@/server/panel";
 import { createInvitation } from "@/server/invite";
 import { sendOutboxAfterResponse, type OutboxSend } from "@/server/mail";
 import { requireUser } from "@/server/session";
+import { teilStockCounts } from "@/server/teil-sets";
 import { ensureTemplateBlueprint } from "@/server/template-blueprint";
-import { claimFor, listWait, MAX_LIST_TEXT, parseStudentRows } from "./rows";
+import { claimFor, listWait, MAX_LIST_TEXT, parseStudentRows, type StudentRow } from "./rows";
+import { cleanTeilRequest, teilLevelPlans, teilRowLevel, teilTargetOf, type TeilInviteRequest, type TeilTarget } from "./teil-plan";
 
 export type InviteStudentsInput = {
   /** The pasted or uploaded list, as the manager sees it; the server parses it again. */
@@ -37,16 +44,23 @@ export type InviteStudentsInput = {
   shift?: -1 | 0 | 1 | null;
   /** Course tests (spec 2026-10-28): force form A or B for every row; omitted or null alternates A, B, A, B (a returning student gets the unseen one). */
   courseForm?: "A" | "B" | null;
+  /**
+   * The Teil exam (plan 2026-12-04, P6.4), on the level check, an Abschlusstest course or the Teil final exam (C1):
+   * the modules for the whole list, the previous exam by choice, the final exam's level (the course's own level wins).
+   * The server counts the stock again and routes each row by its level (`teilRoute`); omitted or null: the old path.
+   */
+  teil?: TeilInviteRequest | null;
 };
 
-export type InviteFailure = "BLUEPRINT_NOT_FOUND" | "NOT_PUBLISHED" | "CLAIM_REQUIRED" | "GENERIC";
+/** TEIL_STOCK: a Teil row whose level has no stocked exam and no previous one (the C1 Abschlusstest). */
+export type InviteFailure = "BLUEPRINT_NOT_FOUND" | "NOT_PUBLISHED" | "CLAIM_REQUIRED" | "GENERIC" | "TEIL_STOCK";
 
 export type InviteStudentsResult =
   | {
       ok: true;
       examName: string;
-      /** `form`: a course test only, the form this student was given. */
-      created: Array<{ line: number; fullName: string; email: string; url: string; expiresAt: string; notBefore: string | null; form?: CourseForm }>;
+      /** `form`: a course test only, the form this student was given. `minutes`: a Teil exam only, its length for this student. */
+      created: Array<{ line: number; fullName: string; email: string; url: string; expiresAt: string; notBefore: string | null; form?: CourseForm; minutes?: number }>;
       failed: Array<{ line: number; fullName: string; email: string; code: InviteFailure }>;
       /** The invitations also go out by e-mail (the server has SMTP settings, src/server/mail.ts). */
       mailed: boolean;
@@ -106,6 +120,14 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   const window = resolveWindow(cleanWindow(input.window), { now: new Date() });
   if (!window.ok) return { ok: false, code: "WINDOW", fault: window.fault };
 
+  if (choice.kind === "template") {
+    const teil = cleanTeilRequest(input.teil);
+    const target = teil ? teilTargetOf(choice.key, teil) : null;
+    if (target && teil) return inviteTeil({ user, rows: parsed.rows, target, teil, batch, locale, window, shift: input.shift, courseForm: input.courseForm });
+    // The Teil exams are reached only through a Teil request.
+    if (isTeilTemplateKey(choice.key)) return { ok: false, code: "EXAM" };
+  }
+
   let bp: typeof examBlueprints.$inferSelect | undefined;
   if (choice.kind === "template") {
     const template = readyTemplateByKey(choice.key);
@@ -151,4 +173,99 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   if (created.length) revalidatePath("/exam/students");
   const mailed = sendOutboxAfterResponse(mail);
   return { ok: true, examName: exam.name, created, failed, mailed };
+}
+
+type Created = Extract<InviteStudentsResult, { ok: true }>["created"];
+type Failed = Extract<InviteStudentsResult, { ok: true }>["failed"];
+type Blueprint = typeof examBlueprints.$inferSelect;
+
+/**
+ * A list on an exam with a Teil path (plan 2026-12-04, P6.4, decision D3). Each row's level (its claim, or the final
+ * exam's level) is routed on the server's own stock count: TEIL rows get the Teil exam of the purpose with the chosen
+ * modules frozen in; OLD rows get the previous exam exactly as the old path gives it (claim, level shift, bank check,
+ * course forms); NONE rows (no stock and no previous exam: the C1 Abschlusstest) fail with TEIL_STOCK and the others
+ * stand. Everything that can refuse the whole list (a missing claim, the previous exam's bank) is checked before
+ * anyone is invited.
+ */
+async function inviteTeil(a: {
+  user: { id: string; orgId: string };
+  rows: StudentRow[];
+  target: TeilTarget;
+  teil: TeilInviteRequest;
+  batch: Cefr | null;
+  locale: CandidateLocale;
+  window: { notBefore: Date | null; expiresAt: Date };
+  shift: InviteStudentsInput["shift"];
+  courseForm: unknown;
+}): Promise<InviteStudentsResult> {
+  const { user, rows, target } = a;
+  const levels = rows.map((r) => teilRowLevel(target, claimFor(r, "LEVEL_VERIFICATION", a.batch)));
+  if (levels.some((l) => !l)) return { ok: false, code: "CLAIM_REQUIRED" };
+  const stock = teilLevelsStock(await teilStockCounts(user.orgId));
+  const plans = new Map(teilLevelPlans({ target, levels, request: a.teil, stock }).map((p) => [p.level, p]));
+  const routeOf = (i: number) => plans.get(levels[i]!)!.route;
+  const panel = contentLocale(await managerLocale());
+
+  // The previous exam, for the rows that keep it, checked as the old path checks it.
+  const oldRows = rows.flatMap((_, i) => (routeOf(i).engine === "OLD" ? [i] : []));
+  let old: { bp: Blueprint; shift: -1 | 0 | 1 | undefined; forms: Map<number, CourseForm> } | null = null;
+  if (oldRows.length) {
+    const template = target.oldTemplate ? readyTemplateByKey(target.oldTemplate) : null;
+    if (!template) return { ok: false, code: "EXAM" };
+    const ensured = await ensureTemplateBlueprint(user.orgId, user.id, template, panel);
+    if (!ensured.ok) return { ok: false, code: ensured.code };
+    const bp = ensured.blueprint;
+    const shift = bp.mode === "LEVEL_VERIFICATION" && (a.shift === -1 || a.shift === 0 || a.shift === 1) ? a.shift : undefined;
+    const config = shift === undefined ? bp.config : { ...bp.config, difficultyOffset: shift };
+    const counts = await bankCounts(user.orgId);
+    for (const claim of new Set(oldRows.map((i) => claimFor(rows[i], bp.mode, a.batch)))) {
+      if (!bankCoverage(counts, config, bp.mode, claim).ok) return { ok: false, code: "COVERAGE" };
+    }
+    const courseKey = bp.mode === "COURSE_TEST" ? bp.config.course?.key : undefined;
+    if (bp.mode === "COURSE_TEST" && !courseKey) return { ok: false, code: "EXAM" };
+    const forced = isCourseForm(a.courseForm) ? a.courseForm : null;
+    const forms = courseKey ? await courseFormsFor(user.orgId, courseKey, oldRows.map((i) => rows[i]), forced) : [];
+    old = { bp, shift, forms: new Map(forms.map((f, k) => [oldRows[k], f])) };
+  }
+  let teilBp: Blueprint | null = null;
+  if (levels.some((_, i) => routeOf(i).engine === "TEIL")) {
+    const ensured = await ensureTemplateBlueprint(user.orgId, user.id, teilExamTemplate(target.purpose), panel);
+    if (!ensured.ok) return { ok: false, code: ensured.code };
+    teilBp = ensured.blueprint;
+  }
+
+  const created: Created = [];
+  const failed: Failed = [];
+  const mail: OutboxSend[] = [];
+  const common = { orgId: user.orgId, locale: a.locale, invitedBy: user.id, notBefore: a.window.notBefore, expiresAt: a.window.expiresAt };
+  for (const [i, row] of rows.entries()) {
+    const fullName = row.fullName.replace(/\s+/g, " ").trim();
+    const route = routeOf(i);
+    const level = levels[i]!;
+    if (route.engine === "NONE") {
+      failed.push({ line: row.line, fullName, email: row.email, code: "TEIL_STOCK" });
+      continue;
+    }
+    try {
+      const teil = route.engine === "TEIL" && isTeilLevel(level) ? freezeTeil(target.purpose, level, route.modules) : null;
+      const form = old?.forms.get(i);
+      const r =
+        teil && teilBp
+          ? await createInvitation({ ...common, blueprintId: teilBp.id, fullName, email: row.email, claimedLevel: target.purpose === "VERIFICATION" ? level : null, teil })
+          : await createInvitation({ ...common, blueprintId: old!.bp.id, fullName, email: row.email, claimedLevel: claimFor(row, old!.bp.mode, a.batch), difficultyOffset: old!.shift, ...(form ? { courseForm: form } : {}) });
+      if (!r.ok) {
+        failed.push({ line: row.line, fullName, email: row.email, code: r.code });
+        continue;
+      }
+      mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
+      const minutes = teil ? (plans.get(level)?.minutes ?? undefined) : undefined;
+      created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(minutes ? { minutes } : {}) });
+    } catch {
+      failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC" });
+    }
+  }
+  if (created.length) revalidatePath("/exam/students");
+  const mailed = sendOutboxAfterResponse(mail);
+  const firstLevel = levels.find((l): l is TeilLevel => !!l && isTeilLevel(l)) ?? "B1";
+  return { ok: true, examName: old?.bp.name ?? teilInvitationName(target.purpose, firstLevel, panel), created, failed, mailed };
 }
