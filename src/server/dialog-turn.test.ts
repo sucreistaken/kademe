@@ -77,6 +77,12 @@ vi.mock("@/db", async () => {
   return { db };
 });
 vi.mock("@/lib/storage", () => ({ getStorage: () => ({ getSignedUrl: async () => "https://store.example/signed?expires=1&sig=abc" }) }));
+const graded = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock("@/lib/exam-results", () => ({
+  gradeAfterTranscript: async (id: string) => {
+    graded.ids.push(id);
+  },
+}));
 
 import { DIALOG_LINE_SERVES, attachDialogRecording, closeDialogTurn, decideDialogBranch, dialogBranchBudgetMs, serveDialogTurn, updateDialogAnswer } from "./dialog-turn";
 import type { ExamCandidateContext } from "@/lib/exam-flow";
@@ -143,6 +149,7 @@ beforeEach(() => {
   h.answerWrites = 0;
   h.lockedReads = 0;
   h.selectAsset = "m0";
+  graded.ids = [];
 });
 
 /** Turn 0 served and answered with recording m0: the state in which turn 1 (the one with an alternative) is decided. */
@@ -179,6 +186,17 @@ describe("decideDialogBranch", () => {
     expect(t.calls[0]).toMatchObject({ storageKey: "media/o1/a1/sr1/m0.webm", mime: "audio/webm", languageHint: "de" });
     expect(h.transcripts).toEqual([expect.objectContaining({ mediaAssetId: "m0", text: "Nein, am Freitag habe ich leider keine Zeit.", provider: "fake-scribe" })]);
     expect(h.aiRuns).toEqual([{ orgId: "o1", purpose: "DIALOG_BRANCH", model: "scribe_v2", inputRef: "media/o1/a1/sr1/m0.webm", outputRef: "t1", costUsd: "0.0002" }]);
+    // The batch job will skip this recording, so the decision hands its transcript to the grading as the job would.
+    expect(graded.ids).toEqual(["m0"]);
+  });
+
+  it("leaves the grading to whoever wrote the transcript when another writer was first", async () => {
+    const t = transcriber(async () => {
+      h.transcripts.push({ id: "t-batch", mediaAssetId: "m0", text: "Nein, keine Zeit." });
+      return said("Nein, keine Zeit.");
+    });
+    expect(await decide({ transcriber: t })).toMatchObject({ line: "ALT", reason: "MATCH" });
+    expect(graded.ids).toEqual([]);
   });
 
   it("NO_MATCH plays the default", async () => {

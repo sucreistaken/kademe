@@ -132,7 +132,21 @@ export async function decideDialogBranch(input: {
     outputRef: written?.id ?? null,
     costUsd: result.costUsd === null ? null : String(result.costUsd),
   });
-  return byRule(result.text, "TRANSCRIPT");
+  const decision = byRule(result.text, "TRANSCRIPT");
+  // As the batch job does after writing a transcript: the batch job then skips this recording ("already transcribed"),
+  // so a grading opened meanwhile (the section ran out while this request waited) would wait for the cron's sweep.
+  if (written) await gradeAfterDecision(previous.mediaAssetId);
+  return decision;
+}
+
+/** `gradeAfterTranscript` for a transcript the decision wrote; a failure is logged, never the candidate's turn. */
+async function gradeAfterDecision(mediaAssetId: string): Promise<void> {
+  try {
+    const { gradeAfterTranscript } = await import("@/lib/exam-results");
+    await gradeAfterTranscript(mediaAssetId);
+  } catch (error) {
+    console.error(`[dialog] media=${mediaAssetId} grading after the decision's transcript failed`, error);
+  }
 }
 
 /**

@@ -231,6 +231,16 @@ describe("openGradings for a dialogue", () => {
     expect(h.enqueued).toEqual(["grading-d"]);
   });
 
+  it("queues a dialogue whose last turn was closed empty at the section's close, when the earlier recordings have their transcripts", async () => {
+    // Turn 0's transcript was written by turn 1's branch decision (no transcription job calls back for it); turn 2 was
+    // closed without an answer, so nothing more will arrive: the close itself must queue the grading.
+    const answer = turns({ partner: partner("DEFAULT"), mediaAssetId: "m0" }, { partner: partner("ALT", "MATCH"), text: "Am Sonntag um zehn Uhr." }, { partner: partner("DEFAULT"), closedEmpty: true });
+    h.results = [[row(answer)], [{ id: "m0", dialogTurn: 0 }], [{ id: "grading-d" }], [{ itemSnapshot: dialogueSnap, answer }], [T0]];
+    await openGradings("run-S");
+    expect(h.inserts).toEqual([{ itemResponseId: "resp-d", taskLevel: "A2", status: "PENDING" }]);
+    expect(h.enqueued).toEqual(["grading-d"]);
+  });
+
   it("opens the grading but does not queue it while a turn's transcript is missing", async () => {
     h.results = [[row(ANSWER)], [{ id: "m0", dialogTurn: 0 }, { id: "m2", dialogTurn: 2 }], [{ id: "grading-d" }], [{ itemSnapshot: dialogueSnap, answer: ANSWER }], [T0]];
     await openGradings("run-S");
