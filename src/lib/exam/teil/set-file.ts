@@ -3,7 +3,7 @@ import { z } from "zod";
 import { canonicalJson } from "@/db/seed-bank/seed-key";
 import { ITEM_PROBLEM_CODES } from "../validate";
 import { ITEM_TYPES, type ImageRef, type ItemContent, type ItemKey, type ItemType } from "../types";
-import type { CheckableSet } from "./check";
+import { TEIL_WAIVABLE_ISSUES, type CheckableSet } from "./check";
 import { TEIL_FORMATS, TEIL_LEVELS, type TeilFormat, type TeilLevel } from "./types";
 import { TEIL_SET_SOURCES } from "./sources";
 
@@ -54,7 +54,10 @@ export type TeilSetFile = {
   /** Where the official key was read, e.g. "Lösungen p. 34". */
   answerSource: string;
   blind?: { agreed: boolean; solver: string; notes?: string };
-  /** Item problem codes (validateItem) the lead accepted for this set. */
+  /**
+   * Item problem codes (validateItem) the lead accepted for this set, and for an OFFICIAL or PUBLISHER set the
+   * template issue FORMAT_NOT_IN_PART: the set then goes into the bank unserved (`isServedTeilSet`).
+   */
   waive?: string[];
 };
 
@@ -138,9 +141,12 @@ export const teilSetFileSchema: z.ZodType<TeilSetFile> = z
     items: z.array(itemSchema),
     answerSource: z.string().min(1),
     blind: z.strictObject({ agreed: z.boolean(), solver: z.string().min(1), notes: z.string().optional() }).optional(),
-    waive: z.array(z.enum(ITEM_PROBLEM_CODES)).optional(),
+    waive: z.array(z.enum([...ITEM_PROBLEM_CODES, ...TEIL_WAIVABLE_ISSUES])).optional(),
   })
   .superRefine((f, ctx) => {
+    if ((f.source === "AI" || f.source === "SCHOOL") && f.waive?.some((c) => (TEIL_WAIVABLE_ISSUES as readonly string[]).includes(c))) {
+      ctx.addIssue({ code: "custom", path: ["waive"], message: `a ${f.source} set cannot waive FORMAT_NOT_IN_PART: only an OFFICIAL or PUBLISHER set goes into the bank unserved` });
+    }
     const seen = new Set<string>();
     f.stimuli.forEach((s, i) => {
       if (seen.has(s.ref)) ctx.addIssue({ code: "custom", path: ["stimuli", i, "ref"], message: `stimulus ref "${s.ref}" is used twice` });

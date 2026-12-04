@@ -1,6 +1,7 @@
 /**
  * Coverage of the Teil template by the sets in the database: per level and part (and format), how many live sets
- * there are, parts with no set marked. With --root, also lists the set files that would be refused, with reasons.
+ * there are, parts with no set marked. Sets whose format is not a component of their part are listed apart as
+ * unserved and never count as coverage. With --root, also lists the set files that would be refused, with reasons.
  *
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_teil pnpm teil:report [--root <dir>] [--markdown <file>]
  *
@@ -36,7 +37,7 @@ async function main() {
 
   const { db } = await import("../src/db");
   const { organizations } = await import("../src/db/schema");
-  const { coverageMarkdown, coverageRows, coverageText, importTeilSets, loadCoverageCounts } = await import("../src/server/teil-import");
+  const { coverageCounts, coverageMarkdown, coverageRows, coverageText, importTeilSets, loadLiveSets, unservedSets } = await import("../src/server/teil-import");
   const orgs = await db.select({ id: organizations.id, name: organizations.name }).from(organizations);
   const matching = orgArg ? orgs.filter((o) => o.id === orgArg || o.name === orgArg) : orgs;
   if (matching.length !== 1) {
@@ -45,11 +46,13 @@ async function main() {
   }
   const org = matching[0];
 
-  const rows = coverageRows(await loadCoverageCounts(org.id));
+  const live = await loadLiveSets(org.id);
+  const rows = coverageRows(coverageCounts(live));
+  const unserved = unservedSets(live);
   const refused = root ? (await importTeilSets(root, { orgId: org.id, dryRun: true, allowUnverified: false })).refused : [];
-  console.log(coverageText(rows, refused));
+  console.log(coverageText(rows, refused, unserved));
   if (markdown) {
-    fs.writeFileSync(markdown, coverageMarkdown(rows, refused));
+    fs.writeFileSync(markdown, coverageMarkdown(rows, refused, unserved));
     console.log(`\nWrote ${markdown}`);
   }
   process.exit(0);

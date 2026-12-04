@@ -9,7 +9,7 @@ import { refuseUnlessWorkingDb } from "@/db/working-db-guard";
 import { items, stimuli, teilSets } from "@/db/schema";
 import { thetaForLevel } from "@/lib/exam/cefr";
 import { BANK_IMAGE_KEY } from "@/lib/exam/image-refs";
-import { checkTeilSet, type TeilIssue } from "@/lib/exam/teil/check";
+import { checkTeilSet } from "@/lib/exam/teil/check";
 import {
   mapContentImages,
   mediaFilesOf,
@@ -20,6 +20,7 @@ import {
   type TeilMediaRef,
   type TeilSetFile,
 } from "@/lib/exam/teil/set-file";
+import { isServedTeilSet } from "@/lib/exam/teil/served";
 import { TEIL_TEMPLATE, teilPart } from "@/lib/exam/teil/template";
 import { TEIL_SECTION, type TeilLevel } from "@/lib/exam/teil/types";
 import type { ImageRef, ItemKey, ItemRubric } from "@/lib/exam/types";
@@ -187,6 +188,24 @@ export function teilImportRefusal(url: string | undefined, allowWorkingDb: boole
   return null;
 }
 
+/**
+ * What the import does with one parsed file once its media were read, without touching storage or the database:
+ * the template check, the item rules and the plan, as a dry run reports them. `audioSeconds` maps a recording's
+ * path to its length.
+ */
+export function decideTeilFile(
+  file: TeilSetFile,
+  existing: ExistingSet[],
+  opts: { audioSeconds: Record<string, number>; mediaProblems: string[]; allowUnverified: boolean },
+): SetAction {
+  return planSetImport(file, existing, {
+    issues: checkTeilSet(toCheckable(file, opts.audioSeconds)),
+    itemProblems: itemProblemLines(file),
+    mediaProblems: opts.mediaProblems,
+    allowUnverified: opts.allowUnverified,
+  });
+}
+
 // ---------------------------------------------------------------- media
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -290,7 +309,6 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
 
     const problems = mediaProblems(file, (rel) => fs.existsSync(path.join(dir, rel)));
     let media: PreparedMedia | null = null;
-    const issues: TeilIssue[] = [];
     if (problems.length === 0) {
       try {
         media = await prepareMedia(dir, file);
@@ -298,20 +316,10 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
         problems.push(`media could not be read: ${errorText(error)}`);
       }
     }
-    if (media) {
-      const seconds: Record<string, number> = {};
-      for (const [rel, a] of media.audio) seconds[rel] = a.durationMs / 1000;
-      issues.push(...checkTeilSet(toCheckable(file, seconds)));
-    } else {
-      issues.push(...checkTeilSet(toCheckable(file, {})));
-    }
+    const seconds: Record<string, number> = {};
+    for (const [rel, a] of media?.audio ?? []) seconds[rel] = a.durationMs / 1000;
 
-    const action: SetAction = planSetImport(file, existing, {
-      issues,
-      itemProblems: itemProblemLines(file),
-      mediaProblems: problems,
-      allowUnverified: opts.allowUnverified,
-    });
+    const action = decideTeilFile(file, existing, { audioSeconds: seconds, mediaProblems: problems, allowUnverified: opts.allowUnverified });
     if (action.kind === "REFUSE") {
       refuse(file.key, action.reasons);
       continue;
@@ -320,7 +328,7 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       report.skipped.push(file.key);
       continue;
     }
-    const tag = `${file.key} v${action.version}`;
+    const tag = `${file.key} v${action.version}${isServedTeilSet(file) ? "" : ` (unserved: ${file.format} is not a component of ${file.level} ${file.part})`}`;
     if (action.kind === "CREATE") report.created.push(tag);
     else report.newVersions.push(`${tag} (replaces v${action.retire})`);
     if (opts.dryRun || !media) continue;
@@ -357,6 +365,9 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
 
 export type CoverageRow = { level: TeilLevel; part: string; format: string; units: number; sets: number };
 
+/** A live (APPROVED) set as the report reads it. */
+export type LiveSet = { key: string; version: number; level: string; part: string; format: string };
+
 /** One row per component of every template part; `counts` maps "level|part|format" to the number of live sets. */
 export function coverageRows(counts: Map<string, number>): CoverageRow[] {
   return TEIL_TEMPLATE.flatMap((p) =>
@@ -366,10 +377,26 @@ export function coverageRows(counts: Map<string, number>): CoverageRow[] {
 
 export const coverageKey = (level: string, part: string, format: string) => `${level}|${part}|${format}`;
 
-export function coverageText(rows: CoverageRow[], refused: ImportReport["refused"] = []): string {
+/** Served sets per level, part and format. An unserved set (`isServedTeilSet`) never counts as coverage. */
+export function coverageCounts(sets: LiveSet[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const s of sets.filter(isServedTeilSet)) counts.set(coverageKey(s.level, s.part, s.format), (counts.get(coverageKey(s.level, s.part, s.format)) ?? 0) + 1);
+  return counts;
+}
+
+/** The sets in the bank that no part serves: their format is not a component of their part. */
+export const unservedSets = (sets: LiveSet[]): LiveSet[] => sets.filter((s) => !isServedTeilSet(s));
+
+const UNSERVED_NOTE = "In the bank, never served: the part takes its format from another provider.";
+
+export function coverageText(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
   const lines = rows.map((r) => `${r.level} ${r.part.padEnd(4)} ${r.format.padEnd(12)} ${String(r.sets).padStart(3)} set(s)${r.sets === 0 ? "  NO SET" : ""}`);
   const empty = rows.filter((r) => r.sets === 0).length;
   lines.push("", `${rows.length - empty} of ${rows.length} part components have a set.`);
+  if (unserved.length) {
+    lines.push("", `Unserved sets (${unserved.length}). ${UNSERVED_NOTE}`);
+    for (const s of unserved) lines.push(`  ${s.level} ${s.part.padEnd(4)} ${s.format.padEnd(12)} ${s.key} v${s.version}`);
+  }
   if (refused.length) {
     lines.push("", "Refused files:");
     for (const r of refused) lines.push(`  ${r.key}`, ...r.reasons.map((x) => `    - ${x}`));
@@ -377,9 +404,13 @@ export function coverageText(rows: CoverageRow[], refused: ImportReport["refused
   return lines.join("\n");
 }
 
-export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["refused"] = []): string {
+export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
   const out = ["| Level | Part | Format | Units | Sets |", "| --- | --- | --- | --- | --- |"];
   for (const r of rows) out.push(`| ${r.level} | ${r.part} | ${r.format} | ${r.units} | ${r.sets === 0 ? "none" : r.sets} |`);
+  if (unserved.length) {
+    out.push("", "Unserved sets", "", UNSERVED_NOTE, "", "| Level | Part | Format | Set |", "| --- | --- | --- | --- |");
+    for (const s of unserved) out.push(`| ${s.level} | ${s.part} | ${s.format} | ${s.key} v${s.version} |`);
+  }
   if (refused.length) {
     out.push("", "Refused files", "");
     for (const r of refused) out.push(`- ${r.key}`, ...r.reasons.map((x) => `  - ${x}`));
@@ -387,14 +418,12 @@ export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["ref
   return out.join("\n") + "\n";
 }
 
-/** Live (APPROVED) sets per level, part and format, from the database. */
-export async function loadCoverageCounts(orgId: string): Promise<Map<string, number>> {
+/** Live (APPROVED) sets of the organisation, from the database. */
+export async function loadLiveSets(orgId: string): Promise<LiveSet[]> {
   const { db } = await import("@/db");
-  const rows = await db
-    .select({ level: teilSets.level, part: teilSets.part, format: teilSets.format })
+  return db
+    .select({ key: teilSets.key, version: teilSets.version, level: teilSets.level, part: teilSets.part, format: teilSets.format })
     .from(teilSets)
-    .where(and(eq(teilSets.orgId, orgId), eq(teilSets.status, "APPROVED")));
-  const counts = new Map<string, number>();
-  for (const r of rows) counts.set(coverageKey(r.level, r.part, r.format), (counts.get(coverageKey(r.level, r.part, r.format)) ?? 0) + 1);
-  return counts;
+    .where(and(eq(teilSets.orgId, orgId), eq(teilSets.status, "APPROVED")))
+    .orderBy(teilSets.level, teilSets.part, teilSets.key);
 }

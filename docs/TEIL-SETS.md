@@ -17,11 +17,11 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 - `schema`: always `1`.
 - `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
-- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `TEXT` or `AUDIO`. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files.
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `TEXT` or `AUDIO`. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
 - `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
-- `waive` (optional): item problem codes this set may keep (see "House rules").
+- `waive` (optional): item problem codes this set may keep (see "House rules"), and for an `OFFICIAL` or `PUBLISHER` set `FORMAT_NOT_IN_PART` (see "Sets the part does not serve").
 - `stimuli`: the texts and clips the items refer to (empty for sets without any).
 - `items`: the tasks, in the order they are served.
 
@@ -34,7 +34,7 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 ### Items
 
-`stimulus` (a `ref`, or `null`), `type`, `skillTag`, `prompt`, `content`, `key`, and optionally `rubric`, `points` (default 1), `explanation`. `content`, `key` and `rubric` are exactly the shapes the bank uses; the examples below show one per format. A picture is written `{ "file": "media/x.png", "alt": "what it shows" }` in every place the bank holds a picture: `options[].image` of a choice item, `right[].image` of a matching item (the target text must then name itself by a letter, "Bild A"), and `images[]` of a writing or speaking task (at most two). The alt text is required.
+`stimulus` (a `ref`, or `null`), `type`, `skillTag`, `prompt`, `content`, `key`, and optionally `rubric`, `points` (default 1), `explanation`. `content`, `key` and `rubric` are exactly the shapes the bank uses; the examples below show one per format. A picture is written `{ "file": "media/x.png", "alt": "what it shows" }` in every place the bank holds a picture: `options[].image` of a choice item, `right[].image` of a matching item (the target text names itself by a letter, "Bild A"; an official task that numbers its pictures keeps "Bild 1" and waives `MATCH_IMAGE_NOT_LETTERED`, see "House rules"), and `images[]` of a writing or speaking task (at most two). The alt text is required.
 
 ## Whole file example
 
@@ -532,14 +532,25 @@ Write the length the task prints, never a number it does not print. The range ab
 
 ## House rules and `waive`
 
-Every item passes the bank's checks (`validateItem`, `src/lib/exam/validate.ts`). Some of them are house rules of the school's own bank, not facts about an exam: at least 3 distractors in a word bank, one whole word per word-bank gap, distinct choices in a cloze gap, a writing task needs at least 10 words, and so on. When an official set breaks one on purpose, the set may keep it by listing the problem code in `waive` (for example `["WORDBANK_FEW_DISTRACTORS"]`); the codes are `ITEM_PROBLEM_CODES` in that file. A problem not listed still refuses the whole set. `OFFICIAL` and `PUBLISHER` sets keep their own counts, word ranges and plays. The import accepts only these two sources for now: a file with source `SCHOOL` or `AI` is refused ("not an intake source"); the template checker would bind such sets to the template's counts.
+Every item passes the bank's checks (`validateItem`, `src/lib/exam/validate.ts`). Some of them are house rules of the school's own bank, not facts about an exam: at least 3 distractors in a word bank, one whole word per word-bank gap, distinct choices in a cloze gap, a writing task needs at least 10 words, and so on. When an official set breaks one on purpose, the set may keep it by listing the problem code in `waive` (for example `["WORDBANK_FEW_DISTRACTORS"]`); the codes are `ITEM_PROBLEM_CODES` in that file. A problem not listed still refuses the whole set. `OFFICIAL` and `PUBLISHER` sets keep their own counts, word lengths and plays. The import accepts only these two sources for now: a file with source `SCHOOL` or `AI` is refused ("not an intake source"); the template checker would bind such sets to the template's counts.
+
+Two house rules official tasks break often:
+
+- `SPEAKING_THINK_TIME`: the bank allows at most 300 seconds of preparation. A task with a longer printed preparation keeps it: a C1 talk with 20 minutes of preparation is `"thinkSeconds": 1200` and `"waive": ["SPEAKING_THINK_TIME"]`. The candidate's clock counts it down (20:00) like any other.
+- `MATCH_IMAGE_NOT_LETTERED`: the bank's picture targets are lettered ("Bild A"). An official task that matches texts to numbered pictures keeps the numbers: write the targets `"text": "Bild 1"`, `"Bild 2"`, ... and add `"waive": ["MATCH_IMAGE_NOT_LETTERED"]`. The candidate sees each picture with its own number, in number order (not shuffled), so the numbers never clash with lettered rows such as "Text A".
+
+## Sets the part does not serve
+
+When two providers feed one part with different formats, the part takes one format and the other provider's sets stay in the bank unserved (spec, "Correcting the template"). Such a set is still imported, never edited: write its own `format` and the `part` it belongs to, and add `FORMAT_NOT_IN_PART` to `waive`, for example `"waive": ["FORMAT_NOT_IN_PART"]` for a true/false listening set at a part whose format is short answers. Without it the set is refused with `FORMAT_NOT_IN_PART`. Only `OFFICIAL` and `PUBLISHER` sets may do this; a `SCHOOL` or `AI` file that lists it is refused. All other checks still run (the items must be of the set's format, every clip needs a recording or a transcript, the item rules).
+
+An unserved set is not stored with a flag: it is unserved because its format is not a component of its part in the template (`isServedTeilSet`, `src/lib/exam/teil/served.ts`). If a later template correction adds that format to the part, the set is served from then on. The import prints it as `CREATE <key> v1 (unserved: ...)`, and `pnpm teil:report` lists it under "Unserved sets", never as coverage of a part.
 
 ## Commands
 
 ```
 pnpm teil:import <root> --dry-run      # check everything and print what would happen, upload nothing
 pnpm teil:import <root>                # write the sets (one transaction per set)
-pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, refused files with reasons
+pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, unserved sets, refused files with reasons
 ```
 
 Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED` and are never drawn by placement, level verification, course tests or the bank screen.

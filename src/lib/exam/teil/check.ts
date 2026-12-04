@@ -35,6 +35,13 @@ export type TeilIssueCode =
 
 export type TeilIssue = { code: TeilIssueCode; message: string };
 
+/**
+ * Template issues an OFFICIAL or PUBLISHER set file may name in `waive`. FORMAT_NOT_IN_PART: the part takes its
+ * format from another provider, and the set goes into the bank unserved (spec, "Correcting the template";
+ * `isServedTeilSet`). Never waived for an AI or SCHOOL set.
+ */
+export const TEIL_WAIVABLE_ISSUES = ["FORMAT_NOT_IN_PART"] as const satisfies readonly TeilIssueCode[];
+
 /** Whitespace-separated tokens that contain a letter or a digit. */
 export const wordCount = (text: string): number =>
   text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
@@ -51,7 +58,9 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
   const component = part.components.find((c) => c.format === set.format);
   if (!component) {
     add("FORMAT_NOT_IN_PART", `Format ${set.format} is not a component of ${set.level} ${set.part}`);
-    return issues;
+    // The template binds AI and school sets in every field. An official or publisher set of another provider's format
+    // may still go into the bank unserved (`waive`, see served.ts), so the rest of its checks still run.
+    if (set.source === "AI" || set.source === "SCHOOL") return issues;
   }
   const format = set.format as TeilFormat;
   if (TEIL_FORMATS_NOT_BUILT.includes(format)) {
@@ -83,6 +92,7 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
 
   // Official and publisher sets keep their own counts, lengths and plays; the template binds AI and school sets.
   if (set.source !== "AI" && set.source !== "SCHOOL") return issues;
+  if (!component) return issues;
 
   const units = set.items.reduce((n, item) => n + teilUnits(item), 0);
   if (units !== component.units) add("UNITS", `The set has ${units} scored units, ${set.level} ${set.part} ${format} needs ${component.units}`);

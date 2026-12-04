@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { parseTeilSetFile, setContentHash, type TeilSetFile } from "@/lib/exam/teil/set-file";
 import { thetaForLevel } from "@/lib/exam/cefr";
+import { isServedTeilSet } from "@/lib/exam/teil/served";
 import {
+  coverageCounts,
   coverageKey,
   coverageMarkdown,
   coverageRows,
   coverageText,
+  decideTeilFile,
   itemProblemLines,
   itemRows,
   setRow,
   stimulusRows,
   teilImportRefusal,
+  unservedSets,
+  type LiveSet,
   type MediaLookup,
 } from "./teil-import";
 
@@ -184,5 +189,180 @@ describe("coverage report", () => {
     const md = coverageMarkdown(rows, [{ key: "a/b", reasons: ["UNITS: wrong"] }]);
     expect(md).toContain("| B1 | L3 | TF | 6 | 2 |");
     expect(md).toContain("| B1 | L3 | MC3 | 6 | none |");
+  });
+});
+
+describe("coverage report with unserved sets", () => {
+  const live: LiveSet[] = [
+    { key: "official/a/lesen-3-tf", version: 1, level: "B1", part: "L3", format: "TF" },
+    { key: "official/b/hoeren-2-tf", version: 2, level: "A1", part: "H2", format: "TF" },
+  ];
+
+  it("never counts an unserved set as coverage and lists it in its own section", () => {
+    const counts = coverageCounts(live);
+    expect([...counts]).toEqual([[coverageKey("B1", "L3", "TF"), 1]]);
+    expect(unservedSets(live).map((s) => s.key)).toEqual(["official/b/hoeren-2-tf"]);
+    const rows = coverageRows(counts);
+    expect(rows.find((r) => r.level === "A1" && r.part === "H2")?.sets).toBe(0);
+    const text = coverageText(rows, [], unservedSets(live));
+    expect(text).toMatch(/Unserved sets \(1\)\. In the bank, never served/);
+    expect(text).toMatch(/A1 H2\s+TF\s+official\/b\/hoeren-2-tf v2/);
+    expect(text).toMatch(/A1 H2\s+SHORT\s+0 set\(s\)\s+NO SET/);
+    const md = coverageMarkdown(rows, [], unservedSets(live));
+    expect(md).toContain("Unserved sets");
+    expect(md).toContain("| A1 | H2 | TF | official/b/hoeren-2-tf v2 |");
+    expect(md).toContain("| A1 | H2 | SHORT | 6 | none |");
+    // Without unserved sets the report is as before.
+    expect(coverageText(rows)).not.toContain("Unserved");
+  });
+});
+
+/*
+ * Dry runs on invented files: the decision the import makes for each (template check, item rules, plan), without
+ * media or a database. The text is made up; the shapes are those of the official tasks the import used to refuse.
+ */
+describe("dry run of invented official sets that used to be refused", () => {
+  const base = {
+    schema: 1,
+    source: "OFFICIAL",
+    provider: "invented",
+    sourceRef: { file: "invented.pdf", exam: "Modellsatz", part: "Teil 1" },
+    licenseNote: "invented",
+    instruction: "",
+    answerSource: "Lösungen p. 1",
+    blind: { agreed: true, solver: "second reader" },
+  };
+  const parse = (json: Record<string, unknown>): TeilSetFile => {
+    const r = parseTeilSetFile({ ...base, ...json });
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    return r.file;
+  };
+  const decide = (file: TeilSetFile) => decideTeilFile(file, [], { audioSeconds: {}, mediaProblems: [], allowUnverified: false });
+
+  const writing = (length: Record<string, number>, source = "OFFICIAL") =>
+    parse({
+      key: "official/invented/schreiben-1",
+      level: "B1",
+      part: "W1",
+      format: "TEXT",
+      source,
+      title: "Schreiben 1",
+      stimuli: [],
+      items: [
+        {
+          stimulus: null,
+          type: "WRITING_PROMPT",
+          skillTag: "writing.informal",
+          prompt: "Sie waren am Wochenende auf einem Stadtfest. Schreiben Sie einer Freundin, was Sie dort erlebt haben.",
+          content: { kind: "WRITING", ...length },
+          key: { kind: "NONE" },
+          rubric: { contentPoints: ["vom Fest erzählen", "einen Vorschlag machen"] },
+        },
+      ],
+    });
+
+  it("imports a writing task that prints a minimum only, about N words, or no length", () => {
+    for (const length of [{ minWords: 150 }, { aboutWords: 80 }, {}] as Array<Record<string, number>>) {
+      expect(decide(writing(length)), JSON.stringify(length)).toEqual({ kind: "CREATE", version: 1 });
+    }
+    // A school set of that part is still bound to the part's range.
+    const school = decide(writing({ aboutWords: 80 }, "SCHOOL"));
+    expect(school.kind === "REFUSE" && school.reasons).toEqual(["WORDS: Item 1 asks for about 80 words, the range is 70-100"]);
+    // A broken length is still refused.
+    const broken = decide(writing({ maxWords: 80 }));
+    expect(broken.kind === "REFUSE" && broken.reasons[0]).toMatch(/^WRITING_RANGE: item 1: /);
+  });
+
+  const listeningTf = (waive?: string[]) =>
+    parse({
+      key: "official/invented/hoeren-2",
+      level: "A1",
+      part: "H2",
+      format: "TF",
+      title: "Hören 2",
+      stimuli: [1, 2, 3].map((n) => ({ ref: "c" + n, title: "Ansage " + n, body: "A: Ansage Nummer " + n + ", der Zug fährt heute später ab.", speakers: [{ label: "A", voice: "A" }] })),
+      items: [1, 2, 3].map((n) => ({
+        stimulus: "c" + n,
+        type: "TRUE_FALSE_NG",
+        skillTag: "listening.detail",
+        prompt: "Richtig oder falsch?",
+        content: { kind: "TFNG", twoWay: true, statements: [{ id: "s1", text: "Der Zug " + n + " fährt pünktlich." }] },
+        key: { kind: "TFNG", answers: { s1: "F" } },
+      })),
+      ...(waive ? { waive } : {}),
+    });
+
+  it("imports another provider's format unserved when the file waives FORMAT_NOT_IN_PART, and refuses it otherwise", () => {
+    const refused = decide(listeningTf());
+    expect(refused.kind === "REFUSE" && refused.reasons).toEqual(["FORMAT_NOT_IN_PART: Format TF is not a component of A1 H2"]);
+    const file = listeningTf(["FORMAT_NOT_IN_PART"]);
+    expect(decide(file)).toEqual({ kind: "CREATE", version: 1 });
+    expect(isServedTeilSet(file)).toBe(false);
+    expect(coverageCounts([{ ...file, version: 1 }]).size).toBe(0);
+  });
+
+  it("imports a 20-minute preparation time when the file waives SPEAKING_THINK_TIME", () => {
+    const speaking = (waive?: string[]) =>
+      parse({
+        key: "official/invented/sprechen-1",
+        level: "C1",
+        part: "S3",
+        format: "AUDIO",
+        title: "Sprechen 1",
+        stimuli: [],
+        items: [
+          {
+            stimulus: null,
+            type: "SPEAKING_PROMPT",
+            skillTag: "speaking.presentation",
+            prompt: "Halten Sie einen kurzen Vortrag über die Zukunft der Arbeit in Ihrer Stadt.",
+            content: { kind: "SPEAKING", thinkSeconds: 1200, answerSeconds: 300, maxTakes: 1 },
+            key: { kind: "NONE" },
+            rubric: { contentPoints: ["Thema einleiten", "Beispiele nennen", "Schluss"] },
+          },
+        ],
+        ...(waive ? { waive } : {}),
+      });
+    const refused = decide(speaking());
+    expect(refused.kind === "REFUSE" && refused.reasons).toEqual(["SPEAKING_THINK_TIME: item 1: speaking think time must be 0 to 300 seconds"]);
+    expect(decide(speaking(["SPEAKING_THINK_TIME"]))).toEqual({ kind: "CREATE", version: 1 });
+  });
+
+  it("imports texts matched to numbered pictures, unserved at a part of another format, with both waivers", () => {
+    const pictures = (waive?: string[]) =>
+      parse({
+        key: "official/invented/lesen-3",
+        level: "A1",
+        part: "L1",
+        format: "MATCH",
+        title: "Lesen 3",
+        stimuli: [{ ref: "t1", title: "Texte A bis C", body: "Text A: Heute ist das Café geschlossen. Text B: Der Bus fährt nicht. Text C: Bitte nicht rauchen." }],
+        items: [
+          {
+            stimulus: "t1",
+            type: "MATCHING",
+            skillTag: "reading.detail",
+            prompt: "Welches Bild passt zu welchem Text? Ein Bild ist zu viel.",
+            content: {
+              kind: "MATCHING",
+              left: ["A", "B", "C"].map((l) => ({ id: "l" + l, text: "Text " + l })),
+              right: [1, 2, 3, 4].map((n) => ({ id: "r" + n, text: "Bild " + n, image: { file: "media/bild-" + n + ".png", alt: "eine Szene " + n } })),
+            },
+            key: { kind: "MATCHING", pairs: { lA: "r2", lB: "r4", lC: "r1" } },
+          },
+        ],
+        ...(waive ? { waive } : {}),
+      });
+    const refused = decide(pictures());
+    expect(refused.kind === "REFUSE" && refused.reasons.map((r) => r.split(":")[0])).toEqual([
+      "FORMAT_NOT_IN_PART",
+      "MATCH_IMAGE_NOT_LETTERED",
+      "MATCH_IMAGE_NOT_LETTERED",
+      "MATCH_IMAGE_NOT_LETTERED",
+      "MATCH_IMAGE_NOT_LETTERED",
+    ]);
+    const file = pictures(["FORMAT_NOT_IN_PART", "MATCH_IMAGE_NOT_LETTERED"]);
+    expect(decide(file)).toEqual({ kind: "CREATE", version: 1 });
+    expect(isServedTeilSet(file)).toBe(false);
   });
 });

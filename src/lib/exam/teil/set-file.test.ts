@@ -109,6 +109,19 @@ describe("parseTeilSetFile", () => {
     }
   });
 
+  it("lets an official or publisher file waive FORMAT_NOT_IN_PART, never an AI or school file", () => {
+    for (const source of ["OFFICIAL", "PUBLISHER"]) {
+      expect(parseTeilSetFile({ ...validJson(), source, waive: ["FORMAT_NOT_IN_PART", "SPEAKING_THINK_TIME", "MATCH_IMAGE_NOT_LETTERED"] }).ok, source).toBe(true);
+    }
+    for (const source of ["AI", "SCHOOL"]) {
+      const r = parseTeilSetFile({ ...validJson(), source, waive: ["FORMAT_NOT_IN_PART"] });
+      expect(r.ok, source).toBe(false);
+      if (!r.ok) expect(r.errors.join("\n")).toMatch(/^waive: .*only an OFFICIAL or PUBLISHER set/m);
+      // Their item problem waivers are not touched by this.
+      expect(parseTeilSetFile({ ...validJson(), source, waive: ["WORDBANK_FEW_DISTRACTORS"] }).ok, source).toBe(true);
+    }
+  });
+
   it("refuses a repeated stimulus ref", () => {
     const json = validJson() as { stimuli: Array<Record<string, unknown>> };
     json.stimuli[0].ref = "c1";

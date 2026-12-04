@@ -69,6 +69,33 @@ describe("planSetImport", () => {
     expect(planSetImport(f, [], { ...clean, itemProblems: ["GAP_NO_MARKER: item 1: gap g1 has no marker"] }).kind).toBe("REFUSE");
   });
 
+  it("imports an official or publisher set of another provider's format when it waives FORMAT_NOT_IN_PART", () => {
+    const notInPart = { ...clean, issues: [{ code: "FORMAT_NOT_IN_PART" as const, message: "Format TF is not a component of A1 H2" }] };
+    expect(planSetImport(file(), [], notInPart)).toMatchObject({ kind: "REFUSE", reasons: ["FORMAT_NOT_IN_PART: Format TF is not a component of A1 H2"] });
+    for (const source of ["OFFICIAL", "PUBLISHER"]) {
+      expect(planSetImport(file({ source, waive: ["FORMAT_NOT_IN_PART"] }), [], notInPart), source).toEqual({ kind: "CREATE", version: 1 });
+    }
+    // The waiver covers that one issue; any other issue still refuses.
+    const more = { ...notInPart, issues: [...notInPart.issues, { code: "NO_AUDIO_SOURCE" as const, message: "no audio" }] };
+    expect(planSetImport(file({ waive: ["FORMAT_NOT_IN_PART"] }), [], more)).toMatchObject({ kind: "REFUSE", reasons: ["NO_AUDIO_SOURCE: no audio"] });
+    // Only FORMAT_NOT_IN_PART is waivable among the template issues.
+    const units = { ...clean, issues: [{ code: "UNITS" as const, message: "wrong count" }] };
+    expect(planSetImport({ ...file(), waive: ["UNITS"] }, [], units).kind).toBe("REFUSE");
+  });
+
+  it("never waives FORMAT_NOT_IN_PART for an AI or school set, even if one got past the file check", () => {
+    const notInPart = { ...clean, issues: [{ code: "FORMAT_NOT_IN_PART" as const, message: "not a component" }] };
+    for (const source of ["AI", "SCHOOL"] as const) {
+      expect(planSetImport({ ...file(), source, waive: ["FORMAT_NOT_IN_PART"] }, [], notInPart).kind, source).toBe("REFUSE");
+    }
+  });
+
+  it("accepts a long official think time and numbered pictures only when the file waives them", () => {
+    const lines = ["SPEAKING_THINK_TIME: item 1: speaking think time must be 0 to 300 seconds", 'MATCH_IMAGE_NOT_LETTERED: item 2: picture target 1 needs a letter in its text, like "Bild A"'];
+    expect(planSetImport(file(), [], { ...clean, itemProblems: lines })).toMatchObject({ kind: "REFUSE", reasons: lines });
+    expect(planSetImport(file({ waive: ["SPEAKING_THINK_TIME", "MATCH_IMAGE_NOT_LETTERED"] }), [], { ...clean, itemProblems: lines })).toEqual({ kind: "CREATE", version: 1 });
+  });
+
   it("refuses an official file without a blind solve, and accepts it with allowUnverified", () => {
     const f = file({ blind: undefined });
     const refused = planSetImport(f, [], clean);

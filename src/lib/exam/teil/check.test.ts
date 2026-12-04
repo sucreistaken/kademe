@@ -113,6 +113,24 @@ describe("checkTeilSet", () => {
     expect(codes(set)).toEqual(["FORMAT_NOT_IN_PART"]);
   });
 
+  it("still checks an official or publisher set of a format the part does not have (it may go in unserved)", () => {
+    // An official listening set of true/false clips at a part served as MC3 elsewhere.
+    for (const source of ["OFFICIAL", "PUBLISHER"] as const) {
+      const set = a1h1();
+      set.source = source;
+      set.format = "TF";
+      set.items = set.stimuli.map((s) => ({ ...tfItem(1), stimulus: s.ref }));
+      expect(codes(set), source).toEqual(["FORMAT_NOT_IN_PART"]);
+      set.items[0] = mcItem("c0");
+      set.stimuli[1] = { ...set.stimuli[1], hasRecording: false, hasScript: false };
+      expect(codes(set), source).toEqual(["FORMAT_NOT_IN_PART", "ITEM_FORMAT", "NO_AUDIO_SOURCE"]);
+    }
+    // An AI or school set stops at the format: the template binds it in every field.
+    const ai = a1h1();
+    ai.format = "TF";
+    expect(codes(ai)).toEqual(["FORMAT_NOT_IN_PART"]);
+  });
+
   it("flags an unknown part and level C2", () => {
     const set = b1l3Tf();
     set.level = "C2";

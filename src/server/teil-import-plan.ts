@@ -1,4 +1,4 @@
-import type { TeilIssue } from "@/lib/exam/teil/check";
+import { TEIL_WAIVABLE_ISSUES, type TeilIssue } from "@/lib/exam/teil/check";
 import type { TeilSetFile } from "@/lib/exam/teil/set-file";
 import { setContentHash } from "@/lib/exam/teil/set-file";
 
@@ -18,7 +18,8 @@ export function itemProblemCode(line: string): string | null {
 /**
  * What to do with one set file, never touching a stored row in place: a changed file becomes a new version.
  * `itemProblems` are lines starting with the validateItem problem code; the ones named in the file's `waive` are
- * accepted. Official and publisher sets also need an agreed blind solve unless `allowUnverified`.
+ * accepted. Of the template `issues` only FORMAT_NOT_IN_PART can be waived, and only by an official or publisher set
+ * (it is then imported unserved). Official and publisher sets also need an agreed blind solve unless `allowUnverified`.
  */
 export function planSetImport(
   file: TeilSetFile,
@@ -26,8 +27,13 @@ export function planSetImport(
   opts: { issues: TeilIssue[]; itemProblems: string[]; mediaProblems: string[]; allowUnverified: boolean },
 ): SetAction {
   const reasons: string[] = [];
-  for (const i of opts.issues) reasons.push(`${i.code}: ${i.message}`);
   const waived = new Set(file.waive ?? []);
+  const intake = file.source === "OFFICIAL" || file.source === "PUBLISHER";
+  for (const i of opts.issues) {
+    // FORMAT_NOT_IN_PART waived: an official or publisher set of another provider's format, kept unserved.
+    if (intake && waived.has(i.code) && (TEIL_WAIVABLE_ISSUES as readonly string[]).includes(i.code)) continue;
+    reasons.push(`${i.code}: ${i.message}`);
+  }
   for (const p of opts.itemProblems) {
     const code = itemProblemCode(p);
     if (code === null || !waived.has(code)) reasons.push(p);
