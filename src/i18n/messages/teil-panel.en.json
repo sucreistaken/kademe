@@ -119,6 +119,8 @@
     "dialogReportCandidate": "Candidate",
     "dialogReportTyped": "Candidate (typed)",
     "dialogReportNone": "(no answer)",
-    "dialogReportNoTranscript": "(no transcript)"
+    "dialogReportNoTranscript": "(no transcript)",
+    "placementPartsTitle": "Parts served in the Teil placement",
+    "placementCapNote": "Teil placement measures up to C1"
   }
 }

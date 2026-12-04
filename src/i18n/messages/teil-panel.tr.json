@@ -119,6 +119,8 @@
     "dialogReportCandidate": "Aday",
     "dialogReportTyped": "Aday (yazılı)",
     "dialogReportNone": "(cevap yok)",
-    "dialogReportNoTranscript": "(transkript yok)"
+    "dialogReportNoTranscript": "(transkript yok)",
+    "placementPartsTitle": "Teil yerleştirmesinde sunulan bölümler",
+    "placementCapNote": "Teil yerleştirmesi C1'e kadar ölçer"
   }
 }

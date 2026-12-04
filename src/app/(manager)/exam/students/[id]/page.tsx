@@ -13,6 +13,7 @@ import { FeedbackCard } from "@/components/panel/result/feedback-card";
 import { GradingCard } from "@/components/panel/result/grading-card";
 import { Highlighted } from "@/components/panel/result/format";
 import { ObjectiveSection, isBankEmptySkip } from "@/components/panel/result/objective-section";
+import { placementCapNote, placementPartRows, placementPartsLine } from "@/components/panel/result/placement-parts";
 import { TaskPrompt } from "@/components/panel/result/task-prompt";
 import { finalizeBlockers, finalizeChecklist, waitingSections } from "@/lib/exam/finalize-blockers";
 import { answerTally } from "@/components/panel/result/answer-tally";
@@ -229,6 +230,7 @@ export default async function ResultPage({
                   {firstCourse ? <div className="text-[12.5px] text-ink-2">{t("resultLevel.A0Class")}</div> : null}
                 </>
               )}
+              {placementCapNote(placement, t) ? <div className="text-[12.5px] text-muted">{placementCapNote(placement, t)}</div> : null}
               {placement.borderline ? (
                 <>
                   <div className="text-[13px] font-medium text-ink">{t("result.borderline")}</div>
@@ -374,6 +376,23 @@ export default async function ResultPage({
                 );
               })}
             </Card>
+            {cfg.teilPlacement ? (
+              <Card className="mt-4 p-5">
+                <div className="text-[12px] uppercase tracking-[0.04em] text-muted">{t("teilPanel.placementPartsTitle")}</div>
+                <ul className="mt-2 flex flex-col gap-1 text-[13.5px] text-ink">
+                  {view.sections
+                    .filter((s) => isObjectiveSection(s as Section))
+                    .map((s) => {
+                      const line = placementPartsLine(placementPartRows(responsesFor(s), acceptances, runFor(s)), s as Section);
+                      return line ? (
+                        <li key={s} className="tnum">
+                          <span className="font-medium">{t(`sectionName.${s as Section}`)}</span>: {line}
+                        </li>
+                      ) : null;
+                    })}
+                </ul>
+              </Card>
+            ) : null}
             {result ? (
               <FeedbackCard
                 assessmentId={id}
@@ -401,6 +420,7 @@ export default async function ResultPage({
                 run={runFor(tab)}
                 acceptances={acceptances}
                 canGrade={canGrade && !final}
+                teilPlacement={!!cfg.teilPlacement}
                 level={claimed ? null : (label(computed?.skills[tab as Section]?.level) ?? null)}
               />
             )

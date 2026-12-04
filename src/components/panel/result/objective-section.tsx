@@ -3,6 +3,7 @@ import { acceptAsCorrect, undoAcceptAsCorrect } from "@/app/(manager)/exam/stude
 import { Trajectory } from "@/components/panel/result/format";
 import { TextGapBody } from "@/components/panel/result/text-gap-review";
 import { reviewCard, plainPrompt, sectionScoreSummary, type GapSegment, type ReviewCard } from "@/components/panel/result/review-cards";
+import { placementCardLabel } from "@/components/panel/result/placement-parts";
 import { canAcceptAsCorrect, canAcceptGap, responseState, type ReviewMark } from "@/components/panel/result/review-rows";
 import type { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
@@ -208,7 +209,10 @@ export function ObjectiveSection({
   run,
   acceptances,
   canGrade,
+  teilPlacement = false,
 }: {
+  /** A Teil placement (the snapshot has `teilPlacement`): each card is labelled "B1 · Lesen 1" instead of the bare level. */
+  teilPlacement?: boolean;
   t: T;
   section: Section;
   tab: string;
@@ -256,7 +260,7 @@ export function ObjectiveSection({
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="tnum flex items-baseline gap-2 text-[12.5px] text-muted">
                       <span className="text-[14px] font-bold text-ink">{r.sequence}.</span>
-                      <span>{r.itemSnapshot.level}</span>
+                      <span>{(teilPlacement ? placementCardLabel(r.itemSnapshot) : null) ?? r.itemSnapshot.level}</span>
                       {r.itemSnapshot.stimulus ? <span lang="de">{r.itemSnapshot.stimulus.title}</span> : null}
                     </div>
                     <div className="tnum flex items-baseline gap-2 text-[13px] font-semibold text-ink">

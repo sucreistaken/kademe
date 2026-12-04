@@ -119,6 +119,8 @@
     "dialogReportCandidate": "Kandidat/in",
     "dialogReportTyped": "Kandidat/in (getippt)",
     "dialogReportNone": "(keine Antwort)",
-    "dialogReportNoTranscript": "(kein Transkript)"
+    "dialogReportNoTranscript": "(kein Transkript)",
+    "placementPartsTitle": "Gestellte Teile der Teil-Einstufung",
+    "placementCapNote": "Die Teil-Einstufung misst bis C1"
   }
 }

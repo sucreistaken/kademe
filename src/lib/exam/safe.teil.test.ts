@@ -85,6 +85,42 @@ describe("a Teil item's part", () => {
   });
 });
 
+/** Every string of a value, keys included. */
+function allStrings(v: unknown, out: string[] = []): string[] {
+  if (typeof v === "string") out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => allStrings(x, out));
+  else if (v && typeof v === "object")
+    for (const [k, x] of Object.entries(v)) {
+      out.push(k);
+      allStrings(x, out);
+    }
+  return out;
+}
+
+describe("a Teil placement item's part (candidateLabel)", () => {
+  const placement = () => reading({ level: "B1", teil: { ...tag, part: "L1", format: "TF", candidateLabel: "Teil 2" } });
+
+  it("shows the neutral label and the set's instruction, without part id or set title", () => {
+    const item = toCandidateItem(placement(), {}, null, 1, { maxPlays: 2 });
+    expect(item.part).toEqual({ id: "Teil 2", label: "Teil 2", title: "", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
+  });
+
+  it("carries no level and no official part name anywhere in the candidate payload", () => {
+    for (const snapshot of [placement(), { ...placement(), section: "LISTENING" as const, teil: { ...tag, part: "H2", format: "TF" as const, title: "Hören 2: B1 Ansagen", candidateLabel: "Teil 1" } }]) {
+      const strings = allStrings(candidateSafe(toCandidateItem(snapshot, {}, null, 1, { maxPlays: 2 })));
+      for (const s of strings) {
+        expect(s).not.toMatch(/\b(A1|A2|B1|B2|C1|C2)\b/);
+        expect(s).not.toMatch(/(Lesen|Hören|Sprachbausteine|Schreiben|Sprechen)\s*\d/);
+      }
+    }
+  });
+
+  it("without candidateLabel (a Teil verification exam) the part is unchanged", () => {
+    const item = toCandidateItem(reading(), {}, null, 1, { maxPlays: 2 });
+    expect(item.part).toEqual({ id: "L1", label: "Lesen 1", title: "Lesen 1: Schilder", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
+  });
+});
+
 describe("stimulus pictures", () => {
   it("reach the student as slots s0, s1 in reading order, with size and alt text and no storage key", () => {
     const item = toCandidateItem(reading(), {}, null, 1, { maxPlays: 2 });

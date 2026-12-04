@@ -223,10 +223,17 @@ export function teilPartLabelOf(partId: string): string {
   return m ? `${TEIL_PART_MODULE[m[1]]} ${m[2]}` : partId;
 }
 
-const partOf = (snapshot: ItemSnapshot): { part: CandidatePart } | Record<string, never> =>
-  snapshot.teil
-    ? { part: { id: snapshot.teil.part, label: teilPartLabelOf(snapshot.teil.part), title: snapshot.teil.title, instruction: snapshot.teil.instruction } }
-    : {};
+/*
+ * A Teil placement item (`candidateLabel` set, plan 2026-12-04 placement T4): the candidate sees "Teil 1", "Teil 2"
+ * and the set's instruction; the part id, the official part name and the set's title (which can name the level or the
+ * part) stay out of the payload.
+ */
+const partOf = (snapshot: ItemSnapshot): { part: CandidatePart } | Record<string, never> => {
+  const teil = snapshot.teil;
+  if (!teil) return {};
+  if (teil.candidateLabel) return { part: { id: teil.candidateLabel, label: teil.candidateLabel, title: "", instruction: teil.instruction } };
+  return { part: { id: teil.part, label: teilPartLabelOf(teil.part), title: teil.title, instruction: teil.instruction } };
+};
 
 /** The student's view of a picture: the slot instead of the key. Nothing else of the reference is copied. */
 const candidateImage = (image: ImageRef | undefined, slot: string): { image: CandidateImage } | Record<string, never> =>
