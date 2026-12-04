@@ -1,7 +1,7 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { inBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
-import { assessments, attempts, candidates, itemResponses, items, sectionRuns } from "@/db/schema";
+import { assessments, attempts, candidates, itemResponses, items, sectionRuns, teilSets } from "@/db/schema";
 import type { Avoid } from "@/lib/exam/blueprint";
 import { COURSE_FORMS, courseFormKey, parseCourseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 
@@ -95,6 +95,44 @@ export async function courseFormsSeenBy(
   for (const r of rows) {
     const parsed = r.courseForm ? parseCourseFormKey(r.courseForm) : null;
     if (parsed) seen.get(r.email)?.add(parsed.form);
+  }
+  return seen;
+}
+
+/**
+ * The Teil sets the same student met in their other exams (plan 2026-12-04, P1.2): set key -> the latest time one of
+ * its items was served to the same email (any case), in any assessment of the organisation but `excludeAssessmentId`.
+ * Every source counts, SCHOOL included: a SCHOOL set's items met in an old-engine exam are seen too. Keyed by the set's
+ * key, so a new version of a seen set counts as seen (decision D5). No email: an empty map, a draw among all sets.
+ */
+export async function teilSetsSeenBy(orgId: string, email: string | null | undefined, excludeAssessmentId: string): Promise<Map<string, Date>> {
+  const seen = new Map<string, Date>();
+  if (!email?.trim()) return seen;
+  const rows: Array<{ key: string; servedAt: Date | string | null }> = await db
+    // Mapped as the column is, so the driver's text comes back as a Date.
+    .select({ key: teilSets.key, servedAt: sql<Date | null>`max(${itemResponses.servedAt})`.mapWith(itemResponses.servedAt) })
+    .from(candidates)
+    .innerJoin(assessments, eq(assessments.candidateId, candidates.id))
+    .innerJoin(attempts, eq(attempts.assessmentId, assessments.id))
+    .innerJoin(sectionRuns, eq(sectionRuns.attemptId, attempts.id))
+    .innerJoin(itemResponses, eq(itemResponses.sectionRunId, sectionRuns.id))
+    .innerJoin(items, eq(items.id, itemResponses.itemId))
+    .innerJoin(teilSets, eq(teilSets.id, items.teilSetId))
+    .where(
+      and(
+        eq(candidates.orgId, orgId),
+        sql`lower(${candidates.email}) = lower(${email})`,
+        eq(assessments.orgId, orgId),
+        ne(assessments.id, excludeAssessmentId),
+      ),
+    )
+    .groupBy(teilSets.key);
+  for (const r of rows) {
+    if (r.servedAt === null) continue;
+    const at = r.servedAt instanceof Date ? r.servedAt : new Date(r.servedAt);
+    if (Number.isNaN(at.getTime())) continue;
+    const before = seen.get(r.key);
+    if (!before || before.getTime() < at.getTime()) seen.set(r.key, at);
   }
   return seen;
 }
