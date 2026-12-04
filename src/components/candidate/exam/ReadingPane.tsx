@@ -4,10 +4,14 @@ import { PassageBody, type PassageMatch } from "@/components/candidate/exam/Pass
 import { NotesLayer } from "@/components/candidate/exam/notes/NotesLayer";
 import { NotesToolbar } from "@/components/candidate/exam/notes/NotesToolbar";
 import { useNotes } from "@/components/candidate/exam/notes/use-notes";
+import type { CandidateImage } from "@/lib/exam/safe";
+import { StimulusImages } from "./StimulusImages";
 
 /**
  * The reading passage beside its questions: stays in view while the questions scroll. Carries the student's note tools.
  * `match`: the text-insertion item shown beside it, whose gaps are drawn in the text.
+ * `images`: the pictures of the text (a sign, a notice), shown under the title in reading order; `sequence` names the
+ * item they are asked for under (the image route serves them per served item).
  */
 export function ReadingPane({
   title,
@@ -15,12 +19,16 @@ export function ReadingPane({
   token,
   sectionPosition,
   match,
+  images,
+  sequence,
 }: {
   title: string;
   text: string;
   token: string;
   sectionPosition: number;
   match?: PassageMatch;
+  images?: CandidateImage[];
+  sequence?: number;
 }) {
   const notes = useNotes(token, sectionPosition, title, text);
   return (
@@ -32,6 +40,7 @@ export function ReadingPane({
         </div>
       ) : null}
       <div lang="de" className="text-title-lg text-ink">{title}</div>
+      {sequence !== undefined ? <StimulusImages sequence={sequence} images={images} className="mt-3" /> : null}
       <NotesLayer controller={notes} pen>
         <PassageBody text={text} title={title} match={match} />
       </NotesLayer>

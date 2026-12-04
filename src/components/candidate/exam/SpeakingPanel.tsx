@@ -106,6 +106,69 @@ function LevelMeter({ level, label }: { level: number; label: string }) {
   );
 }
 
+/** A sub-question on screen while recording (Teil exams, plan D12). */
+export type SpeakingStepView = { index: number; total: number; text: string; leftMs: number };
+
+/**
+ * The question being answered, while recording: "Question 2 of 3", its German text, its own time, and "Next question"
+ * as a quiet outline button (the one filled button stays "Stop recording"). Only the question's text is announced, once
+ * per question, never the ticking time.
+ */
+function CurrentStep({ step, onNext, disabled }: { step: SpeakingStepView; onNext: (() => void) | null; disabled: boolean }) {
+  const te = useT("teilExam");
+  const last = step.index >= step.total - 1;
+  return (
+    <div className="rounded-[16px] bg-accent-soft px-4 py-3" data-role="speaking-step" data-step-index={step.index}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="tnum text-[13px] font-bold text-accent">{te("stepOf", { n: step.index + 1, total: step.total })}</p>
+        <p className="tnum text-[13px] font-semibold text-ink-2">{te("stepLeft", { time: formatCountdown(step.leftMs) })}</p>
+      </div>
+      <p lang="de" aria-live="polite" className="mt-1 text-[19px] font-bold leading-[1.35] text-ink">
+        {step.text}
+      </p>
+      {last ? null : (
+        <button
+          type="button"
+          disabled={disabled || !onNext}
+          onClick={onNext ?? undefined}
+          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "mt-3 w-full")}
+        >
+          {te("nextQuestion")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The questions of a task with sub-questions, in the task column: all of them while preparing, the one being answered
+ * marked while recording (`current`, null otherwise).
+ */
+export function SpeakingStepList({ steps, current }: { steps: ReadonlyArray<{ text: string }>; current: number | null }) {
+  const te = useT("teilExam");
+  return (
+    <section aria-label={te("questionsTitle")} className="mt-4 rounded-[14px] border border-line bg-surface px-4 py-3" data-role="speaking-steps">
+      <p className="text-overline uppercase text-muted">{te("questionsTitle")}</p>
+      <ol className="mt-2 flex flex-col gap-1">
+        {steps.map((s, i) => (
+          <li
+            key={i}
+            data-state={current === null ? "todo" : i < current ? "done" : i === current ? "active" : "todo"}
+            className={cn("flex items-start gap-3 rounded-[10px] px-2 py-1.5", current === i && "bg-accent-soft")}
+          >
+            <span aria-hidden className="tnum mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-cream text-[12.5px] font-bold text-ink-2">
+              {i + 1}
+            </span>
+            <span lang="de" className={cn("text-[16px] leading-[1.5]", current === i ? "font-bold text-ink" : current !== null && i < current ? "text-muted" : "text-ink")}>
+              {s.text}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function SpeakingPanel({
   phase,
   leftMs,
@@ -120,6 +183,8 @@ export function SpeakingPanel({
   fallback,
   press = false,
   disabled = false,
+  step = null,
+  onNextStep = null,
 }: {
   phase: SpeakingPhase;
   /** The running phase's time left (preparation or speaking). */
@@ -146,6 +211,10 @@ export function SpeakingPanel({
    * out, since in the practice it does not. The page says why.
    */
   disabled?: boolean;
+  /** Sub-questions (Teil exams): the one being answered while recording; null for a task without them. */
+  step?: SpeakingStepView | null;
+  /** Moves on to the next sub-question; null while it may not be pressed (the question has only just begun). */
+  onNextStep?: (() => void) | null;
 }) {
   const t = useT("exam");
   const recording = phase === "RECORDING";
@@ -155,6 +224,8 @@ export function SpeakingPanel({
     // No min-h-0: the panel grows into the free height but never shrinks below its content (the column scrolls instead).
     <div data-speaking-phase={phase} className="flex flex-col gap-4 rounded-[22px] border-2 border-line bg-surface p-4 lg:flex-1">
       <Steps phase={phase} />
+
+      {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
 
       <div className="grid flex-1 items-center gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="relative mx-auto w-full max-w-[260px]">

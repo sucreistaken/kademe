@@ -21,8 +21,12 @@ import { TaskExpectations } from "./TaskExpectations";
 import { TaskImages } from "./ExamImage";
 import { TaskPromptCard } from "./TaskPromptCard";
 import { ListeningGateCard, ListeningPlayerCard } from "./media-cards";
-import { SPEAKING_VIDEO, SpeakingPanel } from "./SpeakingPanel";
+import { SPEAKING_VIDEO, SpeakingPanel, SpeakingStepList } from "./SpeakingPanel";
 import { initialSpeakingPhase, type SpeakingPhase } from "./speaking-flow";
+import { canAdvance, stepAt } from "./speaking-steps";
+import { PartHeader } from "./PartHeader";
+import { StimulusImages } from "./StimulusImages";
+import { TaskSourceText } from "./TaskSource";
 
 type PlayState = "IDLE" | "LOADING" | "PLAYING" | "FAILED";
 type PlayFailure = "LOAD" | "STALLED" | "BLOCKED";
@@ -329,6 +333,11 @@ type Phase = SpeakingPhase;
  * sits in the flow of that column (which scrolls inside itself), so it never
  * covers the recorder, the clock or the bottom bar. Every other exam is
  * drawn exactly as before.
+ *
+ * A Teil task (plan 2026-12-04, P3) adds three things, each only when the task has it: its part above the task;
+ * sub-questions (`steps`), listed while preparing and shown one at a time in the panel while recording, each on its
+ * own timer inside the one recording (speaking-steps.ts); and a source, a text in the task column or a recording
+ * whose player comes first: the preparation time waits until it has played once (or the candidate starts anyway).
  */
 export function SpeakingItem({
   token,
@@ -353,11 +362,19 @@ export function SpeakingItem({
 }) {
   const t = useT("exam");
   const f = useT("examFlow");
+  const te = useT("teilExam");
   const { snap } = useProctor();
   // The meter reads the proctoring microphone; with no such microphone there is no level to show.
   const micLevel = snap && snap.mic === "ok" ? snap.micLevel : null;
   const content = item.content.kind === "SPEAKING" ? item.content : null;
+  const steps = content?.steps?.length ? content.steps : null;
+  const source = item.stimulus?.kind === "LISTENING" ? item.stimulus : null;
   const [phase, setPhase] = useState<Phase>(initialSpeakingPhase(item.takesUsed));
+  // A recording as the source: the preparation time waits until it has played once (nothing to wait for once its plays are used).
+  const [heard, setHeard] = useState(() => !source || source.playsLeft <= 0 || (item.takesUsed ?? 0) > 0);
+  const sourcePlaying = useRef(false);
+  /** Recording time (ms) of each "Next question" press, for the sub-questions. */
+  const [advancedAt, setAdvancedAt] = useState<number[]>([]);
   const [left, setLeft] = useState((content?.thinkSeconds ?? 30) * 1000);
   const [takes, setTakes] = useState(item.takesUsed ?? 0);
   const [error, setError] = useState<string | null>(null);
@@ -407,9 +424,10 @@ export function SpeakingItem({
     };
   }, [engine, f]);
 
-  // Think time, then recording starts by itself.
+  // Think time, then recording starts by itself. With a recording as the source, the think time waits for it.
   useEffect(() => {
     if (phase !== "THINKING" && phase !== "RECORDING") return;
+    if (phase === "THINKING" && !heard) return;
     const end = Date.now() + left;
     const id = window.setInterval(() => {
       const remaining = Math.max(0, end - Date.now());
@@ -422,7 +440,7 @@ export function SpeakingItem({
     }, 200);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  }, [phase, heard]);
 
   async function begin() {
     if (!content || !streamRef.current) {
@@ -452,6 +470,7 @@ export function SpeakingItem({
       };
       startedAt.current = Date.now();
       recorder.start(5000);
+      setAdvancedAt([]);
       setLeft(content.answerSeconds * 1000);
       setPhase("RECORDING");
     } catch (err) {
@@ -473,13 +492,41 @@ export function SpeakingItem({
   if (!content) return null;
   const failed = phase === "FAILED" || !!error;
   const mascotSays = courseTest ? mascotLine(item.prompt) : null;
+  const recording = phase === "RECORDING";
+  // Sub-questions: where the one recording is (the clock's own time left says how long it has run).
+  const elapsed = Math.max(0, content.answerSeconds * 1000 - left);
+  const at = steps && recording ? stepAt(elapsed, steps, advancedAt) : null;
+  const nextStep =
+    steps && recording && canAdvance(elapsed, steps, advancedAt) ? () => setAdvancedAt((a) => [...a, Date.now() - startedAt.current]) : null;
   return (
     <div className={TASK_SPLIT}>
       <div className={TASK_LEFT}>
+        {item.part ? <PartHeader part={item.part} /> : null}
         {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
         {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
+        {source ? (
+          <div className="mb-4" data-role="task-source-audio">
+            <ListeningPlayer
+              token={token}
+              sectionPosition={sectionPosition}
+              sequence={item.sequence}
+              stimulus={source}
+              engine={engine}
+              heading={te("sourceAudio")}
+              onActiveChange={(active) => {
+                // A play that has run (to its end, or until it failed) lets the preparation time start.
+                if (sourcePlaying.current && !active) setHeard(true);
+                sourcePlaying.current = active;
+              }}
+            />
+            <StimulusImages sequence={item.sequence} images={source.images} className="mt-3" />
+            {heard ? null : <p className="mt-2 text-[13.5px] leading-[1.45] text-ink-2">{te("sourceFirst")}</p>}
+          </div>
+        ) : null}
         <TaskImages sequence={item.sequence} images={content.images} />
         <TaskPromptCard text={item.prompt} points={content.studentPoints} />
+        {steps ? <SpeakingStepList steps={steps} current={at && !at.done ? at.index : null} /> : null}
+        <TaskSourceText item={item} />
         <TaskExpectations section="SPEAKING" thinkSeconds={content.thinkSeconds} answerSeconds={content.answerSeconds} />
         <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
       </div>
@@ -494,6 +541,8 @@ export function SpeakingItem({
           onStart={() => void begin()}
           onStop={stop}
           onRetake={again}
+          step={steps && at && !at.done ? { index: at.index, total: steps.length, text: steps[at.index].text, leftMs: at.remainingMs } : null}
+          onNextStep={nextStep}
           notice={error ? <Notice role="alert">{error}</Notice> : null}
           fallback={
             failed ? (

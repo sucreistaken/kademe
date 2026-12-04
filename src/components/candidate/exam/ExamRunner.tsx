@@ -47,6 +47,8 @@ import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
 import { ListeningStems, StemNotes } from "@/components/candidate/exam/notes/StemNotes";
 import { SectionIntro } from "@/components/candidate/exam/SectionIntro";
+import { PartHeader } from "@/components/candidate/exam/PartHeader";
+import { StimulusImages } from "@/components/candidate/exam/StimulusImages";
 import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
@@ -512,6 +514,8 @@ export function ExamRunner({
   const clozeHere = item?.content.kind === "GAP" && !!item.content.cloze;
   // Writing and speaking put the task and the answer side by side from lg width.
   const taskSplit = item?.content.kind === "WRITING" || item?.content.kind === "SPEAKING";
+  // A reading text beside the question; a writing or speaking task keeps its source text in its own task column.
+  const readingBeside = item?.stimulus?.kind === "READING" && !taskSplit;
   const wideReading = state.step === "ITEM" && !nav?.review && (item?.stimulus?.kind === "READING" || !!group || clozeHere || taskSplit);
 
   const failureLine =
@@ -761,6 +765,7 @@ export function ExamRunner({
             maxPlays={state.maxPlays}
             mode={state.mode}
             claimedLevel={state.claimedLevel}
+            teil={state.teil}
             clipboardBlock={policy.clipboardBlock}
             warmHere={warmHere}
             warmDo={warmDo}
@@ -791,10 +796,12 @@ export function ExamRunner({
                     if (!active) setLeave(null);
                   }}
                 />
+                <StimulusImages sequence={item.sequence} images={item.stimulus.images} className="mt-4" />
                 <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}`} />
               </div>
               <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
               <div className="flex flex-col gap-8">
+                {group[0].part ? <PartHeader part={group[0].part} className="-mb-3" /> : null}
                 {group.map((g, idx) => {
                   const flagged = flaggedAt(g.sequence);
                   return (
@@ -832,17 +839,21 @@ export function ExamRunner({
               item.stimulus?.kind === "READING" || clozeHere || taskSplit ? "max-w-[1200px]" : "max-w-[760px]",
             )}
           >
-            <MatchUiScope scope={item.sequence} className={cn(item.stimulus?.kind === "READING" && "grid gap-8 lg:grid-cols-2")}>
-              {item.stimulus?.kind === "READING" ? (
+            <MatchUiScope scope={item.sequence} className={cn(readingBeside && "grid gap-8 lg:grid-cols-2")}>
+              {readingBeside && item.stimulus?.kind === "READING" ? (
                 <ReadingPane
                   title={item.stimulus.title}
                   text={item.stimulus.text}
+                  images={item.stimulus.images}
+                  sequence={item.sequence}
                   token={token}
                   sectionPosition={cur.position}
                   match={item.content.kind === "MATCHING" ? { item, answer, onChange: change, disabled: inputsOff } : undefined}
                 />
               ) : null}
               <div>
+                {/* A writing or speaking task shows its part in its own task column. */}
+                {item.part && !taskSplit ? <PartHeader part={item.part} /> : null}
                 <ItemHeading
                   variant="single"
                   label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}
@@ -851,7 +862,8 @@ export function ExamRunner({
                   flagged={flaggedHere}
                   compact={taskSplit}
                 />
-                {item.stimulus?.kind === "LISTENING" ? (
+                {/* A speaking task with a recording as its source plays it in its own column, before the preparation time. */}
+                {item.stimulus?.kind === "LISTENING" && item.content.kind !== "SPEAKING" ? (
                   <div className="mb-6">
                     <ListeningPlayer
                       // One player per question: the next recording never draws the last one's open player for a frame.
@@ -864,6 +876,7 @@ export function ExamRunner({
                       heading={listeningHeading}
                       gateKey={gateKey(token, cur.position, item.sequence)}
                     />
+                    <StimulusImages sequence={item.sequence} images={item.stimulus.images} className="mt-4" />
                     <ScratchPad token={token} sectionPosition={cur.position} padKey={`item-${item.sequence}`} />
                   </div>
                 ) : null}
@@ -877,7 +890,8 @@ export function ExamRunner({
                     onChange={change}
                     engine={engine}
                     onPhaseChange={(phase) => setSpeakingPhase(phase ? { sequence: item.sequence, phase } : null)}
-                    courseTest={state.mode === "COURSE_TEST"}
+                    // A Teil Abschlusstest is a COURSE_TEST too, but it is not the course test: no mascot there.
+                    courseTest={state.mode === "COURSE_TEST" && !state.teil}
                   />
                 ) : (
                   <ListeningStems active={item.stimulus?.kind === "LISTENING"} token={token} sectionPosition={cur.position} contentKey={stemsContentKey("item", item.sequence)}>
