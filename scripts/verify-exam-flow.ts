@@ -31,6 +31,8 @@
  * such as `--teil B1,B2` picks levels), with the modules the database has stock for (or `--modules L,H`). Only on a
  * throw-away copy whose name ends in `_teil` or `_check`:
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_p1_check pnpm verify:exam --teil B2
+ * The picture check reads the bank's pictures from storage (`LOCAL_STORAGE_DIR`, default `./.storage`); in a git
+ * worktree point it at the main checkout's `.storage`. Nothing is written there.
  */
 import "dotenv/config";
 import { refuseUnlessWorkingDb } from "../src/db/working-db-guard";
@@ -605,15 +607,23 @@ class StopAt extends Error {
 }
 
 /**
- * The Teil exam end to end (plan 2026-12-04, P1.8), per level: a published exam whose config is the Teil snapshot of
- * the level and the stocked modules (`teilSnapshot(freezeTeil(...))`, the shape an invitation freezes), an invitation
- * through `createInvitation`, a scripted student through every module, then the checks. A two-sitting exam stops at
- * the second device check and passes it through the real route (an old reference photo refused, a new one accepted).
- * A second invitation for the same student checks the draw around seen sets and the closing of an abandoned attempt.
+ * The Teil exam end to end (plan 2026-12-04, P1.8), per level, with the stocked modules (or `--modules`):
+ *  - invitations made the way the invite wizard's action makes them (P6: route on the stock, the published Teil exam,
+ *    `createInvitation` with the frozen config), checked to be exactly the snapshot the engine plans from;
+ *  - a scripted student through every module (a two-sitting exam stops at the second device check and passes it
+ *    through the real route: an old reference photo refused, a new one accepted), with the candidate payload checked
+ *    against the served snapshots (parts, form layout, speaking steps, picture slots, part dividers);
+ *  - a second invitation for the same student: the draw around seen sets and the closing of an abandoned attempt;
+ *  - an Abschlusstest with nothing written or said: rule proposals, the teacher's confirm and short-answer check
+ *    through the P4 cores, finalize (never by the engine), then the German report, the student's copy and finished
+ *    page, the CRM result and the student list from the final row;
+ *  - a text with pictures through the candidate image route;
+ *  - at B2 and C1, a verification whose second sitting is never sat: ended by the teacher, closed as partial,
+ *    finalized and reported over the modules sat.
  * Prints counts and part ids only, never set content or keys.
  */
 async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
-  const { and, eq } = await import("drizzle-orm");
+  const { and, eq, sql } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { createInvitation } = await import("../src/server/invite");
@@ -622,8 +632,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
   const { candidateSafe } = await import("../src/lib/candidate-safe");
   const { BAND_CENTER } = await import("../src/lib/exam/cefr");
   const { mulberry32 } = await import("../src/lib/exam/adaptive");
-  const { defaultBlueprint } = await import("../src/lib/exam/blueprint");
-  const { freezeTeil, teilModuleMinutes, teilSnapshot, teilSpeakingMinutes, TEIL_MODULE_ORDER } = await import("../src/lib/exam/teil/config");
+  const { freezeTeil, resolvedTeil, teilModuleMinutes, teilSnapshot, teilSpeakingMinutes, TEIL_MODULE_ORDER } = await import("../src/lib/exam/teil/config");
   const { TEIL_LEVELS, TEIL_SECTION } = await import("../src/lib/exam/teil/types");
   const { teilStockCounts } = await import("../src/server/teil-sets");
   const { teilSetsSeenBy } = await import("../src/server/exam-exposure");
@@ -631,17 +640,56 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
   const { isProctored } = await import("../src/lib/proctor/policy");
   const { NextRequest } = await import("next/server");
   const deviceCheckRoute = await import("../src/app/api/c/[token]/device-check/route");
+  const { teilLevelPlans, teilRowLevel, teilTargetOf } = await import("../src/app/(manager)/exam/students/new/teil-plan");
+  const { teilLevelsStock } = await import("../src/lib/exam/teil/stock");
+  const { teilExamTemplate, TEIL_FINAL_TEMPLATE_KEY } = await import("../src/lib/exam/teil/templates");
+  const { ensureTemplateBlueprint, canonicalJson } = await import("../src/server/template-blueprint");
+  const { COURSE_TESTS } = await import("../src/lib/exam/course/catalog");
+  const { COURSE_KEYS } = await import("../src/lib/exam/course/types");
+  const { courseTemplateKey } = await import("../src/lib/exam/course/template-keys");
+  const { candidateExamName } = await import("../src/lib/exam/candidate-exam-name");
 
   const [org] = await db.select().from(s.organizations).limit(1);
   if (!org) throw new Error("no organisation in this database");
-  const [published] = await db
-    .select()
-    .from(s.examBlueprints)
-    .where(and(eq(s.examBlueprints.orgId, org.id), eq(s.examBlueprints.mode, "LEVEL_VERIFICATION"), eq(s.examBlueprints.status, "PUBLISHED")))
-    .limit(1);
-  const base = published?.config ?? defaultBlueprint("LEVEL_VERIFICATION");
-  const proctored = isProctored(base.proctoring);
+  const [teacher] = await db.select().from(s.users).where(eq(s.users.orgId, org.id)).limit(1);
+  if (!teacher) throw new Error("no user in this organisation");
   const stock = await teilStockCounts(org.id);
+
+  /**
+   * An invitation as the invite wizard's action makes it (plan P6.4, `inviteTeil`): the exam choice's Teil target, the
+   * route on the server's own stock count, the published Teil exam of the purpose (`ensureTemplateBlueprint`), and
+   * `createInvitation` with the frozen level and modules. The session, the mail and the page cache are left out.
+   */
+  const p6Invite = async (purpose: "VERIFICATION" | "FINAL", level: TeilLevel, modules: TeilSkill[], email: string, fullName: string) => {
+    const finalCourse = COURSE_KEYS.find((k) => COURSE_TESTS[k].kind === "FINAL" && COURSE_TESTS[k].level === level);
+    const choice = purpose === "VERIFICATION" ? "level-check" : finalCourse ? courseTemplateKey(finalCourse) : TEIL_FINAL_TEMPLATE_KEY;
+    const target = teilTargetOf(choice, purpose === "FINAL" ? { level } : null);
+    if (!target) throw new Error(`no Teil target for ${choice}`);
+    const levels = [teilRowLevel(target, purpose === "VERIFICATION" ? level : null)];
+    const [plan] = teilLevelPlans({ target, levels, request: { modules, preferOld: false }, stock: teilLevelsStock(await teilStockCounts(org.id)) });
+    if (plan.route.engine !== "TEIL") throw new Error(`${purpose} ${level}: routed to ${plan.route.engine}`);
+    const ensured = await ensureTemplateBlueprint(org.id, teacher.id, teilExamTemplate(purpose), "tr");
+    if (!ensured.ok) throw new Error(ensured.code);
+    const teil = freezeTeil(purpose, level, plan.route.modules);
+    const made = await createInvitation({ orgId: org.id, blueprintId: ensured.blueprint.id, fullName, email, claimedLevel: purpose === "VERIFICATION" ? level : null, locale: "de", invitedBy: teacher.id, teil });
+    if (!made.ok) throw new Error(made.code);
+    return { ...made, teil, blueprint: ensured.blueprint, plan, choice };
+  };
+  /** The student's copy is exactly what the engine plans from: `teilSnapshot` of the published Teil exam and the frozen config. */
+  const checkInvitation = async (inv: Awaited<ReturnType<typeof p6Invite>>) => {
+    const [exam] = await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, inv.assessmentId));
+    const snap = exam.blueprintSnapshot;
+    const expectedMode = inv.teil.purpose === "VERIFICATION" ? "LEVEL_VERIFICATION" : "COURSE_TEST";
+    const sameSnapshot = canonicalJson(snap) === canonicalJson(teilSnapshot(inv.blueprint.config, inv.teil));
+    const sameConfig = canonicalJson(resolvedTeil(snap)) === canonicalJson(inv.teil);
+    const clocks = snap.sections.filter((x) => x.enabled).reduce((n, x) => n + x.durationMinutes, 0);
+    const shown = candidateExamName(exam.blueprintName, "en");
+    const line = `${inv.choice} -> ${inv.teil.purpose} ${inv.teil.level} [${inv.teil.modules.join(" ")}], ${exam.mode}, claim ${exam.claimedLevel ?? "-"}, "${exam.blueprintName}" (student reads "${shown}"), ${clocks} min (wizard said ${inv.plan.minutes})`;
+    const nameOk = inv.teil.purpose === "FINAL" ? shown === `Abschlusstest ${inv.teil.level}` : exam.blueprintName.length > 0;
+    if (sameSnapshot && sameConfig && exam.mode === expectedMode && exam.claimedLevel === (inv.teil.purpose === "VERIFICATION" ? inv.teil.level : null) && !snap.course && nameOk && clocks === inv.plan.minutes) ok(`invited as the wizard does: ${line}`);
+    else bad(`invitation: ${line}; snapshot ${sameSnapshot}, frozen config ${sameConfig}, course ${!!snap.course}, name ${nameOk}`);
+    return snap;
+  };
   const forbiddenNames = ["answerKey", "answer_key", "\"key\"", "rubric", "contentPoints", "difficulty", "skillTag", "explanation", "itemSnapshot", "audioKey", "thetaAfter", "isCorrect", "storageKey", "bank/images/", "bank/audio/", "setKey", "accepted"];
 
   const postDeviceCheck = async (rawToken: string) => {
@@ -650,11 +698,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     });
     return { status: res.status, body: (await res.json()) as Record<string, unknown> };
   };
-  const invite = async (level: TeilLevel, blueprintId: string, email: string) => {
-    const made = await createInvitation({ orgId: org.id, blueprintId, fullName: `Verify Teil ${level}`, email, claimedLevel: level, locale: "de", invitedBy: null });
-    if (!made.ok) throw new Error(made.code);
-    return made;
-  };
+  const invite = (level: TeilLevel, modules: TeilSkill[], email: string) => p6Invite("VERIFICATION", level, modules, email, `Verify Teil ${level}`);
   const student = (level: TeilLevel, onState: (st: CandidateState) => void, stopAfterSections?: number) => ({
     theta: BAND_CENTER[level],
     rng: mulberry32(level.charCodeAt(0) * 31 + level.charCodeAt(1)),
@@ -663,16 +707,284 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     onState,
     stopAfterSections,
   });
-  /** Runs the student until `stop` says so (returns that state) or the end (returns the last state). */
-  const runUntil = async (rawToken: string, level: TeilLevel, onState: (st: CandidateState) => void, stop: (st: CandidateState) => boolean) => {
+  /** Runs the student until `stop` says so (returns that state) or the end (returns the last state). `stronger`: logits above the level's centre. */
+  const runUntil = async (rawToken: string, level: TeilLevel, onState: (st: CandidateState) => void, stop: (st: CandidateState) => boolean, stronger = 0) => {
     try {
-      return await simulateStudent(rawToken, student(level, (st) => {
+      const scripted = student(level, (st) => {
         onState(st);
         if (stop(st)) throw new StopAt(st);
-      }));
+      });
+      return await simulateStudent(rawToken, { ...scripted, theta: scripted.theta + stronger });
     } catch (e) {
       if (e instanceof StopAt) return e.state;
       throw e;
+    }
+  };
+
+  const { confirmTeilGradingAs, closeTeilResultAs, endTeilSittingAs, markTeilShortsCheckedAs } = await import("../src/server/teil-decisions");
+  const { finalizeResult, recomputeResult } = await import("../src/lib/exam-results");
+  const { RULE_MODEL } = await import("../src/lib/exam/grade-answer");
+  const { finalizeBlockers, finalizeChecklist } = await import("../src/lib/exam/finalize-blockers");
+  const { FORM_SKILL_TAG } = await import("../src/lib/exam/types");
+  const { teilUnits } = await import("../src/lib/exam/teil/format");
+  const { teilChecklistTasks, teilResultView, unmatchedShortAnswers } = await import("../src/components/panel/teil/model");
+  const { buildTeilReport } = await import("../src/components/panel/report/teil-model");
+  const { TeilReportSheet } = await import("../src/components/panel/report/teil-report-sheet");
+  const { StudentSheet } = await import("../src/components/candidate/exam/student-sheet");
+  const { studentTeilResult } = await import("../src/lib/exam/teil/student-view");
+  const { atLeast, TEIL_PASS_SHARE } = await import("../src/lib/exam/teil/scoring");
+  const { loadResultView, listStudents } = await import("../src/server/panel");
+  const { loadAcceptances } = await import("../src/server/result-review");
+  const { integrationResultOf } = await import("../src/lib/exam/integration");
+  const { resolveSigningSecret } = await import("../src/lib/signing-secret");
+  const { managerT } = await import("../src/i18n/manager");
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const EM_DASH = String.fromCharCode(0x2014);
+  const formOf = (fields: Record<string, string>) => {
+    const data = new FormData();
+    for (const [k, v] of Object.entries(fields)) data.set(k, v);
+    return data;
+  };
+  const resultOf = async (attemptId: string) => (await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attemptId)))[0];
+  /** What the result page's rail reads: the blockers and the checklist from the same rows (teil-result-page.tsx). */
+  const railOf = async (assessmentId: string) => {
+    const view = (await loadResultView(org.id, assessmentId))!;
+    const ended = !!view.attempt?.completedAt || !!view.attempt?.terminatedAt;
+    const computed = view.result?.computed ?? null;
+    const blockers = finalizeBlockers(computed, ended);
+    const checklist = finalizeChecklist({
+      sections: view.sections,
+      computed,
+      submitted: new Set(view.runs.filter((r) => r.submittedAt).map((r) => r.section)),
+      tasks: teilChecklistTasks(view.sections, view.responses, view.runs, view.gradings),
+    });
+    const acceptances = await loadAcceptances(org.id, view.responses.map((r) => r.id));
+    const shorts = unmatchedShortAnswers(view.responses, acceptances);
+    return { view, computed, blockers, checklist, shorts };
+  };
+  const codes = (bs: ReadonlyArray<{ code: string }>) => bs.map((b) => b.code).join(",") || "none";
+
+  /** Finalized: the German report and the student's copy from the final row, the student's own finished page, the CRM and the list. */
+  const afterFinal = async (inv: Awaited<ReturnType<typeof p6Invite>>, attemptId: string, expectPartial: boolean) => {
+    const final = await resultOf(attemptId);
+    const teilFinal = final.computed?.teil;
+    const frozen = canonicalJson(final.computed);
+    await recomputeResult(attemptId);
+    if (canonicalJson((await resultOf(attemptId)).computed) === frozen) ok("a recompute after FINAL leaves the signed result as it was (D16)");
+    else bad("a recompute rewrote a FINAL Teil result");
+    await db.update(s.examResults).set({ releasedAt: new Date(), releasedBy: teacher.id, levelShown: true }).where(eq(s.examResults.id, final.id));
+
+    const built = buildTeilReport(
+      {
+        status: final.status,
+        schoolName: org.name,
+        studentName: `Verify ${inv.teil.level}`,
+        examDate: null,
+        teacherName: teacher.name,
+        finalizedAt: final.finalizedAt,
+        attemptId,
+        teil: teilFinal,
+        finalOutcome: final.finalOutcome,
+        skillOverrides: final.skillOverrides,
+      },
+      resolveSigningSecret(process.env),
+    );
+    if (!built.ok) {
+      bad("the German report refused a FINAL Teil result");
+    } else {
+      const m = built.model;
+      const sheet = renderToStaticMarkup(createElement(TeilReportSheet, { model: m, t: managerT("de"), locale: "de" }));
+      const partialOk = expectPartial ? m.evaluation.partialModules?.join(",") === "Lesen,Sprachbausteine,Hören" && m.evaluation.closed?.as === "PARTIAL" : m.evaluation.partialModules === null;
+      const line = `report: ${m.header.purpose} ${m.header.level}, ${m.skills.map((x) => `${x.name} ${x.points ?? "-"}/${x.weight}`).join(", ")}, total ${m.total.points}/${m.total.max}, ${m.evaluation.outcome}${m.evaluation.band ? ` ${m.evaluation.band}` : ""}${m.evaluation.recommendation ? `, next ${m.evaluation.recommendation}` : ""}${m.evaluation.partialModules ? `, partial over ${m.evaluation.partialModules.join(" + ")}` : ""}, ${m.parts.length} part rows`;
+      if (m.evaluation.outcome === final.finalOutcome && partialOk && !sheet.includes(EM_DASH) && !JSON.stringify(m).includes(EM_DASH) && sheet.includes(m.total.points)) ok(line);
+      else bad(`${line}; partial ${partialOk}, em-dash ${sheet.includes(EM_DASH)}`);
+    }
+
+    const [exam] = await db.select().from(s.examAssessments).where(eq(s.examAssessments.assessmentId, inv.assessmentId));
+    const shown = studentTeilResult(teilFinal, final.finalOutcome, exam.blueprintSnapshot.resultVisibility);
+    const resolved = await flow.resolveExamToken(inv.rawToken);
+    const state = resolved.ctx ? await flow.loadState(resolved.ctx) : null;
+    const safe = state ? (candidateSafe(state) as CandidateState) : null;
+    const own = safe?.finished?.result.teil;
+    if (shown && own && canonicalJson(own) === canonicalJson(shown) && shown.partial === expectPartial && safe?.finished?.result.levelShown === false && !!safe.teil)
+      ok(`the student's finished page carries the Teil result the report has (${shown.outcome}, ${shown.total}/${shown.max}, ${shown.skills.length} module(s)${shown.partial ? ", partial" : ""}), every field through candidateSafe, no level`);
+    else bad(`student view: own ${JSON.stringify(own)?.slice(0, 160)}, expected ${JSON.stringify(shown)?.slice(0, 160)}`);
+    if (safe?.finished?.result) {
+      const copy = renderToStaticMarkup(createElement(StudentSheet, { schoolName: org.name, studentName: "Verify", examName: "Abschlusstest", date: null, result: safe.finished.result, locale: "tr" }));
+      if (copy.includes('data-role="teil-outcome"') && !copy.includes(EM_DASH)) ok("the student's printable copy (tr) draws the Teil box");
+      else bad("the student's printable copy has no Teil box");
+    }
+
+    const crm = integrationResultOf({ mode: inv.teil.purpose === "VERIFICATION" ? "LEVEL_VERIFICATION" : "COURSE_TEST", claimedLevel: inv.teil.purpose === "VERIFICATION" ? inv.teil.level : null, result: { ...final, finalSkills: final.finalSkills } });
+    if (crm?.scores && crm.outcome === final.finalOutcome) ok(`CRM result: ${crm.outcome}, ${crm.scores.total}/${crm.scores.max}`);
+    else bad(`CRM result: ${JSON.stringify(crm)?.slice(0, 200)}`);
+    const row = (await listStudents(org.id)).find((r) => r.assessmentId === inv.assessmentId);
+    if (row?.teil?.final && row.teil.outcome === final.finalOutcome && row.outcome === final.finalOutcome) ok(`the student list shows it final: ${row.teil.outcome}, ${row.teil.total}/${row.teil.max}`);
+    else bad(`student list row: ${JSON.stringify(row?.teil)?.slice(0, 200)}, outcome ${row?.outcome}`);
+  };
+
+  /**
+   * The teacher's path on a full Abschlusstest with nothing written or said: rule proposals (never a model call), the
+   * teacher confirms every task's bands through the P4 core, checks the short answers if they decide anything,
+   * finalizes, and everything after it is built from the final row.
+   */
+  const teacherRun = async (level: TeilLevel, modules: TeilSkill[]) => {
+    console.log(`     Abschlusstest ${level}, teacher's path (nothing written or said)`);
+    const inv = await p6Invite("FINAL", level, modules, `teil-final-${level.toLowerCase()}-${Date.now()}@example.com`, `Verify Abschluss ${level}`);
+    await checkInvitation(inv);
+    const end = await simulateStudent(inv.rawToken, { ...student(level, () => undefined), writing: () => "", speaking: () => "" });
+    if (end.step !== "DONE") return bad(`the Abschlusstest ended on ${end.step}`);
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+
+    let rail = await railOf(inv.assessmentId);
+    const tasks = rail.view.responses.filter((r) => r.itemSnapshot.type === "WRITING_PROMPT" || r.itemSnapshot.type === "SPEAKING_PROMPT");
+    const forms = rail.view.responses.filter((r) => r.itemSnapshot.skillTag === FORM_SKILL_TAG);
+    const gradingOf = (id: string) => rail.view.gradings.find((g) => g.itemResponseId === id);
+    const byRule = tasks.filter((r) => gradingOf(r.id)?.status === "AI_PROPOSED" && gradingOf(r.id)?.teilProposal?.byRule === "EMPTY" && gradingOf(r.id)?.aiModel === RULE_MODEL);
+    if (tasks.length > 0 && byRule.length === tasks.length && forms.every((r) => !gradingOf(r.id))) ok(`${tasks.length} empty task(s) got rule proposals (band 0, no model call)${forms.length ? `; the form (${forms.length}) has no grading row` : ""}`);
+    else bad(`gradings: ${byRule.length} of ${tasks.length} by rule, forms graded ${forms.filter((r) => !!gradingOf(r.id)).length}`);
+    const undecided = rail.blockers.find((b) => b.code === "UNDECIDED");
+    if (rail.view.result?.status === "AWAITING_REVIEW" && undecided) ok(`before the teacher: ${rail.view.result.status}, finalize waits for ${codes(rail.blockers)}`);
+    else bad(`before the teacher: ${rail.view.result?.status}, blockers ${codes(rail.blockers)}`);
+
+    for (const r of tasks) {
+      const g = gradingOf(r.id)!;
+      const out = await confirmTeilGradingAs(teacher, formOf({ gradingId: g.id, tab: r.itemSnapshot.section }));
+      if (out.assessmentId === null || out.error || !out.changed) bad(`confirm ${r.itemSnapshot.teil?.part}: ${JSON.stringify(out)}`);
+    }
+    const again = await confirmTeilGradingAs(teacher, formOf({ gradingId: gradingOf(tasks[0].id)!.id, tab: tasks[0].itemSnapshot.section }));
+    rail = await railOf(inv.assessmentId);
+    const decided = rail.view.gradings.filter((g) => g.status === "CONFIRMED" && g.decider === "TEACHER" && !!g.teilBands).length;
+    const ws = (["WRITING", "SPEAKING"] as const).filter((x) => rail.computed?.skills[x]);
+    if (decided === tasks.length && ws.every((x) => rail.computed?.skills[x]?.decider === "TEACHER") && again.assessmentId !== null && !again.changed)
+      ok(`the teacher confirmed ${decided} task(s) through the P4 core; ${ws.join(", ")} decided by the teacher; a second confirm changes nothing`);
+    else bad(`after confirming: ${decided} of ${tasks.length} decided, deciders ${ws.map((x) => rail.computed?.skills[x]?.decider).join(",")}`);
+
+    // The Teil tallies and the item scores the engine stored at each answer (what the module tabs show) agree, unit by unit.
+    const tallies = (rail.computed?.teil?.parts ?? []).filter((p) => p.kind === "OBJECTIVE" && p.served);
+    const drift = tallies.flatMap((p) => {
+      const rows = rail.view.responses.filter((r) => r.itemSnapshot.teil?.part === p.part);
+      const scored = rows.reduce((n, r) => n + (r.score ?? 0) * teilUnits(r.itemSnapshot), 0);
+      const units = rows.reduce((n, r) => n + teilUnits(r.itemSnapshot), 0);
+      return Math.abs(scored - p.right) < 1e-6 && units === p.units ? [] : [`${p.part} tally ${p.right}/${p.units}, item scores ${scored}/${units}`];
+    });
+    if (drift.length === 0) ok(`the ${tallies.length} objective part tallies match the stored item scores unit by unit`);
+    else bad(`tallies and item scores disagree: ${drift.join("; ")}`);
+
+    const shortCheck = rail.computed?.teil?.shortCheck;
+    if (shortCheck && rail.shorts.length === shortCheck.unmatched) ok(`the short-answer list shows exactly the ${shortCheck.unmatched} answer(s) the result counts (decisive ${shortCheck.decisive})`);
+    else bad(`short answers: list ${rail.shorts.length}, result counts ${shortCheck?.unmatched}`);
+    if (rail.blockers.some((b) => b.code === "SHORT_CHECK")) {
+      const out = await markTeilShortsCheckedAs(teacher, { assessmentId: inv.assessmentId });
+      rail = await railOf(inv.assessmentId);
+      if (out.assessmentId !== null && out.changed && !rail.blockers.some((b) => b.code === "SHORT_CHECK")) ok("the decisive short answers marked checked: that blocker is gone");
+      else bad(`marking short answers checked: ${JSON.stringify(out)}, blockers ${codes(rail.blockers)}`);
+    }
+    const notDone = rail.checklist.rows.filter((r) => r.state !== "done").map((r) => `${r.section}:${r.state}`);
+    if (rail.blockers.length === 0 && notDone.length === 0) ok(`nothing blocks finalize; checklist ${rail.checklist.done}/${rail.checklist.total} done`);
+    else bad(`before finalize: blockers ${codes(rail.blockers)}, checklist not done ${notDone.join(" ")}`);
+    const tv = teilResultView({ computed: rail.computed, final: false, finalOutcome: null, locale: "de", config: inv.teil });
+    // Nothing blocks now, and still the engine itself may not sign it (D9: a teacher finalizes every Teil result).
+    const engine = await finalizeResult(attempt.id, null, null);
+    if (!engine.ok && (await resultOf(attempt.id)).status !== "FINAL") ok(`with nothing blocking, the engine still cannot finalize a Teil result (${engine.code}, D9)`);
+    else bad("the engine finalized a Teil result");
+    const done = await finalizeResult(attempt.id, teacher.id, null);
+    const final = await resultOf(attempt.id);
+    if (done.ok && final.status === "FINAL" && final.finalOutcome === rail.computed?.teil?.outcome && Object.keys(final.finalSkills ?? {}).length === 0 && final.finalOverall === null)
+      ok(`finalized by the teacher: ${final.finalOutcome} (panel headline ${tv.headline}, ${tv.total ?? "-"} / ${tv.max}), no level frozen`);
+    else bad(`finalize: ${JSON.stringify(done)}, status ${final.status}, outcome ${final.finalOutcome}, skills ${JSON.stringify(final.finalSkills)}`);
+    if (done.ok) await afterFinal(inv, attempt.id, false);
+  };
+
+  /**
+   * A two-sitting exam whose second sitting is never sat: the teacher ends it (P4 core), the result is open with
+   * Schreiben and Sprechen not sat, the teacher closes it as partial, and the 70 % rule runs over the modules sat.
+   */
+  const partialRun = async (level: TeilLevel, modules: TeilSkill[]) => {
+    console.log(`     ${level} verification, second sitting never sat, closed as partial`);
+    const inv = await p6Invite("VERIFICATION", level, modules, `teil-partial-${level.toLowerCase()}-${Date.now()}@example.com`, `Verify Partial ${level}`);
+    await checkInvitation(inv);
+    // A strong student this time, so the partial result can pass and the band, the report and the CRM take that path.
+    const stop = await runUntil(inv.rawToken, level, () => undefined, (st) => st.step === "CHECK" && st.teil?.sitting === 2, 2.5);
+    if (stop.step !== "CHECK") return bad(`expected the second-sitting check, got ${stop.step}`);
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+    let rail = await railOf(inv.assessmentId);
+    if (rail.blockers[0]?.code === "RUNNING") ok("between the sittings finalize waits (RUNNING)");
+    else bad(`between the sittings: blockers ${codes(rail.blockers)}`);
+    const ended = await endTeilSittingAs(teacher, { assessmentId: inv.assessmentId });
+    const [link] = await db.select().from(s.assessmentLinks).where(eq(s.assessmentLinks.assessmentId, inv.assessmentId));
+    rail = await railOf(inv.assessmentId);
+    const teilNow = rail.computed?.teil;
+    const notSat = teilNow?.notSat.join(",") ?? "";
+    if (ended.assessmentId !== null && ended.changed && link.status === "COMPLETED" && teilNow?.open && notSat === "W,S" && codes(rail.blockers) === "OPEN_MODULES")
+      ok(`the teacher ended the second sitting: link ${link.status}, result open, not sat ${notSat}, finalize waits for OPEN_MODULES`);
+    else bad(`ending the sitting: ${JSON.stringify(ended)}, link ${link.status}, open ${teilNow?.open}, notSat ${notSat}, blockers ${codes(rail.blockers)}`);
+    const resolved = await flow.resolveExamToken(inv.rawToken);
+    const state = resolved.ctx ? await flow.loadState(resolved.ctx) : null;
+    if (state?.step === "DONE" && state.finished?.result.waitingFor) ok(`the student's link now shows the end, waiting for the teacher (${state.finished.result.waitingFor})`);
+    else bad(`student after the sitting was ended: ${state?.step} ${state?.finished?.result.waitingFor}`);
+
+    const short = await closeTeilResultAs(teacher, { assessmentId: inv.assessmentId, as: "PARTIAL", reason: "ab" });
+    const closed = await closeTeilResultAs(teacher, { assessmentId: inv.assessmentId, as: "PARTIAL", reason: "Zweite Sitzung entfällt (Krankheit)" });
+    rail = await railOf(inv.assessmentId);
+    const t = rail.computed?.teil;
+    const counted = t?.skills.filter((x) => x.sat) ?? [];
+    const rule = t && t.total !== null ? (atLeast(t.total, TEIL_PASS_SHARE * t.max) && counted.every((x) => x.reached) ? "PASS" : "FAIL") : null;
+    if (short.assessmentId !== null && short.error === "reason" && closed.assessmentId !== null && closed.changed && t && !t.open && t.closedAs === "PARTIAL" && t.max === 100 && t.outcome === rule)
+      ok(`closed as partial (a two-letter reason refused): ${counted.map((x) => x.skill).join(" + ")} count, ${t.total?.toFixed(2)} of ${t.max}, ${t.outcome} by the 70 % rule${t.band ? ` (${t.band})` : ""}`);
+    else bad(`closing: ${JSON.stringify(short)} / ${JSON.stringify(closed)}, open ${t?.open}, closedAs ${t?.closedAs}, max ${t?.max}, outcome ${t?.outcome} vs rule ${rule}`);
+    if (rail.blockers.some((b) => b.code === "SHORT_CHECK")) await markTeilShortsCheckedAs(teacher, { assessmentId: inv.assessmentId });
+    rail = await railOf(inv.assessmentId);
+    const done = await finalizeResult(attempt.id, teacher.id, null);
+    const final = await resultOf(attempt.id);
+    if (done.ok && final.status === "FINAL" && final.finalOutcome === t?.outcome) ok(`finalized as a partial result: ${final.finalOutcome}`);
+    else bad(`partial finalize: ${JSON.stringify(done)}, blockers ${codes(rail.blockers)}, status ${final.status}`);
+    if (done.ok) await afterFinal(inv, attempt.id, true);
+  };
+
+  /**
+   * A text with pictures (an official sign or chart, spec step 1): the same student is invited to the part's module
+   * until the draw serves that set (unseen sets come first, so at most once per set), then the candidate payload's
+   * picture slots are asked for through the candidate image route, in process.
+   */
+  const imageRoute = await import("../src/app/api/c/[token]/exam/image/[position]/[sequence]/[slot]/route");
+  const pictureRun = async (level: TeilLevel, modules: TeilSkill[]) => {
+    const parts = await db
+      .selectDistinct({ part: s.teilSets.part })
+      .from(s.stimuli)
+      .innerJoin(s.teilSets, eq(s.teilSets.id, s.stimuli.teilSetId))
+      .where(and(eq(s.teilSets.level, level), eq(s.teilSets.status, "APPROVED"), sql`jsonb_array_length(coalesce(${s.stimuli.images}, '[]'::jsonb)) > 0`));
+    const frozen = freezeTeil("VERIFICATION", level, TEIL_MODULE_ORDER);
+    for (const { part } of parts) {
+      const skill = frozen.parts.find((p) => p.id === part)?.skill;
+      if (!skill || !modules.includes(skill)) continue;
+      const email = `teil-pictures-${level.toLowerCase()}-${Date.now()}@example.com`;
+      const sets = stock.filter((x) => x.level === level && x.part === part).reduce((n, x) => Math.max(n, x.sets), 0);
+      let found: { token: string; st: CandidateState } | null = null;
+      for (let i = 0; i <= sets && !found; i++) {
+        const inv = await p6Invite("VERIFICATION", level, [skill], email, `Verify Pictures ${level}`);
+        const st = await runUntil(inv.rawToken, level, () => undefined, (x) => x.step === "DONE" || (x.step === "ITEM" && !!x.current?.item?.stimulus?.images?.length));
+        if (st.step === "ITEM") found = { token: inv.rawToken, st };
+      }
+      if (!found) {
+        bad(`${part}: no text with pictures served over ${sets + 1} invitations of one student`);
+        continue;
+      }
+      const cur = found.st.current!;
+      const slots = cur.item!.stimulus!.images!.map((x) => x.slot);
+      const call = (slot: string) => {
+        const params = { token: found!.token, position: String(cur.position), sequence: String(cur.item!.sequence), slot };
+        return imageRoute.GET(new NextRequest(`http://localhost:3100/api/c/${params.token}/exam/image/${params.position}/${params.sequence}/${slot}`), { params: Promise.resolve(params) });
+      };
+      const answers = await Promise.all(slots.map(async (slot) => {
+        const res = await call(slot);
+        const bytes = Buffer.from(await res.arrayBuffer());
+        return res.status === 200 && res.headers.get("content-type") === "image/webp" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+      }));
+      const unknown = await call(`s${slots.length}`);
+      if (answers.every(Boolean) && unknown.status === 404) ok(`${part}: the text's ${slots.length} picture(s) reach the student as slots ${slots.join(" ")} and the image route serves each as image/webp (one more slot: 404)`);
+      else bad(`${part}: picture slots ${slots.join(" ")} served ${answers.join(",")}, unknown slot ${unknown.status}`);
     }
   };
 
@@ -694,14 +1006,10 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
       console.log("       no module has stock at this level: nothing to run");
       continue;
     }
-    const teil = freezeTeil("VERIFICATION", level, modules);
-    const config = teilSnapshot(base, teil);
-    const [bp] = await db
-      .insert(s.examBlueprints)
-      .values({ orgId: org.id, name: `Verify Teil ${level}`, mode: "LEVEL_VERIFICATION", status: "PUBLISHED", publishedAt: new Date(), config })
-      .returning();
     const email = `teil-${level.toLowerCase()}-${Date.now()}@example.com`;
-    const first = await invite(level, bp.id, email);
+    const first = await invite(level, modules, email);
+    const teil = first.teil;
+    const proctored = isProctored((await checkInvitation(first)).proctoring);
     const states: CandidateState[] = [];
     const record = (st: CandidateState) => states.push(candidateSafe(st) as CandidateState);
     const secondCheck = teil.sittings === 2 && proctored;
@@ -789,6 +1097,42 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (playsMissing.length === 0) ok(`every Hören clip carries a play limit (part:plays ${[...new Set(hoeren.map((x) => `${x.teil!.part}:${x.stimulus?.maxPlays}`))].join(" ") || "none served"})`);
     else bad(`${playsMissing.length} Hören clips without a play limit`);
 
+    // What the candidate screens read (plan P3) is what the engine and safe.ts sent: the part of every item, the form
+    // layout, the speaking steps, the pictures of a text, the parts of every module and the part of every strip cell.
+    const sectionOfRun = new Map(runs.map((r) => [r.id, r.section]));
+    const snapAt = new Map(responses.map((r) => [`${sectionOfRun.get(r.runId)}#${r.sequence}`, r.snapshot]));
+    const shownItems = states.flatMap((st) => [st.current?.item, ...(st.current?.group ?? [])].filter((x): x is NonNullable<typeof x> => !!x));
+    const payloadFaults: string[] = [];
+    const seenKinds = new Set<string>();
+    for (const item of shownItems) {
+      const snap = snapAt.get(`${item.section}#${item.sequence}`);
+      if (!snap?.teil) continue;
+      if (item.part?.id !== snap.teil.part || !item.part.label || item.part.title !== snap.teil.title) payloadFaults.push(`part of ${item.section} ${item.sequence}`);
+      if (snap.skillTag === FORM_SKILL_TAG) {
+        seenKinds.add("form");
+        if (!(item.content.kind === "GAP" && item.content.layout === "FORM")) payloadFaults.push(`form layout ${item.sequence}`);
+      }
+      const steps = snap.content.kind === "SPEAKING" ? (snap.content.steps ?? []) : [];
+      if (steps.length) {
+        seenKinds.add("steps");
+        if (!(item.content.kind === "SPEAKING" && item.content.steps?.length === steps.length)) payloadFaults.push(`speaking steps ${item.sequence}`);
+      }
+      const pictures = snap.stimulus?.images ?? [];
+      if (pictures.length) {
+        seenKinds.add("pictures");
+        if (item.stimulus?.images?.map((x) => x.slot).join(",") !== pictures.map((_, i) => `s${i}`).join(",")) payloadFaults.push(`stimulus pictures ${item.sequence}`);
+      }
+    }
+    const summaryOk = states[0]?.sections.every((sec) => {
+      const want = teil.parts.filter((p) => TEIL_SECTION[p.skill] === sec.section);
+      return JSON.stringify(sec.parts?.map((p) => p.id)) === JSON.stringify(want.filter((p) => !p.deferred).map((p) => p.id)) && (sec.omittedParts?.length ?? 0) === want.filter((p) => p.deferred).length;
+    });
+    const navCells = states.flatMap((st) => st.current?.nav?.entries ?? []);
+    const navOk = navCells.length > 0 && navCells.every((e) => !!e.part);
+    if (payloadFaults.length === 0 && summaryOk && navOk)
+      ok(`the candidate payload names its parts: ${shownItems.length} items with their part${seenKinds.size ? ` (${[...seenKinds].join(", ")} checked)` : ""}, every module's parts and omitted parts, ${navCells.length} strip cells with a part`);
+    else bad(`candidate payload: ${payloadFaults.slice(0, 5).join("; ")}; module parts ${summaryOk}; strip cells with a part ${navOk}`);
+
     const bodies = states.map((st) => JSON.stringify(st)).join("\n");
     const hits = forbiddenNames.filter((n) => bodies.includes(n));
     if (hits.length === 0) ok(`no key, internal field, storage key or set key in ${states.length} states`);
@@ -812,7 +1156,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     else bad(`teilSetsSeenBy found ${seen.size} of ${servedKeys.size} served sets`);
 
     // The same student again: the first module draws around what was met, and walking away ends the attempt.
-    const second = await invite(level, bp.id, email);
+    const second = await invite(level, modules, email);
     const firstModule = TEIL_SECTION[TEIL_MODULE_ORDER.filter((m) => modules.includes(m))[0]];
     await runUntil(second.rawToken, level, () => undefined, (st) => st.step === "ITEM" && st.current?.section === firstModule);
     const [att2] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, second.assessmentId));
@@ -834,6 +1178,9 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (repeated === 0) ok(`the second exam draws ${avoidable} component(s) with spare sets around the sets met in the first`);
     else bad(`${repeated} of ${avoidable} components served a set met before although others were unseen`);
 
+    await teacherRun(level, modules);
+    await pictureRun(level, modules);
+
     if (modules.length < 2) {
       console.log("       one module only: the abandoned-attempt check needs two");
       continue;
@@ -851,7 +1198,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
 
     if (teil.sittings !== 2) continue;
     // A student who comes back for the second sitting after the link's last day: the attempt ends at the boundary.
-    const late = await invite(level, bp.id, `late-${email}`);
+    const late = await invite(level, modules, `late-${email}`);
     // Stopped in front of the second sitting: its check (proctored) or its first module's introduction.
     const boundary = await runUntil(late.rawToken, level, () => undefined, (st) => (st.step === "CHECK" || st.step === "SECTION_INTRO") && st.teil?.sitting === 2);
     const lateFirst = TEIL_MODULE_ORDER.filter((m) => modules.includes(m) && (m === "W" || m === "S")).map((m) => TEIL_SECTION[m])[0];
@@ -866,6 +1213,8 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (lateState?.step === "DONE" && lateAttempt.completedAt && !lateRuns.some((r) => r.section === lateFirst))
       ok(`a return after the link's last day ends the attempt at the sitting boundary (${lateFirst} not sat)`);
     else bad(`late return: step ${lateState?.step}, completed ${lateAttempt.completedAt}, runs ${lateRuns.map((r) => r.section).join(",")}`);
+
+    if (proctored && modules.some((m) => m === "W" || m === "S") && modules.some((m) => m !== "W" && m !== "S")) await partialRun(level, modules);
   }
 }
 
