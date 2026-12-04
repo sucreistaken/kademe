@@ -48,6 +48,13 @@ describe("GET /exam/image/[sequence]/[slot]", () => {
     expect(h.open).toHaveBeenCalledWith("bank/images/0123456789abcdef.webp");
   });
 
+  it("serves a picture of the item's text by its slot s0, s1 (a Teil stimulus picture)", async () => {
+    h.key = "bank/images/0123456789abcdef.webp";
+    const res = await call("3", "s1");
+    expect(res.status).toBe(200);
+    expect(h.lookup).toHaveBeenCalledWith({ assessment: { id: "a1" } }, 2, 3, "s1");
+  });
+
   it("uses one fixed rate limit bucket, not one per URL", async () => {
     await call("1", "p0");
     expect(h.options).toEqual({ rateKey: "exam-image" });

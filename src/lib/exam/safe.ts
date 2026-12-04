@@ -1,6 +1,6 @@
 import { playsAllowed } from "./listening-plays";
 import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
-import { textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
+import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
 import { writingLengthFields } from "./writing-length";
 
 /**
@@ -48,6 +48,8 @@ export type CandidateContent =
        * Never says which fits where.
        */
       pool?: string[];
+      /** A form (Teil format FORM): each prompt line "Label: {{id}}" is one labelled field. */
+      layout?: "FORM";
     }
   | {
       kind: "MATCHING";
@@ -57,11 +59,27 @@ export type CandidateContent =
   | { kind: "SHORT_TEXT"; maxChars: number }
   /** Length as the task gives it (writing-length.ts): a range, `minWords` alone, `aboutWords` alone or none. */
   | { kind: "WRITING"; minWords?: number; maxWords?: number; aboutWords?: number; studentPoints?: string[]; images?: CandidateImage[] }
-  | { kind: "SPEAKING"; thinkSeconds: number; answerSeconds: number; maxTakes: number; studentPoints?: string[]; images?: CandidateImage[] };
+  | {
+      kind: "SPEAKING";
+      thinkSeconds: number;
+      answerSeconds: number;
+      maxTakes: number;
+      studentPoints?: string[];
+      images?: CandidateImage[];
+      /** Sub-questions of one recording (Teil exams, plan D12), each with its own answer time; they add up to `answerSeconds`. */
+      steps?: Array<{ text: string; answerSeconds: number }>;
+    };
 
+/** `images`: the pictures of the text (signs, notices, charts), in reading order, slots "s0", "s1", ... */
 export type CandidateStimulus =
-  | { kind: "READING"; title: string; text: string }
-  | { kind: "LISTENING"; title: string; durationMs: number | null; playsLeft: number; maxPlays: number };
+  | { kind: "READING"; title: string; text: string; images?: CandidateImage[] }
+  | { kind: "LISTENING"; title: string; durationMs: number | null; playsLeft: number; maxPlays: number; images?: CandidateImage[] };
+
+/**
+ * The part of a Teil exam an item belongs to: the part id ("L2"), its German label ("Lesen 2") and the set's German
+ * title and instruction. Never the set's id, key or source.
+ */
+export type CandidatePart = { id: string; label: string; title: string; instruction: string };
 
 export type CandidateItem = {
   sequence: number;
@@ -74,6 +92,8 @@ export type CandidateItem = {
   answer: ItemAnswer | null;
   /** Speaking: recordings already made for this task. */
   takesUsed?: number;
+  /** A Teil exam's item: its part. Absent on every other exam. */
+  part?: CandidatePart;
 };
 
 /** The letter a matching target names itself by: "Anzeige A", "Abschnitt C", "B: Tobias Hahn". */
@@ -175,12 +195,42 @@ function studentPointsOf(snapshot: ItemSnapshot): { studentPoints: string[] } | 
 /** The slot of a task picture: its position in the task's `images`. */
 export const taskImageSlot = (index: number) => `p${index}`;
 
+/** The slot of a stimulus picture: its position in the stimulus's `images`. Never an alias ("o...") or a task slot. */
+export const stimulusImageSlot = (index: number) => `s${index}`;
+
+const STIMULUS_SLOT = /^s(\d{1,3})$/;
+
+/*
+ * The German name of a Teil part ("L2" -> "Lesen 2"). The same words as `teilPartLabel` (teil/labels.ts), written
+ * here because that module reads the whole Teil template, and this file is also bundled for the browser
+ * (safe.teil.test.ts pins the two together for every template part).
+ */
+const TEIL_PART_MODULE: Record<string, string> = { L: "Lesen", H: "Hören", SB: "Sprachbausteine", W: "Schreiben", S: "Sprechen" };
+
+/** "L2" -> "Lesen 2", "SB1" -> "Sprachbausteine 1"; anything else comes back unchanged. */
+export function teilPartLabelOf(partId: string): string {
+  const m = /^(SB|L|H|W|S)(\d+)$/.exec(partId);
+  return m ? `${TEIL_PART_MODULE[m[1]]} ${m[2]}` : partId;
+}
+
+const partOf = (snapshot: ItemSnapshot): { part: CandidatePart } | Record<string, never> =>
+  snapshot.teil
+    ? { part: { id: snapshot.teil.part, label: teilPartLabelOf(snapshot.teil.part), title: snapshot.teil.title, instruction: snapshot.teil.instruction } }
+    : {};
+
 /** The student's view of a picture: the slot instead of the key. Nothing else of the reference is copied. */
 const candidateImage = (image: ImageRef | undefined, slot: string): { image: CandidateImage } | Record<string, never> =>
   image ? { image: { slot, w: image.w, h: image.h, alt: image.alt } } : {};
 
 const taskImages = (images: ImageRef[] | undefined): { images: CandidateImage[] } | Record<string, never> =>
   images?.length ? { images: images.map((im, i) => ({ slot: taskImageSlot(i), w: im.w, h: im.h, alt: im.alt })) } : {};
+
+const stimulusImages = (images: ImageRef[] | undefined): { images: CandidateImage[] } | Record<string, never> =>
+  images?.length ? { images: images.map((im, i) => ({ slot: stimulusImageSlot(i), w: im.w, h: im.h, alt: im.alt })) } : {};
+
+/** Speaking sub-questions, copied field by field (text and answer time only). */
+const speakingSteps = (steps: Array<{ text: string; answerSeconds: number }> | undefined) =>
+  steps?.length ? { steps: steps.map((st) => ({ text: st.text, answerSeconds: st.answerSeconds })) } : {};
 
 const pickAnswer = (a: ItemAnswer | null, al: (id: string) => string): ItemAnswer | null =>
   a
@@ -232,6 +282,7 @@ export function toCandidateItem(
           choices: g.choices ? orderedChoices(g.choices, presentation.choiceOrder?.[g.id]) : null,
         })),
         // Only the rendering hints leave the server, never the skill tag itself.
+        ...(snapshot.skillTag === FORM_SKILL_TAG ? { layout: "FORM" as const } : {}),
         ...(kind === "CTEST" ? { attached: true as const } : {}),
         ...(kind === "CLOZE" ? { cloze: true as const } : {}),
         ...(kind === "OPEN" ? { open: true as const } : {}),
@@ -271,13 +322,14 @@ export function toCandidateItem(
         maxTakes: c.maxTakes,
         ...studentPointsOf(snapshot),
         ...taskImages(c.images),
+        ...speakingSteps(c.steps),
       };
       break;
   }
 
   let stimulus: CandidateStimulus | null = null;
   if (snapshot.stimulus?.section === "READING") {
-    stimulus = { kind: "READING", title: snapshot.stimulus.title, text: snapshot.stimulus.body };
+    stimulus = { kind: "READING", title: snapshot.stimulus.title, text: snapshot.stimulus.body, ...stimulusImages(snapshot.stimulus.images) };
   } else if (snapshot.stimulus?.section === "LISTENING") {
     // maxPlays 0 marks a practice item with no play limit to show; keep it 0.
     const allowed = extras.maxPlays <= 0 ? 0 : playsAllowed(extras.maxPlays, snapshot.stimulus.maxPlays);
@@ -287,6 +339,7 @@ export function toCandidateItem(
       durationMs: snapshot.stimulus.audioDurationMs,
       playsLeft: Math.max(0, allowed - (extras.playsUsed ?? 0)),
       maxPlays: allowed,
+      ...stimulusImages(snapshot.stimulus.images),
     };
   }
 
@@ -299,6 +352,7 @@ export function toCandidateItem(
     stimulus,
     answer: pickAnswer(answer, al),
     ...(extras.takesUsed !== undefined ? { takesUsed: extras.takesUsed } : {}),
+    ...partOf(snapshot),
   };
 }
 
@@ -363,9 +417,12 @@ export function unalias(presentation: Presentation, id: string): string | null {
 /**
  * Which picture of a snapshot a slot names, or null. Option and target slots
  * are the presentation's aliases (the ids the student already sees), task
- * slots are "p0", "p1", ... Used by the image route; the key never leaves it.
+ * slots are "p0", "p1", ..., the pictures of the item's text "s0", "s1", ...
+ * Used by the image route; the key never leaves it.
  */
 export function imageForSlot(snapshot: ItemSnapshot, presentation: Presentation, slot: string): ImageRef | null {
+  const fromText = STIMULUS_SLOT.exec(slot);
+  if (fromText) return snapshot.stimulus?.images?.[Number(fromText[1])] ?? null;
   const c = snapshot.content;
   if (c.kind === "CHOICE" || c.kind === "MATCHING") {
     const list: Array<{ id: string; image?: ImageRef }> = c.kind === "CHOICE" ? c.options : c.right;
