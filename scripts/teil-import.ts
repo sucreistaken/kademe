@@ -9,16 +9,18 @@
  * lengths, and uploads and writes nothing.
  *
  * Refuses a database whose name does not end in `_teil` or `_check` unless --allow-working-db (like the bank
- * top-up); the shared `kademe` database is always refused.
+ * top-up); the shared `kademe` database is refused, except on production with --production --confirm-db.
  *
  *   --org <id or name>    the organisation (default: the only one, an error when there are several)
  *   --allow-unverified    import OFFICIAL / PUBLISHER sets that have no agreed blind solve
  *   --allow-working-db    write to a local database not named *_teil / *_check
+ *   --production --confirm-db=<host:port/db>
+ *                         write to production (the go-live); the confirmation must equal DATABASE_URL's target
  *   --revive              bring back a key a teacher retired on the review list: its changed file becomes a new,
  *                         unreviewed version (without the flag such a file is refused RETIRED_BY_TEACHER)
  */
 import "dotenv/config";
-import { teilImportRefusal } from "../src/server/teil-import";
+import { teilDbMode, teilImportRefusal } from "../src/server/teil-import";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -35,10 +37,10 @@ async function main() {
   const consumed = new Set(orgFlag >= 0 ? [orgFlag, orgFlag + 1] : []);
   const root = args.find((a, i) => !a.startsWith("--") && !consumed.has(i));
   if (!root) {
-    console.error("Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db] [--revive]");
+    console.error("Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db | --production --confirm-db=<host:port/db>] [--revive]");
     process.exit(2);
   }
-  const refusal = teilImportRefusal(process.env.DATABASE_URL, args.includes("--allow-working-db"));
+  const refusal = teilImportRefusal(process.env.DATABASE_URL, teilDbMode(args));
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);

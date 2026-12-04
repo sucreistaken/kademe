@@ -986,9 +986,11 @@ pnpm teil:report --root <root> --markdown <file>   # coverage per level and part
 pnpm -s teil:dialog-blind <set.json> [--out <file>]                  # a dialogue's blind view for its reviewer (no database)
 pnpm -s teil:dialog-check <set.json> --samples <samples.json> [--record]   # route the reviewer's answers; --record writes the agreed review
 pnpm bank:tts [--dialog-only]          # voice clips and dialogue partner lines without audio (--dialog-only: the partner lines alone)
+pnpm teil:dialog-audio --export <map.json>              # every voiced partner line of the live sets (set key, content hash, item, turn, audio key)
+pnpm teil:dialog-audio --apply <map.json> [--dry-run]   # write that audio into the same sets imported into another database
 ```
 
-Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused), `--revive` (bring back a key a teacher retired, see "AI sets"). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
+Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused), `--production --confirm-db=<host:port/db>` (production, for the go-live: the confirmation must equal the target of DATABASE_URL, as for `bank:topup`; `teil:import`, `teil:audit`, `teil:tts`, `teil:report` and `teil:dialog-audio` take it), `--revive` (bring back a key a teacher retired, see "AI sets"). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
 
 `teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets; for a dialogue part also how many are voiced, and it lists the dialogue sets still without audio.
 

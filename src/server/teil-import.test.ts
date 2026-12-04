@@ -23,6 +23,7 @@ import {
   loadLiveSets,
   setRow,
   stimulusRows,
+  teilDbMode,
   teilImportRefusal,
   unservedSets,
   unvoicedSets,
@@ -192,6 +193,20 @@ describe("teilImportRefusal", () => {
     expect(teilImportRefusal(url("kademe"), true)).toMatch(/shared/);
     expect(teilImportRefusal(url("kademe_teil", "5432"), true)).toMatch(/5434/);
     expect(teilImportRefusal(undefined, true)).toMatch(/DATABASE_URL/);
+  });
+  it("reaches production only with --production and a matching --confirm-db, like the top-up", () => {
+    const prod = "postgresql://kademe:secret@127.0.0.1:5434/kademe";
+    const mode = (...args: string[]) => teilDbMode(args);
+    expect(teilImportRefusal(prod, mode("--production", "--confirm-db=127.0.0.1:5434/kademe"))).toBeNull();
+    expect(teilImportRefusal(prod, mode("--production"))).toMatch(/--confirm-db=127\.0\.0\.1:5434\/kademe/);
+    expect(teilImportRefusal(prod, mode("--production", "--confirm-db=127.0.0.1:5434/kademe_teil"))).toMatch(/does not match/);
+    expect(teilImportRefusal(prod, mode("--confirm-db=127.0.0.1:5434/kademe"))).toMatch(/only works together with --production/);
+    expect(teilImportRefusal(prod, mode("--production", "--allow-working-db", "--confirm-db=127.0.0.1:5434/kademe"))).toMatch(/cannot be combined/);
+    expect(teilImportRefusal(prod, mode("--allow-working-db"))).toMatch(/shared/);
+  });
+  it("reads the database flags from the arguments", () => {
+    expect(teilDbMode(["root", "--dry-run"])).toEqual({ allowWorkingDb: false, production: false });
+    expect(teilDbMode(["--production", "--confirm-db=127.0.0.1:5434/kademe"])).toEqual({ allowWorkingDb: false, production: true, confirmDb: "127.0.0.1:5434/kademe" });
   });
 });
 

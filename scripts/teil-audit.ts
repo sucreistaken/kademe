@@ -14,7 +14,8 @@
  * anything moved.
  *
  * Refuses a database whose name does not end in `_teil` or `_check` unless --allow-working-db (the guard of
- * teil:import); the shared `kademe` database is always refused.
+ * teil:import); the shared `kademe` database is refused, except on production with
+ * `--production --confirm-db=<host:port/db>` (the same guard as bank:topup, see docs/TEIL-SETS.md "Commands").
  *
  *   --org <id or name>    the organisation (default: the only one)
  */
@@ -22,7 +23,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { teilImportRefusal } from "../src/server/teil-import";
+import { teilDbMode, teilImportRefusal } from "../src/server/teil-import";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 
@@ -43,15 +44,16 @@ async function main() {
     }
     return v;
   };
-  const known = new Set(["--out", "--org", "--apply", "--allow-working-db"]);
-  const unknown = args.filter((a, i) => a.startsWith("--") ? !known.has(a) : !["--out", "--org"].includes(args[i - 1]));
+  const known = new Set(["--out", "--org", "--apply", "--allow-working-db", "--production"]);
+  const isKnown = (a: string) => known.has(a) || a.startsWith("--confirm-db=");
+  const unknown = args.filter((a, i) => a.startsWith("--") ? !isKnown(a) : !["--out", "--org"].includes(args[i - 1]));
   if (unknown.length) {
-    console.error(`Unknown argument(s): ${unknown.join(" ")}\nUsage: pnpm teil:audit [--out <dir>] [--apply] [--org <id or name>] [--allow-working-db]`);
+    console.error(`Unknown argument(s): ${unknown.join(" ")}\nUsage: pnpm teil:audit [--out <dir>] [--apply] [--org <id or name>] [--allow-working-db | --production --confirm-db=<host:port/db>]`);
     process.exit(2);
   }
   const apply = args.includes("--apply");
   const orgArg = flagValue("--org");
-  const refusal = teilImportRefusal(process.env.DATABASE_URL, args.includes("--allow-working-db"));
+  const refusal = teilImportRefusal(process.env.DATABASE_URL, teilDbMode(args));
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);

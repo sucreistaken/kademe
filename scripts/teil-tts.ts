@@ -15,10 +15,11 @@
  *   --key <prefix>        only sets whose key starts with the prefix
  *   --org <id or name>    the organisation (default: the only one)
  *   --allow-working-db    write to a local database not named *_teil / *_check
+ *   --production --confirm-db=<host:port/db>   production (the go-live), as for teil:import
  */
 import "dotenv/config";
 import { eq } from "drizzle-orm";
-import { teilImportRefusal } from "../src/server/teil-import";
+import { teilDbMode, teilImportRefusal } from "../src/server/teil-import";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -32,7 +33,7 @@ async function main() {
       process.exit(2);
     }
   }
-  const refusal = teilImportRefusal(process.env.DATABASE_URL, args.includes("--allow-working-db"));
+  const refusal = teilImportRefusal(process.env.DATABASE_URL, teilDbMode(args));
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);

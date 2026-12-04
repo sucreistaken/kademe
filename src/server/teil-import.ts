@@ -7,6 +7,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import type { Executor } from "@/db/executor";
 import { refuseUnlessWorkingDb } from "@/db/working-db-guard";
+import { bankTopUpRefusal } from "./bank-topup";
 import { items, stimuli, teilSets } from "@/db/schema";
 import { thetaForLevel } from "@/lib/exam/cefr";
 import { BANK_IMAGE_KEY } from "@/lib/exam/image-refs";
@@ -182,8 +183,24 @@ export function itemProblemLines(file: TeilSetFile): string[] {
   );
 }
 
-/** The refusal reason for the database, or null. Like the top-up, plus `_teil`; the shared guard is not loosened. */
-export function teilImportRefusal(url: string | undefined, allowWorkingDb: boolean): string | null {
+/** How a Teil script may reach its database: a local copy, the working database, or production. */
+export type TeilDbMode = { allowWorkingDb: boolean; production?: boolean; confirmDb?: string };
+
+/** The database flags of a Teil script's arguments: `--allow-working-db`, `--production`, `--confirm-db=<host:port/db>`. */
+export function teilDbMode(args: readonly string[]): TeilDbMode {
+  const confirmDb = args.find((a) => a.startsWith("--confirm-db="))?.slice("--confirm-db=".length);
+  return { allowWorkingDb: args.includes("--allow-working-db"), production: args.includes("--production"), ...(confirmDb !== undefined ? { confirmDb } : {}) };
+}
+
+/**
+ * The refusal reason for the database, or null. Like the top-up, plus `_teil`; the shared guard is not loosened.
+ * Production (the go-live rollout) is reached the way the top-up reaches it: `--production` with `--confirm-db` equal to
+ * the host:port/database of DATABASE_URL, never together with `--allow-working-db`.
+ */
+export function teilImportRefusal(url: string | undefined, mode: boolean | TeilDbMode): string | null {
+  const m: TeilDbMode = typeof mode === "boolean" ? { allowWorkingDb: mode } : mode;
+  if (m.production || m.confirmDb !== undefined) return bankTopUpRefusal(url, m);
+  const allowWorkingDb = m.allowWorkingDb;
   const refusal = refuseUnlessWorkingDb(url);
   if (refusal) return refusal;
   if (allowWorkingDb) return null;

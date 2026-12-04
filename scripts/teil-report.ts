@@ -11,10 +11,11 @@
  *   --root <dir>          also check the set files under <dir> (a dry run; nothing is written)
  *   --markdown <file>     write the same report as a markdown table
  *   --allow-working-db    read a local database not named *_teil / *_check
+ *   --production --confirm-db=<host:port/db>   read production (the go-live), as for teil:import
  */
 import "dotenv/config";
 import fs from "node:fs";
-import { teilImportRefusal } from "../src/server/teil-import";
+import { teilDbMode, teilImportRefusal } from "../src/server/teil-import";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -31,7 +32,7 @@ async function main() {
   const root = flagValue("--root");
   const markdown = flagValue("--markdown");
   const orgArg = flagValue("--org");
-  const refusal = teilImportRefusal(process.env.DATABASE_URL, args.includes("--allow-working-db"));
+  const refusal = teilImportRefusal(process.env.DATABASE_URL, teilDbMode(args));
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);
