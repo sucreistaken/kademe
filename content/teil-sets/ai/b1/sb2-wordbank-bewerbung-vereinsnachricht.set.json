@@ -131,5 +131,9 @@
         ]
       }
     }
-  ]
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-b1"
+  }
 }

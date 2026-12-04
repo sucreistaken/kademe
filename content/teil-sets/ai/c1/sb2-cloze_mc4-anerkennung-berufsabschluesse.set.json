@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "key": "ai/c1-sb2-cloze-mc4/anerkennung-berufsabschluesse",
+  "level": "C1",
+  "part": "SB2",
+  "format": "CLOZE_MC4",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 SB2, component CLOZE_MC4 (8 gaps, four options each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 2: Lange Wege zur Anerkennung",
+  "instruction": "Sie lesen in einer Wochenzeitung einen Artikel über die Anerkennung ausländischer Berufsabschlüsse. Wählen Sie für jede Lücke die richtige Lösung.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke die richtige Lösung.\n\nLange Wege zur Anerkennung\n\nWer mit einem ausländischen Berufsabschluss nach Deutschland kommt, braucht häufig einen langen Atem. Bevor etwa eine Pflegefachkraft aus dem Ausland in einem deutschen Krankenhaus eigenverantwortlich arbeiten darf, muss ihr Abschluss als gleichwertig anerkannt werden. Das Verfahren {{g1}} sich nicht selten über ein Jahr hin, denn Zeugnisse müssen übersetzt, Ausbildungsinhalte verglichen und fehlende Nachweise angefordert werden. Erschwerend kommt hinzu, dass die Zuständigkeiten {{g2}} Bundesland zu Bundesland variieren und selbst Fachleute mitunter den Überblick verlieren. Allein im vergangenen Jahr wurden bundesweit mehrere zehntausend Anträge gestellt, die meisten davon in Gesundheitsberufen.\n\nArbeitgeber, die händeringend Personal suchen, beklagen seit Langem, dass die Verfahren den tatsächlichen Bedarf außer {{g3}} lassen. Die Bundesregierung hat deshalb mehrere Reformen auf den Weg {{g4}}. So dürfen Fachkräfte inzwischen bereits in Deutschland arbeiten, während ihr Antrag noch {{g5}} ist. Zudem können Arbeitgeber den Antrag in einem beschleunigten Verfahren stellvertretend für ihre künftigen Beschäftigten einreichen. In der Praxis nutzen das bislang vor allem große Klinikverbünde, während kleinere Pflegeheime den bürokratischen Aufwand scheuen. Kritikerinnen und Kritiker geben jedoch zu {{g6}}, dass die Reformen an einem Grundproblem wenig ändern: Den zuständigen Stellen fehlt es schlicht an Personal, sodass viele Anträge monatelang unbearbeitet liegen bleiben.\n\nFür die Betroffenen hat das {{g7}} Folgen. Sie dürfen in dieser Zeit oft nur als Hilfskräfte arbeiten, verdienen entsprechend wenig und können ihre Familien nicht wie geplant nachholen. Nicht wenige geben entmutigt auf und wandern in andere Länder weiter, in denen die Verfahren schneller abgeschlossen sind. Ein Modellprojekt in mehreren Städten setzt deshalb auf zentrale Servicestellen, die Anträge bündeln und die Antragstellenden durch das gesamte Verfahren {{g8}}. Erste Auswertungen deuten darauf hin, dass sich die Bearbeitungszeit dort im Schnitt halbiert hat. Ob sich das Modell bundesweit übertragen lässt, ist allerdings offen, denn es setzt voraus, dass die Länder Kompetenzen abgeben, an denen sie bislang beharrlich festhalten.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "legt",
+              "zieht",
+              "hält",
+              "stellt"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "zwischen",
+              "nach",
+              "von",
+              "aus"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "Sicht",
+              "Kraft",
+              "Frage",
+              "Acht"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "gebracht",
+              "geführt",
+              "gestellt",
+              "gesetzt"
+            ]
+          },
+          {
+            "id": "g5",
+            "choices": [
+              "abhängig",
+              "anhängig",
+              "anständig",
+              "zuständig"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "beachten",
+              "überlegen",
+              "bedenken",
+              "erwägen"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "weitläufige",
+              "weitreichende",
+              "weitsichtige",
+              "weitschweifige"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "belegen",
+              "begleichen",
+              "beglücken",
+              "begleiten"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "zieht"
+          ],
+          "g2": [
+            "von"
+          ],
+          "g3": [
+            "Acht"
+          ],
+          "g4": [
+            "gebracht"
+          ],
+          "g5": [
+            "anhängig"
+          ],
+          "g6": [
+            "bedenken"
+          ],
+          "g7": [
+            "weitreichende"
+          ],
+          "g8": [
+            "begleiten"
+          ]
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

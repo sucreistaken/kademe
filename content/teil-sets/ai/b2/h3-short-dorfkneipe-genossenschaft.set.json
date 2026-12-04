@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h3-short/dorfkneipe-genossenschaft",
+  "level": "B2",
+  "part": "H3",
+  "format": "SHORT",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H3, component SHORT (7 short notes, one recording of 3-4 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Radioreportage „Ein Dorf rettet seine Kneipe“ (Notizen)",
+  "instruction": "Sie hören eine Reportage im Radio. Sie hören die Reportage nur einmal. Lesen Sie zuerst die Fragen 1 bis 7. Beantworten Sie dann beim Hören die Fragen. Notieren Sie Stichwörter.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Radioreportage: Ein Dorf rettet seine Kneipe",
+      "topic": "Leben auf dem Land",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderatorin",
+          "voice": "A"
+        },
+        {
+          "label": "Reporterin",
+          "voice": "B"
+        },
+        {
+          "label": "Frau Lindner",
+          "voice": "C"
+        }
+      ],
+      "body": "Moderatorin: In vielen Dörfern hat in den letzten Jahren die letzte Gaststätte geschlossen. In Oberweiler wollten die Menschen das nicht hinnehmen. Unsere Reporterin Julia Brand war dort.\nReporterin: Der „Grüne Baum“ in Oberweiler war über hundert Jahre lang die einzige Kneipe im Ort. Als der letzte Wirt vor drei Jahren in Rente ging, fand sich niemand, der weitermachen wollte. Ich spreche mit Petra Lindner, die damals die Idee hatte, die Kneipe als Genossenschaft weiterzuführen. Frau Lindner, wie hat das angefangen?\nFrau Lindner: Mit einem Zettel im Schaufenster beim Friseur. Da kommt im Dorf früher oder später jeder vorbei. Ich habe gefragt, wer Lust hat, die Kneipe zu retten. Zum ersten Treffen kamen sechsundvierzig Leute, und das in einem Dorf mit gerade mal neunhundert Einwohnern.\nReporterin: Und wie haben Sie das Geld zusammenbekommen?\nFrau Lindner: Jedes Mitglied kauft mindestens einen Anteil zu zweihundertfünfzig Euro. Viele haben mehrere genommen. Heute haben wir hundertachtzig Mitglieder, und zusammen mit einem günstigen Kredit der Gemeinde hat das gereicht, um das Haus zu kaufen und die Küche zu erneuern. Die Gemeinde war übrigens zuerst skeptisch. Der Bürgermeister hat erst zugestimmt, als wir ihm einen genauen Finanzplan vorgelegt hatten.\nReporterin: Wer steht denn jetzt hinter der Theke?\nFrau Lindner: Wir haben eine fest angestellte Wirtin, die sich um den Einkauf und die Küche kümmert. Den Ausschank übernehmen an den meisten Abenden Ehrenamtliche aus der Genossenschaft, immer zu zweit. Jeder ist ungefähr alle sechs Wochen einmal dran. Das ist wenig genug, dass niemand die Lust verliert.\nReporterin: Ist die Kneipe jeden Tag geöffnet?\nFrau Lindner: Abends von Mittwoch bis Sonntag. Montags und dienstags bleibt abends die Tür zu, da finden sich einfach zu wenige Freiwillige. Am Dienstag gibt es dafür einen Mittagstisch. Das war ein ausdrücklicher Wunsch der älteren Leute, denn dienstags fährt kein Bus in die Stadt. Den nächsten Supermarkt gibt es erst in siebzehn Kilometern Entfernung, und viele haben kein Auto mehr.\nReporterin: Hat sich die Kneipe durch die Genossenschaft verändert?\nFrau Lindner: Ja, und zwar nicht nur zum Guten, sagen manche. Früher saßen hier fast nur Männer. Heute kommen viel mehr Familien und Frauen, einmal im Monat gibt es einen Spieleabend, und im Saal oben probt jetzt die Theatergruppe der Schule. Den alten Stammgästen ist das manchmal ein bisschen zu viel Betrieb.\nReporterin: Ich sehe gerade, dass auch heute, an einem ganz normalen Mittwochabend, fast alle Tische besetzt sind. Rechnet sich das Ganze denn inzwischen?\nFrau Lindner: Im ersten Jahr hatten wir ein kleines Minus, im zweiten Jahr zum ersten Mal einen Überschuss. Den zahlen wir aber nicht an die Mitglieder aus. Wir legen ihn für einen Aufzug zurück, damit auch Menschen mit Rollator oder Rollstuhl in den Saal kommen. Das Dach ist zum Glück noch dicht. Wenn alles gut geht, können wir in zwei Jahren mit dem Einbau beginnen.\nReporterin: Frau Lindner, vielen Dank und weiterhin viel Erfolg."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wo hat Frau Lindner ihren ersten Aufruf aufgehängt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "beim Friseur",
+          "im Schaufenster beim Friseur",
+          "Schaufenster beim Friseur",
+          "im Schaufenster des Friseurs",
+          "Schaufenster des Friseurs",
+          "beim Friseur im Schaufenster",
+          "im Friseursalon",
+          "Friseursalon",
+          "Friseur",
+          "im Friseurgeschäft",
+          "beim Frisör",
+          "Frisör",
+          "im Schaufenster beim Frisör",
+          "Schaufenster vom Friseur",
+          "im Schaufenster vom Friseur",
+          "am Friseur",
+          "beim Friseur (im Schaufenster)",
+          "im Schaufenster (beim Friseur)"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Personen kamen zum ersten Treffen?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "46",
+          "sechsundvierzig",
+          "46 Personen",
+          "sechsundvierzig Personen",
+          "46 Leute",
+          "sechsundvierzig Leute",
+          "46 (sechsundvierzig)",
+          "46 Menschen",
+          "46 Personen kamen",
+          "46 (sechsundvierzig) Leute",
+          "46 (sechsundvierzig) Personen",
+          "sechsundvierzig (46) Leute"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie viele Mitglieder hat die Genossenschaft heute?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "180",
+          "hundertachtzig",
+          "einhundertachtzig",
+          "180 Mitglieder",
+          "hundertachtzig Mitglieder",
+          "180 (hundertachtzig)",
+          "180 (hundertachtzig) Mitglieder",
+          "heute 180",
+          "heute 180 Mitglieder",
+          "180 Personen",
+          "180 Leute"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie oft übernimmt ein Ehrenamtlicher ungefähr den Ausschank?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "alle sechs Wochen",
+          "alle 6 Wochen",
+          "ungefähr alle sechs Wochen",
+          "etwa alle sechs Wochen",
+          "ca. alle sechs Wochen",
+          "ungefähr alle 6 Wochen",
+          "etwa alle 6 Wochen",
+          "ca. alle 6 Wochen",
+          "einmal in sechs Wochen",
+          "einmal in 6 Wochen",
+          "alle sechs Wochen einmal",
+          "alle 6 Wochen einmal",
+          "einmal alle sechs Wochen",
+          "einmal alle 6 Wochen",
+          "jede sechste Woche",
+          "ungefähr alle sechs Wochen einmal",
+          "etwa alle sechs Wochen einmal",
+          "ungefähr alle 6 Wochen einmal",
+          "etwa alle 6 Wochen einmal",
+          "ca. alle sechs Wochen einmal",
+          "sechs Wochen",
+          "6 Wochen",
+          "alle sechs Wochen (zu zweit)"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "An welchem Tag gibt es einen Mittagstisch?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "Dienstag",
+          "am Dienstag",
+          "dienstags",
+          "jeden Dienstag",
+          "Di",
+          "Di.",
+          "immer dienstags",
+          "am Dienstagmittag",
+          "Dienstagmittag",
+          "dienstags mittags",
+          "dienstagmittags"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wie weit ist der nächste Supermarkt entfernt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "17 Kilometer",
+          "siebzehn Kilometer",
+          "17 km",
+          "17km",
+          "siebzehn km",
+          "17",
+          "siebzehn",
+          "17 Kilometer entfernt",
+          "siebzehn Kilometer entfernt",
+          "17 km entfernt",
+          "etwa 17 Kilometer",
+          "ca. 17 km",
+          "in siebzehn Kilometern Entfernung",
+          "in 17 Kilometern Entfernung",
+          "17 Kilometern",
+          "etwa 17 km",
+          "ungefähr 17 Kilometer"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SHORT_TEXT",
+      "skillTag": "listening.notes",
+      "prompt": "Wofür wird der Überschuss zurückgelegt?",
+      "content": {
+        "kind": "SHORT_TEXT",
+        "maxChars": 100
+      },
+      "key": {
+        "kind": "SHORT_TEXT",
+        "accepted": [
+          "für einen Aufzug",
+          "Aufzug",
+          "einen Aufzug",
+          "für einen Fahrstuhl",
+          "Fahrstuhl",
+          "für einen Lift",
+          "Lift",
+          "für einen Aufzug (Saal)",
+          "Aufzug für den Saal",
+          "für einen Aufzug in den Saal",
+          "einen Aufzug in den Saal",
+          "für einen Aufzug zum Saal",
+          "Aufzug zum Saal",
+          "für einen barrierefreien Zugang zum Saal (Aufzug)",
+          "Aufzug (für Rollator und Rollstuhl)",
+          "für einen Aufzug, damit Menschen mit Rollator oder Rollstuhl in den Saal kommen",
+          "für einen Aufzug (damit Menschen mit Rollator oder Rollstuhl in den Saal kommen)",
+          "Aufzug (damit Menschen mit Rollator oder Rollstuhl in den Saal kommen)",
+          "für einen Aufzug (für Rollator und Rollstuhl)",
+          "für einen Aufzug (barrierefrei)",
+          "Aufzug für Rollstuhlfahrer",
+          "für einen Aufzug für Rollstuhlfahrer"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

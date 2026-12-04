@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "key": "ai/b2-l3-sentence-gap/seniorenstudium-gasthoerer",
+  "level": "B2",
+  "part": "L3",
+  "format": "SENTENCE_GAP",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 L3, component SENTENCE_GAP (7 gaps, two spare sentences, 550-850 words)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Lesen Teil 3: Hörsaal statt Hängematte (Sätze einfügen)",
+  "instruction": "Sie lesen in einer Zeitschrift einen Artikel über ältere Menschen an der Universität. Welcher Satz passt in welche Lücke? Zwei Sätze passen nicht.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "t1",
+      "title": "Hörsaal statt Hängematte",
+      "topic": "Bildung",
+      "body": "Montagmorgen, kurz nach acht, Hörsaal 3 der Universität. Zwischen den Studierenden, die noch müde auf ihre Laptops starren, sitzt Werner Haas in der dritten Reihe, einen Block und drei Stifte vor sich. Wenn der Professor eine Jahreszahl nennt, schreibt er sie sorgfältig auf und unterstreicht sie zweimal. Haas ist 74 Jahre alt und war früher Ingenieur bei einem Autozulieferer. Heute hört er Vorlesungen über die Geschichte des Mittelalters. (1) ___ Seit vier Semestern ist er als Gasthörer eingeschrieben, an einen Abschluss denkt er dabei nicht.\n\nMit seinem Interesse ist Werner Haas nicht allein. An deutschen Hochschulen sind Schätzungen zufolge rund 30.000 Gasthörerinnen und Gasthörer eingeschrieben, ein großer Teil von ihnen ist über sechzig. (2) ___ Neben den regulären Vorlesungen gibt es dort Seminare, die speziell auf die Interessen älterer Menschen zugeschnitten sind, etwa zu Philosophie, Kunstgeschichte oder Biologie. Ein Abitur braucht man für ein solches Studium in der Regel nicht, wohl aber eine Gebühr von meist 100 bis 200 Euro pro Semester.\n\nWer sich für ein Seniorenstudium entscheidet, bringt ganz unterschiedliche Voraussetzungen mit. Manche haben selbst nie studiert und holen nun nach, was ihnen in jungen Jahren verwehrt blieb, etwa weil sie früh Geld verdienen mussten. Andere waren Lehrerinnen, Ärzte oder Juristen und wollen sich endlich mit einem Fach beschäftigen, das mit ihrem früheren Beruf nichts zu tun hat. Gemeinsam ist den meisten eine erstaunliche Disziplin: Sie kommen pünktlich, lesen die empfohlene Literatur und schreiben fleißig mit.\n\nNicht überall sind die älteren Gäste allerdings willkommen. In beliebten Fächern wie Psychologie oder Medizin sind die Hörsäle ohnehin überfüllt. (3) ___ Einige Hochschulen haben deshalb feste Kontingente eingeführt oder schließen bestimmte Veranstaltungen für Gasthörer ganz aus. Studierendenvertretungen fordern außerdem, dass Plätze in Seminaren mit begrenzter Teilnehmerzahl zuerst an regulär Studierende vergeben werden. Werner Haas hat für den Unmut der Jüngeren Verständnis. Er setzt sich in überfüllten Vorlesungen bewusst nach hinten und meldet sich nur selten zu Wort.\n\nViele Lehrende sehen die älteren Gäste dagegen ausgesprochen positiv. Sie berichten, dass Gasthörerinnen und Gasthörer Diskussionen in Seminaren bereichern können. (4) ___ Eine Historikerin erzählt von einer Sitzung über die Nachkriegszeit, in der ein 82-jähriger Teilnehmer von seiner Kindheit in einer zerstörten Stadt berichtete. „So anschaulich hätte ich das mit keinem Lehrbuch vermitteln können“, sagt sie.\n\nDoch was bringt das Studium im Alter den Älteren selbst? Die Altersforschung hat darauf eine recht klare Antwort: Wer sich im Ruhestand regelmäßig mit neuen und anspruchsvollen Inhalten beschäftigt, bleibt geistig länger beweglich. (5) ___ Ob jemand Latein lernt oder Vorlesungen über Astrophysik besucht, spielt nach bisherigen Erkenntnissen eine untergeordnete Rolle. Wichtig sei vor allem, dass man sich wirklich anstrengen müsse, erklärt eine Forscherin. Sie spricht von einer geistigen Reserve, die das Gehirn im Alter widerstandsfähiger mache.\n\nHinzu kommt ein sozialer Effekt, der oft unterschätzt wird. Nach dem Ende des Berufslebens bricht für viele Menschen ein großer Teil ihrer Kontakte weg. (6) ___ Werner Haas zum Beispiel trifft sich nach der Vorlesung jeden Montag mit drei anderen Gasthörern in der Mensa. Was als zufällige Begegnung begann, ist inzwischen eine feste Freundschaft geworden.\n\nUnd die Prüfungen? Gasthörer dürfen in der Regel keine Prüfungen ablegen und erhalten auch keinen Abschluss. Werner Haas stört das nicht. (7) ___ „Ich habe vierzig Jahre lang Termine und Ziele gehabt“, sagt er. „Jetzt lerne ich nur noch, weil ich es will.“ Ganz ohne Ehrgeiz ist er trotzdem nicht: Im kommenden Semester will er Latein lernen, um mittelalterliche Urkunden wenigstens in Ansätzen selbst lesen zu können."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "t1",
+      "type": "MATCHING",
+      "skillTag": "reading.structure",
+      "prompt": "Welcher Satz passt in welche Lücke? Zwei Sätze passen nicht.",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "l1",
+            "text": "Lücke (1)"
+          },
+          {
+            "id": "l2",
+            "text": "Lücke (2)"
+          },
+          {
+            "id": "l3",
+            "text": "Lücke (3)"
+          },
+          {
+            "id": "l4",
+            "text": "Lücke (4)"
+          },
+          {
+            "id": "l5",
+            "text": "Lücke (5)"
+          },
+          {
+            "id": "l6",
+            "text": "Lücke (6)"
+          },
+          {
+            "id": "l7",
+            "text": "Lücke (7)"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "Entscheidend ist dabei offenbar weniger das Fach als die geistige Herausforderung."
+          },
+          {
+            "id": "b",
+            "text": "Viele von ihnen schließen das Studium nach einigen Jahren mit einem Bachelor ab."
+          },
+          {
+            "id": "c",
+            "text": "Wenn dann auch noch Ältere die vorderen Reihen besetzen, reagieren manche Studierende gereizt."
+          },
+          {
+            "id": "d",
+            "text": "„Dafür hatte ich während meines Berufslebens einfach nie Zeit“, sagt er."
+          },
+          {
+            "id": "e",
+            "text": "Im Gegenteil: Gerade der fehlende Druck macht für ihn den Reiz aus."
+          },
+          {
+            "id": "f",
+            "text": "Viele Universitäten haben für diese Zielgruppe inzwischen eigene Programme entwickelt."
+          },
+          {
+            "id": "g",
+            "text": "Deshalb verlangen inzwischen fast alle Universitäten eine Aufnahmeprüfung für Gasthörer."
+          },
+          {
+            "id": "h",
+            "text": "Die Universität bietet ihnen einen Ort, an dem sie regelmäßig Gleichgesinnte treffen."
+          },
+          {
+            "id": "i",
+            "text": "Schließlich bringen sie Lebens- und Berufserfahrung mit, die den jungen Leuten noch fehlt."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "l1": "d",
+          "l2": "f",
+          "l3": "c",
+          "l4": "i",
+          "l5": "a",
+          "l6": "h",
+          "l7": "e"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

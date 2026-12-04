@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h1-match/landleben-homeoffice-meinungen",
+  "level": "B2",
+  "part": "H1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H1, component MATCH (8 short opinions, 10 statements, one play; four clips of two opinions each so that every clip stays within 25-45 seconds and every speaker has a voice)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 1: Raus aufs Land? (Meinungen zuordnen)",
+  "instruction": "Sie hören acht Personen, die in einer Radiosendung ihre Meinung zum Thema „Arbeiten und Wohnen auf dem Land“ sagen. Sie hören jede Aufnahme nur einmal. Welche Aussage (a bis j) passt zu welcher Person? Jede Aussage passt höchstens zu einer Person, zwei Aussagen passen zu keiner Person. Lesen Sie zuerst die Aussagen a bis j.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Aufnahme 1: Person 1 und Person 2",
+      "topic": "Wohnen und Arbeiten auf dem Land",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 1",
+          "voice": "A"
+        },
+        {
+          "label": "Person 2",
+          "voice": "B"
+        }
+      ],
+      "body": "Person 1: Wir sind vor zwei Jahren aus der Stadt in ein Dorf gezogen, weil wir uns dort endlich ein Haus leisten konnten. Ich arbeite vier Tage pro Woche von zu Hause aus. Was ich unterschätzt habe: Das Internet ist hier so langsam, dass meine Videokonferenzen ständig abbrechen.\nPerson 2: Ich bin hier auf dem Dorf aufgewachsen. Jetzt kommen ständig Leute aus der Stadt, kaufen die alten Bauernhöfe und beschweren sich dann, dass morgens der Hahn kräht oder dass es nach Kühen riecht. Ehrlich gesagt finde ich das manchmal ziemlich komisch."
+    },
+    {
+      "ref": "h2",
+      "title": "Aufnahme 2: Person 3 und Person 4",
+      "topic": "Wohnen und Arbeiten auf dem Land",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 3",
+          "voice": "C"
+        },
+        {
+          "label": "Person 4",
+          "voice": "D"
+        }
+      ],
+      "body": "Person 3: Für mich war der Umzug die beste Entscheidung meines Lebens. Früher stand ich jeden Tag fast zwei Stunden im Stau. Diese Zeit verbringe ich jetzt mit meinen Kindern oder im Garten, und abends bin ich viel entspannter.\nPerson 4: Ich würde sofort aufs Land ziehen. Aber meine Firma besteht darauf, dass wir mindestens drei Tage pro Woche im Büro sitzen. Zwei Stunden Fahrt für jede Strecke, das mache ich nicht mit. Also bleibe ich vorerst in meiner kleinen Stadtwohnung."
+    },
+    {
+      "ref": "h3",
+      "title": "Aufnahme 3: Person 5 und Person 6",
+      "topic": "Wohnen und Arbeiten auf dem Land",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 5",
+          "voice": "A"
+        },
+        {
+          "label": "Person 6",
+          "voice": "B"
+        }
+      ],
+      "body": "Person 5: Am Anfang war es schwierig, Anschluss zu finden. Die Leute waren freundlich, aber zurückhaltend. Erst als ich bei der freiwilligen Feuerwehr mitgemacht habe, hat sich das geändert. Heute grüßt mich fast jeder auf der Straße.\nPerson 6: Wir sind nach einem Jahr wieder zurück in die Stadt gezogen. Ohne Auto ging dort gar nichts, und unsere Tochter war mit dreizehn darauf angewiesen, dass wir sie überallhin fahren. Das hat uns alle auf Dauer ziemlich zermürbt."
+    },
+    {
+      "ref": "h4",
+      "title": "Aufnahme 4: Person 7 und Person 8",
+      "topic": "Wohnen und Arbeiten auf dem Land",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 7",
+          "voice": "C"
+        },
+        {
+          "label": "Person 8",
+          "voice": "D"
+        }
+      ],
+      "body": "Person 7: Ich arbeite zwar im Homeoffice, aber nicht bei mir zu Hause. Im Nachbarort hat jemand die alte Schule zu einem Gemeinschaftsbüro umgebaut, und dort miete ich einen Schreibtisch. So habe ich wieder Kollegen, auch wenn jeder für eine andere Firma arbeitet.\nPerson 8: Die Mieten auf dem Land steigen inzwischen genauso wie in der Stadt. Junge Leute, die hier geboren sind, finden kaum noch eine Wohnung, weil die Leute aus der Stadt einfach mehr bezahlen können. Das sorgt bei uns für ziemlich viel Unmut."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 1: Welche Aussage passt zu Person 1, welche zu Person 2?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p1",
+            "text": "Person 1"
+          },
+          {
+            "id": "p2",
+            "text": "Person 2"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Über einen Verein bin ich im Ort richtig angekommen."
+          },
+          {
+            "id": "b",
+            "text": "b: Ich pendle täglich mit dem Zug und nutze die Fahrt zum Arbeiten."
+          },
+          {
+            "id": "c",
+            "text": "c: Die technischen Bedingungen auf dem Land erschweren meine Arbeit."
+          },
+          {
+            "id": "d",
+            "text": "d: Durch den Umzug habe ich viel freie Zeit gewonnen."
+          },
+          {
+            "id": "e",
+            "text": "e: Manche Zugezogene haben ein falsches Bild vom Leben auf dem Dorf."
+          },
+          {
+            "id": "f",
+            "text": "f: Wir haben den Umzug aufs Land wieder rückgängig gemacht."
+          },
+          {
+            "id": "g",
+            "text": "g: Ich vermisse vor allem das kulturelle Angebot der Stadt."
+          },
+          {
+            "id": "h",
+            "text": "h: Mein Arbeitgeber steht meinem Wunsch im Weg."
+          },
+          {
+            "id": "i",
+            "text": "i: Durch den Zuzug finden Einheimische kaum noch Wohnraum."
+          },
+          {
+            "id": "j",
+            "text": "j: Ich teile meinen Arbeitsort mit Leuten aus anderen Firmen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p1": "c",
+          "p2": "e"
+        }
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 2: Welche Aussage passt zu Person 3, welche zu Person 4?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p3",
+            "text": "Person 3"
+          },
+          {
+            "id": "p4",
+            "text": "Person 4"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Über einen Verein bin ich im Ort richtig angekommen."
+          },
+          {
+            "id": "b",
+            "text": "b: Ich pendle täglich mit dem Zug und nutze die Fahrt zum Arbeiten."
+          },
+          {
+            "id": "c",
+            "text": "c: Die technischen Bedingungen auf dem Land erschweren meine Arbeit."
+          },
+          {
+            "id": "d",
+            "text": "d: Durch den Umzug habe ich viel freie Zeit gewonnen."
+          },
+          {
+            "id": "e",
+            "text": "e: Manche Zugezogene haben ein falsches Bild vom Leben auf dem Dorf."
+          },
+          {
+            "id": "f",
+            "text": "f: Wir haben den Umzug aufs Land wieder rückgängig gemacht."
+          },
+          {
+            "id": "g",
+            "text": "g: Ich vermisse vor allem das kulturelle Angebot der Stadt."
+          },
+          {
+            "id": "h",
+            "text": "h: Mein Arbeitgeber steht meinem Wunsch im Weg."
+          },
+          {
+            "id": "i",
+            "text": "i: Durch den Zuzug finden Einheimische kaum noch Wohnraum."
+          },
+          {
+            "id": "j",
+            "text": "j: Ich teile meinen Arbeitsort mit Leuten aus anderen Firmen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p3": "d",
+          "p4": "h"
+        }
+      }
+    },
+    {
+      "stimulus": "h3",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 3: Welche Aussage passt zu Person 5, welche zu Person 6?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p5",
+            "text": "Person 5"
+          },
+          {
+            "id": "p6",
+            "text": "Person 6"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Über einen Verein bin ich im Ort richtig angekommen."
+          },
+          {
+            "id": "b",
+            "text": "b: Ich pendle täglich mit dem Zug und nutze die Fahrt zum Arbeiten."
+          },
+          {
+            "id": "c",
+            "text": "c: Die technischen Bedingungen auf dem Land erschweren meine Arbeit."
+          },
+          {
+            "id": "d",
+            "text": "d: Durch den Umzug habe ich viel freie Zeit gewonnen."
+          },
+          {
+            "id": "e",
+            "text": "e: Manche Zugezogene haben ein falsches Bild vom Leben auf dem Dorf."
+          },
+          {
+            "id": "f",
+            "text": "f: Wir haben den Umzug aufs Land wieder rückgängig gemacht."
+          },
+          {
+            "id": "g",
+            "text": "g: Ich vermisse vor allem das kulturelle Angebot der Stadt."
+          },
+          {
+            "id": "h",
+            "text": "h: Mein Arbeitgeber steht meinem Wunsch im Weg."
+          },
+          {
+            "id": "i",
+            "text": "i: Durch den Zuzug finden Einheimische kaum noch Wohnraum."
+          },
+          {
+            "id": "j",
+            "text": "j: Ich teile meinen Arbeitsort mit Leuten aus anderen Firmen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p5": "a",
+          "p6": "f"
+        }
+      }
+    },
+    {
+      "stimulus": "h4",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 4: Welche Aussage passt zu Person 7, welche zu Person 8?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p7",
+            "text": "Person 7"
+          },
+          {
+            "id": "p8",
+            "text": "Person 8"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Über einen Verein bin ich im Ort richtig angekommen."
+          },
+          {
+            "id": "b",
+            "text": "b: Ich pendle täglich mit dem Zug und nutze die Fahrt zum Arbeiten."
+          },
+          {
+            "id": "c",
+            "text": "c: Die technischen Bedingungen auf dem Land erschweren meine Arbeit."
+          },
+          {
+            "id": "d",
+            "text": "d: Durch den Umzug habe ich viel freie Zeit gewonnen."
+          },
+          {
+            "id": "e",
+            "text": "e: Manche Zugezogene haben ein falsches Bild vom Leben auf dem Dorf."
+          },
+          {
+            "id": "f",
+            "text": "f: Wir haben den Umzug aufs Land wieder rückgängig gemacht."
+          },
+          {
+            "id": "g",
+            "text": "g: Ich vermisse vor allem das kulturelle Angebot der Stadt."
+          },
+          {
+            "id": "h",
+            "text": "h: Mein Arbeitgeber steht meinem Wunsch im Weg."
+          },
+          {
+            "id": "i",
+            "text": "i: Durch den Zuzug finden Einheimische kaum noch Wohnraum."
+          },
+          {
+            "id": "j",
+            "text": "j: Ich teile meinen Arbeitsort mit Leuten aus anderen Firmen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p7": "j",
+          "p8": "i"
+        }
+      }
+    }
+  ]
+}

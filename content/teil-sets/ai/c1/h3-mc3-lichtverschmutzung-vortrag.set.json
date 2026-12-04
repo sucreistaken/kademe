@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "key": "ai/c1-h3-mc3/lichtverschmutzung-vortrag",
+  "level": "C1",
+  "part": "H3",
+  "format": "MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 H3, component MC3 (6 items, one recording of 4-5 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Vortrag „Die unterschätzte Verschmutzung: künstliches Licht in der Nacht“",
+  "instruction": "Sie hören einen Vortrag aus einer Ringvorlesung an einer Hochschule. Sie hören den Vortrag nur einmal. Lesen Sie zuerst die Aufgaben 1 bis 6. Wählen Sie dann beim Hören bei jeder Aufgabe die richtige Lösung a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Vortrag: Die unterschätzte Verschmutzung",
+      "topic": "Umwelt",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderatorin",
+          "voice": "A"
+        },
+        {
+          "label": "Dr. Leitner",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderatorin: Herzlich willkommen zur Ringvorlesung „Umwelt und Gesellschaft“. Heute spricht Dr. Hannah Leitner vom Institut für Landschaftsökologie über ein Thema, das in der öffentlichen Debatte erstaunlich wenig Beachtung findet: Lichtverschmutzung.\nDr. Leitner: Vielen Dank. Wenn ich mit Studierenden über Umweltverschmutzung spreche, denken die meisten an Plastik im Meer oder an Feinstaub in den Innenstädten. Licht taucht in dieser Aufzählung so gut wie nie auf. Dabei gehört künstliches Licht in der Nacht zu den am schnellsten wachsenden Umweltbelastungen überhaupt. Messungen in unserer Region zeigen, dass sich die nächtliche Himmelshelligkeit seit 1990 ungefähr verdreifacht hat. Wer heute in einer Großstadt aufwächst, hat die Milchstraße mit großer Wahrscheinlichkeit noch nie mit eigenen Augen gesehen.\nDr. Leitner: Die Folgen für Tiere sind inzwischen gut dokumentiert. Dass Nachtfalter so lange um Laternen kreisen, bis sie erschöpft zu Boden fallen, weiß fast jedes Kind. Weniger bekannt ist ein zweiter Effekt, den wir in unseren eigenen Freilandversuchen gemessen haben: Auf beleuchteten Wiesen besuchten Insekten nachts rund ein Drittel weniger Blüten als auf dunklen Vergleichsflächen. Die Pflanzen bildeten dort im Durchschnitt aber nur ein Fünftel weniger Früchte, denn viele Blüten werden tagsüber von anderen Insekten nachbestäubt. Das Licht wirkt also nicht nur auf einzelne Tiere, sondern auf die Bestäubung ganzer Pflanzengemeinschaften, mit Folgen, die wir noch kaum abschätzen können. Besonders empfindlich reagieren außerdem Arten, die sich nachts orientieren, etwa Fledermäuse und Zugvögel, die von hell angestrahlten Gebäuden regelrecht angezogen werden.\nDr. Leitner: Beim Menschen wird die Wirkung ebenfalls unterschätzt, allerdings aus einem anderen Grund, als man vielleicht denkt. Viele gehen davon aus, dass ein Vorhang genügt und das eigentliche Problem die Bildschirme sind, die wir abends selbst einschalten. Unsere Messungen in Schlafzimmern an Hauptverkehrsstraßen zeigen jedoch, dass selbst durch dichte Vorhänge genug Licht von außen dringt, um die Ausschüttung des Schlafhormons Melatonin messbar zu verringern. Die Bildschirme kommen dann noch hinzu.\nDr. Leitner: Lassen Sie mich nun ein Beispiel aus der Praxis vorstellen. Eine Kleinstadt in unserer Nähe hat vor vier Jahren ihre gesamte Straßenbeleuchtung umgestellt. Die neuen Leuchten strahlen nur noch nach unten, geben ein warmes, gelbliches Licht ab und werden ab Mitternacht auf ein Drittel ihrer Leistung gedimmt. Viele vermuten, dass es dem Gemeinderat vor allem ums Geld ging. Die Stromkosten sind seither tatsächlich um mehr als die Hälfte gesunken, den Anstoß gaben aber Beschwerden von Anwohnerinnen und Anwohnern, die sich von den grellen Laternen an der neu gebauten Umgehungsstraße geblendet fühlten. Eine gesetzliche Vorgabe gab es nicht. Die Umrüstung selbst war nicht billig, ein Teil wurde aus einem Förderprogramm des Landes bezahlt. Nach Berechnungen der Stadtwerke wird sich die Investition dennoch nach etwa sechs Jahren amortisiert haben.\nDr. Leitner: Selbstverständlich gab es Widerstand. Viele Bürgerinnen und Bürger befürchteten, dass dunklere Straßen mehr Einbrüche und Überfälle nach sich ziehen würden. Die Polizei hat die Zahlen für uns ausgewertet: Weder bei Einbrüchen noch bei Überfällen hat sich in diesen vier Jahren etwas Nennenswertes verändert. Die Zahl der nächtlichen Verkehrsunfälle ist sogar leicht zurückgegangen, vermutlich weil das blendende Licht der alten Lampen weggefallen ist. Trotzdem gibt in einer Umfrage knapp die Hälfte der Befragten an, sich nachts unsicherer zu fühlen als früher. Vor der Umstellung hatte nur etwa ein Viertel angegeben, sich auf dem nächtlichen Heimweg unwohl zu fühlen.\nDr. Leitner: Was folgt daraus? Manche fordern, die Außenbeleuchtung ab Mitternacht grundsätzlich abzuschalten, andere wollen vor allem beleuchtete Werbeflächen genehmigungspflichtig machen. Das Erste halte ich für falsch, weil man das Sicherheitsgefühl der Menschen ernst nehmen muss, auch wenn die Statistik es nicht stützt. Das Zweite greift mir zu kurz. Verbindliche Grenzwerte, wie wir sie vom Lärm kennen, wären zwar wünschenswert, sind politisch aber auf absehbare Zeit nicht durchsetzbar. Und eine Abgabe für die Betreiber großer Lichtquellen würde vor allem den Einzelhandel treffen. Mein Plädoyer ist deshalb ein anderes: Jede Stadt sollte dunkle Schutzzonen ausweisen, etwa in Parks, an Flussufern und am Stadtrand, ähnlich wie wir es von Naturschutzgebieten kennen. Dort bliebe es nachts dunkel, während die Wohnstraßen beleuchtet bleiben. Einige europäische Nachbarländer haben solche Zonen bereits eingerichtet, und die ersten Erfahrungen dort sind durchaus ermutigend. Vielen Dank für Ihre Aufmerksamkeit."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie hat sich die nächtliche Himmelshelligkeit in der Region seit 1990 entwickelt?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Sie ist etwa auf das Dreifache gestiegen."
+          },
+          {
+            "id": "b",
+            "text": "Sie ist etwa auf das Vierfache gestiegen."
+          },
+          {
+            "id": "c",
+            "text": "Sie ist etwa auf das Fünffache gestiegen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Um wie viel geringer war der Fruchtansatz der Pflanzen auf beleuchteten Wiesen?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "um etwa ein Achtel"
+          },
+          {
+            "id": "b",
+            "text": "um etwa ein Fünftel"
+          },
+          {
+            "id": "c",
+            "text": "um etwa ein Drittel"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was haben die Messungen in Schlafzimmern ergeben?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Auch durch dichte Vorhänge dringt wirksames Licht."
+          },
+          {
+            "id": "b",
+            "text": "Störend ist vor allem das Licht von Bildschirmen."
+          },
+          {
+            "id": "c",
+            "text": "Straßenlicht beeinflusst den Schlaf kaum messbar."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was hat in der Kleinstadt den Ausschlag für die Umstellung gegeben?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "die hohen Kosten für den Strom"
+          },
+          {
+            "id": "b",
+            "text": "eine Petition von Naturschützern"
+          },
+          {
+            "id": "c",
+            "text": "Beschwerden über blendendes Licht"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie viele Befragte fühlen sich nachts heute unsicherer als früher?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "etwa ein Viertel"
+          },
+          {
+            "id": "b",
+            "text": "gut ein Drittel"
+          },
+          {
+            "id": "c",
+            "text": "knapp die Hälfte"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was schlägt Frau Leitner vor?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "feste Grenzwerte für Licht, wie beim Lärm"
+          },
+          {
+            "id": "b",
+            "text": "dunkle Zonen, ähnlich wie Schutzgebiete"
+          },
+          {
+            "id": "c",
+            "text": "eine Abgabe für große Lichtquellen"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

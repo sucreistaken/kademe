@@ -238,5 +238,9 @@
         ]
       }
     }
-  ]
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
 }

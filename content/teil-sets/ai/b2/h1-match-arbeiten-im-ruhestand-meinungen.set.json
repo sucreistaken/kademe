@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h1-match/arbeiten-im-ruhestand-meinungen",
+  "level": "B2",
+  "part": "H1",
+  "format": "MATCH",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H1, component MATCH (8 short opinions, 10 statements, one play; four clips of two opinions each so that every clip stays within 25-45 seconds and every speaker has a voice)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 1: Arbeiten im Ruhestand (Meinungen zuordnen)",
+  "instruction": "Sie hören acht Personen, die in einer Radiosendung ihre Meinung zum Thema „Arbeiten im Ruhestand“ sagen. Sie hören jede Aufnahme nur einmal. Welche Aussage (a bis j) passt zu welcher Person? Jede Aussage passt höchstens zu einer Person, zwei Aussagen passen zu keiner Person. Lesen Sie zuerst die Aussagen a bis j.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Aufnahme 1: Person 1 und Person 2",
+      "topic": "Arbeit und Ruhestand",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 1",
+          "voice": "A"
+        },
+        {
+          "label": "Person 2",
+          "voice": "B"
+        }
+      ],
+      "body": "Person 1: Ich bin seit drei Jahren in Rente, aber zweimal in der Woche stehe ich noch in der Werkstatt. Wegen des Geldes mache ich das ehrlich gesagt nicht. Wenn ich morgens nicht weiß, wofür ich aufstehe, werde ich unruhig. Die festen Tage geben meiner Woche einen Rahmen.\nPerson 2: Nach der Rente habe ich in einem Café ausgeholfen. Am Anfang war das schön, aber dann kamen die Spätschichten und die Hektik am Wochenende. Nach vier Monaten habe ich gesagt: Das war's. Jetzt genieße ich meine freie Zeit, und zwar ohne schlechtes Gewissen."
+    },
+    {
+      "ref": "h2",
+      "title": "Aufnahme 2: Person 3 und Person 4",
+      "topic": "Arbeit und Ruhestand",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 3",
+          "voice": "C"
+        },
+        {
+          "label": "Person 4",
+          "voice": "D"
+        }
+      ],
+      "body": "Person 3: Bei mir ist das schlicht eine Rechenfrage. Ich war lange selbstständig und habe kaum etwas in die Rentenkasse eingezahlt. Was jetzt jeden Monat kommt, deckt nicht einmal die Miete. Also fahre ich weiter Taxi, ob ich Lust habe oder nicht.\nPerson 4: Die Jüngeren in meiner Abteilung kommen ständig mit Fragen zu mir, zu alten Verträgen oder zu Kunden, die schon seit Jahrzehnten bei uns sind. Mein Chef hat mich gebeten, noch zwei Jahre zu bleiben, weil dieses Wissen sonst einfach verloren ginge."
+    },
+    {
+      "ref": "h3",
+      "title": "Aufnahme 3: Person 5 und Person 6",
+      "topic": "Arbeit und Ruhestand",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 5",
+          "voice": "A"
+        },
+        {
+          "label": "Person 6",
+          "voice": "B"
+        }
+      ],
+      "body": "Person 5: Ich war vierzig Jahre lang Dachdecker. Meine Knie und mein Rücken haben mir sehr deutlich gesagt, dass jetzt Schluss ist. Wer im Büro sitzt, kann vielleicht bis siebzig weitermachen. Oben auf dem Dach sieht das ganz anders aus.\nPerson 6: Noch einmal für Geld arbeiten? Nein, danke. Ich lese jetzt zweimal pro Woche Kindern in der Stadtbücherei vor und helfe bei der Lebensmittelausgabe. Da bin ich unter Menschen, tue etwas Sinnvolles und muss mich nach keinem Chef mehr richten."
+    },
+    {
+      "ref": "h4",
+      "title": "Aufnahme 4: Person 7 und Person 8",
+      "topic": "Arbeit und Ruhestand",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Person 7",
+          "voice": "C"
+        },
+        {
+          "label": "Person 8",
+          "voice": "D"
+        }
+      ],
+      "body": "Person 7: Mein Sohn sagt bei jedem Besuch: Papa, du hast genug geschuftet, ruh dich endlich aus. Er meint es gut, aber er versteht nicht, dass mir die Arbeit Spaß macht. Wir haben deswegen schon öfter heftig gestritten.\nPerson 8: Ich finde, das muss jeder für sich wissen. Manche wollen mit dreiundsechzig aufhören, andere arbeiten mit zweiundsiebzig noch gern. Warum sollte da eine feste Altersgrenze für alle gelten? Jeder Mensch ist doch anders."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 1: Welche Aussage passt zu Person 1, welche zu Person 2?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p1",
+            "text": "Person 1"
+          },
+          {
+            "id": "p2",
+            "text": "Person 2"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Meine Frau ist froh, wenn ich tagsüber aus dem Haus bin."
+          },
+          {
+            "id": "b",
+            "text": "b: Ohne Arbeit würde mir ein geregelter Alltag fehlen."
+          },
+          {
+            "id": "c",
+            "text": "c: Meine Rente ist so niedrig, dass ich keine Wahl habe."
+          },
+          {
+            "id": "d",
+            "text": "d: Mein Betrieb will auf meine Erfahrung nicht verzichten."
+          },
+          {
+            "id": "e",
+            "text": "e: Ich habe es ausprobiert und schnell wieder aufgehört."
+          },
+          {
+            "id": "f",
+            "text": "f: Wann man aufhört, sollte jeder selbst entscheiden dürfen."
+          },
+          {
+            "id": "g",
+            "text": "g: Ein Ehrenamt ist für mich besser als eine bezahlte Stelle."
+          },
+          {
+            "id": "h",
+            "text": "h: Heute verdiene ich mehr als vor meiner Rente."
+          },
+          {
+            "id": "i",
+            "text": "i: In meiner Familie stößt meine Arbeit auf wenig Verständnis."
+          },
+          {
+            "id": "j",
+            "text": "j: Für körperlich harte Berufe ist ein späterer Ausstieg unrealistisch."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p1": "b",
+          "p2": "e"
+        }
+      }
+    },
+    {
+      "stimulus": "h2",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 2: Welche Aussage passt zu Person 3, welche zu Person 4?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p3",
+            "text": "Person 3"
+          },
+          {
+            "id": "p4",
+            "text": "Person 4"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Meine Frau ist froh, wenn ich tagsüber aus dem Haus bin."
+          },
+          {
+            "id": "b",
+            "text": "b: Ohne Arbeit würde mir ein geregelter Alltag fehlen."
+          },
+          {
+            "id": "c",
+            "text": "c: Meine Rente ist so niedrig, dass ich keine Wahl habe."
+          },
+          {
+            "id": "d",
+            "text": "d: Mein Betrieb will auf meine Erfahrung nicht verzichten."
+          },
+          {
+            "id": "e",
+            "text": "e: Ich habe es ausprobiert und schnell wieder aufgehört."
+          },
+          {
+            "id": "f",
+            "text": "f: Wann man aufhört, sollte jeder selbst entscheiden dürfen."
+          },
+          {
+            "id": "g",
+            "text": "g: Ein Ehrenamt ist für mich besser als eine bezahlte Stelle."
+          },
+          {
+            "id": "h",
+            "text": "h: Heute verdiene ich mehr als vor meiner Rente."
+          },
+          {
+            "id": "i",
+            "text": "i: In meiner Familie stößt meine Arbeit auf wenig Verständnis."
+          },
+          {
+            "id": "j",
+            "text": "j: Für körperlich harte Berufe ist ein späterer Ausstieg unrealistisch."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p3": "c",
+          "p4": "d"
+        }
+      }
+    },
+    {
+      "stimulus": "h3",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 3: Welche Aussage passt zu Person 5, welche zu Person 6?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p5",
+            "text": "Person 5"
+          },
+          {
+            "id": "p6",
+            "text": "Person 6"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Meine Frau ist froh, wenn ich tagsüber aus dem Haus bin."
+          },
+          {
+            "id": "b",
+            "text": "b: Ohne Arbeit würde mir ein geregelter Alltag fehlen."
+          },
+          {
+            "id": "c",
+            "text": "c: Meine Rente ist so niedrig, dass ich keine Wahl habe."
+          },
+          {
+            "id": "d",
+            "text": "d: Mein Betrieb will auf meine Erfahrung nicht verzichten."
+          },
+          {
+            "id": "e",
+            "text": "e: Ich habe es ausprobiert und schnell wieder aufgehört."
+          },
+          {
+            "id": "f",
+            "text": "f: Wann man aufhört, sollte jeder selbst entscheiden dürfen."
+          },
+          {
+            "id": "g",
+            "text": "g: Ein Ehrenamt ist für mich besser als eine bezahlte Stelle."
+          },
+          {
+            "id": "h",
+            "text": "h: Heute verdiene ich mehr als vor meiner Rente."
+          },
+          {
+            "id": "i",
+            "text": "i: In meiner Familie stößt meine Arbeit auf wenig Verständnis."
+          },
+          {
+            "id": "j",
+            "text": "j: Für körperlich harte Berufe ist ein späterer Ausstieg unrealistisch."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p5": "j",
+          "p6": "g"
+        }
+      }
+    },
+    {
+      "stimulus": "h4",
+      "type": "MATCHING",
+      "skillTag": "listening.attitude",
+      "prompt": "Aufnahme 4: Welche Aussage passt zu Person 7, welche zu Person 8?",
+      "content": {
+        "kind": "MATCHING",
+        "left": [
+          {
+            "id": "p7",
+            "text": "Person 7"
+          },
+          {
+            "id": "p8",
+            "text": "Person 8"
+          }
+        ],
+        "right": [
+          {
+            "id": "a",
+            "text": "a: Meine Frau ist froh, wenn ich tagsüber aus dem Haus bin."
+          },
+          {
+            "id": "b",
+            "text": "b: Ohne Arbeit würde mir ein geregelter Alltag fehlen."
+          },
+          {
+            "id": "c",
+            "text": "c: Meine Rente ist so niedrig, dass ich keine Wahl habe."
+          },
+          {
+            "id": "d",
+            "text": "d: Mein Betrieb will auf meine Erfahrung nicht verzichten."
+          },
+          {
+            "id": "e",
+            "text": "e: Ich habe es ausprobiert und schnell wieder aufgehört."
+          },
+          {
+            "id": "f",
+            "text": "f: Wann man aufhört, sollte jeder selbst entscheiden dürfen."
+          },
+          {
+            "id": "g",
+            "text": "g: Ein Ehrenamt ist für mich besser als eine bezahlte Stelle."
+          },
+          {
+            "id": "h",
+            "text": "h: Heute verdiene ich mehr als vor meiner Rente."
+          },
+          {
+            "id": "i",
+            "text": "i: In meiner Familie stößt meine Arbeit auf wenig Verständnis."
+          },
+          {
+            "id": "j",
+            "text": "j: Für körperlich harte Berufe ist ein späterer Ausstieg unrealistisch."
+          }
+        ]
+      },
+      "key": {
+        "kind": "MATCHING",
+        "pairs": {
+          "p7": "i",
+          "p8": "f"
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

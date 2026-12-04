@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "key": "ai/c1-sb2-cloze-mc4/stadtbaeume-klimawandel",
+  "level": "C1",
+  "part": "SB2",
+  "format": "CLOZE_MC4",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 SB2, component CLOZE_MC4 (8 gaps, four options each)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprachbausteine Teil 2: Bäume für die Stadt von morgen",
+  "instruction": "Sie lesen in einer populärwissenschaftlichen Zeitschrift einen Artikel über Stadtbäume. Wählen Sie für jede Lücke die richtige Lösung.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "GAP_FILL",
+      "skillTag": "grammar.cloze",
+      "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke die richtige Lösung.\n\nBäume für die Stadt von morgen\n\nWer heute einen Straßenbaum pflanzt, trifft eine Entscheidung für die nächsten achtzig bis hundert Jahre. Kaum ein Bereich der Stadtplanung ist daher so sehr auf Prognosen angewiesen wie die Auswahl geeigneter Baumarten. Lange Zeit galten Linde, Ahorn und Rosskastanie als bewährte Klassiker. Doch die trockenen Sommer der vergangenen Jahre haben ihre Spuren {{g1}}: In zahlreichen Städten mussten Hunderte geschwächter Bäume gefällt werden, weil sie Pilzen und Schädlingen kaum noch etwas entgegenzusetzen hatten.\n\nFachleute setzen deshalb zunehmend auf sogenannte Klimabäume, also Arten aus Südosteuropa, Nordamerika oder Asien, die Hitze und lange Trockenperioden besser {{g2}}. Naturschutzverbände {{g3}} an diesem Ansatz jedoch deutliche Kritik. Sie geben zu bedenken, dass heimische Insekten mit vielen der eingeführten Arten wenig {{g4}} können. Eine Stieleiche beherbergt mehrere hundert Insektenarten, eine aus Nordamerika stammende Gleditschie {{g5}} nur einen Bruchteil davon. Wer ausschließlich auf Exoten setze, löse also ein Problem, indem er ein anderes verschärfe.\n\nViele Städte {{g6}} diesem Einwand inzwischen Rechnung, indem sie auf Mischungen setzen: Neben robusten Arten aus wärmeren Regionen werden weiterhin heimische Bäume gepflanzt, sofern der Standort es zulässt. Mindestens ebenso {{g7}} wie die Wahl der Art ist nach Einschätzung von Fachleuten allerdings die Beschaffenheit des Bodens. In vielen Straßen steht einem Baum kaum mehr als ein Quadratmeter offener Erde zur {{g8}}; seine Wurzeln finden im verdichteten Untergrund weder ausreichend Wasser noch Halt. Moderne Pflanzgruben, in denen ein spezielles Substrat unter dem Gehweg Regenwasser speichert, schaffen hier Abhilfe, kosten jedoch ein Vielfaches einer herkömmlichen Pflanzung. Ob sich diese Investition auszahlt, wird sich endgültig erst in einigen Jahrzehnten beurteilen lassen. Einen Anhaltspunkt liefern immerhin Messungen aus mehreren Großstädten: Unter einer ausgewachsenen Krone liegt die gefühlte Temperatur an heißen Tagen um mehrere Grad niedriger als auf dem ungeschützten Asphalt daneben. Dieser Effekt setzt allerdings eine voll entwickelte Krone voraus, und die bildet sich nur, wenn ein Baum über Jahrzehnte ungestört wachsen kann.",
+      "content": {
+        "kind": "GAP",
+        "gaps": [
+          {
+            "id": "g1",
+            "choices": [
+              "hinterlegt",
+              "überlassen",
+              "hinterlassen",
+              "verlassen"
+            ]
+          },
+          {
+            "id": "g2",
+            "choices": [
+              "betragen",
+              "vertragen",
+              "beitragen",
+              "übertragen"
+            ]
+          },
+          {
+            "id": "g3",
+            "choices": [
+              "machen",
+              "halten",
+              "geben",
+              "üben"
+            ]
+          },
+          {
+            "id": "g4",
+            "choices": [
+              "aufnehmen",
+              "beginnen",
+              "unternehmen",
+              "anfangen"
+            ]
+          },
+          {
+            "id": "g5",
+            "choices": [
+              "folglich",
+              "hingegen",
+              "zumal",
+              "trotzdem"
+            ]
+          },
+          {
+            "id": "g6",
+            "choices": [
+              "tragen",
+              "legen",
+              "stellen",
+              "setzen"
+            ]
+          },
+          {
+            "id": "g7",
+            "choices": [
+              "entschieden",
+              "entschlossen",
+              "entscheidend",
+              "entscheidbar"
+            ]
+          },
+          {
+            "id": "g8",
+            "choices": [
+              "Auswahl",
+              "Hand",
+              "Last",
+              "Verfügung"
+            ]
+          }
+        ]
+      },
+      "key": {
+        "kind": "GAP",
+        "answers": {
+          "g1": [
+            "hinterlassen"
+          ],
+          "g2": [
+            "vertragen"
+          ],
+          "g3": [
+            "üben"
+          ],
+          "g4": [
+            "anfangen"
+          ],
+          "g5": [
+            "hingegen"
+          ],
+          "g6": [
+            "tragen"
+          ],
+          "g7": [
+            "entscheidend"
+          ],
+          "g8": [
+            "Verfügung"
+          ]
+        }
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}
