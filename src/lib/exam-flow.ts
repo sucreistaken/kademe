@@ -38,6 +38,9 @@ import { singleInviteForm } from "@/lib/exam/course/forms";
 import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
+import type { TeilPurpose } from "@/lib/exam/teil/config";
+import type { StudentTeilResult } from "@/lib/exam/teil/student-view";
+import type { TeilLevel } from "@/lib/exam/teil/types";
 import { playsAllowed } from "@/lib/exam/listening-plays";
 import { drawFormatOf } from "@/lib/exam/item-format";
 import { hasAnswer, scoreItem } from "@/lib/exam/item-scoring";
@@ -186,6 +189,10 @@ export type SectionSummary = {
   done: boolean;
   /** Closed without a question because the bank had none left (BANK_EMPTY); the student is told. */
   skipped?: boolean;
+  /** A Teil module: its parts in order, with their German labels ("Lesen 1"). Absent for every other exam. */
+  parts?: Array<{ id: string; label: string }>;
+  /** A Teil module: labels of its parts not part of this exam (dialogue until step 6). */
+  omittedParts?: string[];
 };
 
 /** Navigable sections: the progress strip, and whether the review step is open. */
@@ -218,6 +225,8 @@ export type StudentResult = {
   feedback?: StudentNote | null;
   /** A course test, once the teacher released it: outcome, points per section, the course to continue in. No level. */
   course?: StudentCourseResult;
+  /** A Teil exam, once the teacher released it (studentTeilResult). No level. */
+  teil?: StudentTeilResult;
 };
 
 export type CandidateState = {
@@ -259,6 +268,11 @@ export type CandidateState = {
     nav: SectionNav | null;
   };
   finished?: { terminated: boolean; terminationReason: string | null; result: StudentResult };
+  /**
+   * A Teil exam: its purpose, level and sittings, and the sitting of the current section (null before consent).
+   * Absent for every other exam; the screens test it instead of `mode` (a Teil Abschlusstest is a COURSE_TEST).
+   */
+  teil?: { purpose: TeilPurpose; level: TeilLevel; sittings: 1 | 2; sitting: 1 | 2 | null };
 };
 
 function itemsLabel(s: SectionConfig, mode: ExamMode, claimed: Cefr | null, offset: number, course?: CourseKey): string {

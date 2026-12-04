@@ -18,6 +18,15 @@ import hiringDe from "@/i18n/messages/hiring.de.json";
 import advancedTr from "@/i18n/messages/advanced.tr.json";
 import advancedEn from "@/i18n/messages/advanced.en.json";
 import advancedDe from "@/i18n/messages/advanced.de.json";
+import teilPanelTr from "@/i18n/messages/teil-panel.tr.json";
+import teilPanelEn from "@/i18n/messages/teil-panel.en.json";
+import teilPanelDe from "@/i18n/messages/teil-panel.de.json";
+import teilReportTr from "@/i18n/messages/teil-report.tr.json";
+import teilReportEn from "@/i18n/messages/teil-report.en.json";
+import teilReportDe from "@/i18n/messages/teil-report.de.json";
+import teilInviteTr from "@/i18n/messages/teil-invite.tr.json";
+import teilInviteEn from "@/i18n/messages/teil-invite.en.json";
+import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
 
 /**
  * Manager-side dictionaries, mirroring `@/i18n/candidate`: the panel never ships
@@ -32,6 +41,8 @@ import advancedDe from "@/i18n/messages/advanced.de.json";
  *   library.*.json    organisation library (positions, competencies, scales).
  *   hiring.*.json     hiring screens.
  *   advanced.*.json   the Advanced page and its creators.
+ *   teil-panel.*.json, teil-report.*.json, teil-invite.*.json
+ *                     Teil exams: result screen and list, German report, invitation.
  *
  * The split is not cosmetic. Several people edit this panel at once, and a
  * single dictionary file means one of them silently overwrites the other's
@@ -49,9 +60,22 @@ export type ManagerMessages = typeof baseTr &
   typeof screensTr &
   typeof libraryTr &
   typeof hiringTr &
-  typeof advancedTr;
+  typeof advancedTr &
+  typeof teilPanelTr &
+  typeof teilReportTr &
+  typeof teilInviteTr;
 
-const tr: ManagerMessages = { ...baseTr, ...settingsTr, ...screensTr, ...libraryTr, ...hiringTr, ...advancedTr };
+const tr: ManagerMessages = {
+  ...baseTr,
+  ...settingsTr,
+  ...screensTr,
+  ...libraryTr,
+  ...hiringTr,
+  ...advancedTr,
+  ...teilPanelTr,
+  ...teilReportTr,
+  ...teilInviteTr,
+};
 const en: ManagerMessages = {
   ...baseEn,
   ...settingsEn,
@@ -59,6 +83,9 @@ const en: ManagerMessages = {
   ...libraryEn,
   ...hiringEn,
   ...advancedEn,
+  ...teilPanelEn,
+  ...teilReportEn,
+  ...teilInviteEn,
 } satisfies ManagerMessages;
 
 // German is a copy of English until the translation pass: same keys, same types.
@@ -69,6 +96,9 @@ const de: ManagerMessages = {
   ...libraryDe,
   ...hiringDe,
   ...advancedDe,
+  ...teilPanelDe,
+  ...teilReportDe,
+  ...teilInviteDe,
 } satisfies ManagerMessages;
 
 export const managerMessages: Record<PanelLocale, ManagerMessages> = { tr, en, de };

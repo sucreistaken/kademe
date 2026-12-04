@@ -25,6 +25,25 @@ import screensDe from "@/i18n/messages/screens.de.json";
 import libraryDe from "@/i18n/messages/library.de.json";
 import hiringDe from "@/i18n/messages/hiring.de.json";
 import advancedDe from "@/i18n/messages/advanced.de.json";
+import teilPanelTr from "@/i18n/messages/teil-panel.tr.json";
+import teilPanelEn from "@/i18n/messages/teil-panel.en.json";
+import teilPanelDe from "@/i18n/messages/teil-panel.de.json";
+import teilReportTr from "@/i18n/messages/teil-report.tr.json";
+import teilReportEn from "@/i18n/messages/teil-report.en.json";
+import teilReportDe from "@/i18n/messages/teil-report.de.json";
+import teilInviteTr from "@/i18n/messages/teil-invite.tr.json";
+import teilInviteEn from "@/i18n/messages/teil-invite.en.json";
+import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
+import teilExamTr from "@/i18n/messages/candidate-teil-exam.tr.json";
+import teilExamEn from "@/i18n/messages/candidate-teil-exam.en.json";
+import teilExamDe from "@/i18n/messages/candidate-teil-exam.de.json";
+import teilExamEs from "@/i18n/messages/candidate-teil-exam.es.json";
+import teilExamAr from "@/i18n/messages/candidate-teil-exam.ar.json";
+import teilResultTr from "@/i18n/messages/candidate-teil-result.tr.json";
+import teilResultEn from "@/i18n/messages/candidate-teil-result.en.json";
+import teilResultDe from "@/i18n/messages/candidate-teil-result.de.json";
+import teilResultEs from "@/i18n/messages/candidate-teil-result.es.json";
+import teilResultAr from "@/i18n/messages/candidate-teil-result.ar.json";
 
 /**
  * A key present in one locale and missing in the other renders as the raw key
@@ -249,6 +268,55 @@ describe("panel German dictionaries", () => {
     });
     expect(empty, name).toEqual([]);
     expect(JSON.stringify(de), name).not.toContain("\u2014");
+  });
+});
+
+/**
+ * The Teil exam's own files (plan 2026-12-04, F9), filled by the packages that own them. Each follows its Turkish
+ * file key for key in every language of its side (manager tr/en/de, candidate tr/en/de/es/ar), keeps its ICU
+ * placeholders and tags, has no empty string and no em dash, and its namespace is used by no other file.
+ */
+describe("Teil message files", () => {
+  const FILES: Array<[string, unknown, Array<[string, unknown]>]> = [
+    ["teil-panel", teilPanelTr, [["en", teilPanelEn], ["de", teilPanelDe]]],
+    ["teil-report", teilReportTr, [["en", teilReportEn], ["de", teilReportDe]]],
+    ["teil-invite", teilInviteTr, [["en", teilInviteEn], ["de", teilInviteDe]]],
+    ["candidate-teil-exam", teilExamTr, [["en", teilExamEn], ["de", teilExamDe], ["es", teilExamEs], ["ar", teilExamAr]]],
+    ["candidate-teil-result", teilResultTr, [["en", teilResultEn], ["de", teilResultDe], ["es", teilResultEs], ["ar", teilResultAr]]],
+  ];
+  const TRANSLATIONS = FILES.flatMap(([name, tr, others]) => others.map(([locale, dict]) => [`${name}.${locale}`, tr, dict] as [string, unknown, unknown]));
+
+  it.each(TRANSLATIONS)("%s.json has exactly the keys of the Turkish file", (_name, tr, dict) => {
+    expect(leafKeys(dict).sort()).toEqual(leafKeys(tr).sort());
+  });
+
+  it.each(TRANSLATIONS)("%s.json keeps the ICU placeholders and tags of the Turkish file", (name, tr, dict) => {
+    const report: string[] = [];
+    for (const key of leafKeys(tr)) {
+      const source = valueAt(tr, key);
+      const translated = valueAt(dict, key);
+      if (typeof source !== "string" || typeof translated !== "string") continue;
+      if (icuPlaceholders(source).join("|") !== icuPlaceholders(translated).join("|")) report.push(`${name}.json "${key}"`);
+    }
+    expect(report, report.join("\n")).toEqual([]);
+  });
+
+  it.each(FILES)("%s: no empty string and no em dash in any language", (name, tr, others) => {
+    for (const dict of [tr, ...others.map(([, d]) => d)]) {
+      const empty = leafKeys(dict).filter((key) => {
+        const value = valueAt(dict, key);
+        return typeof value === "string" && value.trim() === "";
+      });
+      expect(empty, name).toEqual([]);
+      expect(JSON.stringify(dict), name).not.toContain("—");
+    }
+  });
+
+  it("namespaces stay unique across the manager files and across the candidate files", () => {
+    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
+    expect(new Set(manager).size).toBe(manager.length);
+    const candidate = [candidateTr, teilExamTr, teilResultTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
+    expect(new Set(candidate).size).toBe(candidate.length);
   });
 });
 
