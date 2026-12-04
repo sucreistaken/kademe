@@ -208,6 +208,14 @@ export function estimateCostUsd(durationMs: number): number {
 
 let cached: Transcriber | null = null;
 
+/**
+ * Puts `t` in place of the configured transcriber for every later `getTranscriber()` (null: the environment's again).
+ * For a script that drives the exam end to end without a provider (`pnpm verify:exam --teil`); the app never calls it.
+ */
+export function setTranscriber(t: Transcriber | null): void {
+  cached = t;
+}
+
 export function getTranscriber(): Transcriber {
   if (cached) return cached;
   const key = process.env.ELEVENLABS_API_KEY;

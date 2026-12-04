@@ -13,6 +13,7 @@ import {
   transcripts,
 } from "@/db/schema";
 import type { FinalSkill } from "@/db/schema/exam";
+import type { AiProvider } from "@/lib/ai";
 import { callJson } from "@/lib/ai-runs";
 import { enabledSections, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { medianLevel } from "@/lib/exam/cefr";
@@ -343,7 +344,11 @@ export type GradingOutcome =
   | { status: "SKIPPED"; reason: string }
   | { status: "FAILED"; reason: string };
 
-export async function runGrading(gradingId: string): Promise<GradingOutcome> {
+/** The options of a grading's model call: GRADING_CALL_OPTIONS, and the provider when `runGrading` was handed one. */
+type GradingCallOptions = typeof GRADING_CALL_OPTIONS & { provider?: AiProvider };
+
+/** `opts.provider`: the model to ask instead of the configured one (a script that proves the flow without a real call). */
+export async function runGrading(gradingId: string, opts: { provider?: AiProvider } = {}): Promise<GradingOutcome> {
   const [row] = await db
     .select({
       grading: responseGradings,
@@ -367,8 +372,9 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
   // A Teil exam is graded in rubric bands, a course test in rubric points, each against its own prompt, not in CEFR
   // levels. The Teil configuration is read first: a Teil final is a COURSE_TEST without `course`.
   const teil = resolvedTeil(row.exam?.blueprintSnapshot);
-  if (teil) return runTeilGrading(gradingId, row, teil);
-  if (row.exam?.mode === "COURSE_TEST") return runCourseGrading(gradingId, row);
+  const callOptions = { ...GRADING_CALL_OPTIONS, ...(opts.provider ? { provider: opts.provider } : {}) };
+  if (teil) return runTeilGrading(gradingId, row, teil, callOptions);
+  if (row.exam?.mode === "COURSE_TEST") return runCourseGrading(gradingId, row, callOptions);
 
   const snap = row.response.itemSnapshot;
   const answer = row.response.answer ?? {};
@@ -414,7 +420,7 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
   const meta = { orgId: row.org.id, purpose, inputRef: `item_response:${row.response.id}` } as const;
 
   const graded = await gradeAnswer(job, async (messages) => {
-    const { response, runId } = await callJson("cefr_grading", GRADING_JSON_SCHEMA, messages, meta, GRADING_CALL_OPTIONS);
+    const { response, runId } = await callJson("cefr_grading", GRADING_JSON_SCHEMA, messages, meta, callOptions);
     return { text: response.text, model: response.model, runId };
   });
   if (graded.status === "UNPARSEABLE") {
@@ -485,7 +491,7 @@ type CourseGradingContext = {
  * changes them. A model that cannot be used closes the grading as AI_FAILED so
  * the teacher grades it: never as a zero.
  */
-async function runCourseGrading(gradingId: string, row: CourseGradingContext): Promise<GradingOutcome> {
+async function runCourseGrading(gradingId: string, row: CourseGradingContext, callOptions: GradingCallOptions): Promise<GradingOutcome> {
   const snap = row.response.itemSnapshot;
   const answer = row.response.answer ?? {};
   const course = row.exam.blueprintSnapshot.course;
@@ -523,7 +529,7 @@ async function runCourseGrading(gradingId: string, row: CourseGradingContext): P
   const meta = { orgId: row.org.id, purpose: "COURSE_RUBRIC", inputRef: `item_response:${row.response.id}` } as const;
   const schema = courseRubricSchema(job.section);
   const graded = await gradeCourseAnswer(job, async (messages) => {
-    const { response, runId } = await callJson("course_rubric", schema, messages, meta, GRADING_CALL_OPTIONS);
+    const { response, runId } = await callJson("course_rubric", schema, messages, meta, callOptions);
     return { text: response.text, model: response.model, runId };
   });
   if (graded.status === "UNPARSEABLE") return failed(`unparseable: ${graded.error}`, graded.model, graded.runId);
@@ -635,7 +641,7 @@ export function dialogSpeakingMetrics(turns: ReadonlyArray<{ words: readonly Tim
  * exam cannot place, closes the grading as AI_FAILED so the teacher grades it: never as a zero. A provider failure
  * is thrown, so the queue retries and the grading stays pending.
  */
-async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil: ResolvedTeilConfig): Promise<GradingOutcome> {
+async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil: ResolvedTeilConfig, callOptions: GradingCallOptions): Promise<GradingOutcome> {
   const snap = row.response.itemSnapshot;
   const answer = row.response.answer ?? {};
   const failed = async (reason: string, model: string | null = null, runId: string | null = null): Promise<GradingOutcome> => {
@@ -696,7 +702,7 @@ async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil
   const meta = { orgId: row.org.id, purpose: "TEIL_RUBRIC", inputRef: `item_response:${row.response.id}` } as const;
   const schema = teilRubricSchema(part.scoring);
   const graded = await gradeTeilAnswer(job, async (messages) => {
-    const { response, runId } = await callJson("teil_rubric", schema, messages, meta, GRADING_CALL_OPTIONS);
+    const { response, runId } = await callJson("teil_rubric", schema, messages, meta, callOptions);
     return { text: response.text, model: response.model, runId };
   });
   if (graded.status === "UNPARSEABLE") return failed(`unparseable: ${graded.error}`, graded.model, graded.runId);
