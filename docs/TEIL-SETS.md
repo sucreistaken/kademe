@@ -890,7 +890,7 @@ A whole set (A2 Sprechen 3, written by the school). Its `blind` block stands for
           },
           {
             "line": {
-              "say": "Prima, dann ist alles klar. Und was machen wir, wenn es am Sonntag regnet?"
+              "say": "Prima, dann ist alles klar. Und was machen wir, wenn es am Wochenende regnet?"
             }
           }
         ]

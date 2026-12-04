@@ -74,7 +74,7 @@ const DIALOG_ITEM = {
           when: { any: ["auto", "mein wagen", "meinem wagen"], none: ["kein auto", "ohne auto", "nicht mit dem auto"] },
         },
       },
-      { line: { say: "Prima, dann ist alles klar. Und was machen wir, wenn es am Sonntag regnet?" } },
+      { line: { say: "Prima, dann ist alles klar. Und was machen wir, wenn es am Wochenende regnet?" } },
     ],
   },
   rubric: {
