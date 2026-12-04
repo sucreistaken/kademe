@@ -71,7 +71,7 @@ const visibleText = (html: string) => html.replace(/<[^>]+>/g, " ");
 
 function expectClean(html: string, locale: CandidateLocale) {
   expect(html, locale).not.toContain("teilDialog.");
-  expect(html, locale).not.toContain("—");
+  expect(html, locale).not.toContain("\u2014");
   const text = visibleText(html).toLowerCase();
   for (const s of SCRIPT) expect(text, `${locale}: ${s}`).not.toContain(escape(s).toLowerCase());
 }
