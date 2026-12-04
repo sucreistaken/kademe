@@ -18,6 +18,7 @@ import { PRESETS } from "@/lib/proctor/policy";
 import { ImageSrcContext } from "./ExamImage";
 import { NavStrip } from "./ExamNav";
 import { ItemView } from "./ItemView";
+import { MATCH_INSTRUCTION } from "./MatchingView";
 import { SpeakingItem } from "./MediaItems";
 import { PartHeader } from "./PartHeader";
 import { ReadingPane } from "./ReadingPane";
@@ -148,6 +149,64 @@ describe("a part header", () => {
     expect(html).toContain('lang="de"');
     expect(html).toContain(">Lesen 2<");
     expect(html).toContain("Lesen Sie die Anzeigen.");
+  });
+});
+
+describe("a part instruction the item's prompt repeats", () => {
+  const tag = (part: string, format: string, instruction: string): ItemSnapshot["teil"] =>
+    ({ setId: "x", setKey: "k", source: "PUBLISHER", part, format, title: part, instruction, order: 1 }) as ItemSnapshot["teil"];
+  /** The page as the runner draws a reading item: the part header over the item, given the item's prompt. */
+  const page = (item: CandidateItem) =>
+    inLocale("de", createElement("div", null, createElement(PartHeader, { part: item.part!, prompt: item.prompt }), createElement(ItemView, { item, answer: {}, onChange: () => {} })));
+  const times = (html: string, text: string) => html.split(escape(text)).length - 1;
+
+  it("is said once when both are the same text, whatever the line breaks", () => {
+    const item = candidate(snapshotOf(FORMAT_EXAMPLES.MATCH, "READING", { teil: tag("L1", "MATCH", "Welche Anzeige passt zu welcher Person?\n\n  Eine Anzeige bleibt übrig.") }));
+    const html = page(item);
+    expect(times(html, "Welche Anzeige passt zu welcher Person?")).toBe(1);
+    expect(times(html, "Eine Anzeige bleibt übrig.")).toBe(1);
+    expect(html).toContain(">Lesen 1<");
+    // The prompt is the one kept: the item and its pick note read as before.
+    expect(html).toContain(escape(MATCH_INSTRUCTION));
+  });
+
+  it("gives way to a prompt that says it and more, never cutting the prompt", () => {
+    const item = candidate(
+      snapshotOf({ ...FORMAT_EXAMPLES.TEXT, prompt: "Sie haben eine Einladung bekommen. Schreiben Sie eine Antwort." }, "WRITING", { teil: tag("W2", "TEXT", "Schreiben Sie eine Antwort.") }),
+    );
+    const html = inLocale("de", createElement(ItemView, { item, answer: {}, onChange: () => {} }));
+    expect(times(html, "Schreiben Sie eine Antwort.")).toBe(1);
+    expect(html).toContain("Sie haben eine Einladung bekommen.");
+  });
+
+  it("stays whole and drops a true/false prompt it already says", () => {
+    const item = candidate(snapshotOf(FORMAT_EXAMPLES.TF, "READING", { teil: tag("L3", "TF", "Lesen Sie den Text. Richtig oder falsch?") }));
+    const html = page(item);
+    expect(times(html, "Richtig oder falsch?")).toBe(1);
+    expect(html).toContain("Lesen Sie den Text.");
+    expect(html).toContain("Das Fest findet im Park statt.");
+  });
+
+  it("drops a matching prompt it already says, but keeps the note on how to pick", () => {
+    const item = candidate(snapshotOf(FORMAT_EXAMPLES.MATCH, "READING", { teil: tag("L2", "MATCH", "Lesen Sie die Anzeigen. Welche Anzeige passt zu welcher Person? Eine Anzeige bleibt übrig.") }));
+    const html = page(item);
+    expect(times(html, "Eine Anzeige bleibt übrig.")).toBe(1);
+    expect(html).toContain("Lesen Sie die Anzeigen.");
+    expect(html).toContain(escape(MATCH_INSTRUCTION));
+  });
+
+  it("never drops a question stem, even when the instruction's example opens with it", () => {
+    const item = candidate(snapshotOf(FORMAT_EXAMPLES.MC3, "READING", { teil: tag("L3", "MC3", "Beispiel: Wann öffnet die Bibliothek am Samstag? a) ... Markieren Sie a, b oder c.") }));
+    const html = page(item);
+    expect(times(html, "Wann öffnet die Bibliothek am Samstag?")).toBe(2);
+    expect(radios(html)).toBe(3);
+  });
+
+  it("keeps both when each says something the other does not", () => {
+    const item = candidate(snapshotOf(FORMAT_EXAMPLES.TF, "READING", { teil: tag("L3", "TF", "Lesen Sie den Text über das Stadtfest.") }));
+    const html = page(item);
+    expect(html).toContain("Lesen Sie den Text über das Stadtfest.");
+    expect(html).toContain("Richtig oder falsch?");
   });
 });
 

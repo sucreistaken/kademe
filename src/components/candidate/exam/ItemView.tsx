@@ -24,6 +24,7 @@ import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { fieldPieces, formBlocks } from "./form-layout";
 import { PartHeader } from "./PartHeader";
+import { promptSaidByPart } from "./part-instruction";
 import { TaskSourceText } from "./TaskSource";
 
 /**
@@ -40,7 +41,10 @@ export type ItemProps = {
   answer: ItemAnswer;
   onChange: (next: ItemAnswer) => void;
   disabled?: boolean;
-  /** Group view: an earlier item already showed this instruction. Honoured by TFNG, CHOICE and MATCHING only. */
+  /**
+   * Group view: an earlier item already showed this instruction. Honoured by TFNG, CHOICE and MATCHING only. TFNG and
+   * MATCHING also leave out, on their own, a prompt their part's instruction already says in full (promptSaidByPart).
+   */
   hidePrompt?: boolean;
 };
 
@@ -258,10 +262,11 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   const uid = useId();
   if (item.content.kind !== "TFNG") return null;
   const values = tfngChoices({ twoWay: item.content.twoWay, wording: item.content.wording });
+  const noPrompt = hidePrompt || promptSaidByPart(item);
   return (
     <div>
-      {hidePrompt ? null : <Prompt text={item.prompt} mode="whole" />}
-      <ol className={cn("flex flex-col gap-3", hidePrompt ? "mt-1" : "mt-4")}>
+      {noPrompt ? null : <Prompt text={item.prompt} mode="whole" />}
+      <ol className={cn("flex flex-col gap-3", noPrompt ? "mt-1" : "mt-4")}>
         {item.content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;
@@ -740,7 +745,10 @@ function FormItem({ item, answer, onChange, disabled }: ItemProps) {
   );
 }
 
-/** Matching and text insertion: see MatchingView. The prompt is drawn here, where Prompt lives. */
+/**
+ * Matching and text insertion: see MatchingView. The prompt is drawn here, where Prompt lives. A prompt the part's
+ * instruction already says in full is left out; the note on how to pick, under it, stays.
+ */
 function MatchingItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   return (
     <MatchingView
@@ -749,7 +757,7 @@ function MatchingItem({ item, answer, onChange, disabled, hidePrompt }: ItemProp
       onChange={onChange}
       disabled={disabled}
       hidePrompt={hidePrompt}
-      prompt={<Prompt text={item.prompt} mode="whole" />}
+      prompt={promptSaidByPart(item) ? null : <Prompt text={item.prompt} mode="whole" />}
     />
   );
 }
@@ -810,7 +818,7 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   return (
     <div className={TASK_SPLIT}>
       <div className={TASK_LEFT} data-demo-task="">
-        {item.part ? <PartHeader part={item.part} /> : null}
+        {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         <TaskImages sequence={item.sequence} images={item.content.images} />
         <TaskPromptCard text={item.prompt} id={promptId} points={item.content.studentPoints} pointsId={pointsId} />
         <TaskSourceText item={item} />

@@ -801,7 +801,7 @@ export function ExamRunner({
               </div>
               <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
               <div className="flex flex-col gap-8">
-                {group[0].part ? <PartHeader part={group[0].part} className="-mb-3" /> : null}
+                {group[0].part ? <PartHeader part={group[0].part} prompt={group[0].prompt} className="-mb-3" /> : null}
                 {group.map((g, idx) => {
                   const flagged = flaggedAt(g.sequence);
                   return (
@@ -853,7 +853,7 @@ export function ExamRunner({
               ) : null}
               <div>
                 {/* A writing or speaking task shows its part in its own task column. */}
-                {item.part && !taskSplit ? <PartHeader part={item.part} /> : null}
+                {item.part && !taskSplit ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
                 <ItemHeading
                   variant="single"
                   label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}

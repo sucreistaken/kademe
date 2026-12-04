@@ -501,7 +501,7 @@ export function SpeakingItem({
   return (
     <div className={TASK_SPLIT}>
       <div className={TASK_LEFT}>
-        {item.part ? <PartHeader part={item.part} /> : null}
+        {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
         {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
         {source ? (
