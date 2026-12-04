@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { parseTeilSetFile, setContentHash, type TeilSetFile } from "@/lib/exam/teil/set-file";
+import { planSetImport, type ExistingSet } from "./teil-import-plan";
+
+function file(patch: Record<string, unknown> = {}): TeilSetFile {
+  const r = parseTeilSetFile({
+    schema: 1,
+    key: "publisher/invented/lesen-3",
+    level: "B1",
+    part: "L3",
+    format: "TF",
+    source: "OFFICIAL",
+    provider: null,
+    sourceRef: { file: "invented.pdf", exam: "Test 1", part: "Lesen 3" },
+    licenseNote: "",
+    title: "Lesen 3",
+    instruction: "",
+    stimuli: [{ ref: "t1", title: "T", body: "Ein Text." }],
+    items: [
+      {
+        stimulus: "t1",
+        type: "TRUE_FALSE_NG",
+        skillTag: "reading.detail",
+        prompt: "Richtig oder falsch?",
+        content: { kind: "TFNG", twoWay: true, statements: [{ id: "s1", text: "Aussage" }] },
+        key: { kind: "TFNG", answers: { s1: "R" } },
+      },
+    ],
+    answerSource: "Lösungen",
+    blind: { agreed: true, solver: "x" },
+    ...patch,
+  });
+  if (!r.ok) throw new Error(r.errors.join("; "));
+  return r.file;
+}
+
+const clean = { issues: [], itemProblems: [], mediaProblems: [], allowUnverified: false };
+const stored = (f: TeilSetFile, version: number, hash = setContentHash(f)): ExistingSet => ({ key: f.key, version, contentHash: hash, status: "APPROVED" });
+
+describe("planSetImport", () => {
+  it("creates a new key as version 1", () => {
+    expect(planSetImport(file(), [], clean)).toEqual({ kind: "CREATE", version: 1 });
+    expect(planSetImport(file(), [{ key: "other", version: 3, contentHash: "x", status: "APPROVED" }], clean)).toEqual({ kind: "CREATE", version: 1 });
+  });
+
+  it("skips when the highest version has the same hash, even if an older one differs", () => {
+    const f = file();
+    expect(planSetImport(f, [stored(f, 1, "old"), stored(f, 2)], clean)).toEqual({ kind: "SKIP", reason: "UNCHANGED" });
+  });
+
+  it("makes a new version when the hash differs, retiring the highest", () => {
+    const f = file();
+    expect(planSetImport(f, [stored(f, 1, "old"), stored(f, 2, "older")], clean)).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+  });
+
+  it("refuses with a reason for any issue, media problem or unwaived item problem", () => {
+    const f = file();
+    const a = planSetImport(f, [], { ...clean, issues: [{ code: "UNITS", message: "wrong count" }] });
+    expect(a).toMatchObject({ kind: "REFUSE" });
+    const b = planSetImport(f, [], { ...clean, mediaProblems: ['media file "x.png" does not exist'] });
+    expect(b).toMatchObject({ kind: "REFUSE" });
+    const c = planSetImport(f, [], { ...clean, itemProblems: ["TFNG_EMPTY: item 1: statement 1 is empty"] });
+    expect(c.kind === "REFUSE" && c.reasons[0]).toContain("TFNG_EMPTY");
+  });
+
+  it("accepts an item problem named in waive and refuses the others", () => {
+    const f = file({ waive: ["WORDBANK_FEW_DISTRACTORS"] });
+    expect(planSetImport(f, [], { ...clean, itemProblems: ["WORDBANK_FEW_DISTRACTORS: item 1: 2 distractors"] })).toEqual({ kind: "CREATE", version: 1 });
+    expect(planSetImport(f, [], { ...clean, itemProblems: ["GAP_NO_MARKER: item 1: gap g1 has no marker"] }).kind).toBe("REFUSE");
+  });
+
+  it("refuses an official file without a blind solve, and accepts it with allowUnverified", () => {
+    const f = file({ blind: undefined });
+    const refused = planSetImport(f, [], clean);
+    expect(refused.kind === "REFUSE" && refused.reasons.join(" ")).toMatch(/blind/);
+    expect(planSetImport(f, [], { ...clean, allowUnverified: true })).toEqual({ kind: "CREATE", version: 1 });
+    expect(planSetImport(file({ blind: { agreed: false, solver: "x" } }), [], clean).kind).toBe("REFUSE");
+  });
+
+  it("needs no blind solve for a school file", () => {
+    expect(planSetImport(file({ source: "SCHOOL", blind: undefined }), [], clean)).toEqual({ kind: "CREATE", version: 1 });
+  });
+});

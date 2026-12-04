@@ -1,0 +1,513 @@
+# Teil set files
+
+A Teil set is one part of an exam (one reading text with its tasks, one listening part, one grammar text) kept together and served whole. Sets are written as JSON files outside the repository (official and publisher material is copyrighted and never enters git) and loaded into a database with `pnpm teil:import`. This page is enough to write a valid file without having seen the code.
+
+## Folder layout
+
+```
+<root>/<provider>/<exam>/<name>.set.json
+<root>/<provider>/<exam>/media/<picture or recording>
+```
+
+Every picture and recording is named in the JSON by a path relative to the folder of the set file, for example `media/sign.png`. Absolute paths, `..` and missing files are refused before anything is written. Pictures may be png, jpg or webp (they are converted to webp). Recordings are mp3 or wav and are stored as they are.
+
+## The set file
+
+All fields below are required unless marked optional. Unknown fields are refused.
+
+- `schema`: always `1`.
+- `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `TEXT` or `AUDIO`. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files.
+- `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
+- `answerSource`: where the official key was read ("Lösungen p. 34").
+- `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
+- `waive` (optional): item problem codes this set may keep (see "House rules").
+- `stimuli`: the texts and clips the items refer to (empty for sets without any).
+- `items`: the tasks, in the order they are served.
+
+### Stimuli
+
+`ref` (unique name the items point at), `title`, `body`, and optionally `topic`, `images` (pictures of the text), `maxPlays` (1, 2 or 3), `audio` and `speakers`.
+
+- Reading: `body` is the text exactly as printed.
+- Listening: give `audio` (`{ "file": "media/clip1.mp3" }`), or `speakers` plus a `body` that is the transcript, or both. A clip with neither is refused. With a transcript and no recording the clip is imported without audio and voiced later. Transcript format: one line per turn, `Label: text`, every label declared in `speakers` (`{ "label": "Anna", "voice": "A" }`, voices `A` to `D`, one voice per speaker).
+
+### Items
+
+`stimulus` (a `ref`, or `null`), `type`, `skillTag`, `prompt`, `content`, `key`, and optionally `rubric`, `points` (default 1), `explanation`. `content`, `key` and `rubric` are exactly the shapes the bank uses; the examples below show one per format. A picture is written `{ "file": "media/x.png", "alt": "what it shows" }` in every place the bank holds a picture: `options[].image` of a choice item, `right[].image` of a matching item (the target text must then name itself by a letter, "Bild A"), and `images[]` of a writing or speaking task (at most two). The alt text is required.
+
+## Whole file example
+
+```json
+{
+  "schema": 1,
+  "key": "official/example-publisher-b1-test-1/lesen-3-tf",
+  "level": "B1",
+  "part": "L3",
+  "format": "TF",
+  "source": "OFFICIAL",
+  "provider": "example-publisher",
+  "sourceRef": {
+    "file": "example-b1-test-1.pdf",
+    "exam": "Test 1",
+    "part": "Lesen 3",
+    "pages": "12-13"
+  },
+  "licenseNote": "Invented example, not an exam.",
+  "title": "Lesen 3: Richtig oder falsch",
+  "instruction": "Lesen Sie den Text und die Aufgaben. Richtig oder falsch?",
+  "stimuli": [
+    {
+      "ref": "t1",
+      "title": "Ein Tag auf dem Markt",
+      "body": "Jeden Samstag kommt Frau Weber auf den Markt am Rathaus. Sie kauft Obst und Brot.",
+      "topic": "Alltag"
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "t1",
+      "type": "TRUE_FALSE_NG",
+      "skillTag": "reading.detail",
+      "prompt": "Richtig oder falsch?",
+      "content": {
+        "kind": "TFNG",
+        "twoWay": true,
+        "statements": [
+          {
+            "id": "s1",
+            "text": "Frau Weber geht am Samstag auf den Markt."
+          },
+          {
+            "id": "s2",
+            "text": "Sie kauft dort Fleisch."
+          }
+        ]
+      },
+      "key": {
+        "kind": "TFNG",
+        "answers": {
+          "s1": "R",
+          "s2": "F"
+        }
+      }
+    }
+  ],
+  "answerSource": "Lösungen p. 40",
+  "blind": {
+    "agreed": true,
+    "solver": "second reader"
+  }
+}
+```
+
+## One item per format
+
+`type`, `skillTag`, `prompt`, `content` and `key` of one item, with invented text. Put such an object in `items`, add `stimulus`.
+
+Gap items (cloze and word bank): the text lives in the `prompt`. Write a marker `{{g1}}`, `{{g2}}`, ... where each gap sits; every marker needs an entry with the same id in `content.gaps` and an answer in `key.answers`, and no entry may lack its marker. Matching items: `left` are the rows the student works through, `right` the targets; `key.pairs` maps each left id to one right id. A spare target is a right entry no left id points at (the examples have one). Ids are free names, unique within the item.
+
+### MC3 (three-option choice)
+
+```json
+{
+  "type": "SINGLE_CHOICE",
+  "skillTag": "reading.detail",
+  "prompt": "Wann öffnet die Bibliothek am Samstag?",
+  "content": {
+    "kind": "CHOICE",
+    "options": [
+      {
+        "id": "a",
+        "text": "Um 8 Uhr."
+      },
+      {
+        "id": "b",
+        "text": "Um 10 Uhr."
+      },
+      {
+        "id": "c",
+        "text": "Um 12 Uhr."
+      }
+    ]
+  },
+  "key": {
+    "kind": "CHOICE",
+    "correct": [
+      "b"
+    ]
+  }
+}
+```
+
+### MATCH (matching, with a spare target)
+
+```json
+{
+  "type": "MATCHING",
+  "skillTag": "reading.detail",
+  "prompt": "Welche Anzeige passt zu welcher Person? Eine Anzeige bleibt übrig.",
+  "content": {
+    "kind": "MATCHING",
+    "left": [
+      {
+        "id": "l1",
+        "text": "Anna sucht ein Fahrrad."
+      },
+      {
+        "id": "l2",
+        "text": "Ben braucht Hilfe beim Umzug."
+      },
+      {
+        "id": "l3",
+        "text": "Clara möchte Gitarre lernen."
+      }
+    ],
+    "right": [
+      {
+        "id": "r1",
+        "text": "A: Verkaufe gebrauchtes Rad, 80 Euro."
+      },
+      {
+        "id": "r2",
+        "text": "B: Wir tragen Kisten und Möbel."
+      },
+      {
+        "id": "r3",
+        "text": "C: Musikschule, Kurse für Anfänger."
+      },
+      {
+        "id": "r4",
+        "text": "D: Suche Mitbewohner für Altbauwohnung."
+      }
+    ]
+  },
+  "key": {
+    "kind": "MATCHING",
+    "pairs": {
+      "l1": "r1",
+      "l2": "r2",
+      "l3": "r3"
+    }
+  }
+}
+```
+
+### TF (right or wrong)
+
+```json
+{
+  "type": "TRUE_FALSE_NG",
+  "skillTag": "reading.detail",
+  "prompt": "Richtig oder falsch?",
+  "content": {
+    "kind": "TFNG",
+    "twoWay": true,
+    "statements": [
+      {
+        "id": "s1",
+        "text": "Das Fest findet im Park statt."
+      },
+      {
+        "id": "s2",
+        "text": "Der Eintritt kostet zehn Euro."
+      }
+    ]
+  },
+  "key": {
+    "kind": "TFNG",
+    "answers": {
+      "s1": "R",
+      "s2": "F"
+    }
+  }
+}
+```
+
+### TFN (right, wrong or not in the text)
+
+```json
+{
+  "type": "TRUE_FALSE_NG",
+  "skillTag": "reading.detail",
+  "prompt": "Richtig, falsch oder nicht im Text?",
+  "content": {
+    "kind": "TFNG",
+    "statements": [
+      {
+        "id": "s1",
+        "text": "Der Markt ist jeden Tag geöffnet."
+      },
+      {
+        "id": "s2",
+        "text": "Es gibt keine Parkplätze."
+      },
+      {
+        "id": "s3",
+        "text": "Der Markt ist sehr alt."
+      }
+    ]
+  },
+  "key": {
+    "kind": "TFNG",
+    "answers": {
+      "s1": "R",
+      "s2": "F",
+      "s3": "NG"
+    }
+  }
+}
+```
+
+### SHORT (short typed answer)
+
+```json
+{
+  "type": "SHORT_TEXT",
+  "skillTag": "listening.detail",
+  "prompt": "Wie heißt die Straße, in der das Café liegt?",
+  "content": {
+    "kind": "SHORT_TEXT",
+    "maxChars": 60
+  },
+  "key": {
+    "kind": "SHORT_TEXT",
+    "accepted": [
+      "Bahnhofstraße",
+      "Bahnhofstrasse"
+    ]
+  }
+}
+```
+
+### SENTENCE_GAP (removed sentences matched to gaps; the skill tag `reading.structure` makes it one)
+
+```json
+{
+  "type": "MATCHING",
+  "skillTag": "reading.structure",
+  "prompt": "Welcher Satz passt in welche Lücke? Ein Satz bleibt übrig.",
+  "content": {
+    "kind": "MATCHING",
+    "left": [
+      {
+        "id": "l1",
+        "text": "Lücke 1"
+      },
+      {
+        "id": "l2",
+        "text": "Lücke 2"
+      }
+    ],
+    "right": [
+      {
+        "id": "r1",
+        "text": "Deshalb fahren viele mit dem Rad."
+      },
+      {
+        "id": "r2",
+        "text": "Am Wochenende ist es dort ruhiger."
+      },
+      {
+        "id": "r3",
+        "text": "Das Wetter war im Juli sehr schön."
+      }
+    ]
+  },
+  "key": {
+    "kind": "MATCHING",
+    "pairs": {
+      "l1": "r1",
+      "l2": "r2"
+    }
+  }
+}
+```
+
+### CLOZE_MC3 (gaps with three choices each)
+
+```json
+{
+  "type": "GAP_FILL",
+  "skillTag": "grammar.cloze",
+  "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nLiebe Mia, ich {{g1}} gestern im Kino. Der Film war {{g2}} lustig.",
+  "content": {
+    "kind": "GAP",
+    "gaps": [
+      {
+        "id": "g1",
+        "choices": [
+          "war",
+          "bin",
+          "habe"
+        ]
+      },
+      {
+        "id": "g2",
+        "choices": [
+          "sehr",
+          "viel",
+          "gern"
+        ]
+      }
+    ]
+  },
+  "key": {
+    "kind": "GAP",
+    "answers": {
+      "g1": [
+        "war"
+      ],
+      "g2": [
+        "sehr"
+      ]
+    }
+  }
+}
+```
+
+### CLOZE_MC4 (gaps with four choices each)
+
+```json
+{
+  "type": "GAP_FILL",
+  "skillTag": "grammar.cloze",
+  "prompt": "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.\n\nDie Stadt, {{g1}} ich wohne, ist klein. Man kann alles zu Fuß erreichen, {{g2}} es keine Straßenbahn gibt.",
+  "content": {
+    "kind": "GAP",
+    "gaps": [
+      {
+        "id": "g1",
+        "choices": [
+          "in der",
+          "in dem",
+          "in die",
+          "in den"
+        ]
+      },
+      {
+        "id": "g2",
+        "choices": [
+          "weil",
+          "obwohl",
+          "damit",
+          "bevor"
+        ]
+      }
+    ]
+  },
+  "key": {
+    "kind": "GAP",
+    "answers": {
+      "g1": [
+        "in der"
+      ],
+      "g2": [
+        "obwohl"
+      ]
+    }
+  }
+}
+```
+
+### WORDBANK (whole words from a shared pool; the pool is the answers plus `key.distractors`)
+
+```json
+{
+  "type": "GAP_FILL",
+  "skillTag": "grammar.wordbank",
+  "prompt": "Lesen Sie den Text. Setzen Sie die passenden Wörter in die Lücken ein. Jedes Wort passt nur in eine Lücke, einige Wörter bleiben übrig.\n\nIm Sommer {{g1}} wir oft im See. Danach essen wir ein {{g2}} und lesen ein Buch.",
+  "content": {
+    "kind": "GAP",
+    "gaps": [
+      {
+        "id": "g1"
+      },
+      {
+        "id": "g2"
+      }
+    ]
+  },
+  "key": {
+    "kind": "GAP",
+    "answers": {
+      "g1": [
+        "schwimmen"
+      ],
+      "g2": [
+        "Eis"
+      ]
+    },
+    "distractors": [
+      "Tisch",
+      "gelb",
+      "morgen"
+    ]
+  }
+}
+```
+
+### TEXT (writing task)
+
+```json
+{
+  "type": "WRITING_PROMPT",
+  "skillTag": "writing.informal",
+  "prompt": "Sie haben einen Freund zum Geburtstag eingeladen. Schreiben Sie ihm eine E-Mail: Wann und wo feiern Sie, was soll er mitbringen?",
+  "content": {
+    "kind": "WRITING",
+    "minWords": 40,
+    "maxWords": 60
+  },
+  "key": {
+    "kind": "NONE"
+  },
+  "rubric": {
+    "contentPoints": [
+      "Zeit und Ort nennen",
+      "sagen, was mitzubringen ist"
+    ],
+    "register": "informell (du)"
+  }
+}
+```
+
+### AUDIO (speaking task, answered by recording)
+
+```json
+{
+  "type": "SPEAKING_PROMPT",
+  "skillTag": "speaking.introduction",
+  "prompt": "Stellen Sie sich vor: Name, Herkunft, Wohnort und Hobbys.",
+  "content": {
+    "kind": "SPEAKING",
+    "thinkSeconds": 30,
+    "answerSeconds": 60,
+    "maxTakes": 1
+  },
+  "key": {
+    "kind": "NONE"
+  },
+  "rubric": {
+    "contentPoints": [
+      "Name und Herkunft",
+      "Wohnort",
+      "mindestens ein Hobby"
+    ]
+  }
+}
+```
+
+## House rules and `waive`
+
+Every item passes the bank's checks (`validateItem`, `src/lib/exam/validate.ts`). Some of them are house rules of the school's own bank, not facts about an exam: at least 3 distractors in a word bank, one whole word per word-bank gap, distinct choices in a cloze gap, a writing task needs at least 10 words, and so on. When an official set breaks one on purpose, the set may keep it by listing the problem code in `waive` (for example `["WORDBANK_FEW_DISTRACTORS"]`); the codes are `ITEM_PROBLEM_CODES` in that file. A problem not listed still refuses the whole set. `OFFICIAL` and `PUBLISHER` sets keep their own counts, word ranges and plays. The import accepts only these two sources for now: a file with source `SCHOOL` or `AI` is refused ("not an intake source"); the template checker would bind such sets to the template's counts.
+
+## Commands
+
+```
+pnpm teil:import <root> --dry-run      # check everything and print what would happen, upload nothing
+pnpm teil:import <root>                # write the sets (one transaction per set)
+pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, refused files with reasons
+```
+
+Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED` and are never drawn by placement, level verification, course tests or the bank screen.
