@@ -95,13 +95,16 @@ export function finalizeChecklist(input: {
   const rows = input.sections.map((name): ChecklistRow => {
     const section = name as Section;
     const skill = input.computed?.skills[section];
-    if (isObjectiveSection(section)) {
+    const tasks = input.tasks[section] ?? [];
+    // A Teil writing or speaking module without a skill entry and without a task to grade was sat with nothing for the
+    // teacher (the A1 form alone, or its task's set retired after the invite) or not sat at all: it reads like an
+    // objective module, never "waiting for the AI".
+    if (isObjectiveSection(section) || (teil && !skill && tasks.length === 0)) {
       const teilSkill = teil?.skills.find((s) => TEIL_SECTION[s.skill] === section);
       const scored = teil ? !!teilSkill && teilSkill.raw !== null && !teilSkill.pending : course ? course.sections[section]?.pending === false : !!skill?.level;
       const state: ChecklistState = input.submitted.has(section) && scored ? "done" : "running";
       return { section, kind: "AUTO", state, open: 0, total: 0, firstOpenResponseId: null, aiPending: 0 };
     }
-    const tasks = input.tasks[section] ?? [];
     const open = tasks.filter((t) => !t.decided);
     const decidedByTeacher = (!!skill?.level || !!course || !!teil) && skill?.decider === "TEACHER" && !skill.pending;
     let state: ChecklistState;

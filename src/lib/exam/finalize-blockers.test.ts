@@ -222,6 +222,32 @@ describe("a Teil result", () => {
     expect(r.rows.map((x) => [x.section, x.state])).toEqual([["READING", "done"], ["LISTENING", "running"], ["WRITING", "done"]]);
   });
 
+  it("writing sat without a task to grade (the A1 form alone, its task's set retired): scored, nothing for the teacher", () => {
+    // P2 gives such a module no `skills.WRITING` entry; its Teil skill carries the form's points.
+    const form: TeilPartInput = { ...objective("W", 8, 10), kind: "OBJECTIVE" };
+    const teil = computeTeilResult(teilInput({ level: "A1", parts: [objective("L", 30, 40), objective("H", 30, 40), form] }));
+    expect(teil.skills.find((s) => s.skill === "W")).toMatchObject({ raw: 8, pending: false });
+    const c = teilComputed(teil, {});
+    expect(finalizeBlockers(c)).toEqual([]);
+    const r = finalizeChecklist({ sections: ["READING", "LISTENING", "WRITING"], computed: c, submitted: new Set(["READING", "LISTENING", "WRITING"]), tasks: { WRITING: [] } });
+    expect(r.rows[2]).toMatchObject({ section: "WRITING", kind: "AUTO", state: "done", open: 0, aiPending: 0, firstOpenResponseId: null });
+    expect(r.done).toBe(3);
+    // Not handed in yet: still running, never "waiting for the AI".
+    const running = finalizeChecklist({ sections: ["WRITING"], computed: c, submitted: new Set(), tasks: {} });
+    expect(running.rows[0].state).toBe("running");
+  });
+
+  it("a writing task still without its grading row keeps the row waiting for the AI (pending skill)", () => {
+    const teil = computeTeilResult(teilInput({ parts: [objective("L", 30, 40), objective("H", 30, 40), objective("W", null, 50)] }));
+    const r = finalizeChecklist({
+      sections: ["WRITING"],
+      computed: teilComputed(teil, { WRITING: skill({ level: null, decider: null, pending: true }) }),
+      submitted: new Set(["WRITING"]),
+      tasks: { WRITING: [] },
+    });
+    expect(r.rows[0]).toMatchObject({ kind: "TEACHER", state: "aiPending" });
+  });
+
   it("a section config with five tasks parses (C1 Sprechen)", () => {
     const cfg = defaultBlueprint("LEVEL_VERIFICATION");
     cfg.sections = cfg.sections.map((s) => (s.section === "SPEAKING" ? { ...s, tasks: 5 } : s));
