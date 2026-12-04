@@ -20,7 +20,7 @@ All fields below are required unless marked optional. Unknown fields are refused
 - `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT`, `AUDIO` or `DIALOG` (a conversation with a scripted partner, see "DIALOG" below). `MC2` (two options) is no part's format; see "MC2" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
-- `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
+- `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`. A `DIALOG` set has no key to solve: its `blind` is written by its blind review and needs the review file beside it, for every source and without exception (see "DIALOG", "Blind review").
 - `waive` (optional): item problem codes this set may keep (see "House rules"), and for an `OFFICIAL` or `PUBLISHER` set `FORMAT_NOT_IN_PART` (see "Sets the part does not serve").
 - `card` (optional, `DIALOG` sets only): `{ "set": "<key>", "partnerSet"?: "<key>" }`, the imported official card a dialogue is written on (see "DIALOG").
 - `stimuli`: the texts and clips the items refer to (empty for sets without any).
@@ -753,9 +753,34 @@ The item rules (`validate.ts`): `DIALOG_KEY` (content and script come together, 
 
 Official cards: the card itself (prompt, instruction, pictures) is imported first as its own set of the part, the usual way. The dialogue is then a second file next to the card's, outside the repository, with the card's `source`, `provider` and `sourceRef`, the same `prompt`, `instruction` and pictures, and `card: { "set": "<the card set's key>" }` (for an A/B card pair also `"partnerSet"`: the candidate gets card A, the partner's lines come from card B). An `OFFICIAL` or `PUBLISHER` dialogue without `card`, and an `AI` or `SCHOOL` dialogue with one, is refused (`DIALOG_CARD`). The turns are always written for the school, so every DIALOG item is stored as AI-written whatever the set's source. Dialogues on a card the school writes are `source: "AI"` files under `content/teil-sets/ai/<level>/`.
 
-Audio: a set file never holds partner audio; a line with `audioKey` or `audioMs` is refused. After the import `pnpm bank:tts` voices every line (one speaker, the script's `voice`) and writes `audioKey` and `audioMs` into the stored script. A DIALOG set is not served until every line, the alternatives included, has its audio. While the dialogue stock is being written, a new invitation leaves out a dialogue part that has no servable set (the wizard names it) and includes one that has.
+Official cards, checked at import: the card set (and `partnerSet`) must be in the bank with a live (APPROVED) newest version of one item, of the dialogue's level and part, and the dialogue's `prompt`, `instruction` and pictures (in order) must equal the card's exactly. Otherwise `CARD_NOT_FOUND: <key> ...` or `CARD_MISMATCH: prompt|instruction|pictures differ from <key>`. The check reads the bank also in a dry run.
 
-A whole set (A2 Sprechen 3, written by the school):
+Audio: a set file never holds partner audio; a line with `audioKey` or `audioMs` is refused. After the import `pnpm bank:tts` voices every line (one speaker, the script's `voice`) and writes `audioKey` and `audioMs` into the stored script; `pnpm bank:tts --dialog-only` voices the partner lines alone and leaves listening clips as they are. Each line is its own recording, content addressed like the clips: an unchanged line is never paid for twice, a line that already has audio is never overwritten, and every synthesis is an `ai_runs` row (purpose `TTS`, `inputRef` `item:<id>:turn:<k>:<DEFAULT|ALT>`, k counted from 0). A DIALOG set is not served until every line, the alternatives included, has its audio; `pnpm teil:report` shows per dialogue part "n set(s), m voiced" and lists the sets still without audio. While the dialogue stock is being written, a new invitation leaves out a dialogue part that has no servable set (the wizard names it) and includes one that has.
+
+#### Blind review
+
+A dialogue has no key a solver could find, so its blind solve is a review of the script by someone who has not seen the writer's notes (the writer rules, `content/teil-sets/ai/DIALOG-WRITING-RULES.md`, give the whole recipe and the reviewer's brief):
+
+1. `pnpm -s teil:dialog-blind <set.json> --out <name>.blind.json` writes what the reviewer reads: the card, the instruction, the student points, the partner and each turn's default line with its seconds and whether it may be replaced (`branches`). Never an alternative line, a rule or the grader's points.
+2. The reviewer judges the card and the lines as a whole and writes a samples file with answers a candidate at the level might give, before seeing any routing: for every turn but the last one `COOPERATIVE` and one `CONTRARY` answer (turns counted from 1); for a follow-up part (B1 S4, B2 S4) answers about at least three different presentation topics per turn (`topic`).
+
+   ```json
+   {
+     "solver": "sonnet-dialog-review-b1",
+     "overall": { "fits": true, "note": "Doable at A2, natural." },
+     "samples": [
+       { "turn": 1, "kind": "COOPERATIVE", "answer": "Ich möchte an den See fahren.", "fits": true },
+       { "turn": 1, "kind": "CONTRARY", "answer": "Weiß ich nicht, entscheide du.", "fits": true }
+     ]
+   }
+   ```
+
+3. `pnpm -s teil:dialog-check <set.json> --samples <samples.json>` prints per answer the line that would play next (default or alternative, by the rule above) and what the answers still lack: a turn without a cooperative or a contrary answer, a follow-up turn with fewer than three topics, and every line that no answer reaches (each default and each alternative of turns 2 onwards must be reached by some answer, so every line that can play is judged). The reviewer adds answers until nothing is lacking, then marks each answer `fits` true or false (with a `note`) and sets `overall.fits`.
+4. The review is agreed when nothing is lacking, every answer and the whole are judged to fit and a solver is named. Then `pnpm -s teil:dialog-check <set.json> --samples <samples.json> --record` writes `<name>.dialog-review.json` next to the set file (the routed answers, the verdicts, the solver and the set's content hash) and the `blind` block into the set file (`agreed: true`, the solver, a note). Otherwise it writes nothing and exits 1; a line that does not fit is rewritten and a fresh reviewer reviews the changed set.
+
+The import refuses a DIALOG set, whatever its source and also with `--allow-unverified`, unless the review file next to it is an agreed review of exactly this content (same key, same content hash, every answer still routed to the line that was judged, every reachable line judged), by the solver the set's `blind` names, and `blind.agreed` is true. The refusals start with `DIALOG_REVIEW:` ("no review file next to the set", "the set changed after its review: review it again", ...). The review file is committed with the set (for an official card it stays beside the card's files outside the repository); any change to the set file except `blind` makes it stale.
+
+A whole set (A2 Sprechen 3, written by the school). Its `blind` block stands for the one `teil:dialog-check --record` writes; the import also needs the review file beside it:
 
 ```json
 {
@@ -917,15 +942,18 @@ An unserved set is not stored with a flag: it is unserved because its format is 
 pnpm teil:import <root> --dry-run      # check everything and print what would happen, upload nothing
 pnpm teil:import <root>                # write the sets (one transaction per set)
 pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, unserved sets, refused files with reasons
+pnpm -s teil:dialog-blind <set.json> [--out <file>]                  # a dialogue's blind view for its reviewer (no database)
+pnpm -s teil:dialog-check <set.json> --samples <samples.json> [--record]   # route the reviewer's answers; --record writes the agreed review
+pnpm bank:tts [--dialog-only]          # voice clips and dialogue partner lines without audio (--dialog-only: the partner lines alone)
 ```
 
 Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused), `--revive` (bring back a key a teacher retired, see "AI sets"). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
 
-`teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets.
+`teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets; for a dialogue part also how many are voiced, and it lists the dialogue sets still without audio.
 
 ## AI sets
 
-Sets written for the school by a model live in the repository under `content/teil-sets/ai/<level>/` with `"source": "AI"` and are imported with the same command. Their two gates have no switch: nothing may be waived (the template binds an AI set in every field), and `blind.agreed` must be true (a separate solver agreed with the key), also with `--allow-unverified`. They are imported `APPROVED` and served at once; a teacher reviews them afterwards (spec ledger 7). `SCHOOL` sets are never imported from files: `teil:audit` tags them.
+Sets written for the school by a model live in the repository under `content/teil-sets/ai/<level>/` with `"source": "AI"` and are imported with the same command. Their two gates have no switch: nothing may be waived (the template binds an AI set in every field), and `blind.agreed` must be true (a separate solver agreed with the key; for a dialogue, its recorded blind review, see "DIALOG"), also with `--allow-unverified`. Dialogue writers follow `content/teil-sets/ai/DIALOG-WRITING-RULES.md`; `src/lib/exam/teil/dialog-content.test.ts` checks every dialogue file there (template, item rules, line characters, rules of 4 to 12 lower-case phrases, the recorded review). They are imported `APPROVED` and served at once; a teacher reviews them afterwards (spec ledger 7). `SCHOOL` sets are never imported from files: `teil:audit` tags them.
 
 The review happens on the bank screen ("Teil setleri", `/exam/bank/teil`): the teacher opens each AI set as the candidate meets it, with the key filled in, and marks it fine or retires it with a reason (any set, official included, can be retired; none is edited there). A retired key stays retired: an unchanged file is skipped, a changed one is refused `RETIRED_BY_TEACHER` until it is imported with `--revive`, after fixing what his note names; the new version then waits for his review again.
 
