@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { Copy, Download, FileUp, Info, Mail, Monitor, UserPlus } from "lucide-react";
 import { levelShiftScope } from "@/app/(manager)/exam/exams/new/wizard-model";
@@ -33,6 +33,7 @@ import { flowJourney } from "@/components/manager/flow-model";
 import { GuidedFlow, useFlowStep, type FlowStep } from "@/components/manager/guided-flow";
 import { SummaryRows } from "@/components/manager/summary-rows";
 import { CourseFormPicker, CourseKindChoice, TEIL_FINAL_EXTRA_LEVEL } from "@/components/panel/course/invite-choice";
+import { examStepBlocks } from "@/components/panel/invite/exam-step-order";
 import { TeilModulePicker, TeilPlanLines } from "@/components/panel/invite/teil-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -576,6 +577,63 @@ export function StudentInviteWizard({
       />
     ) : null;
 
+  // What the chosen exam asks next, in this order: the claimed level, the Teil modules, the difficulty, the course form,
+  // then a bank shortfall. Drawn under the group the exam was picked in.
+  const examSettings = (
+    <>
+      {exam?.mode === "LEVEL_VERIFICATION" ? (
+        <fieldset className="space-y-2">
+          <legend className="text-[14px] font-medium text-ink">{t("inviteClaim")}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {CEFR_LEVELS.map((l) => (
+              <label
+                key={l}
+                className={cn(
+                  "tnum flex h-11 w-14 cursor-pointer items-center justify-center rounded-[10px] border text-[14px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                  batch === l ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas",
+                )}
+              >
+                <input type="radio" name="invite-claim" value={l} className="sr-only" checked={batch === l} onChange={() => edit(() => setBatch(l))} />
+                {l}
+              </label>
+            ))}
+          </div>
+          <p className="text-[13px] text-muted">{t("inviteClaimHint")}</p>
+        </fieldset>
+      ) : null}
+      {teilPicker}
+      {shiftScope?.applies ? (
+        <fieldset className="space-y-2">
+          <legend className="text-[14px] font-medium text-ink">{t("inviteShift")}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {([-1, 0, 1] as const).map((v) => (
+              <label
+                key={v}
+                className={cn(
+                  "flex h-11 cursor-pointer items-center justify-center rounded-[10px] border px-4 text-[14px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                  effectiveShift === v ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas",
+                )}
+              >
+                <input type="radio" name="invite-shift" value={v} className="sr-only" checked={effectiveShift === v} onChange={() => edit(() => setShift(v))} />
+                {shiftLabel(v)}
+              </label>
+            ))}
+          </div>
+          <p className="text-[13px] text-muted">{t("inviteShiftHint", { list: shiftScope.fixed.map((s) => sec(s)).join(", ") })}</p>
+        </fieldset>
+      ) : null}
+      {courseFormShown ? <CourseFormPicker value={courseForm} onChange={(f) => edit(() => setCourseForm(f))} /> : null}
+      {missing ? (
+        <p className="text-[14px] leading-[22px] text-ink">
+          {inv(exam?.published ? "coverageBlocked" : "templateCoverageBlocked", { section: sec(missing.section), level: missing.level, available: missing.available, needed: missing.needed })}{" "}
+          <Link href="/exam/bank" className="underline underline-offset-2">
+            {inv("toBank")}
+          </Link>
+        </p>
+      ) : null}
+    </>
+  );
+
   const screens: Record<InviteStep, FlowStep> = {
     list: {
       id: "list",
@@ -673,59 +731,10 @@ export function StudentInviteWizard({
       note: refusal === "EXAM" || refusal === "CLAIM_REQUIRED" ? refusalNote : null,
       body: (
         <div className="space-y-6">
-          {examGroup("template")}
-          {courseGroup}
-          {examGroup("own")}
-          {exam?.mode === "LEVEL_VERIFICATION" ? (
-            <fieldset className="space-y-2">
-              <legend className="text-[14px] font-medium text-ink">{t("inviteClaim")}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {CEFR_LEVELS.map((l) => (
-                  <label
-                    key={l}
-                    className={cn(
-                      "tnum flex h-11 w-14 cursor-pointer items-center justify-center rounded-[10px] border text-[14px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-                      batch === l ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas",
-                    )}
-                  >
-                    <input type="radio" name="invite-claim" value={l} className="sr-only" checked={batch === l} onChange={() => edit(() => setBatch(l))} />
-                    {l}
-                  </label>
-                ))}
-              </div>
-              <p className="text-[13px] text-muted">{t("inviteClaimHint")}</p>
-            </fieldset>
-          ) : null}
-          {teilPicker}
-          {shiftScope?.applies ? (
-            <fieldset className="space-y-2">
-              <legend className="text-[14px] font-medium text-ink">{t("inviteShift")}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {([-1, 0, 1] as const).map((v) => (
-                  <label
-                    key={v}
-                    className={cn(
-                      "flex h-11 cursor-pointer items-center justify-center rounded-[10px] border px-4 text-[14px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-                      effectiveShift === v ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas",
-                    )}
-                  >
-                    <input type="radio" name="invite-shift" value={v} className="sr-only" checked={effectiveShift === v} onChange={() => edit(() => setShift(v))} />
-                    {shiftLabel(v)}
-                  </label>
-                ))}
-              </div>
-              <p className="text-[13px] text-muted">{t("inviteShiftHint", { list: shiftScope.fixed.map((s) => sec(s)).join(", ") })}</p>
-            </fieldset>
-          ) : null}
-          {courseFormShown ? <CourseFormPicker value={courseForm} onChange={(f) => edit(() => setCourseForm(f))} /> : null}
-          {missing ? (
-            <p className="text-[14px] leading-[22px] text-ink">
-              {inv(exam?.published ? "coverageBlocked" : "templateCoverageBlocked", { section: sec(missing.section), level: missing.level, available: missing.available, needed: missing.needed })}{" "}
-              <Link href="/exam/bank" className="underline underline-offset-2">
-                {inv("toBank")}
-              </Link>
-            </p>
-          ) : null}
+          {/* The chosen exam's settings sit right under the group it was picked in (exam-step-order.ts). */}
+          {examStepBlocks(exam?.group ?? null).map((b) =>
+            b === "settings" ? <Fragment key={b}>{examSettings}</Fragment> : b === "course" ? <Fragment key={b}>{courseGroup}</Fragment> : examGroup(b),
+          )}
         </div>
       ),
     },
