@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "key": "ai/b2-h3-mc3/tagbaeckerei-interview",
+  "level": "B2",
+  "part": "H3",
+  "format": "MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 H3, component MC3 (7 items, one recording of 3-4 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Radiointerview „Backen, wenn andere wach sind“",
+  "instruction": "Sie hören ein Interview im Radio. Sie hören das Interview nur einmal. Lesen Sie zuerst die Aufgaben 1 bis 7. Wählen Sie dann beim Hören bei jeder Aufgabe die richtige Lösung a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Radiointerview: Backen, wenn andere wach sind",
+      "topic": "Arbeitswelt",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderatorin",
+          "voice": "A"
+        },
+        {
+          "label": "Herr Vogt",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderatorin: In den meisten Bäckereien beginnt die Arbeit mitten in der Nacht. Nicht so bei Thomas Vogt. Der Bäckermeister aus einer Kleinstadt im Allgäu backt seit zwei Jahren nur noch tagsüber, und damit ist er in der Region bisher allein. Herr Vogt, wie kam es dazu?\nHerr Vogt: Ich habe fast dreißig Jahre lang um zwei Uhr nachts angefangen. Irgendwann konnte ich auch am Wochenende nicht mehr richtig schlafen, und mein Arzt hat mir deutlich gesagt, dass das so nicht weitergehen kann. Das war der eigentliche Auslöser. Dass ich seitdem auch wieder Auszubildende finde, war eine schöne Nebenwirkung, mit der ich gar nicht gerechnet hatte.\nModeratorin: Wie viele sind es denn heute?\nHerr Vogt: Vier. Vorher hatte ich fünf Jahre lang keinen einzigen. Die jungen Leute haben sich die Backstube angeschaut, und spätestens beim Wort Nachtschicht waren sie wieder weg.\nModeratorin: Und wie sieht Ihr eigener Arbeitstag heute aus?\nHerr Vogt: Ich fange um halb sieben an und bin meistens gegen vier zu Hause. Zum ersten Mal seit Jahrzehnten esse ich abends mit meiner Familie.\nModeratorin: Aber die Kundschaft will doch morgens frische Brötchen. Wie lösen Sie das?\nHerr Vogt: Die Brötchen werden am Nachmittag geformt und reifen über Nacht im Kühlraum. Um sechs Uhr kommt eine Kollegin, schiebt sie in den Ofen, und um sieben sind sie im Laden. Beim Brot geht das nicht so einfach. Frisches Brot gibt es bei uns deshalb erst ab elf Uhr. Wer morgens Brot will, bekommt das vom Vortag, und zwar zum halben Preis.\nModeratorin: Hat sich das Sortiment verändert?\nHerr Vogt: Ja, deutlich. Früher hatten wir über zwanzig Brotsorten, heute sind es acht. Dafür gibt es jeden Freitag ein wechselndes Sonderbrot. Viele glauben, dass Brot mit langer Teigruhe automatisch länger frisch bleibt. Ehrlich gesagt merke ich da kaum einen Unterschied. Teurer ist es übrigens auch nicht geworden. Aber für zwanzig Sorten fehlt uns tagsüber einfach die Ofenzeit.\nModeratorin: Wie haben Ihre Stammkunden reagiert?\nHerr Vogt: Am Anfang waren einige richtig sauer. Ein paar ältere Kunden haben sogar Unterschriften gesammelt und mir die Liste in den Laden gebracht, mit über hundert Namen. Eine Kundin hat mir später verraten, sie habe eigentlich nur aus Gewohnheit unterschrieben. Ich habe mich mit ihnen zusammengesetzt und erklärt, warum ich das mache. Verloren haben wir am Ende kaum jemanden, aber es hat ein paar Monate gedauert, bis sich alle daran gewöhnt hatten.\nModeratorin: Inzwischen fragen auch andere Bäckereien bei Ihnen an.\nHerr Vogt: Stimmt, fast jede Woche ruft jemand an. Ich erkläre gern, wie wir das machen, aber eine richtige Beratung kann ich neben dem Betrieb nicht anbieten. Backkurse am Samstag haben wir schon seit Jahren. Was ich als Nächstes vorhabe, ist etwas anderes: Im Nachbarort steht eine alte Bäckerei leer. Dort möchte ich im Herbst eine zweite Filiale eröffnen, natürlich auch ohne Nachtarbeit.\nModeratorin: Herr Vogt, vielen Dank und viel Erfolg dabei."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Seit wann backt die Bäckerei von Herrn Vogt nur noch tagsüber?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "seit einem halben Jahr"
+          },
+          {
+            "id": "b",
+            "text": "seit gut einem Jahr"
+          },
+          {
+            "id": "c",
+            "text": "seit zwei Jahren"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was hat den Ausschlag für die Umstellung gegeben?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "der Mangel an Auszubildenden"
+          },
+          {
+            "id": "b",
+            "text": "Schlafprobleme nach langer Nachtarbeit"
+          },
+          {
+            "id": "c",
+            "text": "der Wunsch nach mehr Zeit mit der Familie"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie viele Auszubildende hat Herr Vogt heute?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "drei"
+          },
+          {
+            "id": "b",
+            "text": "vier"
+          },
+          {
+            "id": "c",
+            "text": "sechs"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was gilt morgens für die Kundschaft?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Frisches Brot gibt es erst ab dem späten Vormittag."
+          },
+          {
+            "id": "b",
+            "text": "Brot vom Vortag kostet morgens den vollen Preis."
+          },
+          {
+            "id": "c",
+            "text": "Brötchen werden erst gegen acht Uhr gebacken."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie hat sich das Brotangebot verändert?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Das Brot ist etwas teurer geworden."
+          },
+          {
+            "id": "b",
+            "text": "Das Brot bleibt deutlich länger frisch."
+          },
+          {
+            "id": "c",
+            "text": "Es gibt viel weniger verschiedene Sorten."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Wie haben Stammkunden auf die Umstellung reagiert?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Einige haben sich bei der Stadtverwaltung beschwert."
+          },
+          {
+            "id": "b",
+            "text": "Einige haben schriftlich gegen die Änderung protestiert."
+          },
+          {
+            "id": "c",
+            "text": "Einige haben Bestellungen für Feiern storniert."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was plant Herr Vogt als Nächstes?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "einen zweiten Laden zu eröffnen"
+          },
+          {
+            "id": "b",
+            "text": "andere Bäckereien zu beraten"
+          },
+          {
+            "id": "c",
+            "text": "Backkurse am Wochenende anzubieten"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}

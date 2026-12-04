@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "key": "ai/c1-h3-mc3/englisch-wissenschaftssprache-vortrag",
+  "level": "C1",
+  "part": "H3",
+  "format": "MC3",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 H3, component MC3 (6 items, one recording of 4-5 minutes, one play)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Hören Teil 3: Vortrag „Lehren und forschen auf Englisch: Gewinn oder Verlust?“",
+  "instruction": "Sie hören einen Vortrag bei einer Tagung über Hochschulpolitik. Sie hören den Vortrag nur einmal. Lesen Sie zuerst die Aufgaben 1 bis 6. Wählen Sie dann beim Hören bei jeder Aufgabe die richtige Lösung a, b oder c.",
+  "answerSource": "Written with the set (AI); key checked by a blind solve.",
+  "stimuli": [
+    {
+      "ref": "h1",
+      "title": "Vortrag: Lehren und forschen auf Englisch",
+      "topic": "Hochschule und Sprache",
+      "maxPlays": 1,
+      "speakers": [
+        {
+          "label": "Moderator",
+          "voice": "A"
+        },
+        {
+          "label": "Dr. Wendt",
+          "voice": "B"
+        }
+      ],
+      "body": "Moderator: Meine Damen und Herren, unser nächster Beitrag beschäftigt sich mit der Frage, welche Rolle die deutsche Sprache an unseren Hochschulen künftig noch spielen wird. Ich begrüße Dr. Clara Wendt, Sprachwissenschaftlerin an einer süddeutschen Universität.\nDr. Wendt: Vielen Dank. Ich beginne mit einer Zahl aus meiner eigenen Hochschule: Von dreiundsechzig Masterstudiengängen werden inzwischen einundvierzig ausschließlich auf Englisch angeboten. Vor zehn Jahren waren es gerade einmal neun. Nicht mitgerechnet sind dabei die Studiengänge, in denen nur einzelne Module auf Englisch unterrichtet werden. Englischsprachige Programme sind bei uns also längst nicht mehr die Ausnahme, sondern die Regel. Diese Entwicklung wird meist mit einem Argument begründet: Man wolle die besten Köpfe aus aller Welt gewinnen. Das ist durchaus gelungen, die Bewerberzahlen aus dem Ausland steigen seit Jahren. Die entscheidende Frage ist allerdings, ob diese Menschen nach dem Studium auch bleiben.\nDr. Wendt: Wir haben dazu internationale Absolventinnen und Absolventen befragt. Rund zwei Drittel von ihnen haben Deutschland innerhalb von zwei Jahren wieder verlassen. Viele vermuten, das liege vor allem an der Sprache. Tatsächlich nennen die Befragten fehlende Deutschkenntnisse aber erst an zweiter Stelle. Am häufigsten genannt werden die Schwierigkeiten mit dem Aufenthaltstitel, also lange Wartezeiten und widersprüchliche Auskünfte der Behörden. Die Gehälter spielen dagegen kaum eine Rolle. Bemerkenswert ist das auch deshalb, weil der Staat in jede dieser Ausbildungen erheblich investiert. Wer nach dem Abschluss geht, nimmt dieses Wissen mit, meist in Länder, die sich die Ausbildungskosten gespart haben. Man kann das als Beitrag zur internationalen Wissenschaft verbuchen, eine Strategie gegen den Fachkräftemangel ist es jedenfalls nicht.\nDr. Wendt: Ein zweiter Aspekt betrifft die Wissenschaftssprache selbst. In meinem Fach erscheinen heute nur noch etwa zwölf Prozent der Fachartikel auf Deutsch. Vor dreißig Jahren waren es rund vierzig Prozent. Die Folge ist, dass für neue Konzepte kaum noch deutsche Fachbegriffe entstehen. Das betrifft nicht nur die Forschung, sondern auch Schulbücher, Fachjournalismus und letztlich jeden, der verstehen möchte, worüber in der Wissenschaft gestritten wird. Sprachwissenschaftler sprechen in diesem Zusammenhang von Domänenverlust: Eine Sprache verliert einen Lebensbereich, in dem sie zuvor selbstverständlich verwendet wurde. Das geschieht nicht von heute auf morgen, sondern schleichend, und es lässt sich nur schwer wieder umkehren. Gelegentlich hört man, deutsche Studierende würden englischsprachige Studiengänge meiden. Das können wir übrigens nicht bestätigen.\nDr. Wendt: Interessant ist auch ein kleines Experiment, das wir im vergangenen Semester durchgeführt haben. Zwei vergleichbare Gruppen deutscher Studierender hörten dieselbe Vorlesung, die eine Gruppe auf Deutsch, die andere auf Englisch. Im anschließenden Test gab es bei den Transferaufgaben, bei denen das Gelernte auf neue Fälle angewendet werden musste, kaum Unterschiede. Bei den reinen Faktenfragen schnitt die englischsprachige Gruppe dagegen deutlich schlechter ab. Wir vermuten, dass das Mitschreiben in der Fremdsprache so viel Aufmerksamkeit bindet, dass Details verloren gehen. Die Stichprobe war mit knapp achtzig Teilnehmenden zugegebenermaßen klein, und wir wiederholen den Versuch derzeit gemeinsam mit mehreren anderen Hochschulen.\nDr. Wendt: Was folgt aus alledem? Manche Kolleginnen und Kollegen fordern, den Anteil englischsprachiger Studiengänge gesetzlich zu begrenzen. Davon halte ich wenig, denn damit würden wir gerade die Internationalisierung gefährden, von der wir profitieren. Auch die Idee, Prüfungen grundsätzlich wahlweise in beiden Sprachen anzubieten, löst das Problem nicht. Mein Vorschlag ist bescheidener und zugleich verbindlicher: In jedem englischsprachigen Studiengang sollten Deutschkurse fester Bestandteil des Lehrplans sein, mit Leistungspunkten, die für den Abschluss zählen. Nur dann nehmen Studierende sie ernst, und nur dann haben sie eine realistische Chance, nach dem Studium hier Fuß zu fassen. Die Kosten wären überschaubar: Für einen Studiengang mit dreißig Studierenden genügen zwei Sprachlehrkräfte in Teilzeit. Einige Hochschulen gehen diesen Weg bereits, und dort brechen deutlich weniger Studierende ihre Sprachkurse ab. Vielen Dank."
+    }
+  ],
+  "items": [
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Welcher Anteil der Masterstudiengänge an Frau Wendts Universität wird nur auf Englisch angeboten?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "etwa ein Drittel"
+          },
+          {
+            "id": "b",
+            "text": "etwa die Hälfte"
+          },
+          {
+            "id": "c",
+            "text": "etwa zwei Drittel"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Welchen Grund nennen internationale Absolventinnen und Absolventen am häufigsten dafür, Deutschland zu verlassen?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Schwierigkeiten mit dem Aufenthaltsrecht"
+          },
+          {
+            "id": "b",
+            "text": "niedrigere Gehälter als in anderen Ländern"
+          },
+          {
+            "id": "c",
+            "text": "fehlende Deutschkenntnisse im Alltag"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Welchen Anteil haben deutschsprachige Fachartikel heute in Frau Wendts Fach?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "etwa drei Prozent"
+          },
+          {
+            "id": "b",
+            "text": "etwa zwölf Prozent"
+          },
+          {
+            "id": "c",
+            "text": "etwa vierzig Prozent"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Welche Folge betont Frau Wendt?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Für neue Konzepte entstehen kaum deutsche Begriffe."
+          },
+          {
+            "id": "b",
+            "text": "Deutsche Studierende meiden englische Studiengänge."
+          },
+          {
+            "id": "c",
+            "text": "Aus dem Ausland kommen immer weniger Bewerbungen."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "a"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was hat das Experiment mit der zweisprachigen Vorlesung ergeben?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "Auf Englisch fiel die Anwendung auf neue Fälle schwerer."
+          },
+          {
+            "id": "b",
+            "text": "Auf Englisch wurden Einzelheiten schlechter behalten."
+          },
+          {
+            "id": "c",
+            "text": "Zwischen beiden Gruppen gab es keine Unterschiede."
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "b"
+        ]
+      }
+    },
+    {
+      "stimulus": "h1",
+      "type": "SINGLE_CHOICE",
+      "skillTag": "listening.detail",
+      "prompt": "Was schlägt Frau Wendt vor?",
+      "content": {
+        "kind": "CHOICE",
+        "options": [
+          {
+            "id": "a",
+            "text": "den Anteil englischer Studiengänge gesetzlich zu begrenzen"
+          },
+          {
+            "id": "b",
+            "text": "Prüfungen grundsätzlich in beiden Sprachen anzubieten"
+          },
+          {
+            "id": "c",
+            "text": "Deutschkurse mit Leistungspunkten fest einzuplanen"
+          }
+        ]
+      },
+      "key": {
+        "kind": "CHOICE",
+        "correct": [
+          "c"
+        ]
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "opus-blind-ai-bc"
+  }
+}
