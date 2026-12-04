@@ -289,4 +289,13 @@ describe("clipsWithoutAudio (pnpm bank:tts)", () => {
     expect(q.sql).not.toContain("course_form");
     expect(q.params).toEqual(["LISTENING"]);
   });
+
+  it("also asks for any stimulus with speakers and no audio, whatever its section (a spoken source in a Teil speaking set)", async () => {
+    fake.results = [[]];
+    await clipsWithoutAudio();
+    const [where] = calls("where")[0] as [unknown];
+    const q = sqlOf(where);
+    expect(q.sql).toContain('"audio_key" is null and');
+    expect(q.sql).toContain(' or jsonb_array_length(coalesce("stimuli"."speakers", \'[]\'::jsonb)) > 0');
+  });
 });

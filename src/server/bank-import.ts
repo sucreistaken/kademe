@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
 import { auditLogs, items, stimuli } from "@/db/schema";
@@ -398,13 +398,17 @@ export async function topUpSeedBank(orgId: string, options: TopUpOptions = {}, l
 /**
  * Every listening clip without audio, for `pnpm bank:tts`: the bank's and the
  * course test forms' alike (a clip of a course form has a course_form and needs
- * its audio just the same), in every organisation.
+ * its audio just the same), in every organisation. Also any stimulus with
+ * speakers and no audio whatever its section: a Teil set stores the part's
+ * section on its stimuli, so a spoken source in a speaking set (C1 Sprechen 5)
+ * is voiced too (plan 2026-12-04, F7).
  */
 export async function clipsWithoutAudio() {
+  const hasSpeakers = sql`jsonb_array_length(coalesce(${stimuli.speakers}, '[]'::jsonb)) > 0`;
   return db
     .select()
     .from(stimuli)
-    .where(and(eq(stimuli.section, "LISTENING"), isNull(stimuli.audioKey)));
+    .where(and(isNull(stimuli.audioKey), or(eq(stimuli.section, "LISTENING"), hasSpeakers)));
 }
 
 /** Seed counts of the bank in an organisation (course rows are not part of it), for the top-up script's before/after line. */
