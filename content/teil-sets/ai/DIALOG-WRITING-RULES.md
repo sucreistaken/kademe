@@ -88,8 +88,13 @@ Read first: `REPO/docs/TEIL-SETS.md`, sections "The set file", "DIALOG" (the who
     card, a new question. "Am Samstagvormittag muss ich aber arbeiten. Wann wollen wir uns treffen?"
   - Never presuppose a decision the candidate may not have made ("wenn es am Sonntag regnet" after a turn where the
     candidate could have chosen Saturday: write "am Wochenende").
-  - Read every default after three answers: a full cooperative one, a refusal or other proposal, and silence. It must
-    make sense after all three.
+  - Read every default after three answers: a full cooperative one, a refusal or other proposal, and "weiß nicht".
+    It must make sense after all three. The review tests exactly these kinds (lead decision 2026-12-04): it does not
+    test requests to repeat, questions back or answers that settle a later turn early, because the candidate is told
+    that the voice follows a fixed conversation. Do not spend alternatives on those cases.
+  - Keep the partner's own limits out of the candidate's way: say the limit in the same line that asks ("Am Samstag
+    muss ich arbeiten. Wann hast du am Sonntag Zeit?"), never in a later line where an earlier answer may already
+    have broken it.
 
 ## 4. Alternatives and their rules
 
@@ -177,7 +182,10 @@ Read first: `REPO/docs/TEIL-SETS.md`, sections "The set file", "DIALOG" (the who
 >    `{ "solver": "sonnet-dialog-review-<tag>", "overall": { "fits": <true|false>, "note": "<one sentence>" }, "samples": [...] }`.
 >    For every turn except the last write two answers a real candidate at this level might give, in natural spoken
 >    German at that level (small learner errors are fine): one COOPERATIVE (does what the card asks) and one CONTRARY
->    (refuses, proposes something else, says "weiß nicht", misunderstands, or answers off the point). Each sample:
+>    (refuses, proposes something else, or says "weiß nicht" / "mir egal"). Stay inside what a candidate does in this
+>    exam: the candidate is told beforehand that the voice follows a fixed conversation and cannot answer questions,
+>    so do NOT write answers that ask the partner to repeat or explain ("Wie bitte?", "Was meinst du?"), that only
+>    ask a question back, that settle a later turn's question in advance, or that are silence. Each sample:
 >    `{ "turn": <turn number from 1>, "kind": "COOPERATIVE" | "CONTRARY", "answer": "..." }`. <For a follow-up part
 >    (B1 S4, B2 S4): imagine three different presentation topics; for every turn except the last write one answer per
 >    topic (at least one COOPERATIVE and one CONTRARY among them) and add `"topic": "<the topic>"` to each.>
@@ -186,9 +194,12 @@ Read first: `REPO/docs/TEIL-SETS.md`, sections "The set file", "DIALOG" (the who
 >    line the candidate would hear next, and what the answers still lack. If it says a line was never reached, add an
 >    answer a candidate could plausibly give at that point that you think should lead elsewhere, and run it again
 >    (you never see the rules; do not guess words to game them).
-> 4. Judge every routed line: add `"fits": true` when it is a natural reply to that answer and the conversation can go
->    on, `"fits": false` and a `"note"` (why) when it ignores, contradicts or does not follow the answer, or sounds
->    wrong after it. Be strict: the voice cannot improvise. Set `overall.fits`. Run the check once more.
+> 4. Judge every routed line as a teacher sitting next to the candidate would: `"fits": true` when the line can be
+>    the partner's next sentence after that answer: it does not contradict what the candidate just said, does not
+>    presuppose a decision the candidate did not make, and gives the candidate something to answer. A line that
+>    moves on without taking up a detail of the answer still fits (add a `"note"` if you want the teacher to see
+>    it). `"fits": false` with a `"note"` only when the line contradicts the answer, presupposes what the answer
+>    denied, or leaves the candidate nothing sensible to say. Set `overall.fits`. Run the check once more.
 > 5. Do not run it with `--record` and do not edit the set file. Report: the samples file path, every `fits: false`
 >    with its note, your overall note.
 

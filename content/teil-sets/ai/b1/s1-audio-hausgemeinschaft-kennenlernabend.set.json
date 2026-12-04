@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s1-audio/hausgemeinschaft-kennenlernabend",
+  "level": "B1",
+  "part": "S1",
+  "format": "AUDIO",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S1, component AUDIO (S_MONOLOGUE: introduce yourself, 3 short questions, think 30 s, answer 3 x 30 s)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen Teil 1: Sich vorstellen (Kennenlernabend im Wohnprojekt)",
+  "instruction": "Stellen Sie sich vor. Beantworten Sie die drei Fragen nacheinander.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.introduction",
+      "prompt": "Sie ziehen bald in ein Wohnprojekt. Die Bewohnerinnen und Bewohner teilen sich dort einen Garten, einen Gemeinschaftsraum und eine kleine Werkstatt. Beim Kennenlernabend stellen sich alle neuen Mieterinnen und Mieter vor. Beantworten Sie die drei Fragen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 90,
+        "maxTakes": 1,
+        "steps": [
+          {
+            "text": "Wer sind Sie, und was machen Sie beruflich?",
+            "answerSeconds": 30
+          },
+          {
+            "text": "Wie wohnen Sie im Moment, und warum möchten Sie in unser Haus ziehen?",
+            "answerSeconds": 30
+          },
+          {
+            "text": "Wobei können Sie den anderen im Haus helfen, und was möchten Sie gern gemeinsam machen?",
+            "answerSeconds": 30
+          }
+        ]
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "Name und Beruf oder Tätigkeit nennen, mit mindestens einer Einzelheit (wo, seit wann oder was man genau macht)",
+          "die jetzige Wohnsituation beschreiben und mindestens einen Grund für den Umzug in das Wohnprojekt nennen",
+          "eine konkrete Hilfe oder Fähigkeit für die Hausgemeinschaft anbieten und eine gemeinsame Aktivität vorschlagen"
+        ],
+        "register": "freundlich, neutral (Vorstellung vor künftigen Nachbarinnen und Nachbarn)"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

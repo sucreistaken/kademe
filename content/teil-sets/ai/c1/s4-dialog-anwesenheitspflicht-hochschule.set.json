@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s4-dialog/anwesenheitspflicht-hochschule",
+  "level": "C1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S4, component DIALOG (5 turns of 60 s, 90 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 4: Anwesenheitspflicht an der Hochschule",
+  "instruction": "Diskutieren Sie mit Professor Brenner und einigen Sie sich auf einen Vorschlag.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "An Ihrer Hochschule wird darüber diskutiert, ob in Seminaren wieder eine Anwesenheitspflicht eingeführt werden soll. Sie vertreten die Studierenden in einer Kommission und sprechen mit Professor Brenner, der die Lehrenden vertritt. Tauschen Sie Argumente aus, gehen Sie auf seine Einwände und Rückfragen ein, widersprechen Sie, wo es Ihnen nötig erscheint, und versuchen Sie, sich auf einen Vorschlag zu einigen, den Sie beide der Kommission vorlegen können.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 90,
+        "answerSeconds": 300,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Professor Brenner",
+          "turns": [
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "B",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag. Ich will ganz offen sein, ich halte eine Anwesenheitspflicht in Seminaren für sinnvoll. In meinen Seminaren kommt inzwischen oft nur noch die Hälfte der Studierenden, und die Diskussionen leiden darunter. Wie sehen Sie das aus Sicht der Studierenden?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich verstehe. Wir sollen ja gemeinsam einen Vorschlag finden, deshalb nenne ich Ihnen ein Argument, das ich von Kolleginnen und Kollegen immer wieder höre. Wer regelmäßig fehlt, besteht am Ende vielleicht trotzdem die Prüfung, hat aber wenig gelernt, und der Abschluss verliert an Wert. Wie bewerten Sie dieses Argument?"
+            },
+            "alt": {
+              "line": {
+                "say": "Interessant, dass Sie dem zumindest teilweise zustimmen. Viele Ihrer Kommilitoninnen und Kommilitonen sagen allerdings, sie seien erwachsen und könnten selbst entscheiden, wie sie lernen. Was würden Sie ihnen antworten?"
+              },
+              "when": {
+                "any": [
+                  "ähnlich",
+                  "genauso",
+                  "sinnvoll",
+                  "ihnen recht",
+                  "stimme ihnen",
+                  "stimme ich ihnen",
+                  "ich ihnen zu",
+                  "teilweise zu",
+                  "teilweise recht",
+                  "punkt recht",
+                  "könnte mir eine pflicht",
+                  "kann mir eine pflicht"
+                ],
+                "none": [
+                  "nicht sinnvoll",
+                  "sinnvoll wäre",
+                  "nicht ganz",
+                  "stimme ihnen nicht",
+                  "stimme ich ihnen nicht",
+                  "haben nicht recht"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Unabhängig davon, wie wir uns am Ende entscheiden, ist mir ein Punkt wichtig, nämlich die Studierenden, die nebenher arbeiten oder Kinder haben. Welche Regelung wäre für diese Gruppe aus Ihrer Sicht fair, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Da sind wir wohl unterschiedlicher Meinung, und das ist in Ordnung. Unabhängig davon, wie wir uns entscheiden, ist mir ein Punkt wichtig, nämlich die Studierenden, die nebenher arbeiten oder Kinder haben. Welche Regelung wäre für diese Gruppe aus Ihrer Sicht fair, und warum?"
+              },
+              "when": {
+                "any": [
+                  "überzeugt mich nicht",
+                  "nicht überzeugend",
+                  "stimmt nicht",
+                  "sehe ich nicht so",
+                  "sehe ich anders",
+                  "sehe das anders",
+                  "sehe das nicht so",
+                  "nicht einverstanden",
+                  "greift zu kurz",
+                  "trifft nicht zu",
+                  "widerspreche",
+                  "halte ich für falsch"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Ich will Ihnen ehrlich sagen, was mich bei jeder Regelung umtreibt, nämlich der Aufwand. Wir Lehrenden wollen unterrichten und nicht Listen und Bescheinigungen kontrollieren. Wie ließe sich das aus Ihrer Sicht vermeiden?"
+            },
+            "alt": {
+              "line": {
+                "say": "Das ist auch keine leichte Frage. Mich treibt bei jeder Regelung vor allem der Aufwand um. Wir Lehrenden wollen unterrichten und nicht Listen und Bescheinigungen kontrollieren. Wie ließe sich das aus Ihrer Sicht vermeiden?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "schwer zu sagen",
+                  "schwierig",
+                  "nicht sicher",
+                  "keine sonderregel*",
+                  "keine ausnahme*",
+                  "ausnahmen sind nicht",
+                  "für alle gleich",
+                  "für alle oder",
+                  "nicht der richtige weg"
+                ],
+                "none": [
+                  "nicht schwierig"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, wir müssen der Kommission einen gemeinsamen Vorschlag machen. Ich könnte mir vorstellen, die Pflicht auf zwei Drittel der Sitzungen zu begrenzen. Können Sie das mittragen, oder was würden Sie stattdessen vorschlagen?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: aus Sicht der Studierenden Stellung zur Anwesenheitspflicht nehmen und begründen",
+          "Schritt 2: das Argument vom geringeren Wert des Abschlusses bewerten, zustimmen oder höflich widersprechen",
+          "Schritt 3: eine faire Regelung für Studierende mit Job oder Familie vorschlagen",
+          "Schritt 4: erklären, wie sich Kontrollaufwand vermeiden lässt",
+          "Schritt 5: auf den Kompromiss reagieren und einen gemeinsamen Vorschlag für die Kommission formulieren"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Position darlegen und begründen",
+          "auf Einwände eingehen und höflich widersprechen",
+          "faire Regelungen vorschlagen",
+          "sich auf einen gemeinsamen Vorschlag einigen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric."
+}

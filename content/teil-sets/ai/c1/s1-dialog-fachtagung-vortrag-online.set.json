@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s1-dialog/fachtagung-vortrag-online",
+  "level": "C1",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Anruf beim Tagungsbüro",
+  "instruction": "Rufen Sie beim Tagungsbüro an und sprechen Sie mit Herrn Lindner.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihr Vortrag für eine Fachtagung in Leipzig wurde angenommen, und Sie haben die Tagungsgebühr bereits bezahlt. Drei Wochen vor der Tagung stellt sich heraus, dass Sie nicht persönlich anreisen können. Sie rufen beim Tagungsbüro an und sprechen mit Herrn Lindner. Erklären Sie Ihre Situation, fragen Sie, welche Möglichkeiten es gibt, und klären Sie, was mit der bezahlten Gebühr geschieht. Reagieren Sie auf seine Rückfragen und Vorschläge.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Lindner",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag, Tagungsbüro der Fachtagung Stadtökologie, Sie sprechen mit Lindner. Womit kann ich Ihnen helfen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Das tut mir leid. Es gibt grundsätzlich zwei Möglichkeiten, entweder eine Präsentation per Video oder eine Vertretung durch eine Kollegin oder einen Kollegen. Über die Gebühr entscheidet die Tagungsleitung im Einzelfall. Was davon käme für Sie eher in Frage, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Das tut mir leid. Wenn Sie Ihren Beitrag zurückziehen möchten, entscheidet die Tagungsleitung über eine Teilerstattung der Gebühr. Möglich wäre aber auch eine Präsentation per Video oder eine Vertretung durch eine Kollegin oder einen Kollegen. Käme davon etwas für Sie in Frage, oder eher nicht?"
+              },
+              "when": {
+                "any": [
+                  "absagen",
+                  "stornier*",
+                  "zurückziehen",
+                  "abmelden",
+                  "ganz zurück",
+                  "rücktritt",
+                  "nicht teilnehmen",
+                  "teilnahme absagen",
+                  "beitrag zurück",
+                  "vortrag zurück"
+                ],
+                "none": [
+                  "nicht absagen",
+                  "nicht stornieren",
+                  "nicht zurückziehen",
+                  "nicht abmelden",
+                  "nicht ganz",
+                  "ungern",
+                  "nicht gern",
+                  "nicht gerne"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "In Ordnung, ich notiere mir das und gebe es an die Tagungsleitung weiter. Eine Frage noch für unsere Planung. Soll Ihre Zusammenfassung auf jeden Fall im Tagungsband erscheinen, egal wie wir es am Ende lösen? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+            },
+            "alt": {
+              "line": {
+                "say": "Verstehe, dann nehmen wir Ihren Beitrag aus dem Programm, und die Erstattung kläre ich mit der Tagungsleitung. Soll Ihre Zusammenfassung trotzdem im Tagungsband erscheinen, oder lieber nicht? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+              },
+              "when": {
+                "any": [
+                  "ziehe meinen",
+                  "ziehe den",
+                  "ziehe ihn",
+                  "lieber zurück",
+                  "absag*",
+                  "sage ab",
+                  "ganz ab",
+                  "beides nicht",
+                  "keins",
+                  "keine von beiden",
+                  "nichts davon",
+                  "sage den vortrag"
+                ],
+                "none": [
+                  "nicht absagen",
+                  "nicht ganz",
+                  "geld zurück",
+                  "teil zurück",
+                  "gebühr zurück"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sich vorstellen, erklären, warum man nicht anreisen kann, und nach Möglichkeiten und der Gebühr fragen",
+          "Schritt 2: sich für die Präsentation per Video oder eine Vertretung entscheiden oder begründet beides ablehnen, gegebenenfalls zur Gebühr nachverhandeln",
+          "Schritt 3: entscheiden, ob die Zusammenfassung im Tagungsband erscheinen soll, die Entscheidung kurz begründen und gegebenenfalls weitere Wünsche nennen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Situation erklären",
+          "nach Möglichkeiten fragen",
+          "die Frage der Gebühr klären",
+          "auf Rückfragen und Vorschläge reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b-r5",
+    "notes": "Dialogue review: 6 answers routed (3 cooperative, 3 contrary), every next line fits. Card and lines fit C1 S1 and are natural, error-free German doable in 40 seconds, every line ends in a question, no line presupposes the candidate's choice, and the branches follow the answers; minor softness: turn 2 already says the fee is decided case by case before the candidate may have asked, and turn 3 defers the candidate's direct questions (live link, colleague registration, refund timing) to the conference management instead of answering them, which is plausible for an office clerk."
+  }
+}

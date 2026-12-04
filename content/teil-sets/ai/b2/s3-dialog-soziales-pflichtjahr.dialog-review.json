@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s3-dialog/soziales-pflichtjahr",
+  "contentHash": "b76865ffb5c7396fd29c716b98b92f25d5d821fe2654f6ae4e6e208b508bd9f5",
+  "solver": "opus-dialog-review-dw-b-r4",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines fit B2 S3 and every routed line follows its answer; small weaknesses only: the voluntary-model branch of turn 4 hands the candidate's own bonus idea back as 'Manche schlagen vor' without crediting it, and Frau Hoffmann never states a concession, so the final agreement rests on the candidate's summary alone."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Frau Hoffmann. Ich verstehe Ihr Problem sehr gut, aber ehrlich gesagt bin ich eher gegen ein Pflichtjahr. Nach der Schule sollen junge Leute selbst entscheiden, was sie machen, zum Beispiel studieren oder eine Ausbildung anfangen. Mit einem Pflichtjahr verlieren sie ein ganzes Jahr. Außerdem glaube ich, wenn jemand keine Lust hat, dann arbeitet er auch nicht gut, und das ist schlecht für die alten Menschen im Heim. Ich finde es aber gut, wenn mehr junge Leute freiwillig im sozialen Bereich arbeiten.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Okay, da sehen wir das unterschiedlich. Für mich zählt aber noch etwas anderes. Junge Leute lernen in so einem Jahr Menschen kennen, mit denen sie sonst nie zu tun hätten, zum Beispiel alte oder kranke Menschen. Was sagen Sie zu diesem Argument?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Hm, ehrlich gesagt weiß ich nicht so genau. Darüber habe ich noch nie richtig nachgedacht. In meinem Land gibt es so etwas nicht, nur den Militärdienst für Männer. Ich glaube, das kommt darauf an. Vielleicht ist es gut, vielleicht nicht, ich kann das jetzt nicht so sagen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Bei uns ist fast jede dritte Stelle unbesetzt. Viele junge Leute sehen das allerdings ganz anders als ich. Sie sagen, man darf niemanden zu einer Arbeit zwingen, die er sich nicht ausgesucht hat. Wie sehen Sie dieses Argument?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag. Also, ich finde die Idee auch gut, ehrlich gesagt. Erstens fehlt in vielen Bereichen Personal, das haben Sie ja gerade gesagt. Zweitens lernen junge Leute in so einem Jahr viel fürs Leben, zum Beispiel Verantwortung und wie man mit alten oder kranken Menschen umgeht. Viele wissen nach der Schule auch noch nicht, was sie machen wollen, und dann können sie in diesem Jahr ausprobieren, ob ein sozialer Beruf für sie passt.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Bei uns ist fast jede dritte Stelle unbesetzt. Viele junge Leute sehen das allerdings ganz anders als ich. Sie sagen, man darf niemanden zu einer Arbeit zwingen, die er sich nicht ausgesucht hat. Wie sehen Sie dieses Argument?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich verstehe dieses Argument, und ich finde, es ist teilweise richtig. Man kann niemanden zwingen, dass er gerne in der Pflege arbeitet, und wenn jemand das nicht will, dann ist er vielleicht unfreundlich zu den Patienten. Aber auf der anderen Seite gibt es ja auch andere Pflichten, zum Beispiel die Schulpflicht, und die findet auch niemand schlimm. Vielleicht kann man einen Kompromiss finden: Die jungen Leute dürfen selbst wählen, ob sie in der Pflege, im Kindergarten oder im Umweltschutz arbeiten.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Hm. Ob Pflicht oder freiwillig, so ein Jahr kostet Geld. Was sollten die jungen Leute in diesem Jahr verdienen, und wer soll das bezahlen?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Hm, also für mich persönlich wäre das kein Problem, ich arbeite gern mit Kindern. Ich habe letztes Jahr ein Praktikum in einem Kindergarten gemacht, das war sehr schön. Die Kinder waren total süß, und wir haben jeden Tag draußen gespielt und gesungen. Ich habe dort viel gelernt.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Hm. Ob Pflicht oder freiwillig, so ein Jahr kostet Geld. Was sollten die jungen Leute in diesem Jahr verdienen, und wer soll das bezahlen?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Also, ich denke, die jungen Leute sollen nicht nur ein Taschengeld bekommen, sondern ungefähr so viel wie ein Azubi, vielleicht 800 oder 900 Euro im Monat. Sonst können sie nicht allein wohnen, und dann machen nur Kinder von reichen Eltern mit. Bezahlen sollte das vor allem der Staat, weil die ganze Gesellschaft davon profitiert. Aber die Pflegeheime und Kindergärten können auch einen kleinen Teil bezahlen, weil sie ja eine Hilfe bekommen.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Gut. Manche schlagen ja eine ganz andere Lösung vor. Das Jahr bleibt freiwillig, aber wer mitmacht, bekommt einen Bonus bei der Vergabe von Studien- und Ausbildungsplätzen. Wäre das für Sie eine gute Alternative, und warum?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Das weiß ich wirklich nicht, ich kenne mich mit Geld und Politik nicht so gut aus. Ich glaube, das ist auch nicht so wichtig. Wichtiger ist, dass die jungen Leute etwas lernen und neue Erfahrungen machen. Das Geld muss die Regierung dann irgendwie organisieren.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Gut. Manche schlagen ja eine ganz andere Lösung vor. Das Jahr bleibt freiwillig, aber wer mitmacht, bekommt einen Bonus bei der Vergabe von Studien- und Ausbildungsplätzen. Wäre das für Sie eine gute Alternative, und warum?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich würde sagen, ungefähr 600 Euro im Monat, und das soll der Staat bezahlen. Aber ehrlich gesagt finde ich, man sollte das Jahr lieber freiwillig machen und den Leuten dafür einen Vorteil geben, zum Beispiel bekommen sie dann leichter einen Studienplatz oder einen Ausbildungsplatz. Dann muss man niemanden zwingen, und trotzdem machen viele mit.",
+      "fits": true,
+      "note": "Fits, slightly redundant: the candidate just proposed exactly this bonus, the line restates it as other people's proposal, but 'ist ja auch im Gespräch' acknowledges it and the new question (enough young people?) moves the talk on.",
+      "next": 4,
+      "line": "ALT",
+      "say": "Ein freiwilliges Modell ist ja auch im Gespräch. Manche schlagen vor, dass alle, die mitmachen, einen Bonus bei der Vergabe von Studien- und Ausbildungsplätzen bekommen. Würde das genug junge Leute überzeugen, und warum?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das finde ich eigentlich eine gute Alternative. Dann gibt es keinen Zwang, aber trotzdem eine Motivation. Viele Jugendliche wollen zum Beispiel Medizin studieren, dann haben sie einen Vorteil und sammeln gleichzeitig praktische Erfahrung. Ein Problem ist vielleicht, dass manche nur wegen dem Bonus mitmachen und nicht, weil sie wirklich helfen wollen. Aber trotzdem finde ich das besser als eine Pflicht für alle.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Alles klar, wir müssen langsam zum Ende kommen. Fassen Sie doch bitte zum Schluss noch einmal kurz zusammen, was wir der Regierung gemeinsam empfehlen könnten und warum."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Nein, das finde ich nicht gut. Das ist unfair, weil manche Leute können sich kein Jahr mit wenig Geld leisten, die müssen sofort arbeiten und Geld verdienen. Dann haben wieder nur die Kinder aus reichen Familien einen Vorteil bei den Studienplätzen. Ich würde lieber vorschlagen, dass man die Pflegeberufe besser bezahlt, dann kommen auch mehr Leute.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Alles klar, wir müssen langsam zum Ende kommen. Fassen Sie doch bitte zum Schluss noch einmal kurz zusammen, was wir der Regierung gemeinsam empfehlen könnten und warum."
+    }
+  ]
+}

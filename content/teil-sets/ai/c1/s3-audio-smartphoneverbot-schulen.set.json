@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s3-audio/smartphoneverbot-schulen",
+  "level": "C1",
+  "part": "S3",
+  "format": "AUDIO",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S3, component AUDIO (S_MONOLOGUE: structured talk with argument, think 180 s, answer 240 s)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen Teil 3: Vortrag (Private Smartphones an Schulen verbieten?)",
+  "instruction": "Halten Sie einen kurzen Vortrag (etwa 4 Minuten). Sie haben 3 Minuten Zeit zur Vorbereitung und können sich Stichpunkte notieren.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.presentation",
+      "prompt": "Sie nehmen an einem Seminar zum Thema „Bildung im digitalen Zeitalter“ teil und halten dort einen kurzen Vortrag.\n\nThema: Private Smartphones an Schulen verbieten?\n\nImmer mehr Schulen untersagen die private Nutzung von Smartphones während des gesamten Schultags, teilweise auch in den Pausen. Befürworter versprechen sich davon mehr Konzentration im Unterricht, mehr persönliche Gespräche auf dem Schulhof und weniger Konflikte in sozialen Netzwerken. Kritiker halten ein Verbot für wirklichkeitsfremd und fordern, dass Jugendliche in der Schule einen verantwortungsvollen Umgang mit digitalen Medien lernen.\n\nOrientieren Sie sich an folgenden Punkten:\n• Berichten Sie, wie Schulen in Ihrem Herkunftsland mit privaten Smartphones umgehen.\n• Erläutern Sie, was für ein solches Verbot spricht.\n• Erläutern Sie, was gegen ein solches Verbot spricht.\n• Entwickeln Sie einen eigenen Vorschlag für eine Regelung und begründen Sie ihn.\n\nGliedern Sie Ihren Vortrag klar in Einleitung, Hauptteil und Schluss. Sprechen Sie etwa vier Minuten.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 180,
+        "answerSeconds": 240,
+        "maxTakes": 1
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "die Situation an Schulen im Herkunftsland beschreiben (Regeln, Erfahrungen, Diskussion) und mit dem Text in Beziehung setzen",
+          "Argumente für ein Verbot ausführen und begründen (z. B. Konzentration, soziale Kontakte, Schutz vor Mobbing), nicht nur aus dem Text aufzählen",
+          "Argumente gegen ein Verbot ausführen und begründen (z. B. Medienkompetenz, Lernmöglichkeiten, Erreichbarkeit, Durchsetzbarkeit)",
+          "einen eigenen, konkreten Regelungsvorschlag entwickeln (z. B. nach Alter gestaffelt, nur im Unterricht, Einsatz als Lernwerkzeug), begründen und im Schluss zusammenfassen"
+        ],
+        "register": "sachlich, vortragsartig; klar gegliedert mit Einleitung, Überleitungen und Schluss"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

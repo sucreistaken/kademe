@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s1-dialog/weiterbildungsberatung-quereinstieg",
+  "level": "B2",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Beratung zum Berufswechsel",
+  "instruction": "Sprechen Sie mit Herrn Brandt über Ihren Berufswechsel.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie arbeiten seit einigen Jahren in Ihrem Beruf, möchten aber in einen ganz anderen Bereich wechseln. Sie haben deshalb einen Termin bei einer Weiterbildungsberatung und sprechen mit Herrn Brandt. Erklären Sie, was Sie zurzeit machen, wohin Sie wechseln möchten und warum. Beantworten Sie seine Fragen zu Ihrer Situation und entscheiden Sie sich am Ende für einen der Wege, die er Ihnen nennt. Begründen Sie Ihre Entscheidung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Brandt",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "B",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag, nehmen Sie doch Platz. Mein Name ist Brandt. In Ihrer Anmeldung steht, dass Sie sich beruflich verändern möchten. Erzählen Sie mal, was machen Sie zurzeit, und wohin soll es gehen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Ich erkläre Ihnen gleich, welche Wege es gibt. Vorher noch zwei Fragen. Was können Sie aus Ihrem jetzigen Beruf besonders gut, und was wäre für Sie bei einem Wechsel die größte Herausforderung?"
+            },
+            "alt": {
+              "line": {
+                "say": "Das ist ganz normal, viele sind am Anfang unsicher. Ich erkläre Ihnen gleich, welche Wege es gibt. Vorher noch zwei Fragen. Was können Sie besonders gut, und was wäre für Sie bei einem Wechsel die größte Herausforderung?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß noch nicht",
+                  "weiß ich nicht",
+                  "weiß ich noch nicht",
+                  "nicht so genau",
+                  "noch nicht genau",
+                  "nicht sicher",
+                  "unsicher",
+                  "keine ahnung",
+                  "keine idee",
+                  "keine vorstellung",
+                  "irgendwas anderes"
+                ],
+                "none": [
+                  "ob sie"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Gut. Grundsätzlich gibt es zwei Wege. Eine Umschulung in Vollzeit geht schneller, aber Sie verdienen in dieser Zeit kaum etwas. Ein Abendkurs dauert länger, dafür können Sie nebenher weiter Geld verdienen. Was passt besser zu Ihnen, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Für so einen Wechsel gibt es oft finanzielle Förderung. Es gibt zwei Wege. Eine Umschulung in Vollzeit geht schneller, aber Sie verdienen dabei kaum etwas. Ein Abendkurs dauert länger, dafür verdienen Sie nebenher. Was passt besser zu Ihnen, und warum?"
+              },
+              "when": {
+                "any": [
+                  "geld",
+                  "kosten",
+                  "kostet",
+                  "teuer",
+                  "finanz*",
+                  "bezahl*",
+                  "förder*",
+                  "zuschuss",
+                  "leisten",
+                  "arbeitsagentur",
+                  "jobcenter",
+                  "kostenlos"
+                ],
+                "none": [
+                  "geld ist kein problem",
+                  "kein problem",
+                  "genug geld",
+                  "mehr geld",
+                  "geld verdienen"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: die jetzige Arbeit beschreiben und erklären, in welchen Bereich man wechseln möchte und warum",
+          "Schritt 2: sagen, welche Erfahrungen helfen können und was beim Wechsel die größte Herausforderung wäre",
+          "Schritt 3: sich für die Umschulung in Vollzeit oder den Abendkurs entscheiden und die Entscheidung mit der eigenen Situation begründen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre jetzige Arbeit und Ihr Ziel beschreiben",
+          "den Grund für den Wechsel erklären",
+          "Fragen zu Ihrer Situation beantworten",
+          "sich für einen Weg entscheiden und die Entscheidung begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b-r4",
+    "notes": "Dialogue review: 5 answers routed (3 cooperative, 2 contrary), every next line fits. Doable at B2 in 40 seconds per turn, every line asks something, nothing presupposes the final choice and all routed lines follow the answers; only nit is the slightly unidiomatic 'Was können Sie aus Ihrem jetzigen Beruf besonders gut' in the turn 2 default (more natural: 'in Ihrem jetzigen Beruf' or 'aus Ihrem jetzigen Beruf mitbringen')."
+  }
+}

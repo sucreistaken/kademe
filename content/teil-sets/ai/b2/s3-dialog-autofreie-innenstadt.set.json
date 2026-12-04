@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s3-dialog/autofreie-innenstadt",
+  "level": "B2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S3, component DIALOG (5 turns of 50 s, 90 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Weniger Autos in der Altstadt",
+  "instruction": "Diskutieren Sie mit Herrn Wagner und einigen Sie sich auf einen gemeinsamen Vorschlag.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Der Stadtrat Ihrer Stadt möchte, dass in der Altstadt weniger Autos fahren, und bittet die Bürgerinnen und Bürger um Vorschläge. Sie sitzen in einer Arbeitsgruppe mit Herrn Wagner, der in der Altstadt ein kleines Schuhgeschäft hat. Diskutieren Sie, wie die Altstadt in Zukunft aussehen soll. Sagen Sie Ihre Meinung und begründen Sie sie, gehen Sie auf die Argumente von Herrn Wagner ein und einigen Sie sich am Ende auf einen gemeinsamen Vorschlag für den Stadtrat.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 90,
+        "answerSeconds": 250,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Wagner",
+          "turns": [
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Abend. Ich habe ein kleines Schuhgeschäft hier in der Altstadt, deshalb ist mir das Thema sehr wichtig. Was meinen Sie, sollte die Altstadt ganz autofrei werden, oder reichen kleinere Änderungen? Und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Für mich als Geschäftsmann ist eine Frage entscheidend. Viele meiner älteren Kunden kommen mit dem Auto. Wie sollen diese Menschen in Zukunft zu Geschäften wie meinem kommen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Da bin ich ehrlich gesagt fast Ihrer Meinung, aber der Stadtrat will nun einmal weniger Autos in der Altstadt. Wenn sich etwas ändern muss, wie sollen meine älteren Kunden, die mit dem Auto kommen, dann noch zu mir kommen?"
+              },
+              "when": {
+                "any": [
+                  "keine änderung*",
+                  "keine veränderung*",
+                  "nichts ändern",
+                  "nichts verändern",
+                  "so bleiben",
+                  "so lassen",
+                  "funktioniert doch",
+                  "brauchen wir nicht",
+                  "kein verbot",
+                  "alles bleibt",
+                  "wie bisher",
+                  "bringt nur probleme"
+                ],
+                "none": [
+                  "nicht so bleiben",
+                  "kann nicht so bleiben",
+                  "darf nicht so bleiben"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Hm. Und dann gibt es ja noch die Leute, die in der Altstadt wohnen. Viele brauchen ihr Auto für die Arbeit oder für den Einkauf. Was sollte die Stadt für diese Menschen tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Für mich wäre zum Beispiel wichtig, dass Kunden kurz vor dem Laden halten dürfen, um schwere Einkäufe einzuladen. Langsam müssen wir uns aber auf einen Vorschlag einigen. Was ist Ihnen dabei am wichtigsten, worauf möchten Sie auf keinen Fall verzichten?"
+            },
+            "alt": {
+              "line": {
+                "say": "Da bin ich anderer Meinung, gerade für ältere Anwohner ist das nicht so einfach. Mir wäre auch wichtig, dass Kunden kurz vor dem Laden halten dürfen. Aber was ist Ihnen bei unserem Vorschlag am wichtigsten, worauf möchten Sie nicht verzichten?"
+              },
+              "when": {
+                "any": [
+                  "egal",
+                  "damit leben",
+                  "brauchen kein auto",
+                  "kein auto brauchen",
+                  "verzichten",
+                  "außerhalb parken",
+                  "nicht fair",
+                  "keine ausnahme*",
+                  "selbst schuld",
+                  "anpassen",
+                  "nichts extra",
+                  "nichts machen"
+                ],
+                "none": [
+                  "nicht verzichten"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Mit vielem davon kann ich leben, auch wenn wir uns vielleicht nicht in allem einig sind. Mir ist nur wichtig, dass meine Kunden gut zu mir kommen können. Fassen Sie doch bitte zum Schluss zusammen, was wir dem Stadtrat vorschlagen und warum."
+            },
+            "alt": {
+              "line": {
+                "say": "Dann mache ich einen Vorschlag, auch wenn wir noch nicht in allem einig sind. Die Altstadt wird für den Durchgangsverkehr gesperrt, aber Lieferwagen und Kunden dürfen kurz halten. Was würden Sie daran ändern, damit wir beide damit leben können?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "egal",
+                  "so bleiben",
+                  "auch nicht für",
+                  "keine ausnahme*",
+                  "ohne ausnahme*",
+                  "kein kompromiss",
+                  "keinen kompromiss",
+                  "nicht einverstanden",
+                  "keine lieferzone"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: Stellung nehmen, ob die Altstadt ganz autofrei werden soll oder kleinere Änderungen reichen, mit Begründung",
+          "Schritt 2: sagen, wie ältere Kundinnen und Kunden in Zukunft zu den Geschäften kommen können, auch wenn man eigentlich keine Änderung will",
+          "Schritt 3: eine Lösung für die Anwohnerinnen und Anwohner vorschlagen oder begründen, warum keine nötig ist",
+          "Schritt 4: sagen, was beim gemeinsamen Vorschlag am wichtigsten ist, und es begründen, gegebenenfalls auf den Widerspruch von Herrn Wagner eingehen",
+          "Schritt 5: einen gemeinsamen Vorschlag für den Stadtrat zusammenfassen oder ergänzen, der die Bedingung von Herrn Wagner berücksichtigt"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Meinung sagen und begründen",
+          "auf Gegenargumente reagieren",
+          "an die Menschen in der Altstadt denken",
+          "sich auf einen gemeinsamen Vorschlag einigen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric."
+}

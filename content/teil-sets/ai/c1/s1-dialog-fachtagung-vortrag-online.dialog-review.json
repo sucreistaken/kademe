@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s1-dialog/fachtagung-vortrag-online",
+  "contentHash": "e81ee174ad36f13156959e34d12cd2b3e5f4308f83dd3475f75bff61880bfa14",
+  "solver": "opus-dialog-review-dw-b-r5",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines fit C1 S1 and are natural, error-free German doable in 40 seconds, every line ends in a question, no line presupposes the candidate's choice, and the branches follow the answers; minor softness: turn 2 already says the fee is decided case by case before the candidate may have asked, and turn 3 defers the candidate's direct questions (live link, colleague registration, refund timing) to the conference management instead of answering them, which is plausible for an office clerk."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Herr Lindner, mein Name ist Aydın. Ich rufe wegen der Fachtagung in Leipzig an. Mein Vortrag über Grünflächen in Wohnvierteln wurde ja angenommen, und die Tagungsgebühr habe ich auch schon überwiesen. Leider hat sich jetzt herausgestellt, dass ich nicht persönlich anreisen kann, weil ich zu dem Zeitpunkt beruflich im Ausland sein muss. Deshalb wollte ich fragen, welche Möglichkeiten es jetzt gibt, und natürlich auch, was mit der Gebühr passiert, die ich schon bezahlt habe.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid. Es gibt grundsätzlich zwei Möglichkeiten, entweder eine Präsentation per Video oder eine Vertretung durch eine Kollegin oder einen Kollegen. Über die Gebühr entscheidet die Tagungsleitung im Einzelfall. Was davon käme für Sie eher in Frage, und warum?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ja, guten Tag. Also, ich bin für die Tagung in Leipzig angemeldet, aber ich kann leider nicht kommen. Ich möchte meine Anmeldung einfach stornieren und die Gebühr zurückhaben, das ist eigentlich alles. Wie lange dauert denn so eine Rückerstattung bei Ihnen?",
+      "fits": true,
+      "note": "Does not answer how long a refund takes, but says the management decides on a partial refund, which implicitly covers it; natural for an office clerk.",
+      "next": 2,
+      "line": "ALT",
+      "say": "Das tut mir leid. Wenn Sie Ihren Beitrag zurückziehen möchten, entscheidet die Tagungsleitung über eine Teilerstattung der Gebühr. Möglich wäre aber auch eine Präsentation per Video oder eine Vertretung durch eine Kollegin oder einen Kollegen. Käme davon etwas für Sie in Frage, oder eher nicht?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Für mich käme eher die Präsentation per Video in Frage. Ich habe das Projekt ja selbst geleitet und kann die Ergebnisse am besten erklären, und eine Kollegin, die sich so gut in das Thema eingearbeitet hat, habe ich leider nicht. Wäre es denn möglich, dass ich live zugeschaltet werde, damit ich in der Diskussion auch Fragen beantworten kann? Und noch zur Gebühr: Wenn ich nur online teilnehme, bekomme ich dann zumindest einen Teil zurück, und bis wann entscheidet die Tagungsleitung darüber?",
+      "fits": true,
+      "note": "Defers the questions about a live link and the refund deadline with 'ich notiere mir das und gebe es weiter'; acceptable, consistent with turn 2, and the candidate can raise the fee again under 'sonst noch etwas'.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "In Ordnung, ich notiere mir das und gebe es an die Tagungsleitung weiter. Eine Frage noch für unsere Planung. Soll Ihre Zusammenfassung auf jeden Fall im Tagungsband erscheinen, egal wie wir es am Ende lösen? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ehrlich gesagt kommt keine von beiden Möglichkeiten für mich in Frage. Ein Video ist einfach nicht dasselbe wie ein Vortrag vor Ort, und meine Kollegen haben selbst genug zu tun. Ich würde den Vortrag lieber ganz zurückziehen und erwarte dann eigentlich, dass ich die Gebühr vollständig zurückbekomme.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Verstehe, dann nehmen wir Ihren Beitrag aus dem Programm, und die Erstattung kläre ich mit der Tagungsleitung. Soll Ihre Zusammenfassung trotzdem im Tagungsband erscheinen, oder lieber nicht? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich glaube, eine Vertretung wäre für uns die bessere Lösung. Meine Kollegin, Frau Weber, hat an dem Projekt von Anfang an mitgearbeitet und kennt die Ergebnisse genauso gut wie ich. Ich würde ihr die Folien vorbereiten, und sie könnte den Vortrag dann vor Ort halten. Muss ich sie dafür extra anmelden, und müsste sie dann noch einmal eine Gebühr bezahlen, oder kann sie meine Gebühr übernehmen?",
+      "fits": true,
+      "note": "Does not say whether the colleague must register or can take over the fee, but passing it to the management is plausible and the conversation can go on.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "In Ordnung, ich notiere mir das und gebe es an die Tagungsleitung weiter. Eine Frage noch für unsere Planung. Soll Ihre Zusammenfassung auf jeden Fall im Tagungsband erscheinen, egal wie wir es am Ende lösen? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Hm, das weiß ich jetzt ehrlich gesagt noch nicht. Das muss ich erst mit meinem Institut besprechen, ob überhaupt jemand Zeit hätte. Kann ich Ihnen das vielleicht nächste Woche per E-Mail mitteilen?",
+      "fits": true,
+      "note": "'In Ordnung' accepts the e-mail offer and 'egal wie wir es am Ende lösen' fits an open decision.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "In Ordnung, ich notiere mir das und gebe es an die Tagungsleitung weiter. Eine Frage noch für unsere Planung. Soll Ihre Zusammenfassung auf jeden Fall im Tagungsband erscheinen, egal wie wir es am Ende lösen? Und gibt es sonst noch etwas, das ich weitergeben soll?"
+    }
+  ]
+}

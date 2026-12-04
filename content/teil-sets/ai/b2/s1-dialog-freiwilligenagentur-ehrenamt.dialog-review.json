@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s1-dialog/freiwilligenagentur-ehrenamt",
+  "contentHash": "862085ed5cc54d1cbb0cd10063b0f51cf9fe1d7df86b7d0a8c51e2d06b262fd4",
+  "solver": "opus-dialog-review-dw-b-r3",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines fit B2 S1 and every routed line follows its answer; minor points only: 'Welches passt besser' after 'zwei Stellen' would agree better as 'Welche', and the area the candidate names in turn 1 never steers the two offers (acceptable, since the card asks to choose from the offers she names)."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Frau Krämer. Ich rufe an, weil ich mich gern ehrenamtlich engagieren möchte. Ich arbeite Vollzeit im Büro, aber ich möchte neben dem Beruf etwas Sinnvolles machen. Ich bin selbst vor fünf Jahren nach Deutschland gekommen und am Anfang haben mir viele Leute geholfen, deshalb möchte ich jetzt auch anderen helfen. Am liebsten würde ich im Bereich Integration oder Sprache arbeiten, zum Beispiel mit Geflüchteten. Ich habe meistens abends oder am Wochenende Zeit.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Gern, da helfe ich Ihnen. Damit ich etwas Passendes für Sie finde, was können Sie besonders gut, und haben Sie so etwas schon einmal gemacht?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ähm, guten Tag. Also, ich habe gehört, dass man bei Ihnen einen Job finden kann? Ich bin Student und ich suche eigentlich einen Nebenjob, so zehn Stunden pro Woche, aber mit Bezahlung, weil ich brauche Geld für die Miete.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Da muss ich Sie leider enttäuschen, wir vermitteln keine bezahlten Jobs, sondern nur Ehrenämter. Wenn Sie das trotzdem interessiert, was können Sie besonders gut, und haben Sie so etwas schon einmal gemacht?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Also, ich kann gut mit Menschen umgehen und ich bin sehr geduldig. Ich spreche Türkisch, Englisch und Deutsch. In der Türkei habe ich während meines Studiums Nachhilfe für Schulkinder gegeben, das hat mir viel Spaß gemacht. Ein richtiges Ehrenamt habe ich noch nicht gemacht, aber ich habe einmal bei einem Stadtfest bei der Organisation geholfen.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Da hätte ich vielleicht etwas für Sie. Eine Grundschule sucht Hilfe bei den Hausaufgaben am Nachmittag, und ein Tierheim sucht Helfer am Wochenende. Die Stunden bestimmen Sie selbst. Welches passt besser zu Ihnen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Hm, das weiß ich nicht so genau. Eigentlich kann ich nichts Besonderes, und so etwas habe ich noch nie gemacht. Können Sie mir nicht einfach sagen, was es gibt?",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Zwei Stellen wären im Moment frei. Ein Sprachcafé für Geflüchtete trifft sich dienstagabends, und ein Tierheim sucht Helfer am Wochenende. Vorkenntnisse brauchen Sie nicht, und die Stunden bestimmen Sie selbst. Welches passt besser zu Ihnen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich kann gut erklären und ich spreche Arabisch, Englisch und Deutsch. Letztes Jahr habe ich in meinem Wohnheim neuen Leuten aus Syrien geholfen, sie haben mit mir Deutsch geübt und ich habe ihnen bei Formularen geholfen. Das war nicht offiziell, aber es hat mir sehr gefallen.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Zwei Stellen wären im Moment frei. Ein Sprachcafé für Geflüchtete trifft sich dienstagabends, und ein Tierheim sucht Helfer am Wochenende. Vorkenntnisse brauchen Sie nicht, und die Stunden bestimmen Sie selbst. Welches passt besser zu Ihnen, und warum?"
+    }
+  ]
+}

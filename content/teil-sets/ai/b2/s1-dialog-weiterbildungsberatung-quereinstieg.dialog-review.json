@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s1-dialog/weiterbildungsberatung-quereinstieg",
+  "contentHash": "a98687486f0541eab3963080e024f6a71ffc4e7c8535a9b45300cd180e6a7e86",
+  "solver": "opus-dialog-review-dw-b-r4",
+  "overall": {
+    "fits": true,
+    "note": "Doable at B2 in 40 seconds per turn, every line asks something, nothing presupposes the final choice and all routed lines follow the answers; only nit is the slightly unidiomatic 'Was können Sie aus Ihrem jetzigen Beruf besonders gut' in the turn 2 default (more natural: 'in Ihrem jetzigen Beruf' or 'aus Ihrem jetzigen Beruf mitbringen')."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag. Also, ich arbeite seit sechs Jahren als Bürokauffrau bei einer Versicherung. Die Arbeit ist eigentlich okay, aber ich sitze den ganzen Tag am Computer und mache immer das gleiche. Ich möchte gern in die Pflege wechseln, also Altenpflegerin werden. Warum? Ich will mehr mit Menschen arbeiten und etwas Sinnvolles machen. Meine Oma war lange in einem Pflegeheim und da habe ich gesehen, wie wichtig diese Arbeit ist.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich erkläre Ihnen gleich, welche Wege es gibt. Vorher noch zwei Fragen. Was können Sie aus Ihrem jetzigen Beruf besonders gut, und was wäre für Sie bei einem Wechsel die größte Herausforderung?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ja, also ich bin Verkäufer im Supermarkt, schon seit fünf Jahren. Wohin ich wechseln will, das weiß ich ehrlich gesagt noch nicht so genau. Deshalb bin ich ja hier. Ich hoffe, Sie können mir sagen, was für mich gut ist.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Das ist ganz normal, viele sind am Anfang unsicher. Ich erkläre Ihnen gleich, welche Wege es gibt. Vorher noch zwei Fragen. Was können Sie besonders gut, und was wäre für Sie bei einem Wechsel die größte Herausforderung?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich kann gut organisieren und ich arbeite sehr genau, das braucht man im Büro. Ich kann auch gut mit Kunden sprechen, auch wenn sie mal unfreundlich sind, da bleibe ich ruhig. Die größte Herausforderung ist für mich wahrscheinlich die körperliche Arbeit und die Schichten am Wochenende. Und ich muss viel Neues lernen, zum Beispiel über Medizin und Krankheiten.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Gut. Grundsätzlich gibt es zwei Wege. Eine Umschulung in Vollzeit geht schneller, aber Sie verdienen in dieser Zeit kaum etwas. Ein Abendkurs dauert länger, dafür können Sie nebenher weiter Geld verdienen. Was passt besser zu Ihnen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Hm, das ist schwer zu sagen. Eigentlich kann ich nichts Besonderes, ich mache ja nur Routinearbeit. Können Sie mir nicht zuerst die Wege erklären? Dann weiß ich besser, was für mich schwierig wird.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Gut. Grundsätzlich gibt es zwei Wege. Eine Umschulung in Vollzeit geht schneller, aber Sie verdienen in dieser Zeit kaum etwas. Ein Abendkurs dauert länger, dafür können Sie nebenher weiter Geld verdienen. Was passt besser zu Ihnen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Also, ich kann gut planen und ich arbeite gern im Team. Die größte Herausforderung ist für mich das Geld. Ich habe zwei Kinder und die Miete ist hoch, ich kann nicht einfach ein Jahr ohne Gehalt leben. Das macht mir ein bisschen Sorgen.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Für so einen Wechsel gibt es oft finanzielle Förderung. Es gibt zwei Wege. Eine Umschulung in Vollzeit geht schneller, aber Sie verdienen dabei kaum etwas. Ein Abendkurs dauert länger, dafür verdienen Sie nebenher. Was passt besser zu Ihnen, und warum?"
+    }
+  ]
+}

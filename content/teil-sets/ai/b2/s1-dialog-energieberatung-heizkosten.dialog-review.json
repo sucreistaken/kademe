@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s1-dialog/energieberatung-heizkosten",
+  "contentHash": "3d473195da7cefe5c4cd8efb47a68d69eab9177f3b918fdfc662acf0eb6e24fd",
+  "solver": "opus-dialog-review-dw-b-r3",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines are doable at B2 in 40 seconds, natural and error-free, every line asks for an answer, none does the candidate's choice, and all four routed lines follow their answers, including the cost question and the landlord request."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, guten Tag, Herr Aydin, danke für den Rückruf. Also, ich habe letzte Woche meine Heizkostenabrechnung bekommen und ich muss fast neunhundert Euro nachzahlen. Das ist viel mehr als letztes Jahr, da musste ich gar nichts nachzahlen. Ich verstehe nicht, warum es so teuer geworden ist, ich heize eigentlich nicht mehr als früher. Ich möchte wissen, was ich machen kann, damit das nächstes Jahr nicht wieder passiert. Und was kostet denn eigentlich Ihre Beratung?",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Alles zu den Möglichkeiten und Kosten erkläre ich Ihnen gleich. Damit ich Sie gut beraten kann, erzählen Sie mir bitte noch etwas mehr über Ihre Wohnung und darüber, wie Sie heizen und lüften."
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ähm, ja, hallo. Ehrlich gesagt weiß ich nicht genau, was passiert ist. Ich habe nur einen Brief bekommen mit eine Nachzahlung, und ich verstehe die Abrechnung nicht. Können Sie nicht einfach meinen Vermieter anrufen? Ich glaube, er hat ein Fehler gemacht.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Bei Fragen zur Abrechnung oder zur Zahlung fragen Sie bitte Ihren Vermieter oder Ihren Energieversorger. Ich kann Ihnen aber zeigen, wie Sie Heizkosten sparen. Erzählen Sie mir bitte etwas über Ihre Wohnung und darüber, wie Sie heizen und lüften."
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Also, ich wohne in einer Dreizimmerwohnung, ungefähr siebzig Quadratmeter, in einem Altbau im zweiten Stock. Die Fenster sind ziemlich alt, und im Winter zieht es ein bisschen. Wir haben eine Gasheizung, eine Zentralheizung für das ganze Haus. Ich heize meistens auf Stufe drei oder vier, im Wohnzimmer läuft die Heizung fast den ganzen Tag. Lüften mache ich morgens, dann ist das Fenster im Schlafzimmer gekippt, manchmal eine Stunde oder länger. Wie viel kostet denn so eine Beratung?",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Bei alten Fenstern oder im Altbau geht viel Wärme verloren. Am besten schauen wir uns das genauer an. Sie kommen kostenlos in unsere Beratungsstelle, oder ein Berater kommt für dreißig Euro zu Ihnen nach Hause. Was wäre Ihnen lieber?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Hm, das weiß ich nicht so genau. Die Wohnung ist normal, nicht so groß. Wie ich heize? Ganz normal, wie alle. Ich möchte lieber zuerst wissen, was die Beratung kostet, bevor ich so viel erzähle.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Alles klar. Dieses Gespräch ist kostenlos. Für eine genauere Beratung gibt es zwei Möglichkeiten. Sie kommen kostenlos in unsere Beratungsstelle, oder ein Berater kommt für dreißig Euro zu Ihnen nach Hause. Was wäre Ihnen lieber, und warum?"
+    }
+  ]
+}

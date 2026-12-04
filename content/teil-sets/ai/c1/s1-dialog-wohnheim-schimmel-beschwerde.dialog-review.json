@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s1-dialog/wohnheim-schimmel-beschwerde",
+  "contentHash": "6f8e155c58060bb68908fad1d1c834b6b6bfde65d83c5e8c56b2b7a90d2f7d9b",
+  "solver": "sonnet-dialog-review-dw-b",
+  "overall": {
+    "fits": true,
+    "note": "Doable and natural, each line asks something answerable; only weak spot is that the turn 3 default line does not react to a refused entry or a never-home answer, but it still gives the candidate a proposal to negotiate."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Frau Petersen. Ich wohne im Wohnheim in Zimmer 214, und seit etwa drei Wochen breitet sich an der Wand hinter meinem Bett Schimmel aus. Ich habe den Hausmeister schon schriftlich informiert, aber er hat sich bis heute nicht gemeldet. Das ist nicht nur unangenehm, sondern auch gesundheitsschädlich, deshalb erwarte ich, dass sich schnellstmöglich jemand darum kümmert.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Guten Tag. Ehrlich gesagt weiß ich gar nicht, ob Sie dafür zuständig sind. Es gibt da irgendwie ein Problem im Zimmer, aber so schlimm ist es vielleicht auch nicht. Es muss nicht sofort sein, ich wollte nur mal anrufen.",
+      "fits": true,
+      "note": "Line says it should be fixed quickly although the candidate downplayed urgency; moves on, still fits.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Danke. Ich bin diese Woche meistens vormittags zu Hause, ab Mittwoch eigentlich den ganzen Tag. Und ja, wenn es nötig ist, dürfen Sie mein Zimmer auch ohne mich betreten, das ist kein Problem für mich.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke, das notiere ich mir. Ich weiß, dass es eilt, aber unsere Handwerker kommen nur werktags tagsüber, frühestens nächste Woche. Wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Tagsüber bin ich leider fast nie da, ich habe Vorlesungen und arbeite nebenbei. Und ohne mich darf niemand in mein Zimmer, das möchte ich nicht, da sind meine privaten Sachen.",
+      "fits": true,
+      "note": "Candidate refused entry; line only asks if the Hausmeister may be present, still fits.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke, das notiere ich mir. Ich weiß, dass es eilt, aber unsere Handwerker kommen nur werktags tagsüber, frühestens nächste Woche. Wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, hier ist Zimmer 214. Der Schimmel an meiner Wand wird jede Woche größer, und ich habe schon Husten und Probleme mit der Atmung, ich bin Asthmatiker. Ich kann dort kaum noch schlafen. Ich verlange, dass das diese Woche noch geprüft wird.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, ich rufe wegen eines Wasserschadens an. Die Wand ist richtig nass, und der Schimmel ist schon über einen Meter breit. Ich habe auch Fotos gemacht und kann sie Ihnen schicken. Bitte schicken Sie sofort jemanden vorbei.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich bin eigentlich immer zu Hause, ich schreibe gerade meine Abschlussarbeit. Sie können jederzeit kommen, auch heute noch. Ohne mich möchte ich lieber nicht, aber ich bin ja da.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke, das notiere ich mir. Ich weiß, dass es eilt, aber unsere Handwerker kommen nur werktags tagsüber, frühestens nächste Woche. Wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Das weiß ich nicht genau, mein Stundenplan ändert sich ständig. Ich möchte eigentlich gar keinen Termin, ich will, dass Sie mir ein anderes Zimmer geben, so lange kann ich nicht warten.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Ein anderes Zimmer kann ich Ihnen erst anbieten, wenn der Handwerker den Schaden gesehen hat. Er kommt leider frühestens nächste Woche, werktags tagsüber, und wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Mir ist das egal, machen Sie, was Sie wollen. Hauptsache, es wird bald repariert.",
+      "fits": true,
+      "note": "Candidate said 'egal'; line gives the plan and asks for a view, fits.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Danke, das notiere ich mir. Ich weiß, dass es eilt, aber unsere Handwerker kommen nur werktags tagsüber, frühestens nächste Woche. Wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Guten Tag. Ich möchte sofort in ein anderes Zimmer ziehen, in diesem Zimmer kann ich nicht mehr bleiben. Der Schimmel ist überall, und der Hausmeister reagiert nicht.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Ein anderes Zimmer oder eine andere Lösung kann ich Ihnen am Telefon leider nicht sofort zusagen. Zuerst muss sich ein Handwerker ansehen, was in Ihrem Zimmer los ist. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Guten Tag, ich beschwere mich. Wegen des Schimmels möchte ich außerdem weniger Miete zahlen, bis das Problem gelöst ist. Der Hausmeister hat nie geantwortet, das ist inakzeptabel.",
+      "fits": true,
+      "note": "Does not take up the rent-reduction demand, only 'andere Lösung'; moves on, still fits.",
+      "next": 2,
+      "line": "ALT",
+      "say": "Ein anderes Zimmer oder eine andere Lösung kann ich Ihnen am Telefon leider nicht sofort zusagen. Zuerst muss sich ein Handwerker ansehen, was in Ihrem Zimmer los ist. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag. Ich habe Schimmel im Zimmer, und der Hausmeister ist nicht erreichbar. Ich habe ihm schon zweimal geschrieben. Ich möchte, dass jemand von der Verwaltung das persönlich prüft und mir sagt, wann es repariert wird.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+    }
+  ]
+}

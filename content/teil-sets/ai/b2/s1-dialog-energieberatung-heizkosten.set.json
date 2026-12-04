@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s1-dialog/energieberatung-heizkosten",
+  "level": "B2",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Anruf bei der Energieberatung",
+  "instruction": "Sprechen Sie mit Herrn Aydin von der Energieberatung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihre Heizkosten sind im letzten Jahr stark gestiegen, und Sie müssen viel Geld nachzahlen. Sie haben bei der Energieberatung Ihrer Stadt um einen Rückruf gebeten, und jetzt ruft Herr Aydin Sie an. Schildern Sie Ihr Problem und fragen Sie, was die Beratung kostet. Beantworten Sie seine Fragen zu Ihrer Wohnung und entscheiden Sie sich am Ende für eine Form der Beratung. Begründen Sie Ihre Entscheidung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Aydin",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag, hier ist Aydin von der Energieberatung. Sie hatten um einen Rückruf wegen Ihrer Heizkosten gebeten. Was ist denn genau passiert?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich verstehe. Alles zu den Möglichkeiten und Kosten erkläre ich Ihnen gleich. Damit ich Sie gut beraten kann, erzählen Sie mir bitte noch etwas mehr über Ihre Wohnung und darüber, wie Sie heizen und lüften."
+            },
+            "alt": {
+              "line": {
+                "say": "Bei Fragen zur Abrechnung oder zur Zahlung fragen Sie bitte Ihren Vermieter oder Ihren Energieversorger. Ich kann Ihnen aber zeigen, wie Sie Heizkosten sparen. Erzählen Sie mir bitte etwas über Ihre Wohnung und darüber, wie Sie heizen und lüften."
+              },
+              "when": {
+                "any": [
+                  "ist falsch",
+                  "falsch berechnet",
+                  "fehler*",
+                  "stimmt nicht",
+                  "nicht korrekt",
+                  "überprüfen",
+                  "prüfen",
+                  "mieterhöhung",
+                  "raten",
+                  "ratenzahlung",
+                  "später bezahlen",
+                  "nicht bezahlen"
+                ],
+                "none": [
+                  "etwas falsch",
+                  "was falsch",
+                  "ich einen fehler",
+                  "habe einen fehler",
+                  "habe ich einen fehler",
+                  "mein fehler",
+                  "meinen fehler"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Alles klar. Dieses Gespräch ist kostenlos. Für eine genauere Beratung gibt es zwei Möglichkeiten. Sie kommen kostenlos in unsere Beratungsstelle, oder ein Berater kommt für dreißig Euro zu Ihnen nach Hause. Was wäre Ihnen lieber, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Bei alten Fenstern oder im Altbau geht viel Wärme verloren. Am besten schauen wir uns das genauer an. Sie kommen kostenlos in unsere Beratungsstelle, oder ein Berater kommt für dreißig Euro zu Ihnen nach Hause. Was wäre Ihnen lieber?"
+              },
+              "when": {
+                "any": [
+                  "alte fenster",
+                  "alten fenster",
+                  "alten fenstern",
+                  "fenster sind alt",
+                  "sehr alt",
+                  "zieht",
+                  "undicht",
+                  "zugig",
+                  "altbau",
+                  "einfach verglast",
+                  "nicht dicht",
+                  "kalt rein"
+                ],
+                "none": [
+                  "neue fenster",
+                  "neuen fenster",
+                  "fenster sind neu",
+                  "zieht nicht",
+                  "nicht undicht",
+                  "nicht sehr alt",
+                  "fenster sind dicht"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: das Problem mit den gestiegenen Heizkosten schildern und nach den Kosten der Beratung fragen",
+          "Schritt 2: die Wohnung beschreiben und erzählen, wie man heizt und lüftet",
+          "Schritt 3: sich für die Beratung in der Beratungsstelle oder für den Hausbesuch entscheiden und die Wahl begründen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihr Problem schildern",
+          "nach den Kosten der Beratung fragen",
+          "Fragen zu Ihrer Wohnung beantworten",
+          "eine Form der Beratung wählen und begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b-r3",
+    "notes": "Dialogue review: 4 answers routed (2 cooperative, 2 contrary), every next line fits. Card and lines are doable at B2 in 40 seconds, natural and error-free, every line asks for an answer, none does the candidate's choice, and all four routed lines follow their answers, including the cost question and the landlord request."
+  }
+}

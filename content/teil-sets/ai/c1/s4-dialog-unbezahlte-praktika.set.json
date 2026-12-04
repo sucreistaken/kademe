@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s4-dialog/unbezahlte-praktika",
+  "level": "C1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S4, component DIALOG (5 turns of 60 s, 90 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 4: Unbezahlte Praktika",
+  "instruction": "Diskutieren Sie mit Frau Novak und einigen Sie sich auf eine Empfehlung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie sind Mitglied im Vorstand eines Berufsverbands für Medien und Kommunikation. Der Verband möchte seinen Mitgliedsunternehmen eine Empfehlung zum Thema Praktika geben. Umstritten ist vor allem, ob unbezahlte Praktika grundsätzlich abgelehnt werden sollten. Diskutieren Sie mit Frau Novak, die eine kleine Agentur leitet, wägen Sie die Argumente ab, gehen Sie auf ihre Einwände und Rückfragen ein und einigen Sie sich am Ende auf eine gemeinsame Empfehlung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 90,
+        "answerSeconds": 300,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Novak",
+          "turns": [
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Schön, dass wir uns die Zeit nehmen. Ich leite eine kleine Agentur, und ehrlich gesagt könnten wir uns bezahlte Praktika kaum leisten. Trotzdem bekommen junge Leute bei uns wertvolle Einblicke. Wie stehen Sie zu unbezahlten Praktika, und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+            },
+            "alt": {
+              "line": {
+                "say": "Freut mich, dass wir da nicht weit auseinanderliegen. Lassen Sie uns das noch genauer machen. Wer sollte aus Ihrer Sicht dafür sorgen, dass Praktikanten wirklich etwas lernen und nicht nur als billige Arbeitskräfte eingesetzt werden?"
+              },
+              "when": {
+                "any": [
+                  "ähnlich",
+                  "genauso",
+                  "nicht so negativ",
+                  "nicht so kritisch",
+                  "positiv",
+                  "wertvoll*",
+                  "weiterhin möglich",
+                  "nicht verbieten",
+                  "nicht grundsätzlich",
+                  "ihnen recht",
+                  "stimme ihnen",
+                  "nicht ablehnen"
+                ],
+                "none": [
+                  "stimme ihnen nicht",
+                  "nicht ganz",
+                  "nicht positiv",
+                  "nicht wertvoll"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Viele Hochschulen verlangen ja Pflichtpraktika im Studium. Sollte der Verband für solche Pflichtpraktika andere Regeln empfehlen als für Praktika nach dem Abschluss, und wenn ja, welche?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ein Argument der Kritiker beschäftigt mich allerdings, nämlich dass unbezahlte Praktikanten manchmal reguläre Stellen ersetzen. Halten Sie das für ein reales Problem, und was könnte der Verband dagegen tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+            },
+            "alt": {
+              "line": {
+                "say": "Da bin ich mir nicht ganz so sicher, aber lassen wir das so stehen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+              },
+              "when": {
+                "any": [
+                  "nichts regeln",
+                  "nichts tun",
+                  "muss da nichts",
+                  "wenig kontrollieren",
+                  "so oft",
+                  "nicht so wichtig",
+                  "glaube nicht",
+                  "glaube ich nicht",
+                  "kein großes",
+                  "nicht wirklich",
+                  "übertrieben",
+                  "einzelfäll*"
+                ],
+                "none": [
+                  "nicht übertrieben",
+                  "nicht selten",
+                  "verbieten",
+                  "verbot",
+                  "nicht mehr erlaubt",
+                  "abschaffen",
+                  "ablehnen"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: Stellung zu unbezahlten Praktika nehmen und die Position differenziert begründen",
+          "Schritt 2: einschätzen, ob wegfallende Praktikumsplätze ein Problem wären, oder sagen, wer für gute Lernbedingungen sorgen sollte",
+          "Schritt 3: begründen, ob für Pflichtpraktika und Praktika nach dem Abschluss andere Regeln gelten sollen, und welche",
+          "Schritt 4: einschätzen, ob Praktikanten reguläre Stellen ersetzen, und eine Maßnahme des Verbands vorschlagen",
+          "Schritt 5: eine gemeinsame Empfehlung zusammenfassen und so begründen, dass auch kleine Unternehmen mitziehen können"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Position darlegen und begründen",
+          "auf Einwände eingehen und höflich widersprechen",
+          "zwischen verschiedenen Fällen abwägen",
+          "sich auf eine gemeinsame Empfehlung einigen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric."
+}

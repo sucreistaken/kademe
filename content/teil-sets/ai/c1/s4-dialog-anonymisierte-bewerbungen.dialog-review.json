@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s4-dialog/anonymisierte-bewerbungen",
+  "contentHash": "57b9234537099f6a39715d328f067f39797d33630d5f72ab27bb905e4b907856",
+  "solver": "opus-dialog-review-dw-b",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines are doable at C1 in 60 s, in natural error-free German, and both branch points route sensibly (a contra opener gets a fair pro counter, a candidate who already proposes a pilot gets it confirmed); only minor soft spots remain: the turn 5 default has Frau Keller propose the test phase herself, so a candidate can close with little more than a yes, and its opening 'Gut,' reads as a bare pivot after an outright rejection."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Also, ich sehe das ehrlich gesagt etwas anders. Ich bin grundsätzlich dafür, die Bewerbungen zu anonymisieren. Es gibt ja Studien, die zeigen, dass Bewerber mit einem ausländischen Namen deutlich seltener zu einem Gespräch eingeladen werden, obwohl sie die gleiche Qualifikation haben. Und das passiert meistens gar nicht absichtlich, sondern unbewusst. Wenn wir Foto, Name und Alter weglassen, konzentrieren wir uns in der ersten Runde nur auf das, was wirklich zählt, also Ausbildung, Berufserfahrung und Kompetenzen. Und was die Persönlichkeit angeht: die kann man aus einem Foto sowieso nicht ablesen, die lernen wir erst im Gespräch kennen. Außerdem wäre das auch ein gutes Signal nach außen, dass wir ein fairer Arbeitgeber sind.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Gut, dann lassen Sie mich meine Skepsis etwas genauer erklären. Spätestens im Vorstellungsgespräch sehen wir die Person ja doch, mit Namen, Aussehen und Akzent. Verschiebt sich eine mögliche Benachteiligung dadurch nicht einfach nur nach hinten?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Hm, ehrlich gesagt weiß ich das noch nicht so genau. Ich habe mich damit noch nicht richtig beschäftigt. Einerseits klingt es fair, andererseits weiß ich nicht, ob das bei uns überhaupt ein Problem ist. Vielleicht sollten wir erst mal abwarten, was die anderen in der Arbeitsgruppe dazu sagen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Gut, dann lassen Sie mich meine Skepsis etwas genauer erklären. Spätestens im Vorstellungsgespräch sehen wir die Person ja doch, mit Namen, Aussehen und Akzent. Verschiebt sich eine mögliche Benachteiligung dadurch nicht einfach nur nach hinten?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ehrlich gesagt bin ich auch eher dagegen. Ich verstehe natürlich die Idee, dass man Diskriminierung vermeiden will, aber ich glaube, das Problem ist bei uns nicht so groß. Und es geht auch viel verloren: wenn man zum Beispiel einen Lebenslauf hat, wo das Alter fehlt, versteht man manchmal die Lücken nicht oder warum jemand so viel Erfahrung hat. Außerdem bedeutet das viel Bürokratie. Ich denke, es ist besser, wenn wir die Leute schulen, die die Bewerbungen lesen, statt alles zu anonymisieren.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Interessant, dass Sie das ähnlich sehen. Ich will aber fair bleiben. Studien zeigen ja, dass Bewerber mit ausländisch klingendem Namen seltener eingeladen werden. Müssten wir als Unternehmen nicht trotzdem etwas dagegen tun?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Das ist ein berechtigter Einwand, aber ich glaube nicht, dass es sich einfach nur verschiebt. Der entscheidende Punkt ist doch: wer erst mal eingeladen ist, hat die Chance, mit seinen Fähigkeiten zu überzeugen. Im Moment werden viele schon aussortiert, bevor sie überhaupt etwas sagen können. Im Gespräch haben wir viel mehr Informationen über die Person, und da ist es schwieriger, nur nach Vorurteilen zu entscheiden. Man könnte das Gespräch außerdem strukturierter machen, mit festen Fragen und einem Bewertungsbogen, und es immer zu zweit führen. Dann wird die Gefahr, dass jemand wegen seinem Akzent oder Aussehen benachteiligt wird, deutlich kleiner.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Nehmen wir einmal an, wir würden es ausprobieren. Ganz praktisch stellt sich dann die Frage, wer die Unterlagen anonymisiert und wie viel zusätzliche Arbeit das für die Personalabteilung bedeutet. Wie ließe sich das Ihrer Meinung nach sinnvoll organisieren?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ja, gut, wenn Sie das so sehen, dann schlage ich vor, wir lassen das mit der Anonymisierung lieber. Stattdessen könnten wir eine Schulung für alle machen, die Vorstellungsgespräche führen, also gegen unbewusste Vorurteile. Das ist einfacher und bringt vielleicht mehr.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Nehmen wir einmal an, wir würden es ausprobieren. Ganz praktisch stellt sich dann die Frage, wer die Unterlagen anonymisiert und wie viel zusätzliche Arbeit das für die Personalabteilung bedeutet. Wie ließe sich das Ihrer Meinung nach sinnvoll organisieren?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Am einfachsten wäre es meiner Meinung nach, wenn wir ein standardisiertes Online-Formular einführen. Die Bewerber tragen ihre Daten dort ein, und das System blendet Name, Foto, Alter und so weiter automatisch aus, bis zur Einladung zum Gespräch. Dann hat die Personalabteilung kaum zusätzliche Arbeit. Am Anfang kostet die Einrichtung natürlich etwas Zeit und Geld, aber auf Dauer spart man vielleicht sogar Arbeit, weil alle Bewerbungen gleich aufgebaut sind und man sie leichter vergleichen kann. Falls das technisch nicht sofort möglich ist, könnte eine Kollegin, die nicht an der Auswahl beteiligt ist, die Unterlagen vorher anonymisieren.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Und noch etwas beschäftigt mich. Bei Führungspositionen oder im Kundenkontakt spielt das persönliche Auftreten eine große Rolle. Sollte das Verfahren für alle Stellen gelten, oder würden Sie Ausnahmen machen? Bitte begründen Sie Ihre Position."
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Puh, also das ist eigentlich nicht meine Aufgabe, das muss die Personalabteilung selbst entscheiden. Ich kenne mich mit Ihren Abläufen nicht so gut aus. Das sollten Sie lieber intern klären.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Und noch etwas beschäftigt mich. Bei Führungspositionen oder im Kundenkontakt spielt das persönliche Auftreten eine große Rolle. Sollte das Verfahren für alle Stellen gelten, oder würden Sie Ausnahmen machen? Bitte begründen Sie Ihre Position."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Grundsätzlich würde ich keine Ausnahmen machen, weil sonst gerade bei den attraktiven Stellen, also bei den Führungspositionen, die Benachteiligung weitergeht. Und das persönliche Auftreten, das Sie ansprechen, sieht man ja nicht auf einem Foto, sondern erst im Gespräch. Die Anonymisierung betrifft nur die erste Auswahlrunde. Danach können wir uns die Leute ganz genau anschauen, zum Beispiel auch mit einem Probearbeitstag. Eine Ausnahme könnte ich mir höchstens bei internen Ausschreibungen vorstellen, wo man die Kandidaten sowieso schon kennt.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Geschäftsführung bis Ende der Woche eine Empfehlung geben. Ich könnte mir eine einjährige Testphase in zwei Abteilungen vorstellen. Können Sie sich dem anschließen, oder wie würden Sie unsere gemeinsame Empfehlung formulieren?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Da gebe ich Ihnen teilweise recht. Für die meisten Stellen sollte das Verfahren gelten, aber bei Führungspositionen und bei Stellen mit viel Kundenkontakt würde ich eine Ausnahme machen. Da ist das persönliche Auftreten wirklich Teil der Qualifikation, und da wollen wir uns schon früh ein Bild machen. Bei Sachbearbeitern oder in der IT dagegen zählen vor allem die fachlichen Kenntnisse, und da passt die Anonymisierung sehr gut. Also ich würde sagen: anonymisiert für die Mehrheit der Stellen, aber nicht für Führung und Vertrieb.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Geschäftsführung bis Ende der Woche eine Empfehlung geben. Ich könnte mir eine einjährige Testphase in zwei Abteilungen vorstellen. Können Sie sich dem anschließen, oder wie würden Sie unsere gemeinsame Empfehlung formulieren?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ehrlich gesagt bin ich da auch unsicher, und genau deshalb würde ich vorschlagen, dass wir es nicht sofort überall einführen. Wir könnten es erst mal in einem Bereich ausprobieren, zum Beispiel in der Buchhaltung, wo das Auftreten nicht so wichtig ist, und danach schauen wir uns die Ergebnisse an. Wenn es gut funktioniert, kann man es später auch auf Führungspositionen ausweiten. So hätten wir echte Erfahrungen und müssen nicht nur theoretisch diskutieren.",
+      "fits": true,
+      "next": 5,
+      "line": "ALT",
+      "say": "Eine Testphase, wie Sie sie andeuten, halte ich auch für den richtigen Weg. Wie würden Sie unsere gemeinsame Empfehlung an die Geschäftsführung konkret formulieren, damit sie wirklich überzeugt?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Also wenn Sie mich so fragen, dann würde ich es für gar keine Stelle machen. Je länger wir darüber reden, desto mehr Probleme sehe ich. Zusätzliche Arbeit, Ausnahmen, und am Ende sehen wir die Leute sowieso im Gespräch. Ich glaube, wir sollten der Geschäftsführung einfach sagen, dass wir das alte Verfahren behalten.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Geschäftsführung bis Ende der Woche eine Empfehlung geben. Ich könnte mir eine einjährige Testphase in zwei Abteilungen vorstellen. Können Sie sich dem anschließen, oder wie würden Sie unsere gemeinsame Empfehlung formulieren?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Also, beim Kundenkontakt finde ich wichtig, dass die Mitarbeiter immer gut gekleidet und freundlich sind. Vielleicht sollten wir eine Kleiderordnung einführen, das wäre gut für unser Image. Bei uns kommen manche Kollegen echt in Jogginghose ins Büro.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Geschäftsführung bis Ende der Woche eine Empfehlung geben. Ich könnte mir eine einjährige Testphase in zwei Abteilungen vorstellen. Können Sie sich dem anschließen, oder wie würden Sie unsere gemeinsame Empfehlung formulieren?"
+    }
+  ]
+}

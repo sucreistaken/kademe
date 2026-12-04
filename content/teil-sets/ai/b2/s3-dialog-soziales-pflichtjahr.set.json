@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s3-dialog/soziales-pflichtjahr",
+  "level": "B2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S3, component DIALOG (5 turns of 50 s, 90 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Ein soziales Pflichtjahr",
+  "instruction": "Diskutieren Sie mit Frau Hoffmann und einigen Sie sich auf eine Empfehlung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "In Ihrem Land wird diskutiert, ob alle jungen Menschen nach der Schule ein Jahr lang verpflichtend im sozialen Bereich arbeiten sollen, zum Beispiel in der Pflege, in Kindergärten oder im Umweltschutz. Sie nehmen an einem Bürgerdialog teil und sollen zusammen mit Frau Hoffmann eine Empfehlung für die Regierung erarbeiten. Sagen Sie Ihre Meinung und begründen Sie sie, reagieren Sie auf die Argumente von Frau Hoffmann und einigen Sie sich am Ende auf eine gemeinsame Empfehlung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 90,
+        "answerSeconds": 250,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Hoffmann",
+          "turns": [
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            },
+            {
+              "answerSeconds": 50
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag. Ich arbeite seit zwanzig Jahren in einem Pflegeheim, und wir finden kaum noch Personal. Deshalb finde ich die Idee eines Pflichtjahres eigentlich gut. Wie stehen Sie dazu, und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Bei uns ist fast jede dritte Stelle unbesetzt. Viele junge Leute sehen das allerdings ganz anders als ich. Sie sagen, man darf niemanden zu einer Arbeit zwingen, die er sich nicht ausgesucht hat. Wie sehen Sie dieses Argument?"
+            },
+            "alt": {
+              "line": {
+                "say": "Okay, da sehen wir das unterschiedlich. Für mich zählt aber noch etwas anderes. Junge Leute lernen in so einem Jahr Menschen kennen, mit denen sie sonst nie zu tun hätten, zum Beispiel alte oder kranke Menschen. Was sagen Sie zu diesem Argument?"
+              },
+              "when": {
+                "any": [
+                  "dagegen",
+                  "gegen ein",
+                  "gegen das",
+                  "gegen die",
+                  "sehe das anders",
+                  "sehe ich anders",
+                  "nicht gut",
+                  "keine gute",
+                  "skeptisch",
+                  "zwing*",
+                  "zwang",
+                  "nicht sinnvoll"
+                ],
+                "none": [
+                  "bin dafür",
+                  "auch dafür",
+                  "eher dafür",
+                  "finde die idee gut",
+                  "finde das gut",
+                  "finde ich gut",
+                  "gute idee",
+                  "nicht dagegen",
+                  "nichts dagegen",
+                  "freiwillig macht",
+                  "nicht zwingen sondern"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Hm. Ob Pflicht oder freiwillig, so ein Jahr kostet Geld. Was sollten die jungen Leute in diesem Jahr verdienen, und wer soll das bezahlen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Gut. Manche schlagen ja eine ganz andere Lösung vor. Das Jahr bleibt freiwillig, aber wer mitmacht, bekommt einen Bonus bei der Vergabe von Studien- und Ausbildungsplätzen. Wäre das für Sie eine gute Alternative, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Ein freiwilliges Modell ist ja auch im Gespräch. Manche schlagen vor, dass alle, die mitmachen, einen Bonus bei der Vergabe von Studien- und Ausbildungsplätzen bekommen. Würde das genug junge Leute überzeugen, und warum?"
+              },
+              "when": {
+                "any": [
+                  "freiwillig*",
+                  "ohne pflicht",
+                  "keine pflicht",
+                  "ohne zwang",
+                  "kein zwang"
+                ],
+                "none": [
+                  "nicht freiwillig",
+                  "freiwillig macht",
+                  "freiwillig niemand",
+                  "freiwillig keiner",
+                  "freiwillig kommt"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Alles klar, wir müssen langsam zum Ende kommen. Fassen Sie doch bitte zum Schluss noch einmal kurz zusammen, was wir der Regierung gemeinsam empfehlen könnten und warum."
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: Stellung zum Pflichtjahr nehmen und die Meinung begründen",
+          "Schritt 2: auf den Einwand, man dürfe niemanden zwingen, oder auf das Argument von Frau Hoffmann begründet reagieren",
+          "Schritt 3: sagen, was die jungen Leute verdienen sollten und wer das bezahlen soll, mit Begründung",
+          "Schritt 4: ein freiwilliges Jahr mit Bonus als Alternative bewerten und die Bewertung begründen",
+          "Schritt 5: eine gemeinsame Empfehlung für die Regierung kurz zusammenfassen und begründen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Meinung sagen und begründen",
+          "auf Gegenargumente reagieren",
+          "Alternativen abwägen",
+          "sich auf eine gemeinsame Empfehlung einigen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b-r4",
+    "notes": "Dialogue review: 10 answers routed (6 cooperative, 4 contrary), every next line fits. Card and lines fit B2 S3 and every routed line follows its answer; small weaknesses only: the voluntary-model branch of turn 4 hands the candidate's own bonus idea back as 'Manche schlagen vor' without crediting it, and Frau Hoffmann never states a concession, so the final agreement rests on the candidate's summary alone."
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s3-audio/ki-diagnostik-medizin",
+  "level": "C1",
+  "part": "S3",
+  "format": "AUDIO",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S3, component AUDIO (S_MONOLOGUE: structured talk with argument, think 180 s, answer 240 s)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen Teil 3: Vortrag (Künstliche Intelligenz in der medizinischen Diagnostik)",
+  "instruction": "Halten Sie einen kurzen Vortrag (etwa 4 Minuten). Sie haben 3 Minuten Zeit zur Vorbereitung und können sich Stichpunkte notieren.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.presentation",
+      "prompt": "Sie nehmen an einem Seminar zum Thema „Digitalisierung im Gesundheitswesen“ teil und halten dort einen kurzen Vortrag.\n\nThema: Künstliche Intelligenz in der medizinischen Diagnostik\n\nComputerprogramme werten Röntgenbilder, Hautaufnahmen oder Laborwerte inzwischen in wenigen Sekunden aus und erkennen manche Erkrankungen ähnlich zuverlässig wie erfahrene Fachärztinnen und Fachärzte. Kliniken erhoffen sich davon schnellere Befunde und eine Entlastung des Personals. Kritische Stimmen warnen dagegen vor Fehldiagnosen, ungeklärten Haftungsfragen und einem Verlust an Vertrauen zwischen Arzt und Patient.\n\nOrientieren Sie sich an folgenden Punkten:\n• Erläutern Sie an einem Beispiel, wo solche Programme eingesetzt werden oder eingesetzt werden könnten.\n• Stellen Sie dar, welche Chancen sich daraus für Patientinnen und Patienten sowie für das medizinische Personal ergeben.\n• Erörtern Sie, wo Risiken und Grenzen dieser Technik liegen.\n• Nehmen Sie Stellung: Unter welchen Bedingungen würden Sie selbst einer Diagnose vertrauen, an der ein solches Programm beteiligt war?\n\nGliedern Sie Ihren Vortrag klar in Einleitung, Hauptteil und Schluss. Sprechen Sie etwa vier Minuten.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 180,
+        "answerSeconds": 240,
+        "maxTakes": 1
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "ein konkretes Einsatzbeispiel erläutern (z. B. Auswertung von Röntgen- oder Hautbildern, Früherkennung, Laborwerte), nicht nur das Stichwort aus dem Text wiederholen",
+          "Chancen für Patienten (z. B. schnellere Befunde, Früherkennung, Versorgung auf dem Land) und für das Personal (z. B. Entlastung, mehr Zeit für Gespräche) darstellen",
+          "Risiken und Grenzen erörtern (z. B. Fehldiagnosen, Haftung, Datenschutz, Abhängigkeit von Technik, verzerrte Trainingsdaten) und gegen die Chancen abwägen",
+          "eine eigene, begründete Position mit Bedingungen formulieren (z. B. ärztliche Letztentscheidung, Transparenz, Zulassung) und im Schluss zusammenfassen"
+        ],
+        "register": "sachlich, vortragsartig; klar gegliedert mit Einleitung, Überleitungen und Schluss"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}

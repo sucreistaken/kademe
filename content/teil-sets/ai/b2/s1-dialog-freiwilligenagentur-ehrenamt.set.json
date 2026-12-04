@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "key": "ai/b2-s1-dialog/freiwilligenagentur-ehrenamt",
+  "level": "B2",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B2 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Beratung in der Freiwilligenagentur",
+  "instruction": "Sprechen Sie mit Frau Krämer über ein passendes Ehrenamt.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie möchten sich neben Beruf oder Studium ehrenamtlich engagieren und rufen deshalb bei der Freiwilligenagentur Ihrer Stadt an. Frau Krämer berät Sie am Telefon. Erklären Sie, warum Sie sich engagieren möchten und in welchem Bereich, beantworten Sie ihre Fragen zu Ihren Fähigkeiten und Erfahrungen und entscheiden Sie sich am Ende für eines der Angebote, die sie Ihnen nennt. Begründen Sie Ihre Entscheidung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Krämer",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Freiwilligenagentur, Sie sprechen mit Petra Krämer, guten Tag. Was kann ich für Sie tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Gern, da helfe ich Ihnen. Damit ich etwas Passendes für Sie finde, was können Sie besonders gut, und haben Sie so etwas schon einmal gemacht?"
+            },
+            "alt": {
+              "line": {
+                "say": "Da muss ich Sie leider enttäuschen, wir vermitteln keine bezahlten Jobs, sondern nur Ehrenämter. Wenn Sie das trotzdem interessiert, was können Sie besonders gut, und haben Sie so etwas schon einmal gemacht?"
+              },
+              "when": {
+                "any": [
+                  "geld verdienen",
+                  "etwas verdienen",
+                  "bezahlt",
+                  "bezahlung",
+                  "minijob",
+                  "nebenjob",
+                  "einen job",
+                  "lohn",
+                  "stundenlohn",
+                  "gehalt",
+                  "was bekomme ich",
+                  "wie viel bekomme"
+                ],
+                "none": [
+                  "unbezahlt",
+                  "nicht bezahlt",
+                  "ohne bezahlung",
+                  "nicht ums geld",
+                  "nicht um geld",
+                  "kein geld",
+                  "ohne geld",
+                  "keine bezahlung"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Zwei Stellen wären im Moment frei. Ein Sprachcafé für Geflüchtete trifft sich dienstagabends, und ein Tierheim sucht Helfer am Wochenende. Vorkenntnisse brauchen Sie nicht, und die Stunden bestimmen Sie selbst. Welches passt besser zu Ihnen, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Da hätte ich vielleicht etwas für Sie. Eine Grundschule sucht Hilfe bei den Hausaufgaben am Nachmittag, und ein Tierheim sucht Helfer am Wochenende. Die Stunden bestimmen Sie selbst. Welches passt besser zu Ihnen, und warum?"
+              },
+              "when": {
+                "any": [
+                  "kinder*",
+                  "kind",
+                  "schüler*",
+                  "jugendliche*",
+                  "hausaufgaben*",
+                  "nachhilfe",
+                  "kita",
+                  "kindergarten",
+                  "grundschule",
+                  "schule"
+                ],
+                "none": [
+                  "keine kinder*",
+                  "nicht mit kindern",
+                  "ohne kinder",
+                  "nicht mit jugendlichen",
+                  "nicht mit schülern",
+                  "selbst kinder",
+                  "selbst zwei kinder",
+                  "selbst drei kinder",
+                  "eigene kinder",
+                  "meine kinder",
+                  "meinen kindern",
+                  "habe kinder",
+                  "habe zwei kinder",
+                  "habe drei kinder",
+                  "habe ein kind"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: den Grund des Anrufs nennen und erklären, warum und in welchem Bereich man sich engagieren möchte",
+          "Schritt 2: sagen, was man besonders gut kann und ob man schon Erfahrung mit so einer Tätigkeit hat",
+          "Schritt 3: sich für eines der beiden Angebote entscheiden und die Wahl mit Gründen, zum Beispiel der eigenen Zeit, erklären"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "den Grund Ihres Anrufs erklären",
+          "über Ihre Fähigkeiten und Erfahrungen sprechen",
+          "auf die Angebote reagieren",
+          "sich für ein Angebot entscheiden und es begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b-r3",
+    "notes": "Dialogue review: 5 answers routed (3 cooperative, 2 contrary), every next line fits. Card and lines fit B2 S1 and every routed line follows its answer; minor points only: 'Welches passt besser' after 'zwei Stellen' would agree better as 'Welche', and the area the candidate names in turn 1 never steers the two offers (acceptable, since the card asks to choose from the offers she names)."
+  }
+}

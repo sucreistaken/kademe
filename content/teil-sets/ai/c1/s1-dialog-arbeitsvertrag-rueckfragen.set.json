@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s1-dialog/arbeitsvertrag-rueckfragen",
+  "level": "C1",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Ein späterer Arbeitsbeginn",
+  "instruction": "Sprechen Sie mit Frau Albrecht aus der Personalabteilung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie haben die Zusage für eine neue Stelle bekommen und sollen schon zu Beginn des nächsten Monats anfangen. Wegen der Kündigungsfrist bei Ihrem jetzigen Arbeitgeber können Sie aber erst vier Wochen später beginnen. Sie haben der Personalabteilung deshalb kurz geschrieben, und jetzt ruft Frau Albrecht Sie zurück. Bedanken Sie sich für die Zusage, erklären Sie das Problem und begründen Sie Ihre Bitte um einen späteren Beginn. Beantworten Sie ihre Fragen und reagieren Sie schnell und angemessen auf neue Informationen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Albrecht",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag, hier ist Albrecht aus der Personalabteilung. Sie hatten uns geschrieben, dass Sie später anfangen möchten als geplant. Können Sie mir kurz erklären, woran das liegt?"
+            }
+          },
+          {
+            "line": {
+              "say": "Danke für die Information. Den Termin kläre ich heute noch mit der Abteilungsleitung. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
+            },
+            "alt": {
+              "line": {
+                "say": "Ich verstehe, dass das für Sie nicht verhandelbar ist, und ich gebe das genau so an die Abteilungsleitung weiter. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
+              },
+              "when": {
+                "any": [
+                  "nicht verhandelbar",
+                  "auf keinen fall",
+                  "keine andere möglichkeit",
+                  "keine chance",
+                  "geht nicht anders",
+                  "nur später",
+                  "brauche den termin",
+                  "sonst muss ich",
+                  "sonst kann ich",
+                  "absagen",
+                  "anderes angebot",
+                  "andere stelle"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, danke. Ich melde mich morgen bei Ihnen, sobald ich mit der Abteilungsleitung gesprochen habe. Zum Schluss noch etwas Erfreuliches. Ihr neues Team möchte Sie gern schon vor Ihrem Start bei einem gemeinsamen Abendessen kennenlernen. Hätten Sie dafür Zeit, und welcher Tag würde Ihnen passen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Das verstehe ich, das gebe ich so an die Abteilungsleitung weiter, und ich melde mich morgen bei Ihnen. Zum Schluss noch etwas Erfreuliches. Ihr neues Team möchte Sie gern schon vor Ihrem Start bei einem gemeinsamen Abendessen kennenlernen. Hätten Sie dafür Zeit, und welcher Tag würde Ihnen passen?"
+              },
+              "when": {
+                "any": [
+                  "nein",
+                  "leider nicht",
+                  "geht nicht",
+                  "schwierig",
+                  "nicht reisen",
+                  "keine reisen",
+                  "nicht so oft",
+                  "zu viel",
+                  "nur selten",
+                  "nicht möglich",
+                  "eher nicht",
+                  "kinder"
+                ],
+                "none": [
+                  "kein problem",
+                  "warum nicht",
+                  "nicht schwierig",
+                  "nicht zu viel"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sich bedanken, die Kündigungsfrist erklären und die Bitte um einen späteren Beginn begründen",
+          "Schritt 2: sagen, ob regelmäßige Dienstreisen möglich sind, und gegebenenfalls Bedingungen oder Bedenken nennen",
+          "Schritt 3: höflich auf die Einladung des Teams reagieren und einen passenden Tag nennen oder eine Alternative vorschlagen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "sich für die Zusage bedanken",
+          "das Problem erklären und begründen",
+          "Fragen beantworten",
+          "schnell auf neue Informationen reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric."
+}

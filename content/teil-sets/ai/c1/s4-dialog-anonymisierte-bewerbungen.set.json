@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s4-dialog/anonymisierte-bewerbungen",
+  "level": "C1",
+  "part": "S4",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S4, component DIALOG (5 turns of 60 s, 90 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 4: Anonymisierte Bewerbungen",
+  "instruction": "Diskutieren Sie mit Frau Keller und einigen Sie sich auf eine Empfehlung.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie arbeiten in einem mittelgroßen Unternehmen und gehören zu einer Arbeitsgruppe, die das Bewerbungsverfahren überarbeiten soll. Zur Diskussion steht, ob Bewerbungen künftig anonymisiert werden, also ohne Foto, Namen, Alter und Herkunft. Diskutieren Sie mit Frau Keller aus der Personalabteilung die Vor- und Nachteile, gehen Sie auf ihre Einwände und Rückfragen ein, vertreten Sie Ihre Position mit Argumenten und einigen Sie sich am Ende auf eine gemeinsame Empfehlung für die Geschäftsführung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 90,
+        "answerSeconds": 300,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Keller",
+          "turns": [
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            },
+            {
+              "answerSeconds": 60
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Schön, dass wir uns endlich dazu austauschen. Ich gebe zu, ich bin bei anonymisierten Bewerbungen noch skeptisch, weil uns dann wichtige Informationen über die Persönlichkeit fehlen. Wie stehen Sie grundsätzlich dazu, und warum?"
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, dann lassen Sie mich meine Skepsis etwas genauer erklären. Spätestens im Vorstellungsgespräch sehen wir die Person ja doch, mit Namen, Aussehen und Akzent. Verschiebt sich eine mögliche Benachteiligung dadurch nicht einfach nur nach hinten?"
+            },
+            "alt": {
+              "line": {
+                "say": "Interessant, dass Sie das ähnlich sehen. Ich will aber fair bleiben. Studien zeigen ja, dass Bewerber mit ausländisch klingendem Namen seltener eingeladen werden. Müssten wir als Unternehmen nicht trotzdem etwas dagegen tun?"
+              },
+              "when": {
+                "any": [
+                  "skeptisch",
+                  "teile ihre",
+                  "sehe ich auch so",
+                  "sehe das ähnlich",
+                  "sehe das genauso",
+                  "stimme ihnen zu",
+                  "gebe ihnen recht",
+                  "haben recht",
+                  "bin dagegen",
+                  "eher dagegen",
+                  "halte nichts",
+                  "nicht überzeugt"
+                ],
+                "none": [
+                  "nicht skeptisch",
+                  "nicht dagegen",
+                  "haben nicht recht",
+                  "stimme ihnen nicht",
+                  "gebe ihnen nicht",
+                  "dass sie skeptisch",
+                  "sie skeptisch sind",
+                  "verstehe ihre skepsis",
+                  "nicht ganz"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Nehmen wir einmal an, wir würden es ausprobieren. Ganz praktisch stellt sich dann die Frage, wer die Unterlagen anonymisiert und wie viel zusätzliche Arbeit das für die Personalabteilung bedeutet. Wie ließe sich das Ihrer Meinung nach sinnvoll organisieren?"
+            }
+          },
+          {
+            "line": {
+              "say": "Und noch etwas beschäftigt mich. Bei Führungspositionen oder im Kundenkontakt spielt das persönliche Auftreten eine große Rolle. Sollte das Verfahren für alle Stellen gelten, oder würden Sie Ausnahmen machen? Bitte begründen Sie Ihre Position."
+            }
+          },
+          {
+            "line": {
+              "say": "Gut, wir müssen der Geschäftsführung bis Ende der Woche eine Empfehlung geben. Ich könnte mir eine einjährige Testphase in zwei Abteilungen vorstellen. Können Sie sich dem anschließen, oder wie würden Sie unsere gemeinsame Empfehlung formulieren?"
+            },
+            "alt": {
+              "line": {
+                "say": "Eine Testphase, wie Sie sie andeuten, halte ich auch für den richtigen Weg. Wie würden Sie unsere gemeinsame Empfehlung an die Geschäftsführung konkret formulieren, damit sie wirklich überzeugt?"
+              },
+              "when": {
+                "any": [
+                  "test*",
+                  "pilot*",
+                  "probephase",
+                  "probeweise",
+                  "ausprobier*",
+                  "versuchsweise",
+                  "erprob*",
+                  "zunächst in einer abteilung",
+                  "in einer abteilung",
+                  "in einigen abteilungen"
+                ],
+                "none": [
+                  "kein test",
+                  "nicht testen",
+                  "keine testphase",
+                  "nicht ausprobieren"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: Stellung zu anonymisierten Bewerbungen nehmen und die Position differenziert begründen",
+          "Schritt 2: auf den Einwand der Verschiebung ins Vorstellungsgespräch oder auf das Argument der Benachteiligung eingehen",
+          "Schritt 3: einen realistischen Vorschlag zur Organisation und zum Aufwand machen",
+          "Schritt 4: begründen, ob das Verfahren für alle Stellen gelten soll oder welche Ausnahmen sinnvoll wären",
+          "Schritt 5: eine gemeinsame Empfehlung formulieren oder auf den Vorschlag einer Testphase begründet reagieren"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "Ihre Position darlegen und begründen",
+          "auf Einwände und Rückfragen eingehen",
+          "praktische Fragen der Umsetzung klären",
+          "sich auf eine gemeinsame Empfehlung einigen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "opus-dialog-review-dw-b",
+    "notes": "Dialogue review: 12 answers routed (7 cooperative, 5 contrary), every next line fits. Card and lines are doable at C1 in 60 s, in natural error-free German, and both branch points route sensibly (a contra opener gets a fair pro counter, a candidate who already proposes a pilot gets it confirmed); only minor soft spots remain: the turn 5 default has Frau Keller propose the test phase herself, so a candidate can close with little more than a yes, and its opening 'Gut,' reads as a bare pivot after an outright rejection."
+  }
+}

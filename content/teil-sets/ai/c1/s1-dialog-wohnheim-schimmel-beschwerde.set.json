@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "key": "ai/c1-s1-dialog/wohnheim-schimmel-beschwerde",
+  "level": "C1",
+  "part": "S1",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "C1 S1, component DIALOG (3 turns of 40 s, 45 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 1: Beschwerde bei der Wohnheimverwaltung",
+  "instruction": "Rufen Sie bei der Wohnheimverwaltung an und sprechen Sie mit Frau Petersen.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie wohnen in einem Studentenwohnheim. In Ihrem Zimmer ist seit einigen Wochen Schimmel an der Wand, und der Hausmeister hat auf Ihre Nachricht nicht reagiert. Sie rufen deshalb bei der Wohnheimverwaltung an und sprechen mit Frau Petersen. Schildern Sie das Problem, machen Sie deutlich, dass Sie eine schnelle Lösung erwarten, beantworten Sie ihre Fragen und reagieren Sie auf ihren Vorschlag. Bleiben Sie dabei sachlich und höflich, aber bestimmt.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 45,
+        "answerSeconds": 120,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Petersen",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Studierendenwerk, Wohnheimverwaltung, Petersen am Apparat, guten Tag. Was kann ich für Sie tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Das tut mir leid, so etwas sollte natürlich schnell behoben werden. Bevor ich einen Handwerker beauftrage, brauche ich noch zwei Angaben. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+            },
+            "alt": {
+              "line": {
+                "say": "Ein anderes Zimmer oder eine andere Lösung kann ich Ihnen am Telefon leider nicht sofort zusagen. Zuerst muss sich ein Handwerker ansehen, was in Ihrem Zimmer los ist. Wann sind Sie in nächster Zeit tagsüber zu Hause, und dürfen wir Ihr Zimmer notfalls auch ohne Sie betreten?"
+              },
+              "when": {
+                "any": [
+                  "anderes zimmer",
+                  "anderen zimmer",
+                  "neues zimmer",
+                  "ersatzzimmer",
+                  "zimmer wechseln",
+                  "zimmerwechsel",
+                  "in ein anderes",
+                  "mietminderung",
+                  "miete mindern",
+                  "weniger miete",
+                  "miete reduzieren",
+                  "entschädigung"
+                ],
+                "none": [
+                  "kein anderes zimmer",
+                  "keine mietminderung"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Danke, das notiere ich mir. Ich weiß, dass es eilt, aber unsere Handwerker kommen nur werktags tagsüber, frühestens nächste Woche. Wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+            },
+            "alt": {
+              "line": {
+                "say": "Ein anderes Zimmer kann ich Ihnen erst anbieten, wenn der Handwerker den Schaden gesehen hat. Er kommt leider frühestens nächste Woche, werktags tagsüber, und wenn Sie dann nicht da sind, kann der Hausmeister dabei sein. Wäre das für Sie in Ordnung, oder was schlagen Sie vor?"
+              },
+              "when": {
+                "any": [
+                  "anderes zimmer",
+                  "anderen zimmer",
+                  "neues zimmer",
+                  "ersatzzimmer",
+                  "zimmer wechseln",
+                  "zimmerwechsel",
+                  "in ein anderes",
+                  "umziehen",
+                  "woanders schlafen",
+                  "woanders wohnen",
+                  "übergangsweise",
+                  "vorübergehend"
+                ],
+                "none": [
+                  "kein anderes zimmer",
+                  "nicht umziehen"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: das Problem mit dem Schimmel genau schildern, sagen, was man schon unternommen hat, und eine schnelle Lösung verlangen",
+          "Schritt 2: sagen, wann man erreichbar ist, und klar antworten, ob die Verwaltung das Zimmer ohne einen betreten darf",
+          "Schritt 3: auf den späten Termin und die Bedingungen reagieren, höflich, aber bestimmt verhandeln und einen eigenen Vorschlag machen oder begründet zustimmen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "das Problem genau schildern",
+          "eine schnelle Lösung verlangen",
+          "die Fragen von Frau Petersen beantworten",
+          "auf ihren Vorschlag reagieren und verhandeln"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-b",
+    "notes": "Dialogue review: 12 answers routed (6 cooperative, 6 contrary), every next line fits. Doable and natural, each line asks something answerable; only weak spot is that the turn 3 default line does not react to a refused entry or a never-home answer, but it still gives the candidate a proposal to negotiate."
+  }
+}

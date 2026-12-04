@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s1-audio/neu-im-team-vorstellen",
+  "level": "B1",
+  "part": "S1",
+  "format": "AUDIO",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/template.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S1, component AUDIO (S_MONOLOGUE: introduce yourself, 3 short questions, think 30 s, answer 3 x 30 s)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen Teil 1: Sich vorstellen (Neu im Team)",
+  "instruction": "Stellen Sie sich vor. Beantworten Sie die drei Fragen nacheinander.",
+  "answerSource": "Productive task, no key; written with the set (AI).",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.introduction",
+      "prompt": "Sie haben vor Kurzem eine neue Stelle angefangen. In der ersten Teambesprechung bittet Ihre Chefin Sie, sich den neuen Kolleginnen und Kollegen kurz vorzustellen. Beantworten Sie die drei Fragen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 90,
+        "maxTakes": 1,
+        "steps": [
+          {
+            "text": "Wer sind Sie, und was haben Sie gemacht, bevor Sie zu uns gekommen sind?",
+            "answerSeconds": 30
+          },
+          {
+            "text": "Welche Aufgaben übernehmen Sie bei uns, und worauf freuen Sie sich besonders?",
+            "answerSeconds": 30
+          },
+          {
+            "text": "Was machen Sie gern nach Feierabend oder am Wochenende?",
+            "answerSeconds": 30
+          }
+        ]
+      },
+      "key": {
+        "kind": "NONE"
+      },
+      "rubric": {
+        "contentPoints": [
+          "Name und kurz den bisherigen Weg nennen (Ausbildung, Studium oder frühere Stelle) mit mindestens einer Einzelheit",
+          "die neuen Aufgaben nennen und sagen, worauf man sich freut, mit einer kurzen Begründung",
+          "Freizeitaktivitäten nennen und mindestens eine genauer beschreiben (wie oft, mit wem oder warum)"
+        ],
+        "register": "freundlich, halbformell (vor neuen Kolleginnen und Kollegen)"
+      }
+    }
+  ],
+  "blind": {
+    "agreed": true,
+    "solver": "none (productive task without a key)"
+  }
+}
