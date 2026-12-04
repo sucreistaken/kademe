@@ -293,7 +293,7 @@ async function main() {
   // A fresh placement at A2, stopped on the first state that shows a picture, so the exam is still
   // running and the route still answers for the link (a finished link is refused like an unknown one).
   const pictureItems = items.filter((i) => imageRefsOf(i.content).length > 0).length;
-  const fixedPlacement = blueprints.find((b) => b.mode === "PLACEMENT") ?? placement;
+  const fixedPlacement = blueprints.find((b) => b.mode === "PLACEMENT" && !b.config.teilPlacement) ?? placement;
   const picInvite = await createInvitation({
     orgId: org.id, blueprintId: fixedPlacement.id, fullName: "Verify pictures", email: `pictures-${Date.now()}@example.com`, claimedLevel: null, locale: "en", invitedBy: null,
   });
