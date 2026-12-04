@@ -175,7 +175,7 @@ export function itemProblemLines(file: TeilSetFile): string[] {
       key: item.key as ItemKey,
       rubric: (item.rubric ?? null) as ItemRubric | null,
       skillTag: item.skillTag,
-    }).map((p) => `${p.code}: item ${i + 1}: ${problemText(p)}`),
+    }, { twoOptions: file.format === "MC2" }).map((p) => `${p.code}: item ${i + 1}: ${problemText(p)}`),
   );
 }
 

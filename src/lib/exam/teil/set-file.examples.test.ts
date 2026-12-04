@@ -29,8 +29,15 @@ describe("docs/TEIL-SETS.md examples", () => {
       key: ex.key as ItemKey,
       rubric: (ex.rubric ?? null) as ItemRubric | null,
     };
-    expect(itemProblems(item).map(problemText)).toEqual([]);
+    // Only an MC2 set's items may have two options (the Teil import passes the option).
+    expect(itemProblems(item, { twoOptions: format === "MC2" }).map(problemText)).toEqual([]);
     expect(teilFormatOf(item)).toBe(format);
+  });
+
+  it("the MC2 example needs the two-option rule: the default check refuses it", () => {
+    const ex = FORMAT_EXAMPLES.MC2;
+    const item = { type: ex.type as ItemType, skillTag: ex.skillTag, prompt: ex.prompt, content: ex.content as ItemContent, key: ex.key as ItemKey };
+    expect(itemProblems(item).map((p) => p.code)).toEqual(["CHOICE_TOO_FEW"]);
   });
 
   it.each(BUILT_FORMATS.filter((f) => !SHOWN_AS_SET.includes(f)))("the doc shows the %s example exactly", (format) => {

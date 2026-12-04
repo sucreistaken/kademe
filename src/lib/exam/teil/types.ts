@@ -11,6 +11,8 @@ export type TeilSkill = (typeof TEIL_SKILLS)[number];
 
 export const TEIL_FORMATS = [
   "MC3",
+  /** Two options (a / b), as some official A1 tasks print them. No template part uses it: such sets stay unserved. */
+  "MC2",
   "MATCH",
   "TF",
   "TFN",

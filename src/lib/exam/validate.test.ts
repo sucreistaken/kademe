@@ -359,6 +359,26 @@ describe("validateItem: pictures", () => {
   });
 });
 
+describe("validateItem: two-option choice items (MC2 Teil sets only)", () => {
+  const two: ValidatableItem = {
+    type: "SINGLE_CHOICE",
+    prompt: "Wann beginnt der Kurs?",
+    content: { kind: "CHOICE", options: [{ id: "a", text: "Am Montag." }, { id: "b", text: "Am Dienstag." }] },
+    key: { kind: "CHOICE", correct: ["a"] },
+  };
+
+  it("refuses two options by default, as every old engine and the bank have always done", () => {
+    expect(validateItem(two)).toEqual(["a choice item needs at least three options"]);
+  });
+
+  it("accepts two options with the MC2 option, never one", () => {
+    expect(codes({ ...two })).toEqual(["CHOICE_TOO_FEW"]);
+    expect(itemProblems(two, { twoOptions: true })).toEqual([]);
+    const one = { ...two, content: { kind: "CHOICE" as const, options: [{ id: "a", text: "Am Montag." }] } };
+    expect(validateItem(one, { twoOptions: true })).toEqual(["a choice item needs at least two options"]);
+  });
+});
+
 describe("validateItem: speaking sub-questions (steps)", () => {
   const steps = (list: Array<{ text: string; answerSeconds: number }>, answerSeconds = 75): ValidatableItem => ({
     type: "SPEAKING_PROMPT",

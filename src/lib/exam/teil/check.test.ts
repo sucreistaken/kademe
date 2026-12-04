@@ -148,6 +148,20 @@ describe("checkTeilSet", () => {
     expect(TEIL_FORMATS_NOT_BUILT).toEqual(["DIALOG"]);
   });
 
+  it("takes an official two-option (MC2) set only unserved: its format is no part's", () => {
+    const options = [
+      { id: "a", text: "Am Montag." },
+      { id: "b", text: "Am Dienstag." },
+    ];
+    const item: CheckItem = { type: "SINGLE_CHOICE", skillTag: "listening.detail", content: { kind: "CHOICE", options }, key: { kind: "CHOICE", correct: ["a"] }, stimulus: null };
+    expect(teilFormatOf(item)).toBe("MC2");
+    expect(teilFormatOf({ ...item, content: { kind: "CHOICE", options: [...options, { id: "c", text: "Am Mittwoch." }] } })).toBe("MC3");
+    expect(teilFormatOf({ ...item, content: { kind: "CHOICE", options: [options[0]] } })).toBeNull();
+    const set: CheckableSet = { level: "A1", part: "H1", format: "MC2", source: "OFFICIAL", stimuli: [], items: [item] };
+    expect(codes(set)).toEqual(["FORMAT_NOT_IN_PART"]);
+    expect(codes({ ...set, source: "SCHOOL" })).toEqual(["FORMAT_NOT_IN_PART"]);
+  });
+
   it("accepts the invented FORM set at A1 W1", () => {
     const r = parseTeilSetFile(FORM_SET_EXAMPLE);
     expect(r.ok).toBe(true);

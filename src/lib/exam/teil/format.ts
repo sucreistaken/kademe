@@ -13,7 +13,8 @@ export function teilFormatOf(item: { type: ItemType; skillTag: string; content: 
   const c = item.content;
   switch (item.type) {
     case "SINGLE_CHOICE":
-      return c.kind === "CHOICE" && c.options.length === 3 && c.pick === undefined ? "MC3" : null;
+      if (c.kind !== "CHOICE" || c.pick !== undefined) return null;
+      return c.options.length === 3 ? "MC3" : c.options.length === 2 ? "MC2" : null;
     case "MATCHING":
       return item.skillTag === SENTENCE_GAP_SKILL_TAG ? "SENTENCE_GAP" : "MATCH";
     case "TRUE_FALSE_NG":

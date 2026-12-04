@@ -158,6 +158,14 @@ describe("itemProblemLines", () => {
     (bad.items[0].content as { options: Array<{ image?: { alt: string } }> }).options[0].image!.alt = "";
     expect(itemProblemLines(bad)[0]).toMatch(/^IMAGE_ALT_EMPTY: item 1: /);
   });
+
+  it("lets only an MC2 set's choice items have two options", () => {
+    const two = invented();
+    for (const item of two.items) (item.content as { options: unknown[] }).options.pop();
+    expect(itemProblemLines(two).every((line) => line.startsWith("CHOICE_TOO_FEW: "))).toBe(true);
+    expect(itemProblemLines(two)).toHaveLength(4);
+    expect(itemProblemLines({ ...two, format: "MC2" })).toEqual([]);
+  });
 });
 
 describe("teilImportRefusal", () => {

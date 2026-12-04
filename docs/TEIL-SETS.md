@@ -17,7 +17,7 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 - `schema`: always `1`.
 - `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
-- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT` or `AUDIO` (`DIALOG` is not built yet: such a set is refused with `FORMAT_NOT_BUILT`). A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT` or `AUDIO` (`DIALOG` is not built yet: such a set is refused with `FORMAT_NOT_BUILT`). `MC2` (two options) is no part's format; see "MC2" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
 - `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`.
@@ -135,6 +135,37 @@ Gap items (cloze and word bank): the text lives in the `prompt`. Write a marker 
     "kind": "CHOICE",
     "correct": [
       "b"
+    ]
+  }
+}
+```
+
+### MC2 (two-option choice, a / b; stored unserved)
+
+Some official A1 tasks offer two options instead of three. Write them as they are printed: a `SINGLE_CHOICE` item with exactly two options, in a set of format `MC2`. A choice item needs three options everywhere else; only the items of an `MC2` set may have two. No part of the template uses `MC2`, so such a set goes into the bank unserved: give the part it belongs to and `"waive": ["FORMAT_NOT_IN_PART"]` (an `OFFICIAL` or `PUBLISHER` set only; see "Sets the part does not serve"). It is served once a template correction makes `MC2` a component of that part.
+
+```json
+{
+  "type": "SINGLE_CHOICE",
+  "skillTag": "listening.detail",
+  "prompt": "Wann beginnt der Kurs?",
+  "content": {
+    "kind": "CHOICE",
+    "options": [
+      {
+        "id": "a",
+        "text": "Am Montag."
+      },
+      {
+        "id": "b",
+        "text": "Am Dienstag."
+      }
+    ]
+  },
+  "key": {
+    "kind": "CHOICE",
+    "correct": [
+      "a"
     ]
   }
 }

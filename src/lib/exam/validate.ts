@@ -103,6 +103,15 @@ export const ITEM_PROBLEM_CODES = [
 export type ItemProblemCode = (typeof ITEM_PROBLEM_CODES)[number];
 
 /**
+ * Rules that differ for the items of a Teil set. Only the Teil import passes them; every other caller (the bank, the
+ * old engines, the editor) checks with the defaults.
+ */
+export type ItemCheckOptions = {
+  /** A Teil set of format MC2 (official tasks with two options, a / b): a choice item may have two options. */
+  twoOptions?: boolean;
+};
+
+/**
  * One structural problem. `n` is the 1-based position of the option,
  * statement, gap, row or target it is about, for a sentence a teacher can
  * follow ("2. boşluk"); `ids` names the bank ids for the English sentence.
@@ -161,7 +170,7 @@ export const SPEAKING_STEP_SECONDS = { min: 10, max: 180 } as const;
 /** Fields of a form (FORM_SKILL_TAG). */
 export const FORM_FIELDS = { min: 3, max: 8 } as const;
 
-export function itemProblems(item: ValidatableItem): ItemProblem[] {
+export function itemProblems(item: ValidatableItem, opts: ItemCheckOptions = {}): ItemProblem[] {
   const out: ItemProblem[] = [];
   const add = (code: ItemProblemCode, extra: Omit<ItemProblem, "code"> = {}) => {
     out.push({ code, ...extra });
@@ -178,7 +187,7 @@ export function itemProblems(item: ValidatableItem): ItemProblem[] {
 
   if (content.kind === "CHOICE" && key.kind === "CHOICE") {
     const ids = content.options.map((o) => o.id);
-    if (content.options.length < 3) add("CHOICE_TOO_FEW");
+    if (content.options.length < (opts.twoOptions ? 2 : 3)) add("CHOICE_TOO_FEW", opts.twoOptions ? { detail: "2" } : {});
     if (duplicates(ids).length) add("CHOICE_ID_REPEAT");
     if (duplicates(filled(content.options.map((o) => o.text))).length) add("CHOICE_TEXT_REPEAT");
     // A picture option may have no text: its alt text (checked below) is what names it.
@@ -427,7 +436,7 @@ export function problemText(p: ItemProblem): string {
     case "KEY_KIND":
       return `key kind ${p.detail ?? ""}`;
     case "CHOICE_TOO_FEW":
-      return "a choice item needs at least three options";
+      return `a choice item needs at least ${p.detail === "2" ? "two" : "three"} options`;
     case "CHOICE_ID_REPEAT":
       return "option ids repeat";
     case "CHOICE_TEXT_REPEAT":
@@ -565,6 +574,6 @@ export function problemText(p: ItemProblem): string {
   }
 }
 
-export function validateItem(item: ValidatableItem): string[] {
-  return itemProblems(item).map(problemText);
+export function validateItem(item: ValidatableItem, opts: ItemCheckOptions = {}): string[] {
+  return itemProblems(item, opts).map(problemText);
 }

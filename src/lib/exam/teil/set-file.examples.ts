@@ -15,7 +15,7 @@ export type ExampleItem = {
   rubric?: unknown;
 };
 
-export const BUILT_FORMATS = ["MC3", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO"] as const satisfies readonly TeilFormat[];
+export const BUILT_FORMATS = ["MC3", "MC2", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO"] as const satisfies readonly TeilFormat[];
 export type BuiltFormat = (typeof BUILT_FORMATS)[number];
 
 /**
@@ -48,6 +48,19 @@ export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
       ],
     },
     key: { kind: "CHOICE", correct: ["b"] },
+  },
+  MC2: {
+    type: "SINGLE_CHOICE",
+    skillTag: "listening.detail",
+    prompt: "Wann beginnt der Kurs?",
+    content: {
+      kind: "CHOICE",
+      options: [
+        { id: "a", text: "Am Montag." },
+        { id: "b", text: "Am Dienstag." },
+      ],
+    },
+    key: { kind: "CHOICE", correct: ["a"] },
   },
   MATCH: {
     type: "MATCHING",
