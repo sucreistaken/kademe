@@ -63,6 +63,7 @@
     "PLACEMENT": "Einstufung",
     "LEVEL_VERIFICATION": "Niveauprüfung",
     "COURSE_TEST": "Kurstest",
+    "TEIL_FINAL": "Teil-Prüfung",
     "claimed": "Angegeben: {level}"
   },
   "sectionName": {

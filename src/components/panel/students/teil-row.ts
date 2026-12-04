@@ -5,6 +5,7 @@ import { TEIL_MODULE_DE } from "@/lib/exam/teil/labels";
 import { TEIL_WEIGHTS, type TeilBand } from "@/lib/exam/teil/scoring";
 import type { TeilLevel, TeilSkill } from "@/lib/exam/teil/types";
 import type { ComputedResult } from "@/lib/exam/result";
+import type { ExamMode } from "@/lib/exam/types";
 
 /**
  * What the student list shows for a Teil exam instead of a CEFR level (plan 2026-12-04, P4.5): the level and modules
@@ -70,6 +71,15 @@ export function teilResultText(teil: StudentTeil, t: ReturnType<typeof managerT>
   if (teil.open) return t("teilPanel.cellOpen");
   if (!teil.outcome) return "";
   return `${t(`courseStudents.outcome${teil.outcome}`)}${teil.total !== null ? ` ${teilScoreText(teil.total, locale)}/${teil.max}` : ""}`;
+}
+
+/**
+ * The exam's kind under its name on the list and on Today. A Teil Abschlusstest is stored as a COURSE_TEST, but it is
+ * not the course test that label names (the student reads "Abschlusstest B2"): it reads as the Teil exam. Every other
+ * exam keeps its mode's label, a Teil verification included (it is a level verification).
+ */
+export function examModeLabel(mode: ExamMode, teil: Pick<StudentTeil, "purpose"> | null | undefined, t: ReturnType<typeof managerT>): string {
+  return teil?.purpose === "FINAL" ? t("mode.TEIL_FINAL") : t(`mode.${mode}`);
 }
 
 /** What the list's search also looks through for a Teil exam, so "B2" or "Hören" finds it: "B2 Lesen Sprachbausteine Hören". */

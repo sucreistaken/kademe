@@ -63,6 +63,7 @@
     "PLACEMENT": "Seviye tespiti",
     "LEVEL_VERIFICATION": "Seviye doğrulama",
     "COURSE_TEST": "Kurs sınavı",
+    "TEIL_FINAL": "Teil sınavı",
     "claimed": "Beyan {level}"
   },
   "sectionName": {

@@ -9,7 +9,7 @@ import { freezeTeil } from "@/lib/exam/teil/config";
 import { computeTeilResult, type TeilPartInput, type TeilResultInput } from "@/lib/exam/teil/scoring";
 import type { TeilSkill } from "@/lib/exam/teil/types";
 import { TeilResultCell } from "./teil-cells";
-import { studentTeilOf, teilResultText, teilSearchText, type StudentTeil } from "./teil-row";
+import { examModeLabel, studentTeilOf, teilResultText, teilSearchText, type StudentTeil } from "./teil-row";
 
 const part = (p: string, skill: TeilSkill, points: number | null, max: number, served = true): TeilPartInput => ({
   part: p,
@@ -148,5 +148,20 @@ describe("TeilResultCell and the Today cell", () => {
     expect(teilResultText(teil({ outcome: "FAIL", total: 139.96 }), managerT("de"), "de")).toBe("Nicht bestanden 139,9/200");
     expect(teilResultText(teil({ open: true, outcome: null }), managerT("tr"), "tr")).toBe("Açık");
     expect(teilResultText(teil({ outcome: null, total: null }), managerT("en"), "en")).toBe("");
+  });
+});
+
+describe("the exam kind under the exam's name", () => {
+  it("reads as the Teil exam for a Teil Abschlusstest, never as the course test, in every panel language", () => {
+    const final = { purpose: "FINAL" as const };
+    expect(examModeLabel("COURSE_TEST", final, managerT("tr"))).toBe("Teil sınavı");
+    expect(examModeLabel("COURSE_TEST", final, managerT("en"))).toBe("Teil exam");
+    expect(examModeLabel("COURSE_TEST", final, managerT("de"))).toBe("Teil-Prüfung");
+  });
+
+  it("keeps the mode's own label for a course test, a level exam and a Teil verification", () => {
+    expect(examModeLabel("COURSE_TEST", null, managerT("tr"))).toBe("Kurs sınavı");
+    expect(examModeLabel("PLACEMENT", null, managerT("en"))).toBe("Placement");
+    expect(examModeLabel("LEVEL_VERIFICATION", { purpose: "VERIFICATION" }, managerT("tr"))).toBe("Seviye doğrulama");
   });
 });

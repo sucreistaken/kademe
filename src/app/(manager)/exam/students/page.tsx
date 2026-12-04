@@ -6,6 +6,7 @@ import { StudentLinkButton } from "@/components/panel/student-link-button";
 import { loadIntegrityBriefs } from "@/components/panel/integrity/serious";
 import { CourseResultCell } from "@/components/panel/students/course-cells";
 import { TeilResultCell } from "@/components/panel/students/teil-cells";
+import { examModeLabel } from "@/components/panel/students/teil-row";
 import { GroupReport } from "@/components/panel/students/group-report-panel";
 import { formatDeadline, isFreshInvite } from "@/components/panel/students/message";
 import { StudentMessageButton } from "@/components/panel/students/student-message-button";
@@ -147,7 +148,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   <td className="px-3 py-3 text-[13.5px] text-ink-2">
                     {r.examName}
                     <span className="block text-[12px] text-muted">
-                      {t(`mode.${r.mode}`)}
+                      {examModeLabel(r.mode, r.teil, t)}
                       {r.course?.form ? ` · ${t("courseStudents.form", { form: r.course.form })}` : ""}
                     </span>
                   </td>

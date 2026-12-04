@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   reports: [] as { id: string; assessmentId: string; createdAt: Date; name: string | null }[],
   since: null as Date | null,
+  rows: [] as unknown[],
 }));
 
-vi.mock("@/server/panel", () => ({ listStudents: async () => [] }));
+vi.mock("@/server/panel", () => ({ listStudents: async () => h.rows }));
 vi.mock("@/server/problem-reports", () => ({
   recentProblemReports: async (_orgId: string, since: Date) => {
     h.since = since;
@@ -18,6 +19,41 @@ import { examToday } from "./today";
 beforeEach(() => {
   h.reports = [];
   h.since = null;
+  h.rows = [];
+});
+
+describe("examToday review rows", () => {
+  const row = (over: Record<string, unknown>) => ({
+    assessmentId: "a1",
+    name: "Elif Kaya",
+    status: "AWAITING_REVIEW",
+    completedAt: new Date("2026-12-04T10:00:00Z"),
+    mode: "COURSE_TEST",
+    claimed: null,
+    level: null,
+    levelFinal: false,
+    outcome: null,
+    integrity: "CLEAR",
+    aiProposals: 0,
+    uncertain: false,
+    course: null,
+    teil: null,
+    ...over,
+  });
+  const teil = { purpose: "FINAL", level: "B2", modules: ["L", "SB", "H", "W", "S"], total: 58.9, max: 200, outcome: "FAIL", band: null, open: false, final: false, skills: {}, recommendation: null };
+
+  it("names a Teil Abschlusstest as the Teil exam with its level, not as the course test", async () => {
+    h.rows = [row({ teil })];
+    const [item] = await examToday("o1", "u1", "tr");
+    expect(item.cells[0]).toEqual({ kind: "text", text: "Teil sınavı · B2" });
+    expect(item.cells[1]).toEqual({ kind: "text", text: "Geçmedi 58,9/200" });
+  });
+
+  it("keeps the course test's own label for a course test", async () => {
+    h.rows = [row({})];
+    const [item] = await examToday("o1", "u1", "tr");
+    expect(item.cells[0]).toEqual({ kind: "text", text: "Kurs sınavı" });
+  });
 });
 
 describe("examToday problem reports", () => {

@@ -1,5 +1,5 @@
 import { INTEGRITY_TONE, STATUS_TONE, shortDateTime } from "@/components/panel/bits";
-import { teilResultText } from "@/components/panel/students/teil-row";
+import { examModeLabel, teilResultText } from "@/components/panel/students/teil-row";
 import type { Locale } from "@/i18n/locale";
 import { managerT } from "@/i18n/manager";
 import { problemWindowStart } from "@/lib/exam/problem-reports";
@@ -24,7 +24,7 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
       sortAt: r.completedAt,
       cells: [
         // A Teil exam names its level (an Abschlusstest has no claim) and shows its outcome and points, never a CEFR letter.
-        { kind: "text", text: `${t(`mode.${r.mode}`)}${r.teil && !r.claimed ? ` · ${r.teil.level}` : ""}${r.claimed ? ` · ${t("mode.claimed", { level: r.claimed })}` : ""}` },
+        { kind: "text", text: `${examModeLabel(r.mode, r.teil, t)}${r.teil && !r.claimed ? ` · ${r.teil.level}` : ""}${r.claimed ? ` · ${t("mode.claimed", { level: r.claimed })}` : ""}` },
         r.teil
           ? { kind: "text", text: teilResultText(r.teil, t, locale) || "-" }
           : r.mode === "LEVEL_VERIFICATION"

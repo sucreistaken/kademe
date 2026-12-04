@@ -63,6 +63,7 @@
     "PLACEMENT": "Placement",
     "LEVEL_VERIFICATION": "Level verification",
     "COURSE_TEST": "Course test",
+    "TEIL_FINAL": "Teil exam",
     "claimed": "Claimed {level}"
   },
   "sectionName": {
