@@ -23,7 +23,7 @@ export default async function StudentPrintPage({ params }: { params: Promise<{ t
   if (!ctx || (!resolved.ok && resolved.problem !== "COMPLETED")) notFound();
   const state = await loadState(ctx);
   const result = state.finished?.result;
-  if (!state.finished || state.finished.terminated || !result?.released || !(result.analysis || result.course)) redirect(`/a/${encodeURIComponent(token)}/done`);
+  if (!state.finished || state.finished.terminated || !result?.released || !(result.analysis || result.course || result.teil)) redirect(`/a/${encodeURIComponent(token)}/done`);
   const locale = ctx.locale;
   const t = candidateT(locale);
   // The result's own day (as on the panel's student copy), not the day it is printed.

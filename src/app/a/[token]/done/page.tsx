@@ -73,6 +73,7 @@ export default async function DonePage({
           feedbackAnswered={feedbackAnswered}
           sections={state.sections.map((s) => s.section)}
           mode={state.mode}
+          teil={!!state.teil}
         />
       </CandidateShell>
     </CandidateIntl>
