@@ -28,6 +28,9 @@ export type TranscriptionInput = {
   /** The language the assessment was sent in. A hint, never a constraint: a
    *  candidate invited in Turkish may well answer in English. */
   languageHint?: string | null;
+  /** Aborts the call (a dialogue's branch decision gives up at its budget): the
+   *  promise rejects with the signal's reason and nothing is mapped. */
+  signal?: AbortSignal;
 };
 
 export type TranscriptionResult = {
@@ -88,6 +91,7 @@ class ElevenLabsTranscriber implements Transcriber {
   ) {}
 
   async transcribe(input: TranscriptionInput): Promise<TranscriptionResult> {
+    input.signal?.throwIfAborted();
     const storage = getStorage();
     const form = new FormData();
     form.set("model_id", this.model);
@@ -102,6 +106,8 @@ class ElevenLabsTranscriber implements Transcriber {
       // Local development has no publicly reachable URL, so the file is posted.
       const { stream } = await storage.openStream(input.storageKey);
       const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      // The read itself cannot be cancelled; a signal that fired meanwhile stops before the upload.
+      input.signal?.throwIfAborted();
       form.set(
         "file",
         new Blob([bytes], { type: input.mime.split(";")[0] }),
@@ -113,6 +119,7 @@ class ElevenLabsTranscriber implements Transcriber {
       method: "POST",
       headers: { "xi-api-key": this.apiKey },
       body: form,
+      signal: input.signal,
     });
 
     if (!res.ok) {
@@ -120,7 +127,9 @@ class ElevenLabsTranscriber implements Transcriber {
       throw new Error(`Scribe ${res.status}: ${detail}`);
     }
 
-    return mapScribeResponse((await res.json()) as ScribeResponse, this.model);
+    const body = (await res.json()) as ScribeResponse;
+    input.signal?.throwIfAborted();
+    return mapScribeResponse(body, this.model);
   }
 }
 

@@ -147,3 +147,47 @@ describe("the Scribe call: only a successful answer without speech is an empty t
     await expect(transcribe()).rejects.toThrow(/without a text field/);
   });
 });
+
+describe("the Scribe call under an abort signal (a dialogue's branch decision, plan 2026-12-04 step 6, P1.5)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  const transcriber = () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "test-key");
+    return getTranscriber();
+  };
+
+  it("hands the signal to the provider request", async () => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ language_code: "deu", text: "Hallo", words: [] }));
+    vi.stubGlobal("fetch", fetch);
+    const controller = new AbortController();
+    await transcriber().transcribe({ storageKey: "media/o/a/r/m1.webm", mime: "audio/webm", languageHint: "de", signal: controller.signal });
+    expect(fetch.mock.calls[0][1]?.signal).toBe(controller.signal);
+  });
+
+  it("rejects an already aborted signal without calling the provider or mapping a response", async () => {
+    const fetch = vi.fn(async () => Response.json({ language_code: "deu", text: "Hallo", words: [] }));
+    vi.stubGlobal("fetch", fetch);
+    const controller = new AbortController();
+    controller.abort(new Error("budget spent"));
+    await expect(transcriber().transcribe({ storageKey: "media/o/a/r/m1.webm", mime: "audio/webm", signal: controller.signal })).rejects.toThrow(/budget spent/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects when the signal fires while the provider is still answering, and maps nothing", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      ),
+    );
+    const pending = transcriber().transcribe({ storageKey: "media/o/a/r/m1.webm", mime: "audio/webm", signal: controller.signal });
+    controller.abort(new Error("timeout after 4000 ms"));
+    await expect(pending).rejects.toThrow(/timeout after 4000 ms/);
+  });
+});
