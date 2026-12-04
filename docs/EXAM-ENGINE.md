@@ -675,9 +675,11 @@ B2 kitapsız (Goethe/telc B2 listeleri).
 
 Plan: `docs/superpowers/plans/2026-12-04-teil-placement.md`. Kod: `src/lib/exam/teil/placement.ts` (kısa parçalar,
 rota, stok, anahtar), `placement-estimate.ts` (tahmin, C1 tavanı), `placement-simulation.ts` (simülasyon, kapı).
-**Anahtar kapalı:** bir yerleştirme daveti yalnız sunucuda `TEIL_PLACEMENT=on` iken ve 25 parçanın her birinde
+**Anahtar:** bir yerleştirme daveti yalnız sunucuda `TEIL_PLACEMENT=on` iken ve 25 parçanın her birinde
 sunulabilir set varken Teil setlerine gider (`teilPlacementRoute`); aksi halde her davet bugünkü yerleştirmeyi alır.
-Kararı sahibi aşağıdaki ölçümlerle verir.
+Karar (kullanıcı, 2026-12-05, sahibin "teil kısımları ayrı olsun, sistem belli olsun" mesajı üzerine): yerleştirme de
+Teil sistemine geçer, canlıya çıkışta `TEIL_PLACEMENT=on` verilir. Eski yerleştirme kodda kalır; anahtarı kaldırmak geri
+döner. Aşağıdaki ölçümler simülasyondur, gerçek adaylarla izlenecek.
 
 - **Rota.** Dilbilgisi her adaya A1 SB2 + B1 SB2 (kelime havuzu, 23 dk, 20 boşluk). Okuma ve dinleme, o ana kadarki
   havuzlanmış tahminin iki yanındaki iki seviyeden birer kısa parça (`bracketLevels`), yazma ve konuşma tahminin
