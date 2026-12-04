@@ -1130,7 +1130,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     type Plan = { kind: "REC" | "TYPED" | "EMPTY"; reload?: boolean };
     const planFor = (n: number): Plan[] =>
       n >= 5
-        ? [{ kind: "REC" }, { kind: "TYPED" }, { kind: "REC", reload: true }, { kind: "EMPTY" }, ...Array.from({ length: n - 4 }, (): Plan => ({ kind: "REC" }))]
+        ? [{ kind: "REC" }, { kind: "TYPED" }, { kind: "REC", reload: true }, { kind: "EMPTY", reload: true }, ...Array.from({ length: n - 4 }, (): Plan => ({ kind: "REC" }))]
         : n === 4
           ? [{ kind: "REC", reload: true }, { kind: "TYPED" }, { kind: "EMPTY" }, { kind: "REC" }]
           : [{ kind: "REC", reload: true }, { kind: "TYPED" }, { kind: "EMPTY" }, ...Array.from({ length: Math.max(0, n - 3) }, (): Plan => ({ kind: "REC" }))];
@@ -1203,14 +1203,18 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
         }
         const plan = plans[k];
         const text = answerTo(k);
+        /** A reload: the line is served a second time from the stored decision, with no new transcription. */
+        const reserve = async () => {
+          const calls = sttCalls.length;
+          const again = await serve(k);
+          if (again.body.servesLeft !== 0 || sttCalls.length !== calls) fault(`turn ${k + 1}: the second serve left ${String(again.body.servesLeft)} serve(s) and called the transcriber ${sttCalls.length - calls} time(s)`);
+        };
         if (plan.kind === "REC") {
           if (plan.reload) {
             // The page is reloaded while the answer is recorded: the take stays unfinished, the line is served again
-            // (the stored decision, no new transcription) and the turn is recorded once more.
+            // and the turn is recorded once more.
             await take(k, text, "ABANDON");
-            const calls = sttCalls.length;
-            const again = await serve(k);
-            if (again.body.servesLeft !== 0 || sttCalls.length !== calls) fault(`turn ${k + 1}: the second serve left ${String(again.body.servesLeft)} serve(s) and called the transcriber ${sttCalls.length - calls} time(s)`);
+            await reserve();
           }
           const ref = await take(k, text, "DONE");
           run.answers.push(text);
@@ -1228,14 +1232,19 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
           if (closed.status !== 200) fault(`turn ${k + 1}: typed close ${closed.status} ${closed.text.slice(0, 100)}`);
           run.answers.push(text);
         } else {
+          // The page is reloaded while the line plays (the line comes again), then the turn ends without an answer.
+          if (plan.reload) await reserve();
           const closed = await send(closeRoute.POST as Route, "POST", "/exam/dialog/close", { ...where, turn: k });
           if (closed.status !== 200) fault(`turn ${k + 1}: empty close ${closed.status}`);
           run.answers.push("");
         }
       }
-      // A turn after the last one, and a repeated close: refused and harmless.
+      // A turn after the last one is refused; a repeated close (a second tab, with text this time) changes nothing.
       const beyond = await send(turnRoute.POST as Route, "POST", "/exam/dialog/turn", { ...where, turn: n });
       if (beyond.body.error !== "TURN_OUT_OF_RANGE") fault(`a turn after the last: ${beyond.status} ${String(beyond.body.error)}`);
+      const emptyTurn = plans.findIndex((p) => p.kind === "EMPTY");
+      const again = await send(closeRoute.POST as Route, "POST", "/exam/dialog/close", { ...where, turn: emptyTurn, text: "Noch ein Satz aus dem zweiten Tab." });
+      if (again.status !== 200) fault(`a repeated close: ${again.status} ${String(again.body.error)}`);
     };
 
     const end = await simulateStudent(token, { ...student(level, (st) => bodies.push(JSON.stringify(candidateSafe(st)))), dialogue: drive });
