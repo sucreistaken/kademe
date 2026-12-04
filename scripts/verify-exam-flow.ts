@@ -34,6 +34,12 @@
  * The picture check reads the bank's pictures from storage (`LOCAL_STORAGE_DIR`, default `./.storage`); in a git
  * worktree point it at the main checkout's `.storage`. Nothing is written there.
  *
+ * `--teil-paths [levels]` runs only two Teil paths, on the same kind of copy: a two-sitting exam whose second sitting
+ * is never sat, ended by the close-expired cron route and closed by the teacher (partial, weak partial, not passed),
+ * and the short-answer list on an Abschlusstest with every module (it blocks finalize while it decides the outcome,
+ * band or course; accepted answers and the 200-point total recomputed from the part tallies):
+ *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_paths_check pnpm verify:exam --teil-paths B2,C1
+ *
  * `--teil-placement` runs only the placement on Teil sets (plan 2026-12-04-teil-placement, P1.7), on the same kind of
  * copy, whatever `TEIL_PLACEMENT` says: a B1 and an A1 student through every section, and today's placement beside it:
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_pp1_check pnpm verify:exam --teil-placement
@@ -77,7 +83,8 @@ async function main() {
     process.exit(failed === 0 ? 0 : 1);
     return;
   }
-  const teilAt = process.argv.indexOf("--teil");
+  const pathsAt = process.argv.indexOf("--teil-paths");
+  const teilAt = pathsAt !== -1 ? pathsAt : process.argv.indexOf("--teil");
   if (teilAt !== -1) {
     const name = new URL(process.env.DATABASE_URL!).pathname;
     if (!name.endsWith("_teil") && !name.endsWith("_check")) {
@@ -88,7 +95,7 @@ async function main() {
     const levelArg = process.argv[teilAt + 1] && !process.argv[teilAt + 1].startsWith("--") ? process.argv[teilAt + 1] : "A1,A2,B1,B2,C1";
     const modulesAt = process.argv.indexOf("--modules");
     const modules = modulesAt !== -1 ? (process.argv[modulesAt + 1] ?? "").split(",").filter(Boolean) : null;
-    await verifyTeil(levelArg.split(",").filter(Boolean) as TeilLevel[], modules as TeilSkill[] | null);
+    await verifyTeil(levelArg.split(",").filter(Boolean) as TeilLevel[], modules as TeilSkill[] | null, pathsAt !== -1);
     console.log(failed === 0 ? `\n${GREEN}All Teil checks passed.${OFF}` : `\n${RED}${failed} Teil check(s) failed.${OFF}`);
     process.exit(failed === 0 ? 0 : 1);
     return;
@@ -645,7 +652,7 @@ class StopAt extends Error {
  *    partner audio.
  * Prints counts and part ids only, never set content or keys.
  */
-async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
+async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null, pathsOnly = false) {
   const { and, asc, eq, inArray, sql } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
@@ -1017,6 +1024,275 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
    * until the draw serves that set (unseen sets come first, so at most once per set), then the candidate payload's
    * picture slots are asked for through the candidate image route, in process.
    */
+  /**
+   * `--teil-paths`: a two-sitting exam whose second sitting is never sat and nobody ends it by hand. The link's last
+   * day passes, the scheduler's close-expired route (its POST handler, with the cron secret) ends the attempt, the
+   * result is open for the teacher (never a pass, no report, finalize refused), and the teacher closes it as `as`.
+   * `stronger`: logits above the level's centre (a weak student closed as partial must fail by the 70 % rule).
+   */
+  const cronRoute = await import("../src/app/api/cron/close-expired/route");
+  const callCron = async () => {
+    const secret = process.env.CRON_SECRET ?? "verify-teil-paths";
+    process.env.CRON_SECRET = secret;
+    const res = await cronRoute.POST(new NextRequest("http://localhost/api/cron/close-expired", { method: "POST", headers: { authorization: `Bearer ${secret}` } }));
+    return { status: res.status, body: (await res.json()) as { teil?: { scanned?: number; closed?: number; error?: string } } };
+  };
+  const cronPartialRun = async (level: TeilLevel, modules: TeilSkill[], as: "PARTIAL" | "NOT_PASSED", stronger: number) => {
+    console.log(`     ${level} verification, second sitting never sat, ended by the close-expired cron, closed as ${as} (student ${stronger >= 0 ? "+" : ""}${stronger} logits)`);
+    const inv = await p6Invite("VERIFICATION", level, modules, `teil-cron-${as.toLowerCase()}-${level.toLowerCase()}-${Date.now()}@example.com`, `Verify Cron ${level}`);
+    await checkInvitation(inv);
+    const stop = await runUntil(inv.rawToken, level, () => undefined, (st) => (st.step === "CHECK" || st.step === "SECTION_INTRO") && st.teil?.sitting === 2, stronger);
+    if (stop.step === "DONE" || stop.teil?.sitting !== 2) return bad(`expected to stop before the second sitting, got ${stop.step}`);
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+    const handedIn = (await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, attempt.id))).filter((r) => r.submittedAt).map((r) => r.section);
+
+    // While the link is still valid the sweep leaves the attempt alone (the student may still come back).
+    const early = await callCron();
+    const [stillOpen] = await db.select().from(s.attempts).where(eq(s.attempts.id, attempt.id));
+    if (early.status === 200 && !stillOpen.completedAt) ok(`sitting 1 handed in (${handedIn.join(", ")}); the cron leaves the attempt open while the link is valid`);
+    else bad(`cron before the link's last day: ${early.status} ${JSON.stringify(early.body.teil)}, completed ${stillOpen.completedAt}`);
+
+    // The student never comes back: the last hand-in two hours ago, the link's last day yesterday.
+    const longAgo = new Date(Date.now() - 2 * 60 * 60_000);
+    await db.update(s.sectionRuns).set({ submittedAt: longAgo }).where(and(eq(s.sectionRuns.attemptId, attempt.id), sql`${s.sectionRuns.submittedAt} is not null`));
+    await db.update(s.attempts).set({ startedAt: new Date(longAgo.getTime() - 3 * 60 * 60_000) }).where(eq(s.attempts.id, attempt.id));
+    await db.update(s.assessmentLinks).set({ expiresAt: new Date(Date.now() - 24 * 60 * 60_000) }).where(eq(s.assessmentLinks.assessmentId, inv.assessmentId));
+    const swept = await callCron();
+    const [closedAttempt] = await db.select().from(s.attempts).where(eq(s.attempts.id, attempt.id));
+    const [link] = await db.select().from(s.assessmentLinks).where(eq(s.assessmentLinks.assessmentId, inv.assessmentId));
+    if (swept.status === 200 && closedAttempt.completedAt && !closedAttempt.terminatedAt && (swept.body.teil?.closed ?? 0) >= 1)
+      ok(`the cron route ended the abandoned attempt (teil sweep ${swept.body.teil?.closed} of ${swept.body.teil?.scanned} closed), link ${link.status}`);
+    else return bad(`cron after the link's last day: ${swept.status} ${JSON.stringify(swept.body)}, completed ${closedAttempt.completedAt}, terminated ${closedAttempt.terminatedAt}`);
+
+    let rail = await railOf(inv.assessmentId);
+    const open = rail.computed?.teil;
+    const openLine = `status ${rail.view.result?.status}, open ${open?.open}, not sat ${open?.notSat.join(",")}, outcome ${open?.outcome}, band ${open?.band}, sat ${open?.total?.toFixed(2)} of ${open?.max}, blockers ${codes(rail.blockers)}`;
+    if (open?.open && open.notSat.join(",") === "W,S" && open.outcome === null && open.band === null && rail.view.result?.status === "AWAITING_REVIEW" && codes(rail.blockers).startsWith("OPEN_MODULES"))
+      ok(`the result is open for the teacher: ${openLine}`);
+    else bad(`open result: ${openLine}`);
+    const refused = await finalizeResult(attempt.id, teacher.id, null);
+    if (!refused.ok && (await resultOf(attempt.id)).status !== "FINAL") ok(`finalize refused while open (${refused.code})`);
+    else bad(`an open result was finalized: ${JSON.stringify(refused)}`);
+    const openRow = await resultOf(attempt.id);
+    const openReport = buildTeilReport(
+      {
+        status: openRow.status,
+        schoolName: org.name,
+        studentName: "Verify",
+        examDate: null,
+        teacherName: teacher.name,
+        finalizedAt: openRow.finalizedAt,
+        attemptId: attempt.id,
+        teil: openRow.computed?.teil,
+        finalOutcome: openRow.finalOutcome,
+        skillOverrides: openRow.skillOverrides,
+      },
+      resolveSigningSecret(process.env),
+    );
+    const listOpen = (await listStudents(org.id)).find((r) => r.assessmentId === inv.assessmentId);
+    const resolved = await flow.resolveExamToken(inv.rawToken);
+    const state = resolved.ctx ? await flow.loadState(resolved.ctx) : null;
+    const crmOpen = integrationResultOf({ mode: "LEVEL_VERIFICATION", claimedLevel: level, result: { ...openRow, finalSkills: openRow.finalSkills } });
+    if (!openReport.ok && listOpen?.teil?.open && listOpen.teil.outcome === null && listOpen.outcome !== "PASS" && !listOpen.teil.final && state?.step === "DONE" && state.finished?.result.waitingFor && !state.finished.result.teil && crmOpen?.outcome === "INCONCLUSIVE" && !crmOpen.final)
+      ok(`no report, no pass anywhere: the list reads open (${listOpen.teil.total}/${listOpen.teil.max}, no outcome), the CRM ${crmOpen.outcome}, the student's link shows the end waiting for the teacher (${state.finished?.result.waitingFor})`);
+    else bad(`while open: report ${openReport.ok}, list ${JSON.stringify(listOpen?.teil)?.slice(0, 200)} outcome ${listOpen?.outcome}, CRM ${crmOpen?.outcome} final ${crmOpen?.final}, student ${state?.step} ${state?.finished?.result.waitingFor} teil ${!!state?.finished?.result.teil}`);
+    const openFaults = await pageFaults(inv.assessmentId, ["summary"]);
+    if (openFaults.length === 0) ok("the teacher's result page renders the open result");
+    else bad(`open result page: ${openFaults.join("; ")}`);
+
+    const closed = await closeTeilResultAs(teacher, { assessmentId: inv.assessmentId, as, reason: "Zweite Sitzung nicht erschienen" });
+    rail = await railOf(inv.assessmentId);
+    const t = rail.computed?.teil;
+    const counted = t?.skills.filter((x) => x.sat) ?? [];
+    const rule = t && t.total !== null ? (atLeast(t.total, TEIL_PASS_SHARE * t.max) && counted.every((x) => x.reached) ? "PASS" : "FAIL") : null;
+    const expected = as === "NOT_PASSED" ? "FAIL" : rule;
+    const skillsLine = counted.map((x) => `${x.skill} ${x.score?.toFixed(2)}/${x.weight}${x.reached ? "" : " below min"}`).join(", ");
+    if (closed.assessmentId !== null && closed.changed && t && !t.open && t.closedAs === as && t.max === 100 && t.outcome === expected && (as === "PARTIAL" || (t.band === null && t.reasons.some((r) => r.code === "NOT_SAT"))))
+      ok(`closed as ${as}: ${skillsLine}; ${t.total?.toFixed(2)} of ${t.max}, ${t.outcome}${t.band ? ` ${t.band}` : ""}${as === "PARTIAL" ? " by the 70 % rule" : " whatever the modules sat say"}`);
+    else bad(`closing as ${as}: ${JSON.stringify(closed)}, open ${t?.open}, closedAs ${t?.closedAs}, max ${t?.max}, outcome ${t?.outcome} vs ${expected}, band ${t?.band}`);
+    if (rail.blockers.some((b) => b.code === "SHORT_CHECK")) {
+      await markTeilShortsCheckedAs(teacher, { assessmentId: inv.assessmentId });
+      console.log("       (decisive short answers marked checked first)");
+    }
+    const done = await finalizeResult(attempt.id, teacher.id, null);
+    const final = await resultOf(attempt.id);
+    if (done.ok && final.status === "FINAL" && final.finalOutcome === expected) ok(`finalized: ${final.finalOutcome}`);
+    else return bad(`finalize after closing: ${JSON.stringify(done)}, blockers ${codes((await railOf(inv.assessmentId)).blockers)}, status ${final.status}, outcome ${final.finalOutcome}`);
+    if (as === "NOT_PASSED") {
+      const built = buildTeilReport(
+        {
+          status: final.status,
+          schoolName: org.name,
+          studentName: "Verify",
+          examDate: null,
+          teacherName: teacher.name,
+          finalizedAt: final.finalizedAt,
+          attemptId: attempt.id,
+          teil: final.computed?.teil,
+          finalOutcome: final.finalOutcome,
+          skillOverrides: final.skillOverrides,
+        },
+        resolveSigningSecret(process.env),
+      );
+      if (built.ok && built.model.evaluation.outcome === "FAIL" && !built.model.evaluation.band && built.model.evaluation.closed?.as === "NOT_PASSED")
+        ok(`the report reads not passed (closed NOT_PASSED, reason kept): ${built.model.skills.map((x) => `${x.name} ${x.points ?? "-"}`).join(", ")}`);
+      else bad(`NOT_PASSED report: ${built.ok ? JSON.stringify(built.model.evaluation).slice(0, 300) : "refused"}`);
+    }
+    await afterFinal(inv, attempt.id, as === "PARTIAL");
+  };
+
+  /**
+   * `--teil-paths`: the short-answer list (plan D11) on an Abschlusstest with every module. The student answers every
+   * objective unit right except the short answers, each typed with one stray letter (the key does not take it). The
+   * teacher sets the writing and speaking bands (lowering them until the listed answers decide the outcome, band or
+   * course), then the list blocks finalize, and `mode` ends it: MARK (checked while still decisive, all counted wrong)
+   * or ACCEPT_ALL (half accepted as correct, each lifting the listening points by exactly one unit, then the rest: no
+   * list left, no marker needed).
+   * The 200-point total is recomputed here from the part tallies after every decision.
+   */
+  const { canAcceptAsCorrect } = await import("../src/lib/exam/review-rows");
+  const { ACCEPT_ACTION, RESPONSE_SUBJECT } = await import("../src/server/result-review");
+  const { reestimateRun } = await import("../src/lib/exam/reestimate-run");
+  const { answerFor: keyedAnswer } = await import("../src/lib/exam/key-answer");
+  const { setTeilGradingBandsAs } = await import("../src/server/teil-decisions");
+  const { TEIL_RUBRIC_CRITERIA } = await import("../src/lib/exam/teil/rubric");
+  const { TEIL_WEIGHTS } = await import("../src/lib/exam/teil/scoring");
+  type TeilResultT = import("../src/lib/exam/teil/scoring").TeilResult;
+  /**
+   * "Accept as correct" exactly as the result page's action writes it (actions.ts `acceptAsCorrect`, which needs a
+   * session and redirects, so it cannot run here): score 1, the audit row the acceptances are read from, the section
+   * re-estimated and the result recomputed.
+   */
+  const acceptShort = async (responseId: string) => {
+    const [row] = await db.select().from(s.itemResponses).where(eq(s.itemResponses.id, responseId));
+    const [run] = await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.id, row.sectionRunId));
+    if (!canAcceptAsCorrect(row)) return false;
+    await db.update(s.itemResponses).set({ score: 1, isCorrect: true, updatedAt: new Date() }).where(eq(s.itemResponses.id, row.id));
+    await db.insert(s.auditLogs).values({
+      orgId: org.id,
+      actorId: teacher.id,
+      action: ACCEPT_ACTION,
+      subjectType: RESPONSE_SUBJECT,
+      subjectId: row.id,
+      meta: { originalScore: row.score, originalCorrect: row.isCorrect, section: run.section, sequence: row.sequence },
+    });
+    await reestimateRun(run.id);
+    await recomputeResult(run.attemptId);
+    return true;
+  };
+  /** The 200-point rule recomputed here from the stored part tallies: per module raw / raw max x weight, summed. */
+  const totalFromParts = (t: TeilResultT) => {
+    let total = 0;
+    for (const skill of t.modules) {
+      const parts = t.parts.filter((p) => p.skill === skill && p.served && !p.deferred);
+      const raw = parts.reduce((n, p) => n + (p.points ?? Number.NaN), 0);
+      const rawMax = parts.reduce((n, p) => n + p.max, 0);
+      total += (raw / rawMax) * TEIL_WEIGHTS[skill];
+    }
+    return total;
+  };
+  const shortListRun = async (level: TeilLevel, modules: TeilSkill[], mode: "MARK" | "ACCEPT_ALL") => {
+    console.log(`     Abschlusstest ${level}, short answers typed with a slip, ${mode === "MARK" ? "none accepted, marked checked" : "half accepted, then the rest"}`);
+    const inv = await p6Invite("FINAL", level, modules, `teil-shorts-${mode.toLowerCase()}-${level.toLowerCase()}-${Date.now()}@example.com`, `Verify Shorts ${level}`);
+    await checkInvitation(inv);
+    const slip = (snap: ItemSnapshot): ItemAnswer => (snap.type === "SHORT_TEXT" && snap.key.kind === "SHORT_TEXT" ? { text: `${snap.key.accepted[0]}x` } : keyedAnswer(snap, true));
+    const end = await simulateStudent(inv.rawToken, { ...student(level, () => undefined), writing: () => "", speaking: () => "", objective: slip });
+    if (end.step !== "DONE") return bad(`the Abschlusstest ended on ${end.step}`);
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+    let rail = await railOf(inv.assessmentId);
+    const shortRows = rail.view.responses.filter((r) => r.itemSnapshot.type === "SHORT_TEXT");
+    if (shortRows.length === 0) return console.log("       no short answer was served at this level: nothing to check");
+
+    // The teacher's bands: every criterion 4 first, then one band lower at a time until the listed answers decide something.
+    const tasks = rail.view.responses.filter((r) => r.itemSnapshot.type === "WRITING_PROMPT" || r.itemSnapshot.type === "SPEAKING_PROMPT");
+    const criteriaOf = (r: (typeof tasks)[number]): readonly string[] => {
+      const scoring = inv.teil.parts.find((p) => p.id === r.itemSnapshot.teil?.part)?.scoring;
+      return scoring && isTeilProductiveScoring(scoring) ? TEIL_RUBRIC_CRITERIA[scoring] : [];
+    };
+    const bandsOf = new Map(tasks.map((r) => [r.id, Object.fromEntries(criteriaOf(r).map((id) => [id, 4])) as Record<string, number>]));
+    const setBands = async (r: (typeof tasks)[number]) => {
+      const g = rail.view.gradings.find((x) => x.itemResponseId === r.id);
+      if (!g) return { assessmentId: null, error: "no grading row" };
+      const fields: Record<string, string> = { gradingId: g.id, tab: r.itemSnapshot.section, reason: "Bewertung nach Aufnahme" };
+      for (const [id, b] of Object.entries(bandsOf.get(r.id)!)) fields[`band.${id}`] = String(b);
+      return setTeilGradingBandsAs(teacher, formOf(fields));
+    };
+    for (const r of tasks) {
+      const out = await setBands(r);
+      if (out.assessmentId === null || ("error" in out && out.error)) bad(`bands for ${r.itemSnapshot.teil?.part}: ${JSON.stringify(out)}`);
+    }
+    rail = await railOf(inv.assessmentId);
+    const steps = tasks.flatMap((r) => Object.keys(bandsOf.get(r.id)!).map((id) => ({ r, id })));
+    let lowered = 0;
+    for (let i = 0; i < 4 * steps.length && !rail.computed?.teil?.shortCheck.decisive; i++) {
+      const { r, id } = steps[i % steps.length];
+      const bands = bandsOf.get(r.id)!;
+      if (bands[id] === 0) continue;
+      bands[id] -= 1;
+      lowered += 1;
+      await setBands(r);
+      rail = await railOf(inv.assessmentId);
+    }
+    let t = rail.computed?.teil;
+    if (!t?.shortCheck.decisive || t.total === null) return bad(`no band setting made the short answers decisive (${t?.shortCheck.unmatched} listed, outcome ${t?.outcome} ${t?.band})`);
+    const hBefore = t.skills.find((x) => x.skill === "H");
+    const before = { total: t.total, outcome: t.outcome, band: t.band, recommendation: t.recommendation, hRaw: hBefore?.raw ?? 0, hMax: hBefore?.rawMax ?? 0 };
+    const recomputed = totalFromParts(t);
+    console.log(`       ${shortRows.length} short answer(s) served (${[...new Set(shortRows.map((r) => r.itemSnapshot.teil?.part))].join(", ")}); W/S bands lowered ${lowered} step(s) from all 4`);
+    if (t.max === 200 && Math.abs(recomputed - t.total) < 1e-9 && t.skills.every((x) => x.sat && !x.pending))
+      ok(`200-point total from the part tallies ${recomputed.toFixed(3)} = engine ${t.total.toFixed(3)} of ${t.max}: ${t.skills.map((x) => `${x.skill} ${x.raw}/${x.rawMax} -> ${x.score?.toFixed(2)}`).join(", ")}`);
+    else bad(`total: engine ${t.total} of ${t.max}, from parts ${recomputed}`);
+    const finalizeRefused = await finalizeResult(attempt.id, teacher.id, null);
+    if (t.shortCheck.unmatched === shortRows.length && rail.shorts.length === shortRows.length && rail.blockers.some((b) => b.code === "SHORT_CHECK") && !finalizeRefused.ok && (await resultOf(attempt.id)).status !== "FINAL")
+      ok(`${t.shortCheck.unmatched} listed answer(s) decide it (now ${t.outcome}${t.band ? ` ${t.band}` : ""}, next ${t.recommendation}, ${t.total.toFixed(2)}): finalize refused (${finalizeRefused.code}), blockers ${codes(rail.blockers)}`);
+    else bad(`before the teacher looks: listed ${t.shortCheck.unmatched}/${rail.shorts.length} of ${shortRows.length}, blockers ${codes(rail.blockers)}, finalize ${JSON.stringify(finalizeRefused)}`);
+
+    if (mode === "MARK") {
+      // The teacher looked and takes none of them: marked checked while they still decide it, all counted wrong.
+      const marked = await markTeilShortsCheckedAs(teacher, { assessmentId: inv.assessmentId });
+      rail = await railOf(inv.assessmentId);
+      t = rail.computed?.teil;
+      if (marked.assessmentId !== null && marked.changed && t?.shortCheck.checked && t.shortCheck.decisive && t.shortCheck.unmatched === shortRows.length && !rail.blockers.some((b) => b.code === "SHORT_CHECK") && t.outcome === before.outcome && t.band === before.band && t.total === before.total)
+        ok(`marked checked while still decisive: SHORT_CHECK gone (blockers ${codes(rail.blockers)}), the ${t.shortCheck.unmatched} answers stay wrong, still ${t.outcome}${t.band ? ` ${t.band}` : ""} ${t.total.toFixed(2)}`);
+      else bad(`mark checked: ${JSON.stringify(marked)}, checked ${t?.shortCheck.checked}, blockers ${codes(rail.blockers)}, ${t?.outcome} ${t?.band} ${t?.total}`);
+    } else {
+      // Accept some first (half, rounded up): each lifts its listening part by exactly one unit.
+      const some = shortRows.slice(0, Math.ceil(shortRows.length / 2));
+      for (const r of some) if (!(await acceptShort(r.id))) bad(`accept ${r.id} refused`);
+      rail = await railOf(inv.assessmentId);
+      t = rail.computed?.teil;
+      const h = t?.skills.find((x) => x.skill === "H");
+      const lift = (some.length * TEIL_WEIGHTS.H) / before.hMax;
+      if (t && t.total !== null && h && h.raw === before.hRaw + some.length && h.rawMax === before.hMax && Math.abs(t.total - before.total - lift) < 1e-9 && Math.abs(totalFromParts(t) - t.total) < 1e-9 && t.shortCheck.unmatched === shortRows.length - some.length && rail.shorts.length === t.shortCheck.unmatched)
+        ok(`${some.length} accepted: H ${before.hRaw} -> ${h.raw} of ${h.rawMax}, total ${before.total.toFixed(2)} -> ${t.total.toFixed(2)} (+${lift.toFixed(2)}), ${t.shortCheck.unmatched} still listed, ${t.outcome}${t.band ? ` ${t.band}` : ""}, decisive ${t.shortCheck.decisive}, blockers ${codes(rail.blockers)}`);
+      else bad(`after accepting ${some.length}: H ${h?.raw}/${h?.rawMax} (was ${before.hRaw}/${before.hMax}), total ${t?.total} vs ${before.total + lift}, listed ${t?.shortCheck.unmatched}/${rail.shorts.length}`);
+      if (t?.shortCheck.decisive) {
+        const still = await finalizeResult(attempt.id, teacher.id, null);
+        if (!still.ok && rail.blockers.some((b) => b.code === "SHORT_CHECK")) ok(`the rest still decide it: finalize still refused (${still.code})`);
+        else bad(`finalize with decisive answers left: ${JSON.stringify(still)}`);
+      }
+      for (const r of shortRows.slice(some.length)) if (!(await acceptShort(r.id))) bad(`accept ${r.id} refused`);
+      rail = await railOf(inv.assessmentId);
+      t = rail.computed?.teil;
+      const hAll = t?.skills.find((x) => x.skill === "H");
+      const changed = t && (t.outcome !== before.outcome || t.band !== before.band || t.recommendation !== before.recommendation);
+      if (t && t.total !== null && hAll && hAll.raw === before.hRaw + shortRows.length && t.shortCheck.unmatched === 0 && !t.shortCheck.decisive && !t.shortCheck.checked && !rail.blockers.some((b) => b.code === "SHORT_CHECK") && changed)
+        ok(`all accepted: nothing listed, no marker needed; H ${hAll.raw}/${hAll.rawMax}, ${t.total.toFixed(2)} of 200, ${before.outcome}${before.band ? ` ${before.band}` : ""} -> ${t.outcome}${t.band ? ` ${t.band}` : ""} (next ${before.recommendation} -> ${t.recommendation})`);
+      else bad(`all accepted: H ${hAll?.raw}, listed ${t?.shortCheck.unmatched}, decisive ${t?.shortCheck.decisive}, blockers ${codes(rail.blockers)}, ${before.outcome} ${before.band} -> ${t?.outcome} ${t?.band}`);
+    }
+    if (t && t.total !== null && Math.abs(totalFromParts(t) - t.total) < 1e-9 && t.max === 200) ok(`200-point total after the decisions: ${t.total.toFixed(3)} (parts agree)`);
+    else bad(`total after the decisions: engine ${t?.total}, parts ${t ? totalFromParts(t) : null}`);
+    const notDone = rail.checklist.rows.filter((r) => r.state !== "done").map((r) => `${r.section}:${r.state}`);
+    if (rail.blockers.length > 0 || notDone.length > 0) bad(`before finalize: blockers ${codes(rail.blockers)}, checklist ${notDone.join(" ")}`);
+    const done = await finalizeResult(attempt.id, teacher.id, null);
+    const final = await resultOf(attempt.id);
+    const ft = final.computed?.teil;
+    if (done.ok && final.status === "FINAL" && final.finalOutcome === t?.outcome && ft && t?.total !== null && t?.total !== undefined && ft.total !== null && Math.abs(ft.total - t.total) < 1e-9)
+      ok(`finalized: ${final.finalOutcome}${ft.band ? ` ${ft.band}` : ""}, ${ft.total.toFixed(2)} of 200, next ${ft.recommendation}`);
+    else return bad(`finalize: ${JSON.stringify(done)}, status ${final.status}, outcome ${final.finalOutcome} vs ${t?.outcome}`);
+    await afterFinal(inv, attempt.id, false);
+  };
+
   const imageRoute = await import("../src/app/api/c/[token]/exam/image/[position]/[sequence]/[slot]/route");
   const pictureRun = async (level: TeilLevel, modules: TeilSkill[]) => {
     const parts = await db
@@ -1486,6 +1762,19 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     console.log(`       stocked modules: ${stocked.join(", ") || "none"}; sitting: ${modules.join(", ") || "none"}`);
     if (modules.length === 0) {
       console.log("       no module has stock at this level: nothing to run");
+      continue;
+    }
+    if (pathsOnly) {
+      const both = modules.some((m) => m === "W" || m === "S") && modules.some((m) => m !== "W" && m !== "S");
+      if (freezeTeil("VERIFICATION", level, modules, { defer: deferred }).sittings === 2 && both) {
+        await cronPartialRun(level, modules, "PARTIAL", 2.5);
+        await cronPartialRun(level, modules, "PARTIAL", -1.5);
+        await cronPartialRun(level, modules, "NOT_PASSED", 2.5);
+      } else console.log("       one sitting: no second sitting to abandon");
+      if (TEIL_MODULE_ORDER.every((m) => modules.includes(m))) {
+        await shortListRun(level, modules, "MARK");
+        await shortListRun(level, modules, "ACCEPT_ALL");
+      } else console.log("       not every module stocked: the 200-point short-answer check needs all five");
       continue;
     }
     const email = `teil-${level.toLowerCase()}-${Date.now()}@example.com`;

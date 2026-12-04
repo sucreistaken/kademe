@@ -54,6 +54,11 @@ export type SimulatedStudent = {
   /** Stop after this many sections (to leave an exam half done). */
   stopAfterSections?: number;
   skipDeviceCheckGate?: boolean;
+  /**
+   * Answers an objective item in place of the Rasch draw (the verify script's own answers, e.g. a short answer typed
+   * with a slip). Returning undefined keeps the draw. Ids are the key's own; they are aliased as for the draw.
+   */
+  objective?: (snapshot: ItemSnapshot) => ItemAnswer | undefined;
 };
 
 /** The key as an answer lives in key-answer.ts now; re-exported for the scripts that import it from here. */
@@ -130,7 +135,7 @@ export async function simulateStudent(rawToken: string, student: SimulatedStuden
     if (snap.content.kind === "WRITING") answer = { text: student.writing?.(snap) ?? "" };
     else if (snap.content.kind === "SPEAKING")
       answer = { text: student.speaking?.(snap) ?? "", usedTextAlternative: true };
-    else answer = answerFor(snap, student.rng() < pCorrect(student.theta, snap.difficulty));
+    else answer = student.objective?.(snap) ?? answerFor(snap, student.rng() < pCorrect(student.theta, snap.difficulty));
     // The browser answers with the aliased ids it was shown; do the same.
     const al = (id: string) => row.presentation.alias?.[id] ?? id;
     if (answer.choiceIds) answer.choiceIds = answer.choiceIds.map(al);
