@@ -69,6 +69,23 @@ describe("the course test choice on the invite step", () => {
   });
 });
 
+describe("the course test choice with the C1 Abschlusstest (Teil exam only)", () => {
+  const withC1 = (kind: "INTERIM" | "FINAL" | null, course: Parameters<typeof CourseKindChoice>[0]["course"] = null) =>
+    render("de", createElement(CourseKindChoice, { kind, course, onKind: noop, onCourse: noop, onFinalC1: noop }));
+
+  it("adds C1 to the Abschlusstest's courses only, and only when the caller offers it", () => {
+    expect(radios(withC1("FINAL"), "invite-course").map((r) => r.value)).toEqual(["A1", "A2", "B1", "B2", "C1"]);
+    expect(radios(withC1("INTERIM"), "invite-course").map((r) => r.value)).toEqual(["A1.1", "A2.1", "B1.1", "B2.1"]);
+    expect(radios(withC1(null), "invite-course")).toEqual([]);
+    expect(radios(kinds("de", "FINAL"), "invite-course").map((r) => r.value)).toEqual(["A1", "A2", "B1", "B2"]);
+  });
+
+  it("marks C1 when it is the choice, and only C1", () => {
+    expect(radios(withC1("FINAL", "C1"), "invite-course").filter((r) => r.checked).map((r) => r.value)).toEqual(["C1"]);
+    expect(radios(withC1("FINAL", "B1"), "invite-course").filter((r) => r.checked).map((r) => r.value)).toEqual(["B1"]);
+  });
+});
+
 describe("the form picker", () => {
   const picker = (locale: keyof typeof dict, value: "AUTO" | "A" | "B") => render(locale, createElement(CourseFormPicker, { value, onChange: noop }));
 

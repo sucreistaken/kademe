@@ -5,13 +5,18 @@ import { ChoiceCardGroup } from "@/components/visual/choice-card";
 import { useMT } from "@/i18n/manager-client";
 import { cn } from "@/lib/cn";
 import type { CourseKey, CourseTestKind } from "@/lib/exam/course/types";
+import type { TeilLevel } from "@/lib/exam/teil/types";
+
+/** The course chips' extra level: the Abschlusstest at C1 exists only as a Teil exam (there is no C1 course test). */
+export const TEIL_FINAL_EXTRA_LEVEL = "C1" as const satisfies TeilLevel;
 
 /**
  * The course tests on the invite wizard's exam step (spec 2026-10-28). Two
  * moves in one place: the kind as two cards (Zwischentest, Abschlusstest), and,
  * right under them once a kind is picked, the course as chips. A course test
  * is scored by points, so there is no claimed level to ask for. The caller owns
- * the state and the choice value; this only draws and reports.
+ * the state and the choice value; this only draws and reports. With `onFinalC1`
+ * the Abschlusstest also offers C1, which only the Teil exam has.
  */
 
 const CHIP =
@@ -23,12 +28,19 @@ export function CourseKindChoice({
   course,
   onKind,
   onCourse,
+  onFinalC1,
 }: {
   /** The kind picked, whether or not a course is chosen yet. */
   kind: CourseTestKind | null;
-  course: CourseKey | null;
+  /** The chosen course, or "C1" for the Teil Abschlusstest. */
+  course: CourseKey | typeof TEIL_FINAL_EXTRA_LEVEL | null;
   onKind(kind: CourseTestKind): void;
   onCourse(course: CourseKey): void;
+  /**
+   * Given: the Abschlusstest's chips end with C1, which exists only as a Teil exam (there is no C1 course test; plan
+   * 2026-12-04, P6.4). Absent: the course tests only.
+   */
+  onFinalC1?: () => void;
 }) {
   const cw = useMT("courseInvite");
   return (
@@ -56,6 +68,12 @@ export function CourseKindChoice({
                 {key}
               </label>
             ))}
+            {kind === "FINAL" && onFinalC1 ? (
+              <label className={cn(chip(course === TEIL_FINAL_EXTRA_LEVEL), "tnum min-w-16 px-3")}>
+                <input type="radio" name="invite-course" value={TEIL_FINAL_EXTRA_LEVEL} className="sr-only" checked={course === TEIL_FINAL_EXTRA_LEVEL} onChange={onFinalC1} />
+                {TEIL_FINAL_EXTRA_LEVEL}
+              </label>
+            ) : null}
           </div>
           <p className="text-[13px] text-muted">{cw(`courseHint${kind}`)}</p>
         </fieldset>

@@ -7,7 +7,7 @@ import { managerMessages } from "@/i18n/manager";
 import { teilLevelsStock } from "@/lib/exam/teil/stock";
 import { teilParts } from "@/lib/exam/teil/template";
 import type { TeilFormat, TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
-import { TeilCourseKindChoice, TeilModulePicker, TeilPlanLines } from "./teil-modules";
+import { TeilModulePicker, TeilPlanLines } from "./teil-modules";
 
 // The real provider types `children` as required, which createElement's third argument cannot satisfy.
 const Provider = NextIntlClientProvider as unknown as FC<{ locale: string; messages: Record<string, unknown>; timeZone?: string; children?: ReactNode }>;
@@ -114,21 +114,5 @@ describe("the summary lines per level", () => {
     expect(lines("de", none)).toContain("C1 · 1 Lernende/r: keine Einladung möglich, leer: Lesen 1");
     const chosen = teilLevelPlans({ target: teilTargetOf("level-check", null)!, levels: ["B1"], request: { modules: ["L"], preferOld: true }, stock: teilLevelsStock(sets("B1", [["L1", "MATCH"], ["L2", "MATCH"], ["L3", "TF"], ["L3", "MC3"]])) });
     expect(lines("en", chosen)).toContain("B1 · 1 student: previous exam (your choice)");
-  });
-});
-
-describe("the course test choice with the C1 Abschlusstest", () => {
-  const kinds = (kind: "INTERIM" | "FINAL" | null, course: Parameters<typeof TeilCourseKindChoice>[0]["course"] = null) =>
-    render("de", createElement(TeilCourseKindChoice, { kind, course, onKind: noop, onCourse: noop, onFinalC1: noop }));
-
-  it("adds C1 to the Abschlusstest's courses only", () => {
-    expect(inputs(kinds("FINAL"), "invite-course").map((r) => r.value)).toEqual(["A1", "A2", "B1", "B2", "C1"]);
-    expect(inputs(kinds("INTERIM"), "invite-course").map((r) => r.value)).toEqual(["A1.1", "A2.1", "B1.1", "B2.1"]);
-    expect(inputs(kinds(null), "invite-course")).toEqual([]);
-  });
-
-  it("marks C1 when it is the choice, and only C1", () => {
-    expect(inputs(kinds("FINAL", "C1"), "invite-course").filter((r) => r.checked).map((r) => r.value)).toEqual(["C1"]);
-    expect(inputs(kinds("FINAL", "B1"), "invite-course").filter((r) => r.checked).map((r) => r.value)).toEqual(["B1"]);
   });
 });

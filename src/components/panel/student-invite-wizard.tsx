@@ -32,8 +32,8 @@ import { teilApplies, teilDefaultModules, teilLevelPlans, teilListLevels, teilRo
 import { flowJourney } from "@/components/manager/flow-model";
 import { GuidedFlow, useFlowStep, type FlowStep } from "@/components/manager/guided-flow";
 import { SummaryRows } from "@/components/manager/summary-rows";
-import { CourseFormPicker } from "@/components/panel/course/invite-choice";
-import { TeilCourseKindChoice, TeilModulePicker, TeilPlanLines, TEIL_FINAL_EXTRA_LEVEL } from "@/components/panel/invite/teil-modules";
+import { CourseFormPicker, CourseKindChoice, TEIL_FINAL_EXTRA_LEVEL } from "@/components/panel/course/invite-choice";
+import { TeilModulePicker, TeilPlanLines } from "@/components/panel/invite/teil-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -536,7 +536,7 @@ export function StudentInviteWizard({
   // Course tests: the two kinds as cards, then (once a kind is picked, right under it) the course. No claimed level: a course test is scored by points. The Abschlusstest also offers C1, which only the Teil exam has.
   const chosenCourse = courseKeyOfChoice(choice);
   const courseGroup = options.some((o) => o.group === "course") ? (
-    <TeilCourseKindChoice
+    <CourseKindChoice
       kind={courseKind}
       course={choice === TEIL_FINAL_CHOICE ? TEIL_FINAL_EXTRA_LEVEL : chosenCourse}
       onKind={(kind) =>
