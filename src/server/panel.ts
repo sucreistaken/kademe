@@ -30,6 +30,7 @@ import type { BankCount } from "@/lib/exam/blueprint";
 import { foldCourseCounts } from "@/lib/exam/course/coverage";
 import { C_TEST_SKILL_TAG, CLOZE_SKILL_TAG, OPEN_CLOZE_SKILL_TAG, WORD_BANK_SKILL_TAG } from "@/lib/exam/types";
 import { enabledSections } from "@/lib/exam/blueprint";
+import { answerMediaIds } from "@/lib/exam/dialog-answer";
 import type { Cefr, ExamMode, ResultLevel, Section } from "@/lib/exam/types";
 import { isUncertainResult } from "@/lib/exam/result";
 import { getStorage } from "@/lib/storage";
@@ -257,7 +258,8 @@ export async function loadResultView(orgId: string, assessmentId: string) {
   const resultRevs = head.result
     ? await db.select().from(examResultRevisions).where(eq(examResultRevisions.resultId, head.result.id)).orderBy(desc(examResultRevisions.at))
     : [];
-  const mediaIds = responses.map((r) => r.answer?.mediaAssetId).filter((x): x is string => !!x);
+  // Every recording an answer holds: a monologue's, and each turn's of a dialogue (plan 2026-12-04 step 6, P4.1).
+  const mediaIds = [...new Set(responses.flatMap((r) => answerMediaIds(r.answer)))];
   const media = mediaIds.length ? await db.select().from(mediaAssets).where(inArray(mediaAssets.id, mediaIds)) : [];
   const trans = mediaIds.length ? await db.select().from(transcripts).where(inArray(transcripts.mediaAssetId, mediaIds)) : [];
   const storage = getStorage();
