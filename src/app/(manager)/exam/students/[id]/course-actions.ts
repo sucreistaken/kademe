@@ -30,6 +30,7 @@ import {
   type GradedSection,
 } from "@/components/panel/course/grading-model";
 import type { CommonWritingError, CoursePoints } from "@/lib/exam/course/types";
+import { resolvedTeil } from "@/lib/exam/teil/config";
 import { recomputeResult } from "@/lib/exam-results";
 import { withQuery } from "@/lib/redirect";
 import { requireUser } from "@/server/session";
@@ -57,6 +58,7 @@ async function courseGradingInOrg(gradingId: string, orgId: string) {
       attemptId: sectionRuns.attemptId,
       assessmentId: assessments.id,
       mode: examAssessments.mode,
+      config: examAssessments.blueprintSnapshot,
       ended: sql<boolean>`(${attempts.completedAt} is not null or ${attempts.terminatedAt} is not null)`,
       final: sql<boolean>`exists (select 1 from ${examResults} where ${examResults.attemptId} = ${attempts.id} and ${examResults.status} = 'FINAL')`,
     })
@@ -72,7 +74,7 @@ async function courseGradingInOrg(gradingId: string, orgId: string) {
 
 async function courseResultInOrg(assessmentId: string, orgId: string) {
   const [row] = await db
-    .select({ result: examResults, attempt: attempts, mode: examAssessments.mode })
+    .select({ result: examResults, attempt: attempts, mode: examAssessments.mode, config: examAssessments.blueprintSnapshot })
     .from(assessments)
     .innerJoin(attempts, eq(attempts.assessmentId, assessments.id))
     .innerJoin(examAssessments, eq(examAssessments.assessmentId, assessments.id))
@@ -90,7 +92,8 @@ type GradingRow = NonNullable<Awaited<ReturnType<typeof courseGradingInOrg>>>;
 async function openCourseGrading(formData: FormData, orgId: string, tab: string): Promise<GradingRow & { section: GradedSection }> {
   const row = await courseGradingInOrg(String(formData.get("gradingId")), orgId);
   if (!row) return redirect("/exam/students");
-  if (row.mode !== "COURSE_TEST" || !isGradedSection(row.section)) return redirect(back(row.assessmentId, tab));
+  // A Teil final is a COURSE_TEST too, graded in Teil bands by its own actions (teil-actions.ts).
+  if (row.mode !== "COURSE_TEST" || resolvedTeil(row.config) || !isGradedSection(row.section)) return redirect(back(row.assessmentId, tab));
   // A final result is frozen; a running exam is not graded yet.
   if (row.final || !row.ended) return redirect(back(row.assessmentId, tab));
   return { ...row, section: row.section };
@@ -276,7 +279,7 @@ export async function overrideCourseOutcome(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim();
   const row = await courseResultInOrg(assessmentId, user.orgId);
   if (!row?.result) redirect("/exam/students");
-  if (row.mode !== "COURSE_TEST" || row.result.status === "FINAL") redirect(back(assessmentId));
+  if (row.mode !== "COURSE_TEST" || resolvedTeil(row.config) || row.result.status === "FINAL") redirect(back(assessmentId));
   if ((outcome !== "PASS" && outcome !== "FAIL") || !reasonOk(reason)) redirect(withQuery(back(assessmentId), { error: "reason" }));
   const before = courseOutcomeOverrideOf(row.result.skillOverrides)?.outcome ?? row.result.computed?.course?.outcome ?? null;
   const now = new Date();

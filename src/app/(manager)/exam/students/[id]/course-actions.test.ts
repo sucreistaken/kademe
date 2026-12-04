@@ -3,6 +3,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { auditLogs, examResultRevisions, examResults, responseGradingRevisions, responseGradings } from "@/db/schema";
 import { SPEAKING_CRITERIA, WRITING_CRITERIA, type CourseRubricProposal } from "@/lib/exam/course/types";
+import { freezeTeil } from "@/lib/exam/teil/config";
 
 /**
  * The course test's grading actions: confirm the AI's rubric points, set the
@@ -15,6 +16,8 @@ type Write = { kind: "update" | "insert"; table: unknown; values: Record<string,
 const store = {
   solution: "LANGUAGE_EXAM" as Solution,
   mode: "COURSE_TEST" as string,
+  /** The invitation's snapshot: a Teil final is a COURSE_TEST too, with `teil` frozen in. */
+  config: {} as Record<string, unknown>,
   section: "WRITING" as string,
   ended: true,
   final: false,
@@ -37,6 +40,7 @@ const row = () => ({
   attemptId: "t1",
   assessmentId: "a1",
   mode: store.mode,
+  config: store.config,
   ended: store.ended,
   final: store.final,
   result: store.result,
@@ -122,10 +126,22 @@ const on = (table: unknown, kind: Write["kind"]) => writes.filter((w) => w.table
 beforeEach(() => {
   writes.length = 0;
   calls.mockClear();
-  Object.assign(store, { solution: "LANGUAGE_EXAM", mode: "COURSE_TEST", section: "WRITING", ended: true, final: false, grading: grading(), result: { id: "r1", status: "AWAITING_REVIEW", skillOverrides: {}, computed: { course: { outcome: "PASS" } } } });
+  Object.assign(store, { solution: "LANGUAGE_EXAM", mode: "COURSE_TEST", config: {}, section: "WRITING", ended: true, final: false, grading: grading(), result: { id: "r1", status: "AWAITING_REVIEW", skillOverrides: {}, computed: { course: { outcome: "PASS" } } } });
 });
 
 const redirects = (run: () => Promise<void>) => run().then(() => "no redirect", (e: Error) => e.message);
+
+describe("a Teil final (a COURSE_TEST graded in Teil bands)", () => {
+  it("is left to the Teil actions: no course points, no course outcome written", async () => {
+    store.config = { teil: freezeTeil("FINAL", "B1", ["W", "S"]) };
+    expect(await redirects(() => confirmCourseGrading(form({ gradingId: "g1", tab: "WRITING" })))).toBe("REDIRECT /exam/students/a1?tab=WRITING");
+    const points = Object.fromEntries(WRITING_CRITERIA.map((id) => [`points.${id}`, "1"]));
+    expect(await redirects(() => setCourseGradingPoints(form({ gradingId: "g1", tab: "WRITING", ...points, reason: "anders bewertet" })))).toBe("REDIRECT /exam/students/a1?tab=WRITING");
+    expect(await redirects(() => overrideCourseOutcome(form({ assessmentId: "a1", outcome: "FAIL", reason: "Anwesenheit zu gering" })))).toBe("REDIRECT /exam/students/a1");
+    expect(writes).toEqual([]);
+    expect(calls).not.toHaveBeenCalledWith("recomputeResult", expect.anything());
+  });
+});
 
 describe("confirmCourseGrading", () => {
   it("copies the AI's points and boxes into course_points as CONFIRMED by the teacher, with a revision, an audit row and a recompute", async () => {
