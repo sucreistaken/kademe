@@ -5,12 +5,14 @@ import { PageHead } from "@/components/panel/bits";
 import { BankItemList } from "@/components/panel/bank-item-list";
 import { bankTypeKey } from "@/components/panel/bank-type";
 import { GenerateForm } from "@/components/panel/generate-form";
+import { BankViewSwitch } from "@/components/panel/teil-bank/switch";
 import { db } from "@/db";
 import { items, stimuli } from "@/db/schema";
 import { can } from "@/lib/authorize";
 import { isWithin, withinOf, withinRange, type Within } from "@/lib/exam/difficulty";
 import { CEFR_LEVELS, SECTIONS, type Cefr, type Section } from "@/lib/exam/types";
 import { bankCounts } from "@/server/panel";
+import { openTeilReviewCount } from "@/server/teil-review";
 import { bankItem } from "./bank-scope";
 import { requireUser } from "@/server/session";
 import { managerLocale } from "@/i18n/manager-locale";
@@ -45,6 +47,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
   const within = isWithin(sp.d) ? sp.d : null;
   const limit = Math.min(MAX_ROWS, Math.max(1, Math.floor(Number(sp.limit)) || PAGE));
   const counts = await bankCounts(user.orgId);
+  const openTeilSets = await openTeilReviewCount(user.orgId);
   const where = and(
     bankItem(user.orgId),
     eq(items.status, TABS[tab]),
@@ -89,6 +92,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
           ) : null
         }
       />
+      <BankViewSwitch active="items" openCount={openTeilSets} t={t} />
 
       <Card className="mt-6 overflow-x-auto p-5">
         <div className="text-[13px] font-semibold text-ink">{t("bank.coverage")}</div>
