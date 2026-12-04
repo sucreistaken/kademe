@@ -18,7 +18,8 @@ import { enabledSections } from "@/lib/exam/blueprint";
 import { medianLevel } from "@/lib/exam/cefr";
 import { gradeAnswer, gradeCourseAnswer, gradeTeilAnswer, RULE_MODEL, type GradingJob } from "@/lib/exam/grade-answer";
 import { ruleProposal } from "@/lib/exam/grading-rules";
-import { DEFAULT_RATIONALE_LOCALE, GRADING_CALL_OPTIONS, GRADING_JSON_SCHEMA, speakingMetrics, type TimedWord } from "@/lib/exam/grading";
+import { answerMediaIds, hasDialogAnswer } from "@/lib/exam/dialog-answer";
+import { DEFAULT_RATIONALE_LOCALE, GRADING_CALL_OPTIONS, GRADING_JSON_SCHEMA, speakingMetrics, type SpeakingMetrics, type TimedWord } from "@/lib/exam/grading";
 import { sectionChance } from "@/lib/exam/chance";
 import { buildCourseComputed } from "@/lib/exam/course/computed";
 import { effectiveCourseOutcome } from "@/lib/exam/course/decisions";
@@ -28,11 +29,12 @@ import { hasAnswer } from "@/lib/exam/item-scoring";
 import { autoFinalizes, computeResult, type Decider, type SectionEvidence } from "@/lib/exam/result";
 import { buildTeilComputed } from "@/lib/exam/teil/computed";
 import { resolvedTeil, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { dialogExchange, type DialogExchangeTurn } from "@/lib/exam/teil/dialog";
 import { isTeilProductiveScoring } from "@/lib/exam/teil/rubric";
 import { teilEmptyProposal, teilRubricSchema, type TeilRubricJob } from "@/lib/exam/teil/rubric-grading";
 import { reachedAnswerCap, verificationBands, type TaskEvidence } from "@/lib/exam/verification";
 import { writingLength, writingLengthFields } from "@/lib/exam/writing-length";
-import { isObjectiveSection, type Cefr, type ItemAnswer, type ItemSnapshot, type ProductiveSection, type ResultLevel, type Section } from "@/lib/exam/types";
+import { isObjectiveSection, type Cefr, type DialogKey, type ItemAnswer, type ItemSnapshot, type ProductiveSection, type ResultLevel, type Section } from "@/lib/exam/types";
 import { enqueueGrading } from "@/lib/queue";
 import { loadAcceptances } from "@/server/result-review";
 
@@ -104,6 +106,11 @@ export async function openGradings(sectionRunId: string) {
         .onConflictDoNothing();
       continue;
     }
+    if (teil && dialogKeyOf(snap) && (await dialogRecordingLost(r.id, r.answer ?? null))) {
+      // A turn's recording did not arrive: the teacher decides, never a proposal without that turn (review focus 3).
+      await db.insert(responseGradings).values({ itemResponseId: r.id, taskLevel: snap.level, status: "AI_FAILED", aiError: RECORDING_NOT_ATTACHED_ERROR }).onConflictDoNothing();
+      continue;
+    }
     const [grading] = await db
       .insert(responseGradings)
       .values({ itemResponseId: r.id, taskLevel: snap.level, status: "PENDING" })
@@ -124,6 +131,29 @@ export const TEIL_PART_MISSING_ERROR = "Teil task without its part: the snapshot
  */
 export const RECORDING_NOT_ATTACHED_ERROR = "recording not attached: the upload had not finished or failed when the section closed";
 
+/** The script of a dialogue item (plan 2026-12-04 step 6), or null for every other item. */
+function dialogKeyOf(snap: ItemSnapshot): DialogKey | null {
+  // `key?.`: snapshots of old tests and fixtures may lack a key; a dialogue always has one.
+  return snap.key?.kind === "DIALOG" ? snap.key : null;
+}
+
+/**
+ * True when a dialogue turn's recording was started but is not attached and the turn has no answer instead (no other
+ * recording, no typed text): the upload had not finished or failed when the section closed. A take that failed on a
+ * turn answered otherwise is no loss. Such a dialogue goes to the teacher as AI_FAILED instead of being graded without
+ * that turn; the recording that still arrives reopens it (`reopenGradingForMedia`).
+ */
+async function dialogRecordingLost(itemResponseId: string, answer: ItemAnswer | null): Promise<boolean> {
+  const started = await db.select({ id: mediaAssets.id, dialogTurn: mediaAssets.dialogTurn }).from(mediaAssets).where(eq(mediaAssets.itemResponseId, itemResponseId));
+  const attached = new Set(answerMediaIds(answer));
+  return started.some((asset) => {
+    if (attached.has(asset.id)) return false;
+    if (typeof asset.dialogTurn !== "number") return true;
+    const turn = answer?.turns?.[asset.dialogTurn];
+    return !turn?.mediaAssetId && !turn?.text?.trim();
+  });
+}
+
 /** The frozen part a Teil item fills, when it is a writing or speaking part of this exam. */
 function teilTaskPart(teil: ResolvedTeilConfig, snap: ItemSnapshot) {
   const part = teil.parts.find((p) => p.id === snap.teil?.part);
@@ -133,7 +163,9 @@ function teilTaskPart(teil: ResolvedTeilConfig, snap: ItemSnapshot) {
 /**
  * A Teil writing or speaking task with no answer (plan P2.3): band 0 in every criterion by rule, for the teacher to
  * confirm. Not when a recording was started for it and is not attached: that is a failed or late upload, which goes
- * to the teacher as AI_FAILED, never as a zero.
+ * to the teacher as AI_FAILED, never as a zero. A dialogue with no answered turn takes the same path: every turn closed
+ * without anything (or never reached) and no recording is the rule's zero; a turn's recording started and not attached
+ * is AI_FAILED (step 6, P2.2).
  */
 async function openEmptyTeilGrading(itemResponseId: string, snap: ItemSnapshot, teil: ResolvedTeilConfig) {
   const failed = async (aiError: string) =>
@@ -157,11 +189,16 @@ async function openEmptyTeilGrading(itemResponseId: string, snap: ItemSnapshot, 
     .onConflictDoNothing();
 }
 
-/** Writing is ready at once; a spoken answer needs its transcript first. */
+/**
+ * Writing is ready at once; a spoken answer needs its transcript first. A dialogue is ready when some turn is answered
+ * and every recorded turn has its transcript (typed and empty turns need none).
+ */
 async function gradingInputReady(itemResponseId: string): Promise<boolean> {
   const [r] = await db.select().from(itemResponses).where(eq(itemResponses.id, itemResponseId));
   if (!r) return false;
   if (r.itemSnapshot.type === "WRITING_PROMPT") return true;
+  const dialog = dialogKeyOf(r.itemSnapshot);
+  if (dialog) return hasDialogAnswer(r.answer) && (await dialogAnswerText(dialog, r.answer ?? null)) !== null;
   if (r.answer?.usedTextAlternative && r.answer.text?.trim()) return true;
   if (!r.answer?.mediaAssetId) return false;
   const [t] = await db
@@ -207,6 +244,8 @@ export const NO_TRANSCRIPT_ERROR = "no transcript: the recording could not be tr
  * Called by the transcription job once a recording has a transcript (an empty one too: a recording with
  * no speech in it is graded, by rule, as A0). A grading closed for want of a transcript is reopened by
  * a transcript that arrives after all, unless a teacher has decided on it meanwhile (that is no longer AI_FAILED).
+ * A dialogue turn's transcript queues the grading only once the whole exchange is ready (`gradingInputReady`): each
+ * turn's transcript calls this, and the grading runs once on the whole exchange.
  */
 export async function gradeAfterTranscript(mediaAssetId: string) {
   const [asset] = await db.select().from(mediaAssets).where(eq(mediaAssets.id, mediaAssetId));
@@ -225,7 +264,9 @@ export async function gradeAfterTranscript(mediaAssetId: string) {
     .select()
     .from(responseGradings)
     .where(and(eq(responseGradings.itemResponseId, asset.itemResponseId), eq(responseGradings.status, "PENDING")));
-  if (grading) await enqueueGrading(grading.id);
+  if (!grading) return;
+  if (typeof asset.dialogTurn === "number" && !(await gradingInputReady(asset.itemResponseId))) return;
+  await enqueueGrading(grading.id);
 }
 
 /** Safety net for the cron: pending gradings whose input is ready but that no queue job holds. */
@@ -251,15 +292,20 @@ export async function findUngraded(limit = 20) {
  * This is deliberately not an A0. A failed transcription (provider down, bad key, unreadable file,
  * a file that is not audio) says nothing about the candidate's German. Only a transcript that came
  * back successfully with no speech in it is A0, and that one exists as a row and is graded by rule.
+ * A dialogue's recordings are its turns' (`answer.turns[k].mediaAssetId`): one stuck turn closes the whole grading.
  * Returns how many gradings were closed.
  */
 export async function failGradingsWithoutTranscript(recordedBefore: Date, limit = 50): Promise<number> {
+  // A dialogue with two stuck turns comes twice; the second update finds it no longer PENDING and is not counted.
   const stuck = await db
     .select({ id: responseGradings.id, attemptId: sectionRuns.attemptId })
     .from(responseGradings)
     .innerJoin(itemResponses, eq(itemResponses.id, responseGradings.itemResponseId))
     .innerJoin(sectionRuns, eq(sectionRuns.id, itemResponses.sectionRunId))
-    .innerJoin(mediaAssets, sql`${mediaAssets.id}::text = ${itemResponses.answer}->>'mediaAssetId'`)
+    .innerJoin(
+      mediaAssets,
+      sql`(${mediaAssets.id}::text = ${itemResponses.answer}->>'mediaAssetId' or ${itemResponses.answer}->'turns' @> jsonb_build_array(jsonb_build_object('mediaAssetId', ${mediaAssets.id}::text)))`,
+    )
     .where(
       and(
         eq(responseGradings.status, "PENDING"),
@@ -488,15 +534,87 @@ async function runCourseGrading(gradingId: string, row: CourseGradingContext): P
 }
 
 /**
+ * What a Teil answer says (`teilAnswerText`). A dialogue adds its `exchange` (the lines that played and the answers,
+ * turn by turn) and its `metrics`, measured per turn (`dialogSpeakingMetrics`).
+ */
+export type TeilAnswerText = { text: string; words: TimedWord[]; durationMs: number; exchange?: DialogExchangeTurn[]; metrics?: SpeakingMetrics };
+
+/**
  * What a Teil writing or speaking answer says, the one place the grading reads it from (plan P2.4; step 6 joins a
  * dialogue's turns here): the written text, or the transcript with its word timings and the recording's length, or the
  * text typed when recording failed. Null while a recording has no transcript yet.
  */
-export async function teilAnswerText(response: { itemSnapshot: ItemSnapshot; answer: ItemAnswer | null }): Promise<{ text: string; words: TimedWord[]; durationMs: number } | null> {
+export async function teilAnswerText(response: { itemSnapshot: ItemSnapshot; answer: ItemAnswer | null }): Promise<TeilAnswerText | null> {
   const answer = response.answer ?? {};
   if (response.itemSnapshot.content.kind === "WRITING") return { text: answer.text ?? "", words: [], durationMs: 0 };
+  const dialog = dialogKeyOf(response.itemSnapshot);
+  if (dialog) return dialogAnswerText(dialog, response.answer);
   const spoken = await spokenAnswer(answer);
   return spoken ? { text: spoken.source, words: spoken.words, durationMs: spoken.durationMs } : null;
+}
+
+/**
+ * A dialogue's answer (plan 2026-12-04 step 6, P2.1): the transcripts of every turn's recording, laid out as the
+ * exchange. Null while a recorded turn has no transcript. `text` is the candidate's turns only, joined by line breaks
+ * (typed text included, empty turns left out); `words` are the recorded turns' words, each turn shifted by the earlier
+ * turns' durations; `durationMs` is the sum of the recordings' lengths.
+ */
+async function dialogAnswerText(key: DialogKey, answer: ItemAnswer | null): Promise<TeilAnswerText | null> {
+  const ids = answerMediaIds(answer);
+  const rows = ids.length
+    ? await db
+        .select({ mediaAssetId: transcripts.mediaAssetId, text: transcripts.text, words: transcripts.words, durationMs: mediaAssets.durationMs })
+        .from(transcripts)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, transcripts.mediaAssetId))
+        .where(inArray(transcripts.mediaAssetId, ids))
+    : [];
+  const recorded = new Map(
+    rows.map((t) => {
+      const words = t.words ?? [];
+      return [t.mediaAssetId, { text: t.text, words, durationMs: t.durationMs ?? (words.length ? words[words.length - 1].endMs : 0) }] as const;
+    }),
+  );
+  const { turns, complete } = dialogExchange(key, answer, (id) => recorded.get(id) ?? null);
+  if (!complete) return null;
+  const timed = turns.flatMap((t) => {
+    const r = t.mediaAssetId ? recorded.get(t.mediaAssetId) : undefined;
+    return r ? [{ words: r.words, durationMs: r.durationMs }] : [];
+  });
+  const words: TimedWord[] = [];
+  let offset = 0;
+  for (const t of timed) {
+    for (const w of t.words) words.push({ ...w, startMs: w.startMs + offset, endMs: w.endMs + offset });
+    offset += t.durationMs;
+  }
+  return {
+    text: turns
+      .filter((t) => !t.empty)
+      .map((t) => t.answer.trim())
+      .join("\n"),
+    words,
+    durationMs: offset,
+    exchange: turns,
+    metrics: dialogSpeakingMetrics(timed),
+  };
+}
+
+/**
+ * The speaking metrics of a dialogue's recorded turns: each turn's words laid right after the previous turn's last
+ * word, so the time between two turns (the end of one recording, the partner's line, the start of the next) is no pause
+ * of the candidate, while the pauses inside a turn, the words per minute (over the recordings' total length) and the
+ * share of speech stay as they were measured.
+ */
+export function dialogSpeakingMetrics(turns: ReadonlyArray<{ words: readonly TimedWord[]; durationMs: number }>): SpeakingMetrics {
+  const packed: TimedWord[] = [];
+  let cursor = 0;
+  for (const t of turns) {
+    const spoken = t.words.filter((w) => w.text.trim().length > 0 && w.endMs >= w.startMs);
+    if (spoken.length === 0) continue;
+    const shift = cursor - Math.min(...spoken.map((w) => w.startMs));
+    for (const w of spoken) packed.push({ text: w.text, startMs: w.startMs + shift, endMs: w.endMs + shift });
+    cursor = Math.max(...packed.map((w) => w.endMs));
+  }
+  return speakingMetrics(packed, turns.reduce((sum, t) => sum + t.durationMs, 0));
 }
 
 /**
@@ -518,6 +636,8 @@ async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil
   };
   const part = teilTaskPart(teil, snap);
   if (!part) return failed(TEIL_PART_MISSING_ERROR);
+  // A dialogue reopened by one late recording while another turn's recording is still missing goes back to the teacher.
+  if (dialogKeyOf(snap) && (await dialogRecordingLost(row.response.id, row.response.answer ?? null))) return failed(RECORDING_NOT_ATTACHED_ERROR);
 
   const stimulusImages = snap.stimulus?.images ?? [];
   const contentImages = snap.content.kind === "WRITING" || snap.content.kind === "SPEAKING" ? (snap.content.images ?? []) : [];
@@ -540,14 +660,22 @@ async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil
     job = { section: "WRITING", ...base, ...writingLengthFields(snap.content), text: spoken.text };
   } else if (snap.content.kind === "SPEAKING") {
     const steps = snap.content.steps?.map((s) => s.text);
+    const exchange = spoken.exchange;
     job = {
       section: "SPEAKING",
       ...base,
       ...(steps?.length ? { steps } : {}),
       answerSeconds: snap.content.answerSeconds,
       transcript: spoken.text,
-      metrics: speakingMetrics(spoken.words, spoken.durationMs),
-      typed: !!answer.usedTextAlternative,
+      metrics: spoken.metrics ?? speakingMetrics(spoken.words, spoken.durationMs),
+      // A dialogue counts as typed only when no turn was recorded: then there is no sound and no timing at all.
+      typed: exchange ? exchange.every((t) => t.mediaAssetId === null) && exchange.some((t) => t.typed) : !!answer.usedTextAlternative,
+      ...(exchange
+        ? {
+            exchange: exchange.map((t) => ({ partner: t.partner, answer: t.answer, typed: t.typed, empty: t.empty })),
+            ...(snap.content.dialog?.partner ? { partnerName: snap.content.dialog.partner } : {}),
+          }
+        : {}),
     };
   } else {
     return failed(TEIL_PART_MISSING_ERROR);
