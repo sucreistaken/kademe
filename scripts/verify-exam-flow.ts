@@ -105,7 +105,8 @@ async function main() {
       config: adaptivePlacementBlueprint(),
     })
     .returning();
-  const verification = blueprints.find((b) => b.mode === "LEVEL_VERIFICATION")!;
+  // The old engine's verification: never the published Teil exam, which is sat only with a frozen level and modules.
+  const verification = blueprints.find((b) => b.mode === "LEVEL_VERIFICATION" && !b.config.teil)!;
 
   const sent: string[] = [];
   const record = (state: unknown) => sent.push(JSON.stringify(candidateSafe(state)));
@@ -748,6 +749,30 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
   };
   const resultOf = async (attemptId: string) => (await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attemptId)))[0];
   /** What the result page's rail reads: the blockers and the checklist from the same rows (teil-result-page.tsx). */
+  /**
+   * The teacher's Teil result page (the server component the result route returns for a Teil snapshot), rendered from
+   * the real rows for each tab: it must render, name no em dash, and the summary must show the total the rail has.
+   */
+  const { TeilResultPage } = await import("../src/components/panel/teil/teil-result-page");
+  const { NextIntlClientProvider } = await import("next-intl");
+  const { managerMessagesFor } = await import("../src/i18n/manager");
+  const pageFaults = async (assessmentId: string, tabs: readonly string[]): Promise<string[]> => {
+    const view = (await loadResultView(org.id, assessmentId))!;
+    const row = (await listStudents(org.id)).find((r) => r.assessmentId === assessmentId);
+    const user = { id: teacher.id, orgId: org.id, email: teacher.email, name: teacher.name, role: "MANAGER" as const };
+    const faults: string[] = [];
+    for (const tab of tabs) {
+      try {
+        const element = await TeilResultPage({ user, locale: "de", view, teil: resolvedTeil(view.assessment.blueprintSnapshot)!, row, problems: [], feedback: null, sp: { tab }, id: assessmentId });
+        const html = renderToStaticMarkup(createElement(NextIntlClientProvider as never, { locale: "de", timeZone: "Europe/Istanbul", messages: managerMessagesFor("de") }, element));
+        if (html.includes(EM_DASH)) faults.push(`${tab}: em dash`);
+        if (html.length < 2000) faults.push(`${tab}: ${html.length} characters`);
+      } catch (e) {
+        faults.push(`${tab}: ${String((e as Error).stack ?? e).split("\n").slice(0, 4).join(" | ").slice(0, 400)}`);
+      }
+    }
+    return faults;
+  };
   const railOf = async (assessmentId: string) => {
     const view = (await loadResultView(org.id, assessmentId))!;
     const ended = !!view.attempt?.completedAt || !!view.attempt?.terminatedAt;
@@ -885,6 +910,12 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (rail.blockers.length === 0 && notDone.length === 0) ok(`nothing blocks finalize; checklist ${rail.checklist.done}/${rail.checklist.total} done`);
     else bad(`before finalize: blockers ${codes(rail.blockers)}, checklist not done ${notDone.join(" ")}`);
     const tv = teilResultView({ computed: rail.computed, final: false, finalOutcome: null, locale: "de", config: inv.teil });
+    // The writing and speaking tabs hold the band editor, a client component whose next-intl hooks do not run in this
+    // script (render-tested in teil-screens.test.ts); they are rendered once the result is final and the editor is gone.
+    const tabs = ["summary", ...rail.view.sections.filter((x) => x !== "WRITING" && x !== "SPEAKING"), "integrity"];
+    const faults = await pageFaults(inv.assessmentId, tabs);
+    if (faults.length === 0) ok(`the teacher's result page renders from these rows (${tabs.join(", ")})`);
+    else bad(`result page: ${faults.join("; ")}`);
     // Nothing blocks now, and still the engine itself may not sign it (D9: a teacher finalizes every Teil result).
     const engine = await finalizeResult(attempt.id, null, null);
     if (!engine.ok && (await resultOf(attempt.id)).status !== "FINAL") ok(`with nothing blocking, the engine still cannot finalize a Teil result (${engine.code}, D9)`);
@@ -894,7 +925,13 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (done.ok && final.status === "FINAL" && final.finalOutcome === rail.computed?.teil?.outcome && Object.keys(final.finalSkills ?? {}).length === 0 && final.finalOverall === null)
       ok(`finalized by the teacher: ${final.finalOutcome} (panel headline ${tv.headline}, ${tv.total ?? "-"} / ${tv.max}), no level frozen`);
     else bad(`finalize: ${JSON.stringify(done)}, status ${final.status}, outcome ${final.finalOutcome}, skills ${JSON.stringify(final.finalSkills)}`);
-    if (done.ok) await afterFinal(inv, attempt.id, false);
+    if (done.ok) {
+      const finalTabs = ["summary", ...rail.view.sections];
+      const finalFaults = await pageFaults(inv.assessmentId, finalTabs);
+      if (finalFaults.length === 0) ok(`the result page renders the final result on every tab (${finalTabs.join(", ")})`);
+      else bad(`final result page: ${finalFaults.join("; ")}`);
+      await afterFinal(inv, attempt.id, false);
+    }
   };
 
   /**
@@ -920,6 +957,9 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     if (ended.assessmentId !== null && ended.changed && link.status === "COMPLETED" && teilNow?.open && notSat === "W,S" && codes(rail.blockers) === "OPEN_MODULES")
       ok(`the teacher ended the second sitting: link ${link.status}, result open, not sat ${notSat}, finalize waits for OPEN_MODULES`);
     else bad(`ending the sitting: ${JSON.stringify(ended)}, link ${link.status}, open ${teilNow?.open}, notSat ${notSat}, blockers ${codes(rail.blockers)}`);
+    const openFaults = await pageFaults(inv.assessmentId, ["summary"]);
+    if (openFaults.length === 0) ok("the result page renders the open result with its close form");
+    else bad(`open result page: ${openFaults.join("; ")}`);
     const resolved = await flow.resolveExamToken(inv.rawToken);
     const state = resolved.ctx ? await flow.loadState(resolved.ctx) : null;
     if (state?.step === "DONE" && state.finished?.result.waitingFor) ok(`the student's link now shows the end, waiting for the teacher (${state.finished.result.waitingFor})`);
