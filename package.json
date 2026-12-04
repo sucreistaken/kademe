@@ -12,6 +12,8 @@
     "teil:report": "tsx scripts/teil-report.ts",
     "teil:audit": "tsx scripts/teil-audit.ts",
     "teil:tts": "tsx scripts/teil-tts.ts",
+    "teil:dialog-blind": "tsx scripts/teil-dialog-blind.ts",
+    "teil:dialog-check": "tsx scripts/teil-dialog-check.ts",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
