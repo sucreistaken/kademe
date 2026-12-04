@@ -36,8 +36,12 @@ export type CoverageCell =
       empty: boolean;
       /** Under the first AI target (3): the count carries "/3", in ink, no colour. */
       belowTarget: boolean;
+      /** Under the target (3) or empty: the cell gets the yellow-soft warning fill and is listed among the gaps. */
+      gap: boolean;
       /** "R 2 · AI 1": the sources of the component that limits the count. */
       sources: string;
+      /** The source line and "+n" in full words, for its tooltip: "Resmi 2, AI 1, 1 sunulmuyor". */
+      sourcesTitle: string;
       /** Sets in the bank the draw cannot serve ("+n"). */
       extra: number;
       href: string;
@@ -74,6 +78,14 @@ const sourceLine = (t: T, bySource: Partial<Record<TeilSetSource, number>>) =>
     .map((s) => `${t(`teilBank.sourceShort${s}`)} ${bySource[s]}`)
     .join(" · ");
 
+/** The sources and the unserved count in full words, first letter capitalised: "Resmi 1, yayınevi 7, 7 sunulmuyor". */
+const sourceWords = (t: T, locale: PanelLocale, bySource: Partial<Record<TeilSetSource, number>>, extra: number) => {
+  const words = SOURCES.filter((s) => (bySource[s] ?? 0) > 0).map((s) => `${t(`teilBank.source${s}`)} ${bySource[s]}`);
+  if (extra) words.push(t("teilBank.extraLong", { n: extra }));
+  const line = words.join(", ");
+  return line ? line.charAt(0).toLocaleUpperCase(intlTag(locale)) + line.slice(1) : "";
+};
+
 const sum = (r: Partial<Record<string, number>>) => Object.values(r).reduce<number>((a, b) => a + (b ?? 0), 0);
 
 /**
@@ -89,6 +101,8 @@ export function coverageCells(coverage: TeilPartCoverage[], locale: PanelLocale,
       const row = coverage.find((r) => r.level === level && r.part === part);
       if (!row) return { kind: "NONE", level, part, label };
       if (row.deferred) return { kind: "DEFERRED", level, part, label };
+      const bySource = limiting(row).bySource;
+      const extra = sum(row.unserved);
       return {
         kind: "PART",
         level,
@@ -97,14 +111,24 @@ export function coverageCells(coverage: TeilPartCoverage[], locale: PanelLocale,
         count: row.servable,
         empty: row.servable === 0,
         belowTarget: row.servable > 0 && row.servable < TEIL_STOCK_TARGET,
-        sources: sourceLine(t, limiting(row).bySource),
-        extra: sum(row.unserved),
+        gap: row.servable < TEIL_STOCK_TARGET,
+        sources: sourceLine(t, bySource),
+        sourcesTitle: sourceWords(t, locale, bySource, extra),
+        extra,
         href: teilBankHref({ level, part, review: "ALL" }),
         selected: selected?.level === level && selected?.part === part,
         title: t("teilBank.cellTitle", { level, part: label, n: row.servable }),
       };
     }),
   );
+}
+
+/** A cell of a part the level has. */
+export type PartCell = Extract<CoverageCell, { kind: "PART" }>;
+
+/** The parts below the target, level by level (A1 first) and in module order within a level: the coverage's short view. */
+export function coverageGaps(rows: CoverageCell[][]): PartCell[] {
+  return TEIL_LEVELS.flatMap((level) => rows.flatMap((cells) => cells.filter((c): c is PartCell => c.kind === "PART" && c.level === level && c.gap)));
 }
 
 /**

@@ -15,7 +15,7 @@ import { teilPart } from "@/lib/exam/teil/template";
 import type { ItemSnapshot } from "@/lib/exam/types";
 import type { TeilReviewRow, TeilSetPreview } from "@/server/teil-review";
 import { TeilCoverageCard } from "./coverage-card";
-import { coverageCells, coverageStrip, reviewRowView, teilBankFilter, teilBankHref } from "./model";
+import { coverageCells, coverageGaps, coverageStrip, reviewRowView, teilBankFilter, teilBankHref } from "./model";
 import { TeilSetList } from "./set-list";
 import { TeilSetView } from "./set-page";
 import { teilSetPageView } from "./set-model";
@@ -78,8 +78,76 @@ describe("coverageCells", () => {
     expect(html).toContain("R 2 · AI 1");
     expect(html).toContain("boş");
     expect(html).toContain("1 /3");
-    expect(html).toContain("diyalog, henüz sunulmuyor");
+    expect(html).toContain("sunulmuyor: diyalog kısmı");
     expect(html).not.toContain("\u2014");
+  });
+});
+
+describe("coverage gaps", () => {
+  const rows = coverageCells(coverage, "tr");
+
+  it("marks the parts below the target, names their sources in full words and lists them level by level", () => {
+    const b1 = (part: string) => rows.find((r) => r[0].part === part)!.find((c) => c.level === "B1")!;
+    expect(b1("L1")).toMatchObject({ gap: false, sourcesTitle: "Resmi 2, AI 1" });
+    expect(b1("SB2")).toMatchObject({ gap: true, sourcesTitle: "AI 1" });
+    expect(b1("H1")).toMatchObject({ gap: true, sourcesTitle: "1 sunulmuyor" });
+    expect(coverageCells(coverage, "en")[0].find((c) => c.level === "B1")).toMatchObject({ sourcesTitle: "Official 2, AI 1" });
+    const gaps = coverageGaps(rows);
+    expect(gaps.every((c) => c.gap)).toBe(true);
+    expect(gaps.some((c) => c.level === "B1" && c.part === "L1")).toBe(false);
+    expect(gaps[0]).toMatchObject({ level: "A1", part: "L1" });
+    expect(gaps.map((c) => c.level)).toEqual([...gaps.map((c) => c.level)].sort());
+  });
+});
+
+describe("TeilCoverageCard", () => {
+  const card = (selected?: { level: string; part: string }) => renderToStaticMarkup(createElement(TeilCoverageCard, { rows: coverageCells(coverage, "tr", selected), t }));
+
+  it("opens on the parts below the target, level by level, and keeps the whole table behind Tüm kapsam", () => {
+    const [short, table] = card().split("<details");
+    const gaps = coverageGaps(coverageCells(coverage, "tr"));
+    expect(text(short)).toContain(`Hedefin (3 set) altındaki kısımlar: ${gaps.length}`);
+    expect(short).toMatch(/<ul aria-label="B1"[^>]*>.*Sprachbausteine 2.*?<\/ul>/);
+    expect(text(short)).toContain("Sprachbausteine 2 · 1 /3");
+    expect(short).not.toContain('aria-label="B1 Lesen 1: 3 set"');
+    // Collapsed by default, the full table inside.
+    expect(table).toMatch(/^ class="[^"]*">/);
+    expect(text(table)).toContain("Tüm kapsam");
+    expect(table).toContain("<table");
+    expect(table).toContain('aria-label="B1 Lesen 1: 3 set"');
+  });
+
+  it("opens the table while a cell is chosen", () => {
+    expect(card({ level: "B1", part: "SB2" })).toContain('<details open=""');
+  });
+
+  it("gives a part below the target the yellow-soft fill and a full part none", () => {
+    const out = card();
+    const links = (label: string) => out.match(new RegExp(`<a[^>]*aria-label="${label}"[^>]*>`, "g")) ?? [];
+    expect(links("B1 Sprachbausteine 2: 1 set")).toHaveLength(2);
+    for (const a of links("B1 Sprachbausteine 2: 1 set")) expect(a).toContain("bg-yellow-soft");
+    for (const a of links("A1 Lesen 1: 0 set")) expect(a).toContain("bg-yellow-soft");
+    expect(links("B1 Lesen 1: 3 set")).toHaveLength(1);
+    expect(links("B1 Lesen 1: 3 set")[0]).not.toContain("bg-yellow-soft");
+  });
+
+  it("reads yok for a part the level lacks, sunulmuyor for a dialogue part, and titles the source line in full words", () => {
+    const table = card().split("<details")[1];
+    expect(table).toMatch(/<td[^>]*>yok<\/td>/);
+    expect(table).toMatch(/<td[^>]*>sunulmuyor<\/td>/);
+    expect(table).not.toMatch(/<td[^>]*>-<\/td>/);
+    expect(table).toContain('title="Resmi 2, AI 1"');
+    expect(table).toContain('title="1 sunulmuyor"');
+    expect(text(table)).toContain("yok: bu seviyede böyle bir kısım yok");
+    const en = renderToStaticMarkup(createElement(TeilCoverageCard, { rows: coverageCells(coverage, "en"), t: managerT("en") }));
+    expect(en).toMatch(/<td[^>]*>n\/a<\/td>/);
+    expect(en).toMatch(/<td[^>]*>not served<\/td>/);
+    expect(text(en)).toContain("Full coverage");
+  });
+
+  it("says so when every part reaches the target", () => {
+    const full = coverageCells(coverage, "tr").map((r) => r.filter((c) => c.kind !== "PART" || !c.gap));
+    expect(text(renderToStaticMarkup(createElement(TeilCoverageCard, { rows: full.filter((r) => r.length), t })))).toContain("Her kısımda en az 3 set var.");
   });
 });
 

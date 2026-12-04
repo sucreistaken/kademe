@@ -12,9 +12,9 @@ import { requireUser } from "@/server/session";
 export const dynamic = "force-dynamic";
 
 /**
- * The bank's Teil sets (plan 2026-12-04-teil-review-list, B3): how many sets each part can draw and from where, then
- * the list, which opens on the AI sets that went live without the teacher (ledger 7). A coverage cell filters the
- * list to its part and says in one line what the part holds.
+ * The bank's Teil sets (plan 2026-12-04-teil-review-list, B3): first the list, which opens on the AI sets that went
+ * live without the teacher (ledger 7), then the coverage, which shows the parts below the target and keeps the whole
+ * table behind "Tüm kapsam". A coverage cell filters the list to its part and says in one line what the part holds.
  */
 export default async function TeilBankPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
@@ -33,9 +33,7 @@ export default async function TeilBankPage({ searchParams }: { searchParams: Pro
       <PageHead title={t("bank.title")} />
       <BankViewSwitch active="sets" openCount={openCount} t={t} />
 
-      <TeilCoverageCard rows={coverageCells(coverage, locale, { level: filter.level, part: filter.part })} t={t} />
-
-      <h2 className="mt-8 text-[15px] font-semibold text-ink">{defaultView ? t("teilBank.listTitleOpen") : t("teilBank.listTitle")}</h2>
+      <h2 className="mt-6 text-[15px] font-semibold text-ink">{defaultView ? t("teilBank.listTitleOpen") : t("teilBank.listTitle")}</h2>
       {chosen ? (
         <p className="mt-2 text-[13.5px] leading-[1.6] text-ink-2">
           {coverageStrip(chosen, locale)}{" "}
@@ -62,6 +60,8 @@ export default async function TeilBankPage({ searchParams }: { searchParams: Pro
           )
         }
       />
+
+      <TeilCoverageCard rows={coverageCells(coverage, locale, { level: filter.level, part: filter.part })} t={t} />
     </main>
   );
 }
