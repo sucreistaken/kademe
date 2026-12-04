@@ -420,6 +420,85 @@ describe("validateItem: speaking sub-questions (steps)", () => {
   });
 });
 
+describe("validateItem: dialogues (content.dialog with a DIALOG key, step 6)", () => {
+  type DialogItem = ValidatableItem & { content: Extract<ValidatableItem["content"], { kind: "SPEAKING" }>; key: Extract<ValidatableItem["key"], { kind: "DIALOG" }> };
+  const dialogue = (): DialogItem => ({
+    type: "SPEAKING_PROMPT",
+    prompt: "Planen Sie mit Ihrer Freundin Mia einen Kinoabend.",
+    content: { kind: "SPEAKING", thinkSeconds: 60, answerSeconds: 90, maxTakes: 1, dialog: { partner: "Mia", turns: [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }] } },
+    key: {
+      kind: "DIALOG",
+      voice: "D",
+      turns: [
+        { line: { say: "Hallo! Wollen wir am Freitag ins Kino gehen?" } },
+        { line: { say: "Gut. Welchen Film möchtest du sehen?" }, alt: { line: { say: "Schade. Geht es am Samstag?" }, when: { any: ["keine zeit", "kann nicht*"], none: ["doch"] } } },
+        { line: { say: "Super. Wo treffen wir uns?" } },
+      ],
+    },
+    rubric: { contentPoints: ["einen Tag vorschlagen", "einen Film nennen", "einen Treffpunkt nennen"] },
+  });
+  const mutated = (change: (d: DialogItem) => void): DialogItem => {
+    const d = structuredClone(dialogue());
+    change(d);
+    return d;
+  };
+
+  it("passes a sound dialogue; a monologue with steps is unchanged", () => {
+    expect(validateItem(dialogue())).toEqual([]);
+  });
+
+  it("DIALOG_KEY: content.dialog and the DIALOG key come together, with the same number of turns and a known voice", () => {
+    expect(codes(mutated((d) => ((d as ValidatableItem).key = { kind: "NONE" })))).toEqual(["DIALOG_KEY"]);
+    expect(codes(mutated((d) => delete (d.content as { dialog?: unknown }).dialog))).toEqual(["DIALOG_KEY"]);
+    expect(codes(mutated((d) => d.key.turns.pop()))).toEqual(["DIALOG_KEY"]);
+    expect(codes(mutated((d) => ((d.key as { voice: string }).voice = "E")))).toEqual(["DIALOG_KEY"]);
+    // A DIALOG key belongs to a speaking task only.
+    expect(codes({ ...dialogue(), type: "WRITING_PROMPT", content: { kind: "WRITING", minWords: 40, maxWords: 60 } })).toEqual(["KEY_KIND"]);
+  });
+
+  it("DIALOG_TURNS_COUNT: two to six turns", () => {
+    const one = mutated((d) => {
+      d.content.dialog!.turns = [{ answerSeconds: 90 }];
+      d.key.turns = [d.key.turns[0]];
+    });
+    expect(codes(one)).toEqual(["DIALOG_TURNS_COUNT"]);
+  });
+
+  it("DIALOG_TURN_TIME and DIALOG_TURNS_SUM: whole 10 to 120 seconds per turn that add up to the answer time", () => {
+    expect(itemProblems(mutated((d) => (d.content.dialog!.turns = [{ answerSeconds: 9 }, { answerSeconds: 51 }, { answerSeconds: 30 }])))).toEqual([{ code: "DIALOG_TURN_TIME", n: 1 }]);
+    expect(itemProblems(mutated((d) => (d.content.answerSeconds = 100)))).toEqual([{ code: "DIALOG_TURNS_SUM", detail: "90/100" }]);
+    expect(validateItem(mutated((d) => (d.content.answerSeconds = 100)))).toEqual(["the turns' answer times must add up to the task's answer time (90/100)"]);
+  });
+
+  it("DIALOG_PARTNER: a name of 1 to 40 characters", () => {
+    expect(codes(mutated((d) => (d.content.dialog!.partner = "  ")))).toEqual(["DIALOG_PARTNER"]);
+    expect(codes(mutated((d) => (d.content.dialog!.partner = "x".repeat(41))))).toEqual(["DIALOG_PARTNER"]);
+  });
+
+  it("DIALOG_LINE: every default and alternative line has 3 to 400 characters", () => {
+    expect(itemProblems(mutated((d) => (d.key.turns[2].line.say = "Ja")))).toEqual([{ code: "DIALOG_LINE", n: 3 }]);
+    expect(itemProblems(mutated((d) => (d.key.turns[1].alt!.line.say = "x".repeat(401))))).toEqual([{ code: "DIALOG_LINE", n: 2 }]);
+  });
+
+  it("DIALOG_RULE: no alternative on turn 1, and a rule needs phrases of at least two characters", () => {
+    expect(codes(mutated((d) => (d.key.turns[0].alt = structuredClone(d.key.turns[1].alt))))).toEqual(["DIALOG_RULE"]);
+    expect(codes(mutated((d) => (d.key.turns[1].alt!.when.any = [])))).toEqual(["DIALOG_RULE"]);
+    expect(codes(mutated((d) => (d.key.turns[1].alt!.when.any = ["keine zeit", "x*"])))).toEqual(["DIALOG_RULE"]);
+    expect(codes(mutated((d) => (d.key.turns[1].alt!.when.none = ["!"])))).toEqual(["DIALOG_RULE"]);
+  });
+
+  it("DIALOG_WITH_STEPS and DIALOG_TAKES: no sub-questions, one take", () => {
+    const withSteps = mutated((d) => (d.content.steps = [{ text: "Frage eins?", answerSeconds: 45 }, { text: "Frage zwei?", answerSeconds: 45 }]));
+    expect(codes(withSteps)).toEqual(["DIALOG_WITH_STEPS"]);
+    expect(codes(mutated((d) => (d.content.maxTakes = 2)))).toEqual(["DIALOG_TAKES"]);
+  });
+
+  it("problemText names each dialogue rule", () => {
+    expect(validateItem(mutated((d) => d.key.turns.pop()))).toEqual(["the dialogue and its DIALOG key do not fit (turns differ (3/2))"]);
+    expect(validateItem(mutated((d) => (d.key.turns[0].alt = structuredClone(d.key.turns[1].alt))))).toEqual(["the alternative of turn 1 is not allowed (turn 1 never branches)"]);
+  });
+});
+
 describe("validateItem: forms (writing.form)", () => {
   const form = (gaps: Array<{ id: string; choices?: string[] }>): ValidatableItem => ({
     type: "GAP_FILL",

@@ -1,6 +1,7 @@
 import { BANK_IMAGE_KEY, imageRefsOf } from "./image-refs";
 import { typedMatches } from "./item-scoring";
 import { targetLetter } from "./safe";
+import { normalizeDialogText } from "./teil/dialog";
 import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemContent, type ItemKey, type ItemRubric, type ItemType } from "./types";
 import { writingLengthSensible } from "./writing-length";
 
@@ -99,6 +100,15 @@ export const ITEM_PROBLEM_CODES = [
   "FORM_GAP_COUNT",
   "STUDENT_POINTS_COUNT",
   "STUDENT_POINT_TEXT",
+  "DIALOG_TURNS_COUNT",
+  "DIALOG_TURN_TIME",
+  "DIALOG_TURNS_SUM",
+  "DIALOG_KEY",
+  "DIALOG_PARTNER",
+  "DIALOG_LINE",
+  "DIALOG_RULE",
+  "DIALOG_WITH_STEPS",
+  "DIALOG_TAKES",
 ] as const;
 export type ItemProblemCode = (typeof ITEM_PROBLEM_CODES)[number];
 
@@ -179,7 +189,9 @@ export function itemProblems(item: ValidatableItem, opts: ItemCheckOptions = {})
   if (!expected) return [{ code: "TYPE_UNKNOWN", detail: String(item.type) }];
   if (!item.prompt || item.prompt.trim().length < 3) add("PROMPT_EMPTY");
   if (item.content.kind !== expected.content) add("CONTENT_KIND", { detail: `${item.content.kind} does not fit ${item.type}` });
-  if (item.key.kind !== expected.key) add("KEY_KIND", { detail: `${item.key.kind} does not fit ${item.type}` });
+  // A speaking task's key is NONE, or a dialogue's script (DIALOG); which one fits its content is DIALOG_KEY's rule.
+  const keyFits = item.key.kind === expected.key || (item.type === "SPEAKING_PROMPT" && item.key.kind === "DIALOG");
+  if (!keyFits) add("KEY_KIND", { detail: `${item.key.kind} does not fit ${item.type}` });
   if (out.length > 0) return out;
 
   const content = item.content;
@@ -292,6 +304,7 @@ export function itemProblems(item: ValidatableItem, opts: ItemCheckOptions = {})
     if (content.maxTakes < 1 || content.maxTakes > 3) add("SPEAKING_TAKES");
     if (!item.rubric || item.rubric.contentPoints.length === 0) add("SPEAKING_POINTS");
     if (content.steps !== undefined) stepProblems(content.steps, content.answerSeconds, add);
+    dialogProblems(content, key, add);
   }
 
   // Optional, but when a writing or speaking task names points for the student they stay short.
@@ -352,6 +365,66 @@ function stepProblems(
   });
   const sum = steps.reduce((n, step) => n + (Number.isFinite(step.answerSeconds) ? step.answerSeconds : 0), 0);
   if (sum !== answerSeconds) add("SPEAKING_STEPS_SUM", { detail: `${sum}/${answerSeconds}` });
+}
+
+/** A dialogue (plan 2026-12-04 step 6, F4): turns, each turn's answer time, partner name and line lengths. */
+export const DIALOG_TURNS = { min: 2, max: 6 } as const;
+export const DIALOG_TURN_SECONDS = { min: 10, max: 120 } as const;
+export const DIALOG_PARTNER_MAX_CHARS = 40;
+export const DIALOG_LINE_CHARS = { min: 3, max: 400 } as const;
+/** Shortest rule phrase, after normalising (`normalizeDialogText`, a trailing `*` left out). */
+export const DIALOG_PHRASE_MIN_CHARS = 2;
+const DIALOG_VOICES: readonly string[] = ["A", "B", "C", "D"];
+
+/**
+ * A dialogue: `content.dialog` (what the candidate may know) and the DIALOG key (the script) come together and have
+ * the same number of turns; two to six turns of 10 to 120 whole seconds that add up to `answerSeconds`; one take; no
+ * `steps`; a partner name of 1 to 40 characters; every line (default and alternative) 3 to 400 characters; an
+ * alternative never on turn 1 and only with a rule whose `any` phrases exist and, like its `none` phrases, have at
+ * least two characters after normalising. Nothing is checked on a speaking task that is no dialogue.
+ */
+function dialogProblems(
+  content: Extract<ItemContent, { kind: "SPEAKING" }>,
+  key: ItemKey,
+  add: (code: ItemProblemCode, extra?: Omit<ItemProblem, "code">) => void,
+) {
+  const dialog = content.dialog;
+  const script = key.kind === "DIALOG" ? key : null;
+  if (!dialog && !script) return;
+  if (!dialog || !script) {
+    add("DIALOG_KEY", { detail: dialog ? "content.dialog without a DIALOG key" : "a DIALOG key without content.dialog" });
+    return;
+  }
+  if (content.steps !== undefined) add("DIALOG_WITH_STEPS");
+  if (content.maxTakes !== 1) add("DIALOG_TAKES");
+  const partner = typeof dialog.partner === "string" ? dialog.partner.trim() : "";
+  if (partner.length < 1 || partner.length > DIALOG_PARTNER_MAX_CHARS) add("DIALOG_PARTNER");
+
+  const turns = Array.isArray(dialog.turns) ? dialog.turns : [];
+  if (turns.length < DIALOG_TURNS.min || turns.length > DIALOG_TURNS.max) add("DIALOG_TURNS_COUNT", { detail: String(turns.length) });
+  turns.forEach((t, i) => {
+    const s = t?.answerSeconds;
+    if (!Number.isInteger(s) || s < DIALOG_TURN_SECONDS.min || s > DIALOG_TURN_SECONDS.max) add("DIALOG_TURN_TIME", { n: i + 1 });
+  });
+  const sum = turns.reduce((n, t) => n + (Number.isFinite(t?.answerSeconds) ? t.answerSeconds : 0), 0);
+  if (sum !== content.answerSeconds) add("DIALOG_TURNS_SUM", { detail: `${sum}/${content.answerSeconds}` });
+
+  const lines = Array.isArray(script.turns) ? script.turns : [];
+  if (!DIALOG_VOICES.includes(script.voice)) add("DIALOG_KEY", { detail: `unknown voice ${String(script.voice)}` });
+  if (lines.length !== turns.length) add("DIALOG_KEY", { detail: `turns differ (${turns.length}/${lines.length})` });
+  const lineOk = (line: unknown) => {
+    const say = (line as { say?: unknown } | undefined)?.say;
+    return typeof say === "string" && say.trim().length >= DIALOG_LINE_CHARS.min && say.trim().length <= DIALOG_LINE_CHARS.max;
+  };
+  const phraseOk = (p: unknown) => typeof p === "string" && normalizeDialogText(p.trim().replace(/\*$/, "")).trim().length >= DIALOG_PHRASE_MIN_CHARS;
+  lines.forEach((t, i) => {
+    if (!lineOk(t?.line) || (t?.alt && !lineOk(t.alt.line))) add("DIALOG_LINE", { n: i + 1 });
+    if (!t?.alt) return;
+    const any = Array.isArray(t.alt.when?.any) ? t.alt.when.any : [];
+    const none = Array.isArray(t.alt.when?.none) ? t.alt.when.none : [];
+    if (i === 0) add("DIALOG_RULE", { n: 1, detail: "turn 1 never branches" });
+    else if (any.length === 0 || ![...any, ...none].every(phraseOk)) add("DIALOG_RULE", { n: i + 1, detail: "a rule needs phrases of at least 2 characters" });
+  });
 }
 
 /** A form (FORM_SKILL_TAG): three to eight fields, every one typed (no drop-down). */
@@ -571,6 +644,24 @@ export function problemText(p: ItemProblem): string {
       return `at most ${STUDENT_POINTS_MAX} points for the student`;
     case "STUDENT_POINT_TEXT":
       return `point ${p.n ?? 0} for the student must be 1 to ${STUDENT_POINT_MAX_CHARS} characters`;
+    case "DIALOG_TURNS_COUNT":
+      return `a dialogue has ${DIALOG_TURNS.min} to ${DIALOG_TURNS.max} turns`;
+    case "DIALOG_TURN_TIME":
+      return `turn ${p.n ?? 0} answer time must be a whole number from ${DIALOG_TURN_SECONDS.min} to ${DIALOG_TURN_SECONDS.max} seconds`;
+    case "DIALOG_TURNS_SUM":
+      return `the turns' answer times must add up to the task's answer time (${p.detail ?? ""})`;
+    case "DIALOG_KEY":
+      return `the dialogue and its DIALOG key do not fit (${p.detail ?? ""})`;
+    case "DIALOG_PARTNER":
+      return `the dialogue partner needs a name of 1 to ${DIALOG_PARTNER_MAX_CHARS} characters`;
+    case "DIALOG_LINE":
+      return `a partner line of turn ${p.n ?? 0} must be ${DIALOG_LINE_CHARS.min} to ${DIALOG_LINE_CHARS.max} characters`;
+    case "DIALOG_RULE":
+      return `the alternative of turn ${p.n ?? 0} is not allowed (${p.detail ?? ""})`;
+    case "DIALOG_WITH_STEPS":
+      return "a dialogue has no sub-questions (steps)";
+    case "DIALOG_TAKES":
+      return "a dialogue has exactly one take";
   }
 }
 
