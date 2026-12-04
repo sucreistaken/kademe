@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { itemResponses } from "@/db/schema";
 import { pCorrect } from "@/lib/exam/adaptive";
+import { answerFor } from "@/lib/exam/key-answer";
 import type { ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
 import {
   checkWrite,
@@ -42,37 +43,8 @@ export type SimulatedStudent = {
   skipDeviceCheckGate?: boolean;
 };
 
-export function answerFor(snap: ItemSnapshot, correct: boolean): ItemAnswer {
-  const { content: c, key: k } = snap;
-  if (c.kind === "CHOICE" && k.kind === "CHOICE") {
-    if (correct) return { choiceIds: [...k.correct] };
-    const wrong = c.options.find((o) => !k.correct.includes(o.id));
-    return { choiceIds: wrong ? [wrong.id] : [] };
-  }
-  if (c.kind === "TFNG" && k.kind === "TFNG") {
-    const flip = c.twoWay ? ({ R: "F", F: "R", NG: "R" } as const) : ({ R: "F", F: "NG", NG: "R" } as const);
-    return {
-      tfng: Object.fromEntries(c.statements.map((s) => [s.id, correct ? k.answers[s.id] : flip[k.answers[s.id]]])),
-    };
-  }
-  if (c.kind === "GAP" && k.kind === "GAP") {
-    return {
-      gaps: Object.fromEntries(
-        c.gaps.map((g) => [g.id, correct ? k.answers[g.id][0] : (g.choices?.find((x) => !k.answers[g.id].includes(x)) ?? "xyz")]),
-      ),
-    };
-  }
-  if (c.kind === "MATCHING" && k.kind === "MATCHING") {
-    const lefts = c.left.map((l) => l.id);
-    return {
-      matches: Object.fromEntries(
-        lefts.map((l, i) => [l, correct ? k.pairs[l] : k.pairs[lefts[(i + 1) % lefts.length]]]),
-      ),
-    };
-  }
-  if (c.kind === "SHORT_TEXT" && k.kind === "SHORT_TEXT") return { text: correct ? k.accepted[0] : "falsch" };
-  return {};
-}
+/** The key as an answer lives in key-answer.ts now; re-exported for the scripts that import it from here. */
+export { answerFor };
 
 export async function simulateStudent(rawToken: string, student: SimulatedStudent) {
   const resolved = await resolveExamToken(rawToken);
