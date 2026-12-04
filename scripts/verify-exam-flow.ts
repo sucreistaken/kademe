@@ -1225,7 +1225,12 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
         if (gradings === 1) ok(`${d.snapshot.teil?.part}: one grading row for the whole exchange`);
         else bad(`${d.snapshot.teil?.part}: ${gradings} grading rows`);
       }
-      const turnBodies = dialogBodies.slice(dialogBodiesFrom).join("\n");
+      // `src` is the storage's signed URL of the line, which names the object as a listening clip's URL does; the rest
+      // of every body is checked.
+      const turnBodies = dialogBodies
+        .slice(dialogBodiesFrom)
+        .map((b) => JSON.stringify({ ...(JSON.parse(b) as Record<string, unknown>), src: undefined }))
+        .join("\n");
       const lines = dialogues.flatMap((d) => (d.snapshot.key.kind === "DIALOG" ? d.snapshot.key.turns.flatMap((t) => [t.line.say, ...(t.alt ? [t.alt.line.say] : [])]) : []));
       const leakedLines = lines.filter((l) => turnBodies.includes(l) || bodies.includes(l));
       const leakedNames = forbiddenNames.filter((n) => turnBodies.includes(n));
