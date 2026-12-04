@@ -647,7 +647,7 @@ class StopAt extends Error {
  * Prints counts and part ids only, never set content or keys.
  */
 async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
-  const { and, eq, sql } = await import("drizzle-orm");
+  const { and, eq, inArray, sql } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { createInvitation } = await import("../src/server/invite");
@@ -1058,6 +1058,409 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
     }
   };
 
+  /**
+   * A dialogue the way the browser drives it (step 6): an invitation to Sprechen alone as the wizard makes it, then
+   * every turn through the candidate routes in process: the turn route serves each line, recordings go through media
+   * init (with the turn and an audio mime), part and complete, one turn is typed after a failed take, one is closed
+   * empty, one is recorded again after a reload left its first take unfinished. A fake transcriber stands in for
+   * Scribe (decisions and the transcription job) and a fake model for the grader: no provider is called. Then the
+   * grading opens once and is proposed, the teacher confirms and finalizes, and the German report, the teacher's result
+   * page and every candidate body are read for the exchange and for leaks.
+   */
+  const turnRoute = await import("../src/app/api/c/[token]/exam/dialog/turn/route");
+  const closeRoute = await import("../src/app/api/c/[token]/exam/dialog/close/route");
+  const mediaInitRoute = await import("../src/app/api/c/[token]/exam/media/init/route");
+  const mediaPartRoute = await import("../src/app/api/c/[token]/media/part/route");
+  const mediaCompleteRoute = await import("../src/app/api/c/[token]/media/complete/route");
+  const { setTranscriber } = await import("../src/lib/transcription");
+  const { runTranscription } = await import("../src/lib/transcribe-job");
+  const { runGrading } = await import("../src/lib/exam-results");
+  const { bandField, proposedBands } = await import("../src/components/panel/teil/grading-model");
+  const { buildDetail, dialogReportLabels } = await import("../src/components/panel/report/detail-model");
+  const { DetailSheet } = await import("../src/components/panel/report/detail-sheet");
+  const { dialogRuleMatches, dialogLine } = await import("../src/lib/exam/teil/dialog");
+  const { isTeilProductiveScoring } = await import("../src/lib/exam/teil/rubric");
+  const unescape = (html: string) => html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+  type Route = (req: InstanceType<typeof NextRequest>, ctx: { params: Promise<{ token: string }> }) => Promise<Response>;
+  const dialogueRunOnce = async (level: TeilLevel, deferred: readonly string[]) => {
+    const parts = freezeTeil("VERIFICATION", level, ["S"], { defer: deferred }).parts.filter((p) => !p.deferred && isDialogPart(p));
+    if (parts.length === 0) {
+      console.log(`     ${level}: no dialogue part with stock, no dialogue run (deferred: ${deferred.join(" ") || "none"})`);
+      return;
+    }
+    console.log(`     ${level} dialogue through the candidate routes (${parts.map((p) => p.id).join(" ")}), Sprechen alone`);
+    const inv = await p6Invite("VERIFICATION", level, ["S"], `teil-dialog-${level.toLowerCase()}-${Date.now()}@example.com`, `Verify Dialog ${level}`);
+    await checkInvitation(inv);
+    const token = inv.rawToken;
+    /** Every candidate body of this run: the states and every route answer (turn, close, init, part, complete). */
+    const bodies: string[] = [];
+    const routeBodies: string[] = [];
+    const send = async (route: Route, method: "POST" | "PUT", path: string, body: unknown, query = "") => {
+      const bytes = body instanceof Uint8Array;
+      const res = await route(
+        new NextRequest(`http://localhost:3100/api/c/${token}${path}${query}`, {
+          method,
+          headers: { "content-type": bytes ? "application/octet-stream" : "application/json", "x-forwarded-for": "10.9.9.7" },
+          body: bytes ? new Blob([body as Uint8Array<ArrayBuffer>]) : JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ token }) },
+      );
+      const text = await res.text();
+      routeBodies.push(text);
+      return { status: res.status, text, body: JSON.parse(text) as Record<string, unknown> };
+    };
+
+    // The fake transcriber: what each recording "says", by storage key; every call is counted.
+    const said = new Map<string, string>();
+    const sttCalls: string[] = [];
+    setTranscriber({
+      name: "verify-scribe",
+      available: true,
+      async transcribe(input) {
+        sttCalls.push(input.storageKey);
+        const text = said.get(input.storageKey);
+        if (text === undefined) throw new Error("the fake transcriber knows no such recording");
+        await new Promise((r) => setTimeout(r, 30));
+        const words = text.split(/\s+/).filter(Boolean).map((w, i) => ({ text: w, startMs: 300 + i * 450, endMs: 300 + i * 450 + 380 }));
+        return { text, words, language: "deu", model: "verify-scribe", costUsd: null, durationMs: null };
+      },
+    });
+
+    type Plan = { kind: "REC" | "TYPED" | "EMPTY"; reload?: boolean };
+    const planFor = (n: number): Plan[] =>
+      n >= 5
+        ? [{ kind: "REC" }, { kind: "TYPED" }, { kind: "REC", reload: true }, { kind: "EMPTY" }, ...Array.from({ length: n - 4 }, (): Plan => ({ kind: "REC" }))]
+        : n === 4
+          ? [{ kind: "REC", reload: true }, { kind: "TYPED" }, { kind: "EMPTY" }, { kind: "REC" }]
+          : [{ kind: "REC", reload: true }, { kind: "TYPED" }, { kind: "EMPTY" }, ...Array.from({ length: Math.max(0, n - 3) }, (): Plan => ({ kind: "REC" }))];
+    const audio = new Uint8Array(new ArrayBuffer(6000)).map((_, i) => (i * 31) % 251);
+    type Driven = { responseId: string; part: string; plans: Plan[]; answers: string[]; expected: Array<{ line: "DEFAULT" | "ALT"; reason: string }>; lastRecording: string | null; abandoned: string[]; failed: string[]; faults: string[] };
+    const driven: Driven[] = [];
+
+    const drive = async ({ position, sequence, responseId, snapshot }: { position: number; sequence: number; responseId: string; snapshot: (typeof s.itemResponses.$inferSelect)["itemSnapshot"] }) => {
+      if (snapshot.key.kind !== "DIALOG") throw new Error("not a dialogue");
+      const key = snapshot.key;
+      const n = key.turns.length;
+      const where = { sectionPosition: position, sequence };
+      const plans = planFor(n);
+      const run: Driven = { responseId, part: snapshot.teil?.part ?? "?", plans, answers: [], expected: [], lastRecording: null, abandoned: [], failed: [], faults: [] };
+      driven.push(run);
+      const fault = (m: string) => run.faults.push(m);
+      /** What the answer to turn k says: the phrase that chooses the next turn's alternative, when it has one. */
+      const answerTo = (k: number) => {
+        const phrase = key.turns[k + 1]?.alt?.when.any[0]?.replace(/\*$/, "");
+        return phrase ? `Hm, also ${phrase}, das meine ich wirklich.` : `Das ist meine Antwort auf Frage ${k + 1}, mit einem Beispiel aus meinem Alltag.`;
+      };
+      /** One take of turn k: init (turn, audio mime), one part, then complete; `abandon` stops before complete (a reload), `fail` sends no part. */
+      const take = async (k: number, text: string, how: "DONE" | "ABANDON" | "FAIL") => {
+        const init = await send(mediaInitRoute.POST as Route, "POST", "/exam/media/init", { ...where, turn: k, mime: "audio/webm;codecs=opus" });
+        if (init.status !== 200) {
+          fault(`turn ${k + 1}: media init ${init.status} ${String(init.body.error)}`);
+          return null;
+        }
+        const ref = String(init.body.uploadRef);
+        if (!String(init.body.mime).startsWith("audio/webm")) fault(`turn ${k + 1}: init answered mime ${String(init.body.mime)}`);
+        const [asset] = await db.select().from(s.mediaAssets).where(eq(s.mediaAssets.id, ref));
+        if (asset.dialogTurn !== k) fault(`turn ${k + 1}: the asset carries turn ${asset.dialogTurn}`);
+        said.set(asset.storageKey, text);
+        if (how === "FAIL") {
+          const done = await send(mediaCompleteRoute.POST as Route, "POST", "/media/complete", { uploadRef: ref, durationMs: 1000 });
+          if (done.body.error !== "NO_PARTS") fault(`turn ${k + 1}: a take without parts completed as ${done.status}`);
+          run.failed.push(ref);
+          return ref;
+        }
+        const part = await send(mediaPartRoute.PUT as Route, "PUT", "/media/part", audio, `?ref=${ref}&part=1`);
+        if (part.status !== 200) fault(`turn ${k + 1}: part upload ${part.status}`);
+        if (how === "ABANDON") {
+          run.abandoned.push(ref);
+          return ref;
+        }
+        const done = await send(mediaCompleteRoute.POST as Route, "POST", "/media/complete", { uploadRef: ref, durationMs: 9000 });
+        if (done.status !== 200) fault(`turn ${k + 1}: complete ${done.status} ${String(done.body.error)}`);
+        return ref;
+      };
+      const serve = async (k: number) => {
+        const r = await send(turnRoute.POST as Route, "POST", "/exam/dialog/turn", { ...where, turn: k });
+        if (r.status !== 200 || typeof r.body.src !== "string" || r.body.text !== null || r.body.turn !== k || r.body.turns !== n) fault(`turn ${k + 1}: served ${r.status} ${r.text.slice(0, 120)}`);
+        return r;
+      };
+      /** A recording that no decision will transcribe goes to the transcription job at once, as the cron would. */
+      const pendingBatch: string[] = [];
+
+      for (let k = 0; k < n; k++) {
+        const before = sttCalls.length;
+        await serve(k);
+        const prevPlan = plans[k - 1];
+        const alt = !!key.turns[k].alt;
+        run.expected.push(!alt ? { line: "DEFAULT", reason: "NO_ALT" } : prevPlan?.kind === "EMPTY" ? { line: "DEFAULT", reason: "NO_ANSWER" } : { line: "ALT", reason: "MATCH" });
+        const wantCalls = alt && prevPlan?.kind === "REC" ? 1 : 0;
+        if (sttCalls.length - before !== wantCalls) fault(`turn ${k + 1}: the decision called the transcriber ${sttCalls.length - before} time(s), expected ${wantCalls}`);
+        // The recording the decision just transcribed: the job finds it done.
+        for (const ref of pendingBatch.splice(0)) {
+          const out = await runTranscription(ref);
+          if (out.status === "SKIPPED" ? out.reason !== "already transcribed" : out.status !== "DONE") fault(`transcription job after the decision: ${JSON.stringify(out)}`);
+        }
+        const plan = plans[k];
+        const text = answerTo(k);
+        if (plan.kind === "REC") {
+          if (plan.reload) {
+            // The page is reloaded while the answer is recorded: the take stays unfinished, the line is served again
+            // (the stored decision, no new transcription) and the turn is recorded once more.
+            await take(k, text, "ABANDON");
+            const calls = sttCalls.length;
+            const again = await serve(k);
+            if (again.body.servesLeft !== 0 || sttCalls.length !== calls) fault(`turn ${k + 1}: the second serve left ${String(again.body.servesLeft)} serve(s) and called the transcriber ${sttCalls.length - calls} time(s)`);
+          }
+          const ref = await take(k, text, "DONE");
+          run.answers.push(text);
+          if (!ref) continue;
+          if (k === n - 1) run.lastRecording = ref;
+          else if (key.turns[k + 1]?.alt) pendingBatch.push(ref);
+          else {
+            const out = await runTranscription(ref);
+            if (out.status !== "DONE") fault(`turn ${k + 1}: transcription job ${JSON.stringify(out)}`);
+          }
+        } else if (plan.kind === "TYPED") {
+          // The recording fails (no part arrives), the candidate types the answer instead.
+          await take(k, text, "FAIL");
+          const closed = await send(closeRoute.POST as Route, "POST", "/exam/dialog/close", { ...where, turn: k, text });
+          if (closed.status !== 200) fault(`turn ${k + 1}: typed close ${closed.status} ${closed.text.slice(0, 100)}`);
+          run.answers.push(text);
+        } else {
+          const closed = await send(closeRoute.POST as Route, "POST", "/exam/dialog/close", { ...where, turn: k });
+          if (closed.status !== 200) fault(`turn ${k + 1}: empty close ${closed.status}`);
+          run.answers.push("");
+        }
+      }
+      // A turn after the last one, and a repeated close: refused and harmless.
+      const beyond = await send(turnRoute.POST as Route, "POST", "/exam/dialog/turn", { ...where, turn: n });
+      if (beyond.body.error !== "TURN_OUT_OF_RANGE") fault(`a turn after the last: ${beyond.status} ${String(beyond.body.error)}`);
+    };
+
+    const end = await simulateStudent(token, { ...student(level, (st) => bodies.push(JSON.stringify(candidateSafe(st)))), dialogue: drive });
+    if (end.step !== "DONE") return bad(`the dialogue run ended on ${end.step}`);
+    if (driven.length !== parts.length) bad(`${driven.length} dialogue(s) driven, ${parts.length} part(s) expected`);
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+
+    // The clock of the module: the drawn tasks' own time, a dialogue with its partner audio and overhead (D12).
+    const [sRun] = await db.select().from(s.sectionRuns).where(and(eq(s.sectionRuns.attemptId, attempt.id), eq(s.sectionRuns.section, "SPEAKING")));
+    const sRows = await db.select().from(s.itemResponses).where(eq(s.itemResponses.sectionRunId, sRun.id));
+    const tasks = sRows.flatMap((r) => {
+      const c = r.itemSnapshot.content;
+      if (c.kind !== "SPEAKING") return [];
+      const k = r.itemSnapshot.key;
+      return [{ thinkSeconds: c.thinkSeconds, answerSeconds: c.answerSeconds, ...(c.dialog && k.kind === "DIALOG" ? { extraSeconds: dialogExtraSeconds(k) } : {}) }];
+    });
+    const template = teilModuleMinutes(inv.teil, "S");
+    const minutes = (sRun.deadlineAt!.getTime() - sRun.startedAt!.getTime()) / 60_000;
+    const extras = tasks.map((t) => t.extraSeconds).filter((x): x is number => x !== undefined);
+    if (minutes === teilSpeakingMinutes(template, tasks)) ok(`Sprechen clock ${minutes} min (template ${template}; ${tasks.length} task(s), dialogue partner audio and overhead ${extras.join(", ")} s)`);
+    else bad(`Sprechen clock ${minutes} min, expected ${teilSpeakingMinutes(template, tasks)}`);
+
+    for (const d of driven) {
+      const [row] = await db.select().from(s.itemResponses).where(eq(s.itemResponses.id, d.responseId));
+      const key = row.itemSnapshot.key.kind === "DIALOG" ? row.itemSnapshot.key : null;
+      if (!key) continue;
+      const turns = row.answer?.turns ?? [];
+      const decided = turns.map((t) => t?.partner);
+      const decisions = decided.map((p) => (p ? `${p.line === "ALT" ? "alt" : "default"}/${p.reason}${p.from ? `/${p.from.toLowerCase()}` : ""}` : "none"));
+      const want = d.expected.map((e) => `${e.line === "ALT" ? "alt" : "default"}/${e.reason}`);
+      const serves = decided.map((p) => p?.serves ?? 0);
+      const wantServes = d.plans.map((p) => (p.reload ? 2 : 1));
+      const kinds = turns.map((t) => (t?.mediaAssetId ? "recording" : t?.text?.trim() ? "typed" : t?.closedEmpty ? "empty" : "open"));
+      const wantKinds = d.plans.map((p) => (p.kind === "REC" ? "recording" : p.kind === "TYPED" ? "typed" : "empty"));
+      const line = `${d.part}: ${turns.length} turns [${kinds.join(", ")}], decisions [${decisions.join(", ")}], serves [${serves.join(",")}]`;
+      if (d.faults.length === 0 && turns.length === key.turns.length && JSON.stringify(decisions.map((x) => x.split("/").slice(0, 2).join("/"))) === JSON.stringify(want) && JSON.stringify(serves) === JSON.stringify(wantServes) && JSON.stringify(kinds) === JSON.stringify(wantKinds))
+        ok(`dialogue ${line}: each decision stored once (a second serve kept it and called no transcriber)`);
+      else bad(`dialogue ${line}; expected decisions [${want.join(", ")}], serves [${wantServes.join(",")}], kinds [${wantKinds.join(", ")}]; faults: ${d.faults.join("; ") || "none"}`);
+
+      const assets = await db.select().from(s.mediaAssets).where(eq(s.mediaAssets.itemResponseId, d.responseId));
+      const attached = new Set(turns.map((t) => t?.mediaAssetId).filter(Boolean));
+      const leftOver = assets.filter((a) => d.abandoned.includes(a.id));
+      const failedTakes = assets.filter((a) => d.failed.includes(a.id));
+      if (
+        assets.every((a) => a.mime.startsWith("audio/webm") && typeof a.dialogTurn === "number") &&
+        leftOver.every((a) => a.status === "UPLOADING" && !attached.has(a.id)) &&
+        failedTakes.every((a) => a.status === "FAILED" && !attached.has(a.id)) &&
+        !row.answer?.mediaAssetId
+      )
+        ok(`${d.part}: ${assets.length} audio take(s) each tagged with its turn; the reload's unfinished take and the failed take stay off the answer; no monologue recording`);
+      else bad(`${d.part}: takes ${assets.map((a) => `${a.status}:${a.mime}:${a.dialogTurn}`).join(" ")}, monologue recording ${row.answer?.mediaAssetId ?? "none"}`);
+      const branchRuns = await db.select().from(s.aiRuns).where(and(eq(s.aiRuns.purpose, "DIALOG_BRANCH"), inArray(s.aiRuns.inputRef, assets.map((a) => a.storageKey))));
+      const transcribed = d.expected.filter((e, k) => e.reason === "MATCH" && d.plans[k - 1]?.kind === "REC").length;
+      if (branchRuns.length === transcribed && branchRuns.every((r) => !r.error && r.outputRef)) ok(`${d.part}: ${branchRuns.length} DIALOG_BRANCH ai_runs row(s), one per decision that transcribed, each with its transcript`);
+      else bad(`${d.part}: ${branchRuns.length} DIALOG_BRANCH rows (${branchRuns.map((r) => r.error ?? "ok").join(", ")}), expected ${transcribed}`);
+
+      // The grading: opened once when the module closed; queued at once unless the last turn's transcript is missing.
+      const gradingsOf = () => db.select().from(s.responseGradings).where(eq(s.responseGradings.itemResponseId, d.responseId));
+      const queued = async (id: string) => Number((await db.execute(sql`select count(*)::int as n from pgboss.job where name = 'grading' and data->>'gradingId' = ${id}`))[0]?.n ?? 0);
+      const [g] = await gradingsOf();
+      const atClose = g ? await queued(g.id) : 0;
+      if (d.lastRecording) {
+        const before = atClose;
+        const out = await runTranscription(d.lastRecording);
+        const after = g ? await queued(g.id) : 0;
+        if (g && (await gradingsOf()).length === 1 && g.status === "PENDING" && before === 0 && out.status === "DONE" && after === 1)
+          ok(`${d.part}: one grading row, PENDING and not queued while the last turn had no transcript; the transcription job's transcript queued it`);
+        else bad(`${d.part}: grading ${g?.status}, queued ${before} then ${after}, last transcription ${JSON.stringify(out)}`);
+      } else if (g && (await gradingsOf()).length === 1 && g.status === "PENDING" && atClose === 1) ok(`${d.part}: one grading row, queued when the module closed (the last turn was closed empty: nothing else would queue it)`);
+      else bad(`${d.part}: grading ${g?.status ?? "missing"}, queued ${atClose}`);
+    }
+
+    // The grader: a fake model that answers every criterion with band 3 and quotes one candidate and one partner phrase.
+    const prompts = new Map<string, string>();
+    const gradings = await db
+      .select({ grading: s.responseGradings, response: s.itemResponses })
+      .from(s.responseGradings)
+      .innerJoin(s.itemResponses, eq(s.itemResponses.id, s.responseGradings.itemResponseId))
+      .where(eq(s.itemResponses.sectionRunId, sRun.id));
+    for (const { grading, response } of gradings) {
+      if (grading.status !== "PENDING") continue;
+      const points = (response.itemSnapshot.rubric?.contentPoints ?? []).length;
+      const dialogKey = response.itemSnapshot.key.kind === "DIALOG" ? response.itemSnapshot.key : null;
+      const candidateQuote = driven.find((d) => d.responseId === response.id)?.answers.find((a) => a.trim()) ?? "";
+      const partnerQuote = dialogKey ? dialogKey.turns[0].line.say.split(/[.?!]/)[0] : "";
+      const outcome = await runGrading(grading.id, {
+        provider: {
+          name: "verify-fake",
+          available: true,
+          model: "verify-fake-model",
+          async completeJson(req) {
+            prompts.set(response.id, req.messages.map((m) => m.content).join("\n"));
+            const ids = ((req.jsonSchema.properties as Record<string, { items: { properties: { id: { enum: string[] } } } }>).criteria.items.properties.id.enum) ?? [];
+            const text = JSON.stringify({
+              contentPoints: Array.from({ length: points }, (_, i) => ({ point: `p${i}`, done: "PARTLY", evidence: i === 0 ? candidateQuote.split(" ").slice(0, 4).join(" ") : i === 1 ? partnerQuote : "" })),
+              criteria: ids.map((id) => ({ id, band: 3, rationale: "Begründung der Prüfung." })),
+              advice: "Weiter so üben.",
+            });
+            return { text, model: "verify-fake-model", inputTokens: null, outputTokens: null, costUsd: null, attempts: 1, transientErrors: [], fellBackTo: null };
+          },
+        },
+      });
+      if (outcome.status !== "PROPOSED") bad(`grading of ${response.itemSnapshot.teil?.part}: ${JSON.stringify(outcome)}`);
+    }
+    for (const d of driven) {
+      const [g] = await db.select().from(s.responseGradings).where(eq(s.responseGradings.itemResponseId, d.responseId));
+      const [row] = await db.select().from(s.itemResponses).where(eq(s.itemResponses.id, d.responseId));
+      const key = row.itemSnapshot.key.kind === "DIALOG" ? row.itemSnapshot.key : null;
+      if (!key) continue;
+      const prompt = prompts.get(d.responseId) ?? "";
+      const played = (row.answer?.turns ?? []).map((t, k) => (t?.partner ? dialogLine(key, k, t.partner.line).say : ""));
+      const unplayed = key.turns.flatMap((t, k) => [t.line.say, ...(t.alt ? [t.alt.line.say] : [])].filter((x) => x !== played[k]));
+      const missing = played.filter((l) => !prompt.includes(l));
+      const shown = unplayed.filter((l) => prompt.includes(l));
+      const proposal = g?.teilProposal;
+      const teacherOnly = proposal?.criteria.filter((c) => c.band === null).map((c) => c.id) ?? [];
+      const partnerQuoteKept = proposal?.contentPoints?.some((p) => p.evidence && key.turns.some((t) => t.line.say.includes(p.evidence))) ?? false;
+      const markers = ["Gesprächsverlauf", "Kandidat/in: (keine Antwort)", "Kandidat/in (getippt):"];
+      if (g?.status === "AI_PROPOSED" && g.aiModel === "verify-fake-model" && proposal?.scoring === "S_DIALOGUE" && missing.length === 0 && shown.length === 0 && markers.every((m) => prompt.includes(m)) && teacherOnly.join(",") === "intelligibility_fluency" && !partnerQuoteKept)
+        ok(`${d.part}: proposed once on the whole exchange (fake model, no provider call): the prompt holds the ${played.length} lines that played and none of the ${unplayed.length} that did not, the typed and the empty turn; intelligibility_fluency left to the teacher; a quote from a partner line dropped`);
+      else bad(`${d.part}: grading ${g?.status} by ${g?.aiModel}, scoring ${proposal?.scoring}, lines missing ${missing.length}, unplayed shown ${shown.length}, markers ${markers.filter((m) => !prompt.includes(m)).join(" / ") || "all"}, teacher-only [${teacherOnly.join(",")}], partner quote kept ${partnerQuoteKept}`);
+    }
+
+    // The teacher sets what the model left open, confirms every task, and finalizes.
+    let rail = await railOf(inv.assessmentId);
+    for (const g of rail.view.gradings) {
+      const r = rail.view.responses.find((x) => x.id === g.itemResponseId);
+      const part = r ? inv.teil.parts.find((p) => p.id === r.itemSnapshot.teil?.part) : undefined;
+      if (!r || !part || !isTeilProductiveScoring(part.scoring) || g.status !== "AI_PROPOSED") continue;
+      const fields: Record<string, string> = { gradingId: g.id, tab: "SPEAKING" };
+      for (const id of proposedBands(part.scoring, g.teilProposal).open) fields[bandField(id)] = "2";
+      const out = await confirmTeilGradingAs(teacher, formOf(fields));
+      if (out.assessmentId === null || out.error || !out.changed) bad(`confirm ${r.itemSnapshot.teil?.part}: ${JSON.stringify(out)}`);
+    }
+    rail = await railOf(inv.assessmentId);
+    const decided = rail.view.gradings.filter((g) => g.status === "CONFIRMED" && g.decider === "TEACHER").length;
+    if (decided === rail.view.gradings.length && rail.blockers.length === 0) ok(`the teacher confirmed all ${decided} Sprechen task(s), setting intelligibility_fluency on the dialogue(s); nothing blocks finalize`);
+    else bad(`after the confirms: ${decided} of ${rail.view.gradings.length} decided, blockers ${codes(rail.blockers)}`);
+    const done = await finalizeResult(attempt.id, teacher.id, null);
+    const final = await resultOf(attempt.id);
+    if (done.ok && final.status === "FINAL") ok(`finalized by the teacher: ${final.finalOutcome}`);
+    else return bad(`finalize: ${JSON.stringify(done)}, blockers ${codes(rail.blockers)}`);
+    await afterFinal(inv, attempt.id, false);
+
+    // The German report's detail and the teacher's Sprechen tab show the exchange as it ran.
+    const view = (await loadResultView(org.id, inv.assessmentId))!;
+    const sheetT = managerT("de");
+    const detail = buildDetail({
+      sections: view.sections,
+      skillLevels: {},
+      runs: view.runs,
+      responses: view.responses,
+      gradings: view.gradings,
+      acceptances: await loadAcceptances(org.id, view.responses.map((r) => r.id)),
+      transcripts: Object.fromEntries(view.transcripts.map((x) => [x.mediaAssetId, x.text])),
+      nameOf: view.nameOf,
+      dialogLabels: dialogReportLabels(sheetT),
+    });
+    const sheet = unescape(renderToStaticMarkup(createElement(DetailSheet, { sections: detail, studentName: `Verify Dialog ${level}`, levels: false, t: sheetT, locale: "de" })));
+    const tab = unescape(
+      renderToStaticMarkup(
+        createElement(NextIntlClientProvider as never, { locale: "de", timeZone: "Europe/Istanbul", messages: managerMessagesFor("de") }, await TeilResultPage({ user: { id: teacher.id, orgId: org.id, email: teacher.email, name: teacher.name, role: "MANAGER" as const }, locale: "de", view, teil: resolvedTeil(view.assessment.blueprintSnapshot)!, row: (await listStudents(org.id)).find((r) => r.assessmentId === inv.assessmentId), problems: [], feedback: null, sp: { tab: "SPEAKING" }, id: inv.assessmentId })),
+      ),
+    );
+    for (const d of driven) {
+      const [row] = await db.select().from(s.itemResponses).where(eq(s.itemResponses.id, d.responseId));
+      const key = row.itemSnapshot.key.kind === "DIALOG" ? row.itemSnapshot.key : null;
+      if (!key) continue;
+      const partner = row.itemSnapshot.content.kind === "SPEAKING" ? (row.itemSnapshot.content.dialog?.partner ?? "") : "";
+      const played = (row.answer?.turns ?? []).map((t, k) => (t?.partner ? dialogLine(key, k, t.partner.line).say : ""));
+      const said2 = d.answers.filter((a) => a.trim());
+      const reportLines = played.map((l) => `Partner/in (${partner}): ${l}`);
+      const inReport = [...reportLines, ...said2].filter((x) => !sheet.includes(x));
+      const inTab = [...played, ...said2].filter((x) => !tab.includes(x));
+      if (inReport.length === 0 && sheet.includes("Gesprächsverlauf") && sheet.includes("Kandidat/in: (keine Antwort)") && sheet.includes("Kandidat/in (getippt):") && !sheet.includes(EM_DASH))
+        ok(`${d.part}: the German report prints the exchange under "Gesprächsverlauf", ${played.length} partner lines and every answer (typed and empty marked)`);
+      else bad(`${d.part}: German report misses ${inReport.length} line(s): ${inReport.slice(0, 2).join(" | ").slice(0, 160)}`);
+      if (inTab.length === 0 && !tab.includes(EM_DASH)) ok(`${d.part}: the teacher's Sprechen tab of the final result shows every played line and every answer`);
+      else bad(`${d.part}: Sprechen tab misses ${inTab.length}: ${inTab.slice(0, 2).join(" | ").slice(0, 160)}`);
+    }
+
+    // Leaks: no script line, no rule phrase the card does not show, no audio key of an unserved line, no decision.
+    const finalState = await (async () => {
+      const r = await flow.resolveExamToken(token);
+      return r.ctx ? JSON.stringify(candidateSafe(await flow.loadState(r.ctx))) : "";
+    })();
+    const all = [...bodies, ...routeBodies, finalState].join("\n");
+    const turnBodies = routeBodies.map((b) => JSON.stringify({ ...(JSON.parse(b) as Record<string, unknown>), src: undefined })).join("\n");
+    // A rule phrase may well occur in another task's text ("Auto"): phrases are looked for in the dialogue's own payload
+    // and the route answers; the lines and the audio keys in everything.
+    const dialogPayloads = bodies
+      .map((b) => (JSON.parse(b) as CandidateState).current?.item)
+      .filter((item) => item?.content.kind === "SPEAKING" && !!item.content.dialog)
+      .map((item) => JSON.stringify(item));
+    const phraseScope = [...dialogPayloads, ...routeBodies].join("\n");
+    const leaks: string[] = [];
+    for (const d of driven) {
+      const [row] = await db.select().from(s.itemResponses).where(eq(s.itemResponses.id, d.responseId));
+      const key = row.itemSnapshot.key.kind === "DIALOG" ? row.itemSnapshot.key : null;
+      if (!key) continue;
+      const card = [row.itemSnapshot.prompt, row.itemSnapshot.teil?.instruction ?? "", row.itemSnapshot.teil?.title ?? "", ...(row.itemSnapshot.rubric?.studentPoints ?? [])].join(" ");
+      for (const t of key.turns) for (const l of [t.line.say, ...(t.alt ? [t.alt.line.say] : [])]) if (all.includes(l)) leaks.push(`line "${l.slice(0, 30)}"`);
+      const phrases = key.turns.flatMap((t) => (t.alt ? [...t.alt.when.any, ...(t.alt.when.none ?? [])] : [])).map((p) => p.replace(/\*$/, ""));
+      const own = d.answers.join(" ");
+      for (const p of phrases) if (!dialogRuleMatches({ any: [p] }, card) && !dialogRuleMatches({ any: [p] }, own) && dialogRuleMatches({ any: [p] }, phraseScope)) leaks.push(`phrase "${p}"`);
+      key.turns.forEach((t, k) => {
+        const chosen = row.answer?.turns?.[k]?.partner?.line;
+        const other = chosen === "ALT" ? t.line.audioKey : t.alt?.line.audioKey;
+        if (other && all.includes(other)) leaks.push(`audio key of an unserved line (turn ${k + 1})`);
+      });
+    }
+    const names = forbiddenNames.filter((nm) => turnBodies.includes(nm));
+    if (leaks.length === 0 && names.length === 0 && !/"(reason|from|line|serves|shownAsText)"/.test(turnBodies))
+      ok(`${bodies.length + 1} states and ${routeBodies.length} route answers carry no script line, no rule phrase the card does not show, no audio key of an unserved line, no decision and no internal field`);
+    else bad(`leaks: ${leaks.slice(0, 5).join(", ")}; names ${names.join(",")}`);
+  };
+  /** The run with the fake transcriber in place, and the configured one back afterwards whatever happened. */
+  const dialogueRun = async (level: TeilLevel, deferred: readonly string[]) => {
+    try {
+      await dialogueRunOnce(level, deferred);
+    } finally {
+      setTranscriber(null);
+    }
+  };
+
   for (const level of levels) {
     if (!TEIL_LEVELS.includes(level)) {
       bad(`unknown Teil level ${level}`);
@@ -1297,6 +1700,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
 
     await teacherRun(level, modules);
     await pictureRun(level, modules);
+    if (modules.includes("S")) await dialogueRun(level, deferred);
 
     if (modules.length < 2) {
       console.log("       one module only: the abandoned-attempt check needs two");

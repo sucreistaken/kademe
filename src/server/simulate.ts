@@ -46,6 +46,11 @@ export type SimulatedStudent = {
    * `speaking`'s text, then committed.
    */
   onDialogBody?: (body: unknown) => void;
+  /**
+   * Answers a dialogue item in place of the loop above: the caller drives its turns itself (the verify script through
+   * the candidate routes, with recordings). The item is committed once it returns.
+   */
+  dialogue?: (item: { position: number; sequence: number; responseId: string; snapshot: ItemSnapshot }) => Promise<void>;
   /** Stop after this many sections (to leave an exam half done). */
   stopAfterSections?: number;
   skipDeviceCheckGate?: boolean;
@@ -102,6 +107,11 @@ export async function simulateStudent(rawToken: string, student: SimulatedStuden
       .where(and(eq(itemResponses.sectionRunId, check.run.id), eq(itemResponses.sequence, sequence)));
     const snap = row.itemSnapshot;
     const dialog = dialogOf(snap);
+    if (dialog && student.dialogue) {
+      await student.dialogue({ position, sequence, responseId: row.id, snapshot: snap });
+      await commitAnswer(ctx, check.run, check.response, undefined);
+      continue;
+    }
     if (dialog) {
       for (let turn = 0; turn < dialog.key.turns.length; turn++) {
         const at = async () => (await db.select().from(itemResponses).where(eq(itemResponses.id, row.id)))[0];
