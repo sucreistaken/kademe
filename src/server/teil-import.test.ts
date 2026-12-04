@@ -190,6 +190,16 @@ describe("coverage report", () => {
     expect(md).toContain("| B1 | L3 | TF | 6 | 2 |");
     expect(md).toContain("| B1 | L3 | MC3 | 6 | none |");
   });
+
+  it("names how many of a part's sets are the school's own", () => {
+    const rows = coverageRows(new Map([[coverageKey("A1", "SB2", "WORDBANK"), 3], [coverageKey("B1", "L3", "TF"), 2]]), new Map([[coverageKey("A1", "SB2", "WORDBANK"), 3]]));
+    expect(rows.find((r) => r.part === "SB2" && r.level === "A1")).toMatchObject({ sets: 3, school: 3 });
+    const text = coverageText(rows);
+    expect(text).toMatch(/A1 SB2\s+WORDBANK\s+3 set\(s\), 3 school\n/);
+    expect(text).toMatch(/B1 L3\s+TF\s+2 set\(s\)\n/);
+    expect(text).toContain("2 of 71 part components have a set, 1 of them a school set.".replace("71", String(rows.length)));
+    expect(coverageMarkdown(rows)).toContain("| A1 | SB2 | WORDBANK | 8 | 3 | 3 |");
+  });
 });
 
 describe("coverage report with unserved sets", () => {

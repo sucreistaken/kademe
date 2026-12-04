@@ -22,6 +22,7 @@ import {
 } from "@/lib/exam/teil/set-file";
 import { isServedTeilSet } from "@/lib/exam/teil/served";
 import { TEIL_TEMPLATE, teilPart } from "@/lib/exam/teil/template";
+import type { TeilSetSource } from "@/lib/exam/teil/sources";
 import { TEIL_SECTION, type TeilLevel } from "@/lib/exam/teil/types";
 import type { ImageRef, ItemKey, ItemRubric } from "@/lib/exam/types";
 import { itemProblems, problemText } from "@/lib/exam/validate";
@@ -363,24 +364,31 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
 
 // ---------------------------------------------------------------- coverage report (pure formatting)
 
-export type CoverageRow = { level: TeilLevel; part: string; format: string; units: number; sets: number };
+/** `school`: how many of the live sets are SCHOOL sets (the school's own bank, tagged by teil:audit). */
+export type CoverageRow = { level: TeilLevel; part: string; format: string; units: number; sets: number; school: number };
 
 /** A live (APPROVED) set as the report reads it. */
-export type LiveSet = { key: string; version: number; level: string; part: string; format: string };
+export type LiveSet = { key: string; version: number; level: string; part: string; format: string; source?: TeilSetSource };
 
-/** One row per component of every template part; `counts` maps "level|part|format" to the number of live sets. */
-export function coverageRows(counts: Map<string, number>): CoverageRow[] {
+/**
+ * One row per component of every template part; `counts` maps "level|part|format" to the number of live sets,
+ * `school` the same for the SCHOOL sets among them.
+ */
+export function coverageRows(counts: Map<string, number>, school: Map<string, number> = new Map()): CoverageRow[] {
   return TEIL_TEMPLATE.flatMap((p) =>
-    p.components.map((c) => ({ level: p.level, part: p.id, format: c.format, units: c.units, sets: counts.get(`${p.level}|${p.id}|${c.format}`) ?? 0 })),
+    p.components.map((c) => {
+      const key = coverageKey(p.level, p.id, c.format);
+      return { level: p.level, part: p.id, format: c.format, units: c.units, sets: counts.get(key) ?? 0, school: school.get(key) ?? 0 };
+    }),
   );
 }
 
 export const coverageKey = (level: string, part: string, format: string) => `${level}|${part}|${format}`;
 
 /** Served sets per level, part and format. An unserved set (`isServedTeilSet`) never counts as coverage. */
-export function coverageCounts(sets: LiveSet[]): Map<string, number> {
+export function coverageCounts(sets: LiveSet[], source?: TeilSetSource): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const s of sets.filter(isServedTeilSet)) counts.set(coverageKey(s.level, s.part, s.format), (counts.get(coverageKey(s.level, s.part, s.format)) ?? 0) + 1);
+  for (const s of sets.filter(isServedTeilSet).filter((x) => !source || x.source === source)) counts.set(coverageKey(s.level, s.part, s.format), (counts.get(coverageKey(s.level, s.part, s.format)) ?? 0) + 1);
   return counts;
 }
 
@@ -390,9 +398,10 @@ export const unservedSets = (sets: LiveSet[]): LiveSet[] => sets.filter((s) => !
 const UNSERVED_NOTE = "In the bank, never served: the part takes its format from another provider.";
 
 export function coverageText(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
-  const lines = rows.map((r) => `${r.level} ${r.part.padEnd(4)} ${r.format.padEnd(12)} ${String(r.sets).padStart(3)} set(s)${r.sets === 0 ? "  NO SET" : ""}`);
+  const lines = rows.map((r) => `${r.level} ${r.part.padEnd(4)} ${r.format.padEnd(12)} ${String(r.sets).padStart(3)} set(s)${r.school ? `, ${r.school} school` : ""}${r.sets === 0 ? "  NO SET" : ""}`);
   const empty = rows.filter((r) => r.sets === 0).length;
-  lines.push("", `${rows.length - empty} of ${rows.length} part components have a set.`);
+  const school = rows.filter((r) => r.school > 0).length;
+  lines.push("", `${rows.length - empty} of ${rows.length} part components have a set, ${school} of them a school set.`);
   if (unserved.length) {
     lines.push("", `Unserved sets (${unserved.length}). ${UNSERVED_NOTE}`);
     for (const s of unserved) lines.push(`  ${s.level} ${s.part.padEnd(4)} ${s.format.padEnd(12)} ${s.key} v${s.version}`);
@@ -405,8 +414,8 @@ export function coverageText(rows: CoverageRow[], refused: ImportReport["refused
 }
 
 export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["refused"] = [], unserved: LiveSet[] = []): string {
-  const out = ["| Level | Part | Format | Units | Sets |", "| --- | --- | --- | --- | --- |"];
-  for (const r of rows) out.push(`| ${r.level} | ${r.part} | ${r.format} | ${r.units} | ${r.sets === 0 ? "none" : r.sets} |`);
+  const out = ["| Level | Part | Format | Units | Sets | School sets |", "| --- | --- | --- | --- | --- | --- |"];
+  for (const r of rows) out.push(`| ${r.level} | ${r.part} | ${r.format} | ${r.units} | ${r.sets === 0 ? "none" : r.sets} | ${r.school} |`);
   if (unserved.length) {
     out.push("", "Unserved sets", "", UNSERVED_NOTE, "", "| Level | Part | Format | Set |", "| --- | --- | --- | --- |");
     for (const s of unserved) out.push(`| ${s.level} | ${s.part} | ${s.format} | ${s.key} v${s.version} |`);
@@ -422,8 +431,13 @@ export function coverageMarkdown(rows: CoverageRow[], refused: ImportReport["ref
 export async function loadLiveSets(orgId: string): Promise<LiveSet[]> {
   const { db } = await import("@/db");
   return db
-    .select({ key: teilSets.key, version: teilSets.version, level: teilSets.level, part: teilSets.part, format: teilSets.format })
+    .select({ key: teilSets.key, version: teilSets.version, level: teilSets.level, part: teilSets.part, format: teilSets.format, source: teilSets.source })
     .from(teilSets)
     .where(and(eq(teilSets.orgId, orgId), eq(teilSets.status, "APPROVED")))
     .orderBy(teilSets.level, teilSets.part, teilSets.key);
+}
+
+/** Live served sets per level, part and format; only one source when `source` is given (teil:audit compares before and after). */
+export async function loadCoverageCounts(orgId: string, source?: TeilSetSource): Promise<Map<string, number>> {
+  return coverageCounts(await loadLiveSets(orgId), source);
 }

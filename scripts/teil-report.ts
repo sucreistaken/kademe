@@ -1,7 +1,8 @@
 /**
  * Coverage of the Teil template by the sets in the database: per level and part (and format), how many live sets
- * there are, parts with no set marked. Sets whose format is not a component of their part are listed apart as
- * unserved and never count as coverage. With --root, also lists the set files that would be refused, with reasons.
+ * there are and how many of them are SCHOOL sets (teil:audit), parts with no set marked. Sets whose format is not a
+ * component of their part are listed apart as unserved and never count as coverage. With --root, also lists the
+ * set files that would be refused, with reasons.
  *
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_teil pnpm teil:report [--root <dir>] [--markdown <file>]
  *
@@ -47,7 +48,7 @@ async function main() {
   const org = matching[0];
 
   const live = await loadLiveSets(org.id);
-  const rows = coverageRows(coverageCounts(live));
+  const rows = coverageRows(coverageCounts(live), coverageCounts(live, "SCHOOL"));
   const unserved = unservedSets(live);
   const refused = root ? (await importTeilSets(root, { orgId: org.id, dryRun: true, allowUnverified: false })).refused : [];
   console.log(coverageText(rows, refused, unserved));

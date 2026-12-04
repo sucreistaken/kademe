@@ -367,7 +367,7 @@ function pieceProblems(piece: Piece, part: TeilPart, format: TeilFormat, maxPiec
   }
   if (part.words?.per === "ANSWER") {
     for (const item of piece.items) {
-      if (item.content.kind === "WRITING") distance += Math.abs(item.content.minWords - part.words.min) + Math.abs(item.content.maxWords - part.words.max);
+      if (item.content.kind === "WRITING") distance += Math.abs((item.content.minWords ?? 0) - part.words.min) + Math.abs((item.content.maxWords ?? 0) - part.words.max);
     }
   } else if (part.words?.per === "TEXT") {
     const range = part.words;
