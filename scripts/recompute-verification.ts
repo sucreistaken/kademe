@@ -13,7 +13,7 @@
  * without writing.
  */
 import "dotenv/config";
-import { recomputeLine, recomputeRefusal } from "../src/server/recompute-verification";
+import { recomputeLine, recomputeRefusal, skipsVerificationRecompute } from "../src/server/recompute-verification";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -31,15 +31,18 @@ async function main() {
   const { recomputeResult } = await import("../src/lib/exam-results");
 
   const rows = await db
-    .select({ attemptId: attempts.id, claimed: examAssessments.claimedLevel, before: examResults.computed })
+    .select({ attemptId: attempts.id, claimed: examAssessments.claimedLevel, before: examResults.computed, snapshot: examAssessments.blueprintSnapshot })
     .from(examResults)
     .innerJoin(attempts, eq(attempts.id, examResults.attemptId))
     .innerJoin(examAssessments, eq(examAssessments.assessmentId, attempts.assessmentId))
     .where(and(eq(examAssessments.mode, "LEVEL_VERIFICATION"), ne(examResults.status, "FINAL")));
 
-  console.log(`${dryRun ? "Dry run: " : ""}${rows.length} level verification(s) not final.`);
+  // A Teil verification is decided by the 200-point rule and recomputed on every grading change: left alone here.
+  const teilRows = rows.filter((r) => skipsVerificationRecompute(r.snapshot));
+  console.log(`${dryRun ? "Dry run: " : ""}${rows.length - teilRows.length} level verification(s) not final${teilRows.length ? ` (${teilRows.length} Teil exam(s) skipped)` : ""}.`);
   const counts = new Map<string, number>();
   for (const r of rows) {
+    if (skipsVerificationRecompute(r.snapshot)) continue;
     const after = await recomputeResult(r.attemptId, { dryRun, finalize: false });
     const outcome = after?.computed.verification?.outcome ?? null;
     console.log(recomputeLine({ attemptId: r.attemptId, claimed: r.claimed, before: r.before?.verification?.outcome ?? null, after: outcome, reasons: after?.computed.verification?.reasons ?? [] }));
