@@ -159,11 +159,17 @@ describe("the Scribe call under an abort signal (a dialogue's branch decision, p
   };
 
   it("hands the signal to the provider request", async () => {
-    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ language_code: "deu", text: "Hallo", words: [] }));
-    vi.stubGlobal("fetch", fetch);
+    const seen: Array<AbortSignal | null | undefined> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (...args: [string, RequestInit?]) => {
+        seen.push(args[1]?.signal);
+        return Response.json({ language_code: "deu", text: "Hallo", words: [] });
+      }),
+    );
     const controller = new AbortController();
     await transcriber().transcribe({ storageKey: "media/o/a/r/m1.webm", mime: "audio/webm", languageHint: "de", signal: controller.signal });
-    expect(fetch.mock.calls[0][1]?.signal).toBe(controller.signal);
+    expect(seen).toEqual([controller.signal]);
   });
 
   it("rejects an already aborted signal without calling the provider or mapping a response", async () => {
