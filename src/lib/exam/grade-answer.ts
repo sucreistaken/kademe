@@ -24,6 +24,16 @@ import {
 } from "./course/rubric-grading";
 import type { CourseRubricProposal } from "./course/types";
 import { ruleProposal, ruleVerdict, withLengthFlag, type RuleReason } from "./grading-rules";
+import type { TeilRubricProposal } from "./teil/rubric";
+import {
+  buildTeilRepairMessages,
+  buildTeilRubricMessages,
+  finishTeilProposal,
+  isEmptyTeilAnswer,
+  parseTeilRubricAnswer,
+  teilEmptyProposal,
+  type TeilRubricJob,
+} from "./teil/rubric-grading";
 import type { ProductiveSection, ResultLevel } from "./types";
 import { lengthReference, writingLength } from "./writing-length";
 
@@ -210,6 +220,56 @@ export async function gradeCourseAnswer(job: CourseRubricJob, call: ModelCall): 
     }
     lastError = parsed.error;
     attemptMessages = buildCourseRepairMessages(messages, answer.text, parsed.error);
+  }
+  return { status: "UNPARSEABLE", error: lastError, model, runId, calls };
+}
+
+// ---------------------------------------------------------------------------
+// Teil exams (plan 2026-12-04, P2.4): rubric bands 0-4 per criterion
+// ---------------------------------------------------------------------------
+
+export type TeilGradeResult =
+  | {
+      status: "PROPOSED";
+      /** Who made it: the model (then the code checked it) or a fixed rule (nothing written or said), with no model call. */
+      source: "MODEL" | "RULE";
+      proposal: TeilRubricProposal;
+      /** The model's name, or `RULE_MODEL`. */
+      model: string;
+      runId: string | null;
+      /** How many model calls it took (0 for a rule, 2 when the first answer was unusable). */
+      calls: number;
+    }
+  | { status: "UNPARSEABLE"; error: string; model: string | null; runId: string | null; calls: number };
+
+/**
+ * One Teil exam answer in, one band proposal out: the path of `gradeCourseAnswer` for the Teil rubric. An answer with
+ * no word in it is band 0 in every criterion by rule; otherwise the model proposes the bands and the code checks them
+ * (`parseTeilRubricAnswer`, `finishTeilProposal`), with one repair attempt when the first answer is unusable. A model
+ * that fails altogether throws or comes back UNPARSEABLE: the caller turns that into a grading for the teacher, never
+ * a zero.
+ */
+export async function gradeTeilAnswer(job: TeilRubricJob, call: ModelCall): Promise<TeilGradeResult> {
+  if (isEmptyTeilAnswer(job)) {
+    return { status: "PROPOSED", source: "RULE", proposal: teilEmptyProposal(job.scoring, job.contentPoints), model: RULE_MODEL, runId: null, calls: 0 };
+  }
+  const messages = buildTeilRubricMessages(job);
+  let attemptMessages = messages;
+  let lastError = "";
+  let model: string | null = null;
+  let runId: string | null = null;
+  let calls = 0;
+  for (let round = 0; round < 2; round++) {
+    const answer = await call(attemptMessages);
+    calls += 1;
+    model = answer.model;
+    runId = answer.runId;
+    const parsed = parseTeilRubricAnswer(answer.text, job);
+    if (parsed.ok) {
+      return { status: "PROPOSED", source: "MODEL", proposal: finishTeilProposal(parsed.proposal, job), model: answer.model, runId: answer.runId, calls };
+    }
+    lastError = parsed.error;
+    attemptMessages = buildTeilRepairMessages(messages, answer.text, parsed.error);
   }
   return { status: "UNPARSEABLE", error: lastError, model, runId, calls };
 }
