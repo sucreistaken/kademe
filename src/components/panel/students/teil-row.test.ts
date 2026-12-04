@@ -64,8 +64,29 @@ describe("studentTeilOf: what the list shows for a Teil exam", () => {
   it("shows the engine's outcome, total, band and next course as a draft until the teacher finalizes", () => {
     const row = studentTeilOf({ config: config(), computed: computed(), finalOutcome: null, final: false })!;
     expect(row).toMatchObject({ outcome: "PASS", band: "BESTANDEN", max: 200, final: false, recommendation: "B2.1" });
-    expect(row.total).toBeCloseTo(145.6667, 3);
-    expect(row.skills.L).toBeCloseTo(26.6667, 3);
+    // The engine's 145.67 and 26.67, floored to one decimal in the row itself.
+    expect(row.total).toBe(145.6);
+    expect(row.skills.L).toBe(26.6);
+  });
+
+  it("never carries an unrounded score: the total and every module are floored to one decimal", () => {
+    const base = computed();
+    const odd: ComputedResult = {
+      ...base,
+      teil: {
+        ...base.teil!,
+        outcome: "FAIL",
+        band: null,
+        total: 58.99816417519014,
+        skills: base.teil!.skills.map((s) => ({ ...s, score: s.skill === "H" ? 23.98 : s.score === null ? null : s.score + 0.0123456 })),
+      },
+    };
+    const row = studentTeilOf({ config: config(), computed: odd, finalOutcome: null, final: false })!;
+    expect(row.total).toBe(58.9);
+    expect(row.skills.H).toBe(23.9);
+    for (const score of Object.values(row.skills)) expect(Math.round(score! * 10) / 10).toBe(score);
+    expect(teilResultText(row, managerT("de"), "de")).toBe("Nicht bestanden 58,9/200");
+    expect(teilResultText(row, managerT("en"), "en")).toBe("Not passed 58.9/200");
   });
 
   it("takes the frozen outcome once final and drops the band when they differ", () => {
