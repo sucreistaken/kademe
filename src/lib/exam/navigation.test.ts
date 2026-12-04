@@ -141,6 +141,16 @@ describe("navEntries", () => {
     ]);
     expect(Object.keys(entries[0]).sort()).toEqual(["filled", "flagged", "sequence", "total"]);
   });
+
+  it("a Teil exam's cells name their part (the strip's part dividers); a cell without one has no part field", () => {
+    const entries = navEntries([
+      { sequence: 1, content: { kind: "CHOICE" }, answer: null, flagged: false, part: "L1" },
+      { sequence: 2, content: { kind: "CHOICE" }, answer: null, flagged: false, part: "L2" },
+      { sequence: 3, content: { kind: "CHOICE" }, answer: null, flagged: false, part: null },
+    ]);
+    expect(entries.map((e) => e.part)).toEqual(["L1", "L2", undefined]);
+    expect("part" in entries[2]).toBe(false);
+  });
 });
 
 describe("listeningPosition", () => {

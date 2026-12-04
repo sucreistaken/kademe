@@ -1101,7 +1101,7 @@ async function navigableView(
     .orderBy(asc(itemResponses.sequence));
   const sequence = currentSequence(run.navCursor, rows.map((r) => r.sequence));
   if (sequence === null) return null;
-  const entries = navEntries(rows.map((r) => ({ sequence: r.sequence, content: r.snapshot.content, answer: r.answer ?? null, flagged: r.flagged })));
+  const entries = navEntries(rows.map((r) => ({ sequence: r.sequence, content: r.snapshot.content, answer: r.answer ?? null, flagged: r.flagged, part: r.snapshot.teil?.part })));
   const item = run.navReview ? null : await candidateItemFor(ctx, rows.find((r) => r.sequence === sequence)!.id);
   const group = item ? await listeningGroup(ctx, runId, item.sequence, false) : null;
   const anchor = rows.find((r) => r.sequence === sequence)?.snapshot;

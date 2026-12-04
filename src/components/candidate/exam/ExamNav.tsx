@@ -9,7 +9,7 @@ import { progressState } from "@/components/candidate/exam/answer-progress";
 import { edgeFadeMask, overflowEdges } from "@/components/candidate/exam/exam-bar";
 import type { NavEntry } from "@/lib/exam/navigation";
 import { teilPartLabelOf } from "@/lib/exam/safe";
-import { partStarts, type PartNavEntry } from "./teil-screens";
+import { partStarts } from "./teil-screens";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
@@ -123,7 +123,7 @@ export function NavStrip({
   const cells = entries.flatMap((e, i) => {
     const state = progressState(e);
     const here = Array.isArray(current) ? current.includes(e.sequence) : e.sequence === current;
-    const part = (e as PartNavEntry).part;
+    const part = e.part;
     const opensPart = !!part && (i === 0 || starts.has(e.sequence));
     const label = [opensPart ? teilPartLabelOf(part) : null, n("cell", { n: e.sequence }), status[state], e.flagged ? n("statusFlagged") : null]
       .filter(Boolean)

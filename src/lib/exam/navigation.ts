@@ -94,15 +94,19 @@ export function neighbour(sequences: readonly number[], from: number, step: 1 | 
   return sorted[i + step] ?? null;
 }
 
-/** One cell of the progress strip. Says nothing about right or wrong: only what the student filled in. */
-export type NavEntry = { sequence: number; filled: number; total: number; flagged: boolean };
+/**
+ * One cell of the progress strip. Says nothing about right or wrong: only what the student filled in. A Teil exam's
+ * cell names its part (`part`, the part id such as "L2", from the item's `teil` tag) so the strip can mark where each
+ * part begins; every other exam's cells have no `part`.
+ */
+export type NavEntry = { sequence: number; filled: number; total: number; flagged: boolean; part?: string };
 
 export function navEntries(
-  responses: ReadonlyArray<{ sequence: number; content: ProgressContent; answer: ItemAnswer | null; flagged: boolean }>,
+  responses: ReadonlyArray<{ sequence: number; content: ProgressContent; answer: ItemAnswer | null; flagged: boolean; part?: string | null }>,
 ): NavEntry[] {
   return [...responses]
     .sort((a, b) => a.sequence - b.sequence)
-    .map((r) => ({ sequence: r.sequence, ...answerProgress(r.content, r.answer), flagged: r.flagged }));
+    .map((r) => ({ sequence: r.sequence, ...answerProgress(r.content, r.answer), flagged: r.flagged, ...(r.part ? { part: r.part } : {}) }));
 }
 
 /** Where a listening recording sits among the section's recordings: "text 2 of 3". */

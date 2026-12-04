@@ -61,8 +61,8 @@ export function durationParts(totalSeconds: number): DurationParts {
   return seconds === 0 ? { kind: "MINUTES", minutes } : { kind: "MINUTES_SECONDS", minutes, seconds };
 }
 
-/** A progress-strip entry; a Teil exam's entries may name their part (`part`, the part id). */
-export type PartNavEntry = NavEntry & { part?: string };
+/** A progress-strip entry; a Teil exam's entries name their part (`NavEntry.part`, the part id). */
+export type PartNavEntry = NavEntry;
 
 /**
  * The sequences that open a new part in the progress strip (every one after the first part's first): where a divider
