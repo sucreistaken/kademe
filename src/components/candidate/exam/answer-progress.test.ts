@@ -48,6 +48,10 @@ describe("answerProgress", () => {
     expect(answerProgress(sent(null), {})).toEqual({ filled: 1, total: 1 });
     expect(answerProgress(sent(1), { turns: [{ mediaAssetId: "m0" }, { closedEmpty: true }] })).toEqual({ filled: 0, total: 1 });
     expect(answerProgress(sent(1), { turns: [{ mediaAssetId: "m0" }, { closedEmpty: true }, { text: "Ja, gern." }] })).toEqual({ filled: 1, total: 1 });
+    // After a reload at turn 1 the page has no record of turn 0: the payload's `next` vouches for it.
+    expect(answerProgress(sent(1), { turns: [{}, { text: "Ja, gern." }, { mediaAssetId: "m2" }] })).toEqual({ filled: 1, total: 1 });
+    expect(answerProgress(sent(1), { turns: [{}, { text: "Ja, gern." }] })).toEqual({ filled: 0, total: 1 });
+    expect(answerProgress(sent(1), { turns: [{}, {}, { mediaAssetId: "m2" }] })).toEqual({ filled: 0, total: 1 });
     // On the server: the snapshot's content (no `next`) and the stored turns.
     const snapshotContent = { kind: "SPEAKING" as const, thinkSeconds: 60, answerSeconds: 90, maxTakes: 1, dialog: { partner: "Jonas", turns } };
     const stored: ProgressContent = snapshotContent;

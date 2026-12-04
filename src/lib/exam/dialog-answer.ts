@@ -20,9 +20,12 @@ export function dialogTurnClosed(t: DialogTurnAnswer | undefined): boolean {
   return !!t && (!!t.mediaAssetId || !!t.text?.trim() || !!t.closedEmpty);
 }
 
-/** The first turn of `turns` that is not closed, or null when every turn is. */
-export function nextOpenTurn(answer: ItemAnswer | null | undefined, turns: number): number | null {
-  for (let k = 0; k < turns; k++) if (!dialogTurnClosed(turnAt(answer, k))) return k;
+/**
+ * The first turn of `turns` that is not closed, or null when every turn is. `from`: the turns before it are known
+ * closed elsewhere (the server's open turn in the browser's payload) and are not looked at.
+ */
+export function nextOpenTurn(answer: ItemAnswer | null | undefined, turns: number, from = 0): number | null {
+  for (let k = Math.max(0, from); k < turns; k++) if (!dialogTurnClosed(turnAt(answer, k))) return k;
   return null;
 }
 

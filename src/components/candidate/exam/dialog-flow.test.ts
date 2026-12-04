@@ -19,7 +19,12 @@ import {
   type DialogEvent,
   type DialogFlow,
   type DialogSend,
+  withClosedTurn,
 } from "./dialog-flow";
+import { answerProgress } from "./answer-progress";
+import { speakingBarMode, speakingFooter } from "./exam-bar";
+import type { TypedT } from "@/i18n/candidate-client";
+import type { ItemAnswer } from "@/lib/exam/types";
 
 const run = (flow: DialogFlow, events: DialogEvent[]) => events.reduce(dialogReducer, flow);
 
@@ -203,14 +208,20 @@ describe("the bottom bar during a dialogue", () => {
 describe("where a dialogue resumes", () => {
   const dialog = (next: number | null) => ({ turns: [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }], next });
 
-  it("takes the later of the server's open turn and the turns closed on this page", () => {
+  it("resumes at the server's open turn, or past it at the first turn this page has not closed", () => {
     expect(dialogResumeTurn(dialog(0), {})).toBe(0);
     expect(dialogResumeTurn(dialog(1), {})).toBe(1);
     expect(dialogResumeTurn(dialog(0), { turns: [{ mediaAssetId: "m1" }, { closedEmpty: true }] })).toBe(2);
     expect(dialogResumeTurn(dialog(2), { turns: [{ mediaAssetId: "m1" }] })).toBe(2);
   });
 
-  it("is over when either says every turn is closed", () => {
+  it("counts the turns before the server's open turn as closed, and the page's own record from there on", () => {
+    // After a reload at turn 1 the page holds no record of turn 0 (the server keeps the turns to itself).
+    expect(dialogResumeTurn(dialog(1), { turns: [{}, { text: "Ja, gern." }] })).toBe(2);
+    expect(dialogResumeTurn(dialog(1), { turns: [{}, { closedEmpty: true }, { mediaAssetId: "m2" }] })).toBeNull();
+  });
+
+  it("is over when the server says so, or every turn from its open turn on is closed on this page", () => {
     expect(dialogResumeTurn(dialog(null), {})).toBeNull();
     expect(dialogResumeTurn(dialog(1), { turns: [{ text: "Ja." }, { mediaAssetId: "m2" }, { closedEmpty: true }] })).toBeNull();
   });
@@ -399,5 +410,118 @@ describe("a conversation against the dialogue routes (fake fetch)", () => {
     expect(await closeTurn(send, failed, WHERE, "Ja.", () => 1)).toEqual({ entry: { text: "Ja." }, event: { type: "CLOSED", at: 1 } });
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
     expect(await closeTurn(send, { ...failed, turn: 2 }, WHERE, "Nein.", () => 1)).toBeNull();
+  });
+});
+
+/*
+ * The bottom bar of a dialogue as the exam page computes it: the payload's open turn (`dialog.next`, from the item
+ * state the server returned at load), the turns the page recorded as closed since (each after a server success), and
+ * the flow's phase. A reload replaces the page's record with the payload, whose answer never carries the turns.
+ */
+describe("the bottom bar of a dialogue across a reload (fake fetch)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const t = ((key: string) => key) as unknown as TypedT<"exam">;
+  const TURNS = [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }];
+  type Page = { dialog: { turns: typeof TURNS; next: number | null }; answer: ItemAnswer; flow: DialogFlow };
+
+  /** The item state the server returns (CandidateDialog's `next`): its first open turn; the answer comes without turns. */
+  const load = (server: ReturnType<typeof fakeServer>): Page => {
+    const open = server.closed.indexOf(false);
+    const dialog = { turns: TURNS, next: open < 0 ? null : open };
+    const answer: ItemAnswer = {};
+    return { dialog, answer, flow: initialDialogFlow({ turns: TURNS.length, next: dialogResumeTurn(dialog, answer) }, 0) };
+  };
+  const filled = (p: Page) => answerProgress({ kind: "SPEAKING", dialog: p.dialog }, p.answer).filled > 0;
+  const bar = (p: Page) => {
+    const footer = speakingFooter({ mode: speakingBarMode(dialogBarPhase(p.flow)), filled: filled(p), hasNext: true, busy: false, t, onSkip: () => {}, onSave: () => {} });
+    if (footer.primary.kind !== "button") throw new Error("the bar's primary action is a button");
+    return { next: footer.primary.waitReason === null ? "enabled" : footer.primary.waitReason, skip: footer.secondary !== null };
+  };
+  const now = () => 1;
+  const listen = async (p: Page) => {
+    p.flow = dialogReducer(p.flow, await requestLine(send, p.flow, WHERE, now));
+    p.flow = dialogReducer(p.flow, { type: "LINE_ENDED", at: now() });
+  };
+  const record = async (p: Page, server: ReturnType<typeof fakeServer>) => {
+    const turn = p.flow.turn;
+    p.flow = await recordTurn(p.flow, server, { at: 0 });
+    p.answer = withClosedTurn(p.answer, turn, { mediaAssetId: `asset-${turn}` });
+  };
+  const type = async (p: Page, text: string) => {
+    const turn = p.flow.turn;
+    p.flow = dialogReducer(p.flow, { type: "SAVE_FAILED", at: now() });
+    const closed = await closeTurn(send, p.flow, WHERE, text, now);
+    p.answer = withClosedTurn(p.answer, turn, closed!.entry);
+    p.flow = dialogReducer(p.flow, closed!.event);
+  };
+
+  it("offers the next task after turn 1 recorded, a reload during turn 2, turn 2 typed and turn 3 recorded", async () => {
+    const server = fakeServer(3);
+    let page = load(server);
+    page.flow = dialogReducer(page.flow, { type: "START", at: now() });
+    await listen(page);
+    await record(page, server);
+    expect(page.flow).toMatchObject({ phase: "LOADING", turn: 1 });
+    expect(bar(page).next).toBe("speakingWaitRecording");
+
+    // The page reloads while turn 1 (the second turn) is open.
+    page = load(server);
+    expect(page.dialog.next).toBe(1);
+    expect(page.flow).toMatchObject({ phase: "LOADING", turn: 1 });
+    expect(bar(page).next).toBe("speakingWaitRecording");
+    await listen(page);
+    await type(page, "Am Sonntag passt es mir.");
+    // Turn 2 (the third) is still open: no way on yet.
+    expect(page.flow).toMatchObject({ phase: "LOADING", turn: 2 });
+    expect(filled(page)).toBe(false);
+    expect(bar(page).next).toBe("speakingWaitRecording");
+
+    await listen(page);
+    await record(page, server);
+    expect(server.closed).toEqual([true, true, true]);
+    expect(page.flow).toMatchObject({ phase: "DONE", turn: 3 });
+    expect(filled(page)).toBe(true);
+    expect(bar(page)).toEqual({ next: "enabled", skip: false });
+  });
+
+  it("offers the next task after every turn was closed before a reload at the finished screen", async () => {
+    const server = fakeServer(3);
+    let page = load(server);
+    page.flow = dialogReducer(page.flow, { type: "START", at: now() });
+    await listen(page);
+    await record(page, server);
+    await listen(page);
+    await type(page, "Ja.");
+    await listen(page);
+    await type(page, "  ");
+    expect(page.flow.phase).toBe("DONE");
+    expect(bar(page)).toEqual({ next: "enabled", skip: false });
+
+    page = load(server);
+    expect(page.dialog.next).toBeNull();
+    expect(page.flow).toMatchObject({ phase: "DONE", turn: 3 });
+    expect(bar(page)).toEqual({ next: "enabled", skip: false });
+    // A draft of the page's record restored from the tab's storage changes nothing.
+    expect(filled({ ...page, answer: { turns: [{}, {}, { closedEmpty: true }] } })).toBe(true);
+  });
+
+  it("never offers the next task while a turn is open, after a reload or not", async () => {
+    const server = fakeServer(3);
+    server.serves[0] = 1;
+    server.complete(0);
+    const page = load(server);
+    expect(filled(page)).toBe(false);
+    // Each phase of the open turn: waiting, never the way on.
+    expect(bar(page).next).toBe("speakingWaitRecording");
+    await listen(page);
+    expect(page.flow).toMatchObject({ phase: "ANSWERING", turn: 1 });
+    expect(bar(page).next).toBe("speakingWaitRecording");
+    page.flow = dialogReducer(page.flow, { type: "SAVE_FAILED", at: now() });
+    expect(bar(page).next).toBe("speakingWaitRecording");
+    // A lost connection gives "skip" back, but "next task" still waits for an answer.
+    expect(bar({ ...page, flow: { ...page.flow, phase: "FAILED", error: "NETWORK" } })).toEqual({ next: "answerFirst", skip: true });
+    // The page's record of a later turn never stands in for the open one.
+    expect(filled({ ...page, answer: { turns: [{}, {}, { mediaAssetId: "asset-2" }] } })).toBe(false);
   });
 });

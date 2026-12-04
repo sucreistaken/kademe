@@ -32,6 +32,7 @@ import {
   type DialogFlow,
   type DialogSend,
   type DialogWhere,
+  withClosedTurn,
 } from "./dialog-flow";
 import { TaskImages } from "./ExamImage";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
@@ -54,7 +55,8 @@ import { TaskSourceText } from "./TaskSource";
  * text is never shown otherwise; transcripts, rules and the chosen branch never reach this page. Each answer is its own
  * audio-only recording (D5) uploaded with the turn it answers; a turn that cannot be recorded is closed by a typed
  * answer or without one (DIALOG_CLOSE_PATH). The server alone writes the answer's turns; this page keeps its own record
- * of the turns the server confirmed (`answer.turns`), so the bottom bar knows when the dialogue is over.
+ * of the turns the server confirmed since the page loaded (`answer.turns`); with the payload's open turn it tells the
+ * bottom bar when the dialogue is over (answer-progress.ts `dialogOpenTurn`).
  */
 
 /** A load that shows no sign of playing for this long counts as a failed line. */
@@ -361,13 +363,6 @@ function DialogExpectations({ thinkSeconds, turns }: { thinkSeconds: number; tur
       </ul>
     </div>
   );
-}
-
-/** A copy of the answer with turn `turn` recorded as closed (this page's own record; the server ignores it). */
-function withClosedTurn(answer: ItemAnswer, turn: number, entry: DialogTurnAnswer): ItemAnswer {
-  const turns: DialogTurnAnswer[] = Array.from({ length: Math.max(answer.turns?.length ?? 0, turn + 1) }, (_, k) => answer.turns?.[k] ?? {});
-  turns[turn] = entry;
-  return { ...answer, turns };
 }
 
 const codeOf = (err: unknown) => (err as { code?: string } | null)?.code;

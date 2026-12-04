@@ -47,6 +47,10 @@ describe("dialogTurnClosed, nextOpenTurn, hasDialogAnswer", () => {
     expect(nextOpenTurn(answer, 3)).toBeNull();
     expect(nextOpenTurn(null, 4)).toBe(0);
     expect(nextOpenTurn({ turns: [{ text: "a" }, { text: "b" }] }, 2)).toBeNull();
+    // `from`: the turns before it are known closed and are not looked at.
+    expect(nextOpenTurn({ turns: [{}, { text: "b" }] }, 3, 1)).toBe(2);
+    expect(nextOpenTurn({ turns: [{}, { text: "b" }, { closedEmpty: true }] }, 3, 1)).toBeNull();
+    expect(nextOpenTurn(null, 3, 3)).toBeNull();
   });
 
   it("an answer counts only with a recording or a typed text, also for hasAnswer", () => {

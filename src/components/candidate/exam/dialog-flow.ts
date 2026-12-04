@@ -1,11 +1,11 @@
 import {
   DIALOG_CLOSE_PATH,
   DIALOG_TURN_PATH,
-  nextOpenTurn,
   type DialogCloseRequest,
   type DialogTurnRequest,
   type DialogTurnResponse,
 } from "@/lib/exam/dialog-answer";
+import { dialogOpenTurn } from "./answer-progress";
 import { DIALOG_EARLIEST_STOP_MS } from "@/lib/exam/teil/dialog";
 import type { DialogTurnAnswer, ItemAnswer } from "@/lib/exam/types";
 import type { SpeakingPhase } from "./speaking-flow";
@@ -211,12 +211,17 @@ export function mediaInitBody(where: DialogWhere, turn: number): { sectionPositi
 }
 
 /**
- * The turn to resume at when the task opens: the later of the server's open turn (`next`, from the payload) and the
- * first turn this page has not closed (`answer.turns`, the page's own record of turns the server confirmed). Null when
- * either says every turn is closed.
+ * The turn to resume at when the task opens: the dialogue's open turn as the bottom bar counts it (`dialogOpenTurn`:
+ * the server's open turn from the payload, then the page's own record of the turns the server confirmed since). Null
+ * when every turn is closed.
  */
 export function dialogResumeTurn(dialog: { turns: ReadonlyArray<unknown>; next: number | null }, answer: ItemAnswer | null | undefined): number | null {
-  const local = nextOpenTurn(answer, dialog.turns.length);
-  if (dialog.next === null || local === null) return null;
-  return Math.max(dialog.next, local);
+  return dialogOpenTurn(dialog, answer);
+}
+
+/** A copy of the answer with turn `turn` recorded as closed (this page's own record; the server ignores it). */
+export function withClosedTurn(answer: ItemAnswer, turn: number, entry: DialogTurnAnswer): ItemAnswer {
+  const turns: DialogTurnAnswer[] = Array.from({ length: Math.max(answer.turns?.length ?? 0, turn + 1) }, (_, k) => answer.turns?.[k] ?? {});
+  turns[turn] = entry;
+  return { ...answer, turns };
 }

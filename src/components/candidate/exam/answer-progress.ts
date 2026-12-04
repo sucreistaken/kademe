@@ -28,11 +28,20 @@ const TFNG_VALUES: ReadonlySet<string> = new Set(["R", "F", "NG"]);
 const filledText = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
 
 /**
- * A dialogue is answered once every turn is closed (P3.4): the payload's open turn says so (`next` null, the browser
- * after a reload), or the answer's turns do (the stored answer on the server, or the turns the browser closed since).
+ * The open turn of a dialogue, or null once every turn is closed. In the browser: the server's open turn from the
+ * payload (`next`, the item state at load; the payload's answer never carries the turns), then the first turn from
+ * there on that the page has not recorded as closed since (`answer.turns`, written only after the server confirmed
+ * the turn). The two halves add up: after a reload the page's record starts empty, and the turns before `next` are
+ * closed by the server's word. On the server (no `next`): the stored answer's first open turn.
  */
+export function dialogOpenTurn(dialog: { turns: ReadonlyArray<unknown>; next?: number | null }, answer: ItemAnswer | null | undefined): number | null {
+  if (dialog.next === null) return null;
+  return nextOpenTurn(answer, dialog.turns.length, dialog.next ?? 0);
+}
+
+/** A dialogue is answered once every turn is closed (P3.4), with any mix of recorded, typed and empty turns. */
 export function dialogDone(dialog: { turns: ReadonlyArray<unknown>; next?: number | null }, answer: ItemAnswer | null | undefined): boolean {
-  return dialog.next === null || nextOpenTurn(answer, dialog.turns.length) === null;
+  return dialogOpenTurn(dialog, answer) === null;
 }
 
 export function answerProgress(content: ProgressContent, answer: ItemAnswer | null | undefined): AnswerProgress {
