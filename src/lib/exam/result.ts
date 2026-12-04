@@ -4,6 +4,7 @@ import type { Posterior } from "./adaptive";
 import type { ChanceTest } from "./chance";
 import type { CourseResult } from "./course/types";
 import { placementOf, type Placement } from "./placement";
+import type { TeilResult } from "./teil/scoring";
 import {
   aboveClaimPossible,
   objectiveVerdict,
@@ -131,6 +132,11 @@ export type ComputedResult = {
    * course. Null otherwise; absent on results stored before it existed.
    */
   course?: CourseResult | null;
+  /**
+   * A Teil exam only (plan 2026-12-04): the 200-point rule with per-part diagnostics (teil/scoring.ts). Null
+   * otherwise; absent on results stored before it existed.
+   */
+  teil?: TeilResult | null;
 };
 
 /**

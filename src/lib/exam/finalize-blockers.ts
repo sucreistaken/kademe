@@ -1,4 +1,5 @@
 import type { ComputedResult } from "./result";
+import { TEIL_SECTION, type TeilSkill } from "./teil/types";
 import { isObjectiveSection, type Section } from "./types";
 
 /**
@@ -22,7 +23,11 @@ export type FinalizeBlocker =
    */
   | { code: "UNDECIDED"; sections: Section[] }
   /** Every skill has a decider but no overall level came out (a course test: no pass / fail), so there is nothing to freeze. */
-  | { code: "NO_OVERALL" };
+  | { code: "NO_OVERALL" }
+  /** A Teil exam: invited modules were never sat and the teacher has not closed the result as partial or not passed. */
+  | { code: "OPEN_MODULES"; skills: TeilSkill[] }
+  /** A Teil exam: unmatched short answers could change the outcome or band and the teacher has not checked them. */
+  | { code: "SHORT_CHECK"; count: number };
 
 /** Every reason finalize would refuse, in the order the teacher should deal with them. Empty means it may run. */
 export function finalizeBlockers(computed: ComputedResult | null | undefined, ended = true): FinalizeBlocker[] {
@@ -33,8 +38,11 @@ export function finalizeBlockers(computed: ComputedResult | null | undefined, en
   if (computed.status === "AWAITING_GRADING" || skills.some(([, s]) => s.pending)) out.push({ code: "GRADING" });
   const undecided = skills.filter(([, s]) => s.decider === "AI").map(([section]) => section);
   if (undecided.length) out.push({ code: "UNDECIDED", sections: undecided });
-  // A course test freezes a pass or fail (the points' verdict, or the teacher's override), not a level.
-  const frozen = computed.course ? computed.course.outcome : computed.overall;
+  const teil = computed.teil ?? null;
+  if (teil?.open) out.push({ code: "OPEN_MODULES", skills: [...teil.notSat] });
+  if (teil && teil.shortCheck.decisive && !teil.shortCheck.checked) out.push({ code: "SHORT_CHECK", count: teil.shortCheck.unmatched });
+  // A Teil exam and a course test freeze a pass or fail (a course test: the points' verdict, or the teacher's override), not a level.
+  const frozen = teil ? teil.outcome : computed.course ? computed.course.outcome : computed.overall;
   if (out.length === 0 && !frozen) out.push({ code: "NO_OVERALL" });
   return out;
 }
@@ -70,7 +78,9 @@ export type ChecklistTask = { id: string; status: "PENDING" | "AI_PROPOSED" | "A
  * override); otherwise it points at the first task that is still open. Only a
  * section whose run is still going is "running". A course result has no skill
  * levels: there an objective section is done once it has points, and a writing
- * or speaking section once the teacher decided all its tasks.
+ * or speaking section once the teacher decided all its tasks. A Teil result reads
+ * the same way, its objective module done once its skill has raw points and
+ * nothing pending.
  */
 export function finalizeChecklist(input: {
   sections: readonly string[];
@@ -81,17 +91,19 @@ export function finalizeChecklist(input: {
   tasks: Partial<Record<string, ChecklistTask[]>>;
 }): { rows: ChecklistRow[]; done: number; total: number } {
   const course = input.computed?.course ?? null;
+  const teil = input.computed?.teil ?? null;
   const rows = input.sections.map((name): ChecklistRow => {
     const section = name as Section;
     const skill = input.computed?.skills[section];
     if (isObjectiveSection(section)) {
-      const scored = course ? course.sections[section]?.pending === false : !!skill?.level;
+      const teilSkill = teil?.skills.find((s) => TEIL_SECTION[s.skill] === section);
+      const scored = teil ? !!teilSkill && teilSkill.raw !== null && !teilSkill.pending : course ? course.sections[section]?.pending === false : !!skill?.level;
       const state: ChecklistState = input.submitted.has(section) && scored ? "done" : "running";
       return { section, kind: "AUTO", state, open: 0, total: 0, firstOpenResponseId: null, aiPending: 0 };
     }
     const tasks = input.tasks[section] ?? [];
     const open = tasks.filter((t) => !t.decided);
-    const decidedByTeacher = (!!skill?.level || !!course) && skill?.decider === "TEACHER" && !skill.pending;
+    const decidedByTeacher = (!!skill?.level || !!course || !!teil) && skill?.decider === "TEACHER" && !skill.pending;
     let state: ChecklistState;
     if (decidedByTeacher) state = "done";
     else if (!input.submitted.has(section)) state = "running";

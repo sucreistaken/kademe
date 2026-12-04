@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { bankCoverage, blueprintConfigSchema, defaultBlueprint } from "./blueprint";
+import { courseBlueprint } from "./course/config";
 import { blockerErrorCode, finalizeBlockers, finalizeChecklist, waitingSections } from "./finalize-blockers";
 import type { ComputedResult, SkillResult } from "./result";
+import { computeTeilResult, type TeilPartInput, type TeilResult, type TeilResultInput } from "./teil/scoring";
+import type { TeilSkill } from "./teil/types";
 
 const skill = (over: Partial<SkillResult>): SkillResult => ({ level: "B1", decider: "ENGINE", pending: false, insufficient: false, ...over });
 const computed = (skills: ComputedResult["skills"], over: Partial<ComputedResult> = {}): ComputedResult => ({
@@ -136,5 +140,99 @@ describe("a course test result", () => {
     // LISTENING has no entry in the course result: nothing scored it, so it is still running.
     expect(r.rows.map((x) => [x.section, x.state])).toEqual([["READING", "done"], ["LISTENING", "running"], ["WRITING", "done"], ["SPEAKING", "todo"]]);
     expect(r.rows[3]).toMatchObject({ open: 1, total: 2, firstOpenResponseId: "s2" });
+  });
+});
+
+describe("a Teil result", () => {
+  const objective = (skill: TeilSkill, points: number | null, max: number): TeilPartInput => ({
+    part: `${skill}1`,
+    skill,
+    kind: skill === "W" || skill === "S" ? "PRODUCTIVE" : "OBJECTIVE",
+    deferred: false,
+    served: true,
+    right: points ?? 0,
+    wrong: 0,
+    blank: 0,
+    units: max,
+    points,
+    max,
+    unmatchedShort: 0,
+  });
+  const teilInput = (over: Partial<TeilResultInput> = {}): TeilResultInput => ({
+    purpose: "VERIFICATION",
+    level: "B2",
+    modules: ["L", "H", "W"],
+    states: { L: "SAT", H: "SAT", W: "SAT" },
+    parts: [objective("L", 30, 40), objective("H", 30, 40), objective("W", 40, 50)],
+    close: null,
+    ended: true,
+    ...over,
+  });
+  /** Writing and speaking carry decider and pending as P2 fills them; no levels. */
+  const teilComputed = (teil: TeilResult, skills: ComputedResult["skills"] = { WRITING: skill({ level: null, decider: "TEACHER" }) }): ComputedResult =>
+    computed(skills, { overall: null, teil });
+
+  it("decided, with an outcome: nothing blocks", () => {
+    const teil = computeTeilResult(teilInput());
+    expect(teil.outcome).toBe("PASS");
+    expect(finalizeBlockers(teilComputed(teil))).toEqual([]);
+  });
+
+  it("open: invited modules never sat block until the teacher closes the result", () => {
+    const open = computeTeilResult(teilInput({ states: { L: "SAT", H: "SAT", W: "NOT_SAT" }, parts: [objective("L", 30, 40), objective("H", 30, 40)] }));
+    expect(finalizeBlockers(teilComputed(open, {}))).toEqual([{ code: "OPEN_MODULES", skills: ["W"] }]);
+    expect(blockerErrorCode({ code: "OPEN_MODULES", skills: ["W"] })).toBe("NOT_READY");
+  });
+
+  it("closed as partial, with an outcome: nothing blocks", () => {
+    const partial = computeTeilResult(teilInput({ states: { L: "SAT", H: "SAT", W: "NOT_SAT" }, parts: [objective("L", 30, 40), objective("H", 30, 40)], close: "PARTIAL" }));
+    expect(partial.outcome).toBe("PASS");
+    expect(finalizeBlockers(teilComputed(partial, {}))).toEqual([]);
+  });
+
+  it("decisive short answers block until checked", () => {
+    const teil = computeTeilResult(teilInput());
+    const decisive = { ...teil, shortCheck: { unmatched: 2, decisive: true, checked: false } };
+    expect(finalizeBlockers(teilComputed(decisive))).toEqual([{ code: "SHORT_CHECK", count: 2 }]);
+    expect(blockerErrorCode({ code: "SHORT_CHECK", count: 2 })).toBe("NOT_READY");
+    expect(finalizeBlockers(teilComputed({ ...decisive, shortCheck: { ...decisive.shortCheck, checked: true } }))).toEqual([]);
+    expect(finalizeBlockers(teilComputed({ ...decisive, shortCheck: { ...decisive.shortCheck, decisive: false } }))).toEqual([]);
+  });
+
+  it("AI-proposed writing is undecided; pending writing waits for grading", () => {
+    const teil = computeTeilResult(teilInput());
+    expect(finalizeBlockers(teilComputed(teil, { WRITING: skill({ level: null, decider: "AI" }) }))).toEqual([{ code: "UNDECIDED", sections: ["WRITING"] }]);
+    const pending = computeTeilResult(teilInput({ parts: [objective("L", 30, 40), objective("H", 30, 40), objective("W", null, 50)] }));
+    expect(finalizeBlockers(teilComputed(pending, { WRITING: skill({ level: null, decider: null, pending: true }) }))).toEqual([{ code: "GRADING" }]);
+  });
+
+  it("no outcome without another reason: NO_OVERALL", () => {
+    const teil = { ...computeTeilResult(teilInput()), outcome: null };
+    expect(finalizeBlockers(teilComputed(teil))).toEqual([{ code: "NO_OVERALL" }]);
+  });
+
+  it("checklist: an objective module is done once its skill has raw points; writing once the teacher decided", () => {
+    const teil = computeTeilResult(teilInput({ modules: ["L", "H", "W"], states: { L: "SAT", H: "RUNNING", W: "SAT" }, ended: false }));
+    const r = finalizeChecklist({
+      sections: ["READING", "LISTENING", "WRITING"],
+      computed: teilComputed(teil),
+      submitted: new Set(["READING", "WRITING"]),
+      tasks: { WRITING: [{ id: "w1", status: "CONFIRMED", decided: true }] },
+    });
+    expect(r.rows.map((x) => [x.section, x.state])).toEqual([["READING", "done"], ["LISTENING", "running"], ["WRITING", "done"]]);
+  });
+
+  it("a section config with five tasks parses (C1 Sprechen)", () => {
+    const cfg = defaultBlueprint("LEVEL_VERIFICATION");
+    cfg.sections = cfg.sections.map((s) => (s.section === "SPEAKING" ? { ...s, tasks: 5 } : s));
+    expect(blueprintConfigSchema.safeParse(cfg).success).toBe(true);
+    cfg.sections = cfg.sections.map((s) => (s.section === "SPEAKING" ? { ...s, tasks: 6 } : s));
+    expect(blueprintConfigSchema.safeParse(cfg).success).toBe(false);
+  });
+
+  it("bankCoverage leaves a Teil exam to its own stock check", () => {
+    const cfg = { ...courseBlueprint("B1"), teil: { purpose: "FINAL" as const, level: null, modules: null, parts: null, sittings: null } };
+    expect(bankCoverage([], cfg, "COURSE_TEST", null)).toEqual({ ok: true, rows: [] });
+    expect(bankCoverage([], courseBlueprint("B1"), "COURSE_TEST", null).ok).toBe(false);
   });
 });
