@@ -11,6 +11,7 @@ import {
   type ExamCandidateContext,
 } from "@/lib/exam-flow";
 import { reopenGradingForMedia } from "@/lib/exam-results";
+import { attachDialogRecording } from "@/server/dialog-turn";
 import type { SolutionModule } from "@/solutions/types";
 import { languageExamManifest } from "./manifest";
 import { examToday } from "./today";
@@ -81,6 +82,11 @@ export const languageExamModule: SolutionModule = {
     },
     async onMediaComplete(asset) {
       if (!asset.itemResponseId) return;
+      // A dialogue turn's recording lands on its own turn, under the answer's row lock (plan 2026-12-04 step 6, D5).
+      if (typeof asset.dialogTurn === "number") {
+        if (await attachDialogRecording(asset)) await reopenGradingForMedia(asset.itemResponseId);
+        return;
+      }
       const [response] = await db.select().from(itemResponses).where(eq(itemResponses.id, asset.itemResponseId));
       if (!response) return;
       // The newest take is the answer. It supersedes a typed alternative.

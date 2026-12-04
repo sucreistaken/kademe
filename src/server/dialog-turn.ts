@@ -278,6 +278,21 @@ export async function closeDialogTurn(
 }
 
 /**
+ * Why a dialogue turn may not open a recording now (media init, P1.3), or null when it may: the turn must exist
+ * (TURN_OUT_OF_RANGE), its line must have been served (TURN_NOT_SERVED) and it must still be open: a turn closed by a
+ * recording, a typed text or an empty close takes no recording (TURN_HAS_RECORDING).
+ */
+export function dialogRecordingRefusal(response: Pick<ItemResponseRow, "itemSnapshot" | "answer">, turn: unknown): DialogErrorCode | null {
+  const dialog = dialogOf(response.itemSnapshot);
+  if (!dialog) return "NOT_A_DIALOG";
+  if (!inRange(turn, turnCount(dialog))) return "TURN_OUT_OF_RANGE";
+  const t = response.answer?.turns?.[turn];
+  if (!t?.partner) return "TURN_NOT_SERVED";
+  if (dialogTurnClosed(t)) return "TURN_HAS_RECORDING";
+  return null;
+}
+
+/**
  * Attaches a finished (or salvaged) turn recording to `answer.turns[dialogTurn]` of its item response; the first
  * recording of a turn stays (one take per turn). True when the turn now holds this recording. Not for other
  * recordings (no item response or no turn): false.

@@ -40,12 +40,14 @@ const io = vi.hoisted(() => ({
   salvage: vi.fn<(key: string, uploadId: string) => Promise<{ bytes: number; parts: Array<{ partNumber: number; etag: string; bytes: number }> }>>(),
   enqueueTranscription: vi.fn<(id: string) => Promise<boolean>>(async () => true),
   reopenGradingForMedia: vi.fn<(id: string) => Promise<void>>(async () => undefined),
+  attachDialogRecording: vi.fn<(asset: { id: string; itemResponseId: string | null; dialogTurn: number | null }) => Promise<boolean>>(async () => true),
 }));
 
 vi.mock("@/lib/storage", () => ({ getStorage: () => ({ salvage: io.salvage }) }));
 vi.mock("@/lib/queue", () => ({ enqueueTranscription: io.enqueueTranscription }));
 vi.mock("@/lib/exam-results", () => ({ reopenGradingForMedia: io.reopenGradingForMedia }));
 vi.mock("@/lib/exam-flow", () => ({ closeSectionRun: async () => undefined }));
+vi.mock("@/server/dialog-turn", () => ({ attachDialogRecording: io.attachDialogRecording }));
 
 import { salvageAbandonedUploads } from "./close-expired";
 
@@ -58,6 +60,7 @@ beforeEach(() => {
   io.salvage.mockReset();
   io.enqueueTranscription.mockClear();
   io.reopenGradingForMedia.mockClear();
+  io.attachDialogRecording.mockClear();
 });
 
 describe("the exam's upload salvage", () => {
@@ -85,5 +88,32 @@ describe("the exam's upload salvage", () => {
     ]);
     expect(io.reopenGradingForMedia).toHaveBeenCalledWith("ir1");
     expect(io.enqueueTranscription).toHaveBeenCalledWith("m1");
+    expect(io.attachDialogRecording).not.toHaveBeenCalled();
+  });
+
+  it("a dialogue turn's recording salvaged after its section closed goes to its own turn and reopens the grading", async () => {
+    const old = new Date(NOW.getTime() - 60 * 60 * 1000);
+    const asset = { id: "m2", createdAt: old, storageKey: "media/o/a/sr1/m2.webm", uploadId: "u2", mime: "audio/webm", itemResponseId: "ir1", sectionRunId: "sr1", dialogTurn: 2 };
+    io.salvage.mockResolvedValueOnce({ bytes: 120, parts: [{ partNumber: 1, etag: "e", bytes: 120 }] });
+    seen.results = [[{ asset, run: { id: "sr1", completion: "COMPLETE", deadlineAt: old, lastHeartbeatAt: null } }], [{ id: "m2" }]];
+    const result = await salvageAbandonedUploads(NOW, 20);
+    expect(result.salvaged).toBe(1);
+    expect(io.attachDialogRecording).toHaveBeenCalledWith(asset);
+    // Only the asset is written here: the turn is written by the dialogue server under the answer's row lock.
+    expect(seen.writes).toEqual([{ kind: "update", table: "media_assets", values: { status: "INCOMPLETE", bytes: 120, parts: [{ partNumber: 1, etag: "e", bytes: 120 }] } }]);
+    expect(io.reopenGradingForMedia).toHaveBeenCalledWith("ir1");
+    expect(io.enqueueTranscription).toHaveBeenCalledWith("m2");
+  });
+
+  it("a dialogue recording for a turn that already has one is kept as an asset and transcribed, the grading untouched", async () => {
+    const old = new Date(NOW.getTime() - 60 * 60 * 1000);
+    const asset = { id: "m3", createdAt: old, storageKey: "media/o/a/sr1/m3.webm", uploadId: "u3", mime: "audio/webm", itemResponseId: "ir1", sectionRunId: "sr1", dialogTurn: 0 };
+    io.salvage.mockResolvedValueOnce({ bytes: 80, parts: [{ partNumber: 1, etag: "e", bytes: 80 }] });
+    io.attachDialogRecording.mockResolvedValueOnce(false);
+    seen.results = [[{ asset, run: { id: "sr1", completion: "COMPLETE", deadlineAt: old, lastHeartbeatAt: null } }], [{ id: "m3" }]];
+    await salvageAbandonedUploads(NOW, 20);
+    expect(io.attachDialogRecording).toHaveBeenCalledWith(asset);
+    expect(io.reopenGradingForMedia).not.toHaveBeenCalled();
+    expect(io.enqueueTranscription).toHaveBeenCalledWith("m3");
   });
 });

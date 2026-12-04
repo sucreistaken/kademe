@@ -7,6 +7,7 @@ import { reopenGradingForMedia } from "@/lib/exam-results";
 import { enqueueTranscription } from "@/lib/queue";
 import { getStorage } from "@/lib/storage";
 import { isTranscribableMime } from "@/lib/transcription";
+import { attachDialogRecording } from "@/server/dialog-turn";
 import { SUBMIT_SLACK_MS } from "./timer";
 import { decideSalvage, SALVAGE_MIN_AGE_MS } from "./stage-timeout";
 
@@ -207,7 +208,10 @@ export async function salvageAbandonedUploads(now: Date = new Date(), limit = 20
         result.details.push({ mediaAssetId: asset.id, outcome: "completed by the browser meanwhile" });
         continue;
       }
-      if (asset.itemResponseId) {
+      if (asset.itemResponseId && typeof asset.dialogTurn === "number") {
+        // A dialogue turn's recording goes to its own turn, unless that turn already has one (plan 2026-12-04 step 6, D5).
+        if (await attachDialogRecording(asset)) await reopenGradingForMedia(asset.itemResponseId);
+      } else if (asset.itemResponseId) {
         const [response] = await db.select().from(itemResponses).where(eq(itemResponses.id, asset.itemResponseId));
         if (response && !response.answer?.mediaAssetId && !response.answer?.usedTextAlternative) {
           await db

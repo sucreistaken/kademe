@@ -85,12 +85,15 @@ export function normaliseFileMime(
 /**
  * Opens a multipart upload and the row that tracks it. The storage key is
  * derived from ids the server owns; the client never chooses where bytes land.
+ * `dialogTurn`: the dialogue turn the recording answers (plan 2026-12-04 step 6,
+ * D5); its completion and salvage attach it to that turn.
  */
 export async function createMediaAsset(
   ctx: CandidateContext,
   run: typeof sectionRuns.$inferSelect,
   response: typeof itemResponses.$inferSelect,
   mime: string,
+  opts: { dialogTurn?: number } = {},
 ) {
   const [asset] = await db
     .insert(mediaAssets)
@@ -103,6 +106,7 @@ export async function createMediaAsset(
       mime,
       status: "UPLOADING",
       parts: [],
+      dialogTurn: opts.dialogTurn ?? null,
     })
     .returning();
 
@@ -126,13 +130,20 @@ export async function createMediaAsset(
 /**
  * Recordings that count as a take: finished, cut short but playable, or still
  * uploading. An upload in progress counts so that several parallel `init`
- * calls cannot buy extra takes; a failed one does not.
+ * calls cannot buy extra takes; a failed one does not. With `dialogTurn`, only
+ * that dialogue turn's recordings count (one take per turn).
  */
-export async function takeCount(itemResponseId: string): Promise<number> {
+export async function takeCount(itemResponseId: string, dialogTurn?: number): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(mediaAssets)
-    .where(and(eq(mediaAssets.itemResponseId, itemResponseId), inArray(mediaAssets.status, ["READY", "INCOMPLETE", "UPLOADING"])));
+    .where(
+      and(
+        eq(mediaAssets.itemResponseId, itemResponseId),
+        inArray(mediaAssets.status, ["READY", "INCOMPLETE", "UPLOADING"]),
+        dialogTurn === undefined ? undefined : eq(mediaAssets.dialogTurn, dialogTurn),
+      ),
+    );
   return row?.n ?? 0;
 }
 
