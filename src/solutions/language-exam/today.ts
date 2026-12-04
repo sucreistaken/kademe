@@ -1,4 +1,5 @@
 import { INTEGRITY_TONE, STATUS_TONE, shortDateTime } from "@/components/panel/bits";
+import { teilResultText } from "@/components/panel/students/teil-row";
 import type { Locale } from "@/i18n/locale";
 import { managerT } from "@/i18n/manager";
 import { problemWindowStart } from "@/lib/exam/problem-reports";
@@ -22,10 +23,13 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
       href: `/exam/students/${r.assessmentId}`,
       sortAt: r.completedAt,
       cells: [
-        { kind: "text", text: `${t(`mode.${r.mode}`)}${r.claimed ? ` · ${t("mode.claimed", { level: r.claimed })}` : ""}` },
-        r.mode === "LEVEL_VERIFICATION"
-          ? { kind: "text", text: r.outcome ? t(`result.outcome${r.outcome}`) : "-" }
-          : { kind: "level", text: r.level, final: r.levelFinal },
+        // A Teil exam names its level (an Abschlusstest has no claim) and shows its outcome and points, never a CEFR letter.
+        { kind: "text", text: `${t(`mode.${r.mode}`)}${r.teil && !r.claimed ? ` · ${r.teil.level}` : ""}${r.claimed ? ` · ${t("mode.claimed", { level: r.claimed })}` : ""}` },
+        r.teil
+          ? { kind: "text", text: teilResultText(r.teil, t, locale) || "-" }
+          : r.mode === "LEVEL_VERIFICATION"
+            ? { kind: "text", text: r.outcome ? t(`result.outcome${r.outcome}`) : "-" }
+            : { kind: "level", text: r.level, final: r.levelFinal },
         {
           kind: "dot",
           tone: r.status === "AWAITING_GRADING" ? "neutral" : "warn",
@@ -34,9 +38,12 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
               ? t("today.aiRunning")
               : r.aiProposals > 0
                 ? t("today.aiPending", { n: r.aiProposals })
-                : r.uncertain
-                  ? t("today.borderline")
-                  : t("today.readyToFinalize"),
+                : r.teil?.open
+                  ? // A Teil result with modules never sat waits for the teacher to close it, not to finalize it.
+                    t("teilPanel.headOPEN")
+                  : r.uncertain
+                    ? t("today.borderline")
+                    : t("today.readyToFinalize"),
         },
         { kind: "dot", tone: INTEGRITY_TONE[r.integrity], text: t(`integrityLevel.${r.integrity}`) },
       ],

@@ -25,6 +25,7 @@ import {
   users,
 } from "@/db/schema";
 import { studentCourseOf, type StudentCourse } from "@/components/panel/students/course-row";
+import { studentTeilOf, type StudentTeil } from "@/components/panel/students/teil-row";
 import type { BankCount } from "@/lib/exam/blueprint";
 import { foldCourseCounts } from "@/lib/exam/course/coverage";
 import { C_TEST_SKILL_TAG, CLOZE_SKILL_TAG, OPEN_CLOZE_SKILL_TAG, WORD_BANK_SKILL_TAG } from "@/lib/exam/types";
@@ -69,6 +70,8 @@ export type StudentRow = {
   uncertain: boolean;
   /** A course test (spec 2026-10-28): the course, form, points and outcome in place of a CEFR level. Null for every other exam. */
   course: StudentCourse | null;
+  /** A Teil exam (plan 2026-12-04): level, modules, points of 200 and outcome in place of a CEFR level. Null for every other exam. */
+  teil: StudentTeil | null;
 };
 
 export async function listStudents(orgId: string): Promise<StudentRow[]> {
@@ -123,8 +126,10 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
     const integrity = !proctored ? "NONE" : attempt?.integritySummary?.level ?? "PENDING";
     const final = result?.status === "FINAL";
     // A course test is scored in points: its list row carries the course, points and outcome, and no CEFR level or verification outcome.
+    // A Teil exam (a frozen `teil` in the snapshot) is scored by the 200-point rule whatever its mode; it is never a course row.
+    const teil = studentTeilOf({ config: exam.blueprintSnapshot, computed: result?.computed, finalOutcome: result?.finalOutcome, final });
     const course =
-      exam.mode === "COURSE_TEST"
+      exam.mode === "COURSE_TEST" && !teil
         ? studentCourseOf({ course: exam.blueprintSnapshot.course, computed: result?.computed, skillOverrides: result?.skillOverrides, finalOutcome: result?.finalOutcome, final })
         : null;
     return {
@@ -136,9 +141,9 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
       claimed: exam.claimedLevel,
       status,
       // A level verification shows its verdict, never a letter (spec 2026-11-24).
-      level: course || exam.mode === "LEVEL_VERIFICATION" ? null : ((final ? result?.finalOverall : result?.computed?.overall) ?? null),
+      level: course || teil || exam.mode === "LEVEL_VERIFICATION" ? null : ((final ? result?.finalOverall : result?.computed?.overall) ?? null),
       levelFinal: final,
-      outcome: course ? null : final ? (result?.finalOutcome ?? null) : (result?.computed?.verification?.outcome ?? null),
+      outcome: teil ? teil.outcome : course ? null : final ? (result?.finalOutcome ?? null) : (result?.computed?.verification?.outcome ?? null),
       integrity,
       invitedAt: assessment.createdAt,
       completedAt: attempt?.completedAt ?? null,
@@ -148,6 +153,7 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
       aiProposals: proposals.find((p) => p.attemptId === attempt?.id)?.n ?? 0,
       uncertain: !final && isUncertainResult(result?.computed),
       course,
+      teil,
     };
   });
 }

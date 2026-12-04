@@ -5,6 +5,7 @@ import { Dot, INTEGRITY_TONE, Level, PageHead, STATUS_TONE, shortDateTime } from
 import { StudentLinkButton } from "@/components/panel/student-link-button";
 import { loadIntegrityBriefs } from "@/components/panel/integrity/serious";
 import { CourseResultCell } from "@/components/panel/students/course-cells";
+import { TeilResultCell } from "@/components/panel/students/teil-cells";
 import { GroupReport } from "@/components/panel/students/group-report-panel";
 import { formatDeadline, isFreshInvite } from "@/components/panel/students/message";
 import { StudentMessageButton } from "@/components/panel/students/student-message-button";
@@ -151,11 +152,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     </span>
                   </td>
                   <td className="px-3 py-3">
-                    {/* A course test claims no level: its column names the course (B1.1, B1). */}
-                    <Level level={r.course ? r.course.key : r.claimed} muted />
+                    {/* A course test claims no level: its column names the course (B1.1, B1); a Teil exam names its level. */}
+                    <Level level={r.course ? r.course.key : r.teil ? r.teil.level : r.claimed} muted />
                   </td>
                   <td className="px-3 py-3">
-                    {r.course ? (
+                    {r.teil ? (
+                      <TeilResultCell teil={r.teil} t={t} locale={locale} />
+                    ) : r.course ? (
                       <CourseResultCell course={r.course} t={t} />
                     ) : (
                       <>
