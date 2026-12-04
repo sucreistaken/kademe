@@ -18,6 +18,7 @@
     "weakTitle": "Prüfungsteile zum Üben",
     "omitted": "Nicht Teil dieser Prüfung: {parts}.",
     "caution": "Eine einzelne Prüfung erlaubt keine sichere Diagnose. Teile mit weniger als 5 Aufgaben sagen wenig aus.",
-    "wait": "Deine Lehrkraft sieht deine Prüfung durch. Das Ergebnis erscheint unter diesem Link, sobald es freigegeben ist."
+    "wait": "Deine Lehrkraft sieht deine Prüfung durch. Das Ergebnis erscheint unter diesem Link, sobald es freigegeben ist.",
+    "waitNotSat": "Der zweite Teil Ihrer Prüfung (Schreiben und Sprechen) wurde nicht abgelegt. Ihre Schule meldet sich bei Ihnen zum weiteren Vorgehen."
   }
 }

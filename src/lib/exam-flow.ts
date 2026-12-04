@@ -223,8 +223,11 @@ export type StudentResult = {
   verification?: { skills: Array<{ section: Section; reached: boolean }> };
   /** True when a teacher still has to decide: writing or speaking, or an uncertain objective result. */
   awaitingTeacher: boolean;
-  /** Why: "PRODUCTIVE" (writing or speaking) or "REVIEW" (an uncertain result only); null when not waiting. */
-  waitingFor?: "PRODUCTIVE" | "REVIEW" | null;
+  /**
+   * Why: "PRODUCTIVE" (writing or speaking), "REVIEW" (an uncertain result only), or "NOT_SAT" (a Teil exam: writing or
+   * speaking was invited but never sat, so there is nothing to grade); null when not waiting.
+   */
+  waitingFor?: "PRODUCTIVE" | "REVIEW" | "NOT_SAT" | null;
   /**
    * Whether the CEFR level (overall and per section) is shown: the teacher's choice at release
    * (`exam_results.level_shown`), else the exam's visibility setting.
@@ -616,7 +619,10 @@ async function finishedTeilState(
   const cfg = ctx.assessment.config;
   const final = result?.status === "FINAL";
   const released = !!result?.releasedAt;
-  const waitingFor: StudentResult["waitingFor"] = final ? null : teil.modules.some((m) => m === "W" || m === "S") ? "PRODUCTIVE" : "REVIEW";
+  const productiveInvited = teil.modules.some((m) => m === "W" || m === "S");
+  // The second sitting never taken (link expired, attempt closed): the result carries W or S as not sat.
+  const productiveNotSat = (result?.computed?.teil?.notSat ?? []).some((m) => m === "W" || m === "S");
+  const waitingFor: StudentResult["waitingFor"] = final ? null : productiveInvited ? (productiveNotSat ? "NOT_SAT" : "PRODUCTIVE") : "REVIEW";
   const student: StudentResult = {
     visibility: cfg.resultVisibility,
     released,

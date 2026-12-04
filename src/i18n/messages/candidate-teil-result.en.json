@@ -18,6 +18,7 @@
     "weakTitle": "Parts to practise",
     "omitted": "Not part of this exam: {parts}.",
     "caution": "One exam does not give a reliable diagnosis. Parts with fewer than 5 tasks say little.",
-    "wait": "Your teacher is going over your exam. You can see the result on this link once it is released."
+    "wait": "Your teacher is going over your exam. You can see the result on this link once it is released.",
+    "waitNotSat": "The second part of your exam (writing and speaking) was not taken. Your school will contact you about the next steps."
   }
 }

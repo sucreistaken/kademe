@@ -18,6 +18,7 @@
     "weakTitle": "Çalışılacak bölümler",
     "omitted": "Bu sınavın parçası değildi: {parts}.",
     "caution": "Tek bir sınav kesin bir teşhis vermez. 5'ten az sorusu olan bölümler çok şey söylemez.",
-    "wait": "Öğretmenin sınavını inceliyor. Sonuç paylaşıldığında bu bağlantıdan görebilirsin."
+    "wait": "Öğretmenin sınavını inceliyor. Sonuç paylaşıldığında bu bağlantıdan görebilirsin.",
+    "waitNotSat": "Sınavınızın ikinci bölümü (yazma ve konuşma) yapılmadı. Okulunuz sonraki adımlar için sizinle iletişime geçecek."
   }
 }

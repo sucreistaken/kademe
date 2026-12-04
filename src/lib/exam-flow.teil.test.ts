@@ -424,6 +424,26 @@ describe("loadState: a Teil exam", () => {
     fake.results = [[{ status: "AWAITING_REVIEW", releasedAt: null, computed: null, finalOutcome: null }]];
     expect((await loadState(teilCtx({ level: "B1", modules: ["L", "W"] }))).finished?.result.waitingFor).toBe("PRODUCTIVE");
 
+    // W invited and sat: still waiting for the grading. W invited but not sat (the second sitting never taken): its own state.
+    const lw = (states: Partial<Record<"L" | "W", "SAT" | "NOT_SAT">>) =>
+      computeTeilResult({
+        purpose: "VERIFICATION",
+        level: "B1",
+        modules: ["L", "W"],
+        states,
+        parts: [
+          { part: "L1", skill: "L", kind: "OBJECTIVE", deferred: false, served: true, right: 20, wrong: 10, blank: 0, units: 30, points: 20, max: 30, unmatchedShort: 0 },
+          { part: "W1", skill: "W", kind: "PRODUCTIVE", deferred: false, served: true, right: 0, wrong: 0, blank: 0, units: 1, points: 8, max: 10, unmatchedShort: 0 },
+        ],
+        close: null,
+        ended: true,
+      });
+    fake.results = [[{ status: "AWAITING_REVIEW", releasedAt: null, computed: { teil: lw({ L: "SAT", W: "SAT" }) }, finalOutcome: null }]];
+    expect((await loadState(teilCtx({ level: "B1", modules: ["L", "W"] }))).finished?.result.waitingFor).toBe("PRODUCTIVE");
+    fake.results = [[{ status: "AWAITING_REVIEW", releasedAt: null, computed: { teil: lw({ L: "SAT", W: "NOT_SAT" }) }, finalOutcome: null }]];
+    const notSat = (await loadState(teilCtx({ level: "B1", modules: ["L", "W"] }))).finished?.result;
+    expect(notSat).toMatchObject({ awaitingTeacher: true, waitingFor: "NOT_SAT" });
+
     const teil = computeTeilResult({
       purpose: "VERIFICATION",
       level: "B1",

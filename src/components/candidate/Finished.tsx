@@ -281,7 +281,7 @@ export function Finished({
                 {result.visibility === "NONE" && teilExam
                   ? t("none")
                   : teilExam
-                    ? teilT("wait")
+                    ? teilT(result.waitingFor === "NOT_SAT" ? "waitNotSat" : "wait")
                     : courseTest
                       ? t("courseWait")
                       : result.visibility === "NONE"
