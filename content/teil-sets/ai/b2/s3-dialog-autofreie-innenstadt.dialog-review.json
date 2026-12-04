@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "set": "ai/b2-s3-dialog/autofreie-innenstadt",
+  "contentHash": "38a1ead1c2345fec0aea15175dc7ab1509bb1263effae9933893162b57b95bc3",
+  "solver": "sonnet-dialog-review-dw-b-r2",
+  "overall": {
+    "fits": true,
+    "note": "Doable in 50 s each at B2, natural error-free lines, each turn asks something answerable; the turn 5 summary request is the candidate's own task and no line presupposes a decision."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich finde, die Altstadt sollte fast ganz autofrei werden, weil es dort zu laut ist und die Luft schlecht ist. Außerdem können Kinder und Fußgänger dann sicherer auf der Straße gehen. Nur Lieferwagen sollten am Morgen noch fahren dürfen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Für mich als Geschäftsmann ist eine Frage entscheidend. Viele meiner älteren Kunden kommen mit dem Auto. Wie sollen diese Menschen in Zukunft zu Geschäften wie meinem kommen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ehrlich gesagt finde ich, dass man gar nichts ändern muss. Die Autos gehören einfach zur Stadt, und die Leute möchten bequem einkaufen. Ich glaube, ein autofreies Zentrum bringt mehr Probleme als Vorteile.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Da bin ich ehrlich gesagt fast Ihrer Meinung, aber der Stadtrat will nun einmal weniger Autos in der Altstadt. Wenn sich etwas ändern muss, wie sollen meine älteren Kunden, die mit dem Auto kommen, dann noch zu mir kommen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Das ist ein guter Punkt. Man könnte am Rand der Altstadt ein Parkhaus bauen und einen kostenlosen Shuttlebus einsetzen. Für ältere Menschen sollte es außerdem ein paar Behindertenparkplätze direkt in der Nähe geben.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Hm. Und dann gibt es ja noch die Leute, die in der Altstadt wohnen. Viele brauchen ihr Auto für die Arbeit oder für den Einkauf. Was sollte die Stadt für diese Menschen tun?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, das ist nicht mein Problem. Die Kunden können doch mit dem Bus fahren oder zu Fuß kommen. Ältere Leute sollen sich einfach daran gewöhnen.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Hm. Und dann gibt es ja noch die Leute, die in der Altstadt wohnen. Viele brauchen ihr Auto für die Arbeit oder für den Einkauf. Was sollte die Stadt für diese Menschen tun?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Die Bewohner sollten einen Anwohnerausweis bekommen, damit sie in der Altstadt parken und fahren dürfen. Dazu könnte die Stadt günstige Plätze in einer Tiefgarage anbieten. So können sie weiter zur Arbeit fahren.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Für mich wäre zum Beispiel wichtig, dass Kunden kurz vor dem Laden halten dürfen, um schwere Einkäufe einzuladen. Langsam müssen wir uns aber auf einen Vorschlag einigen. Was ist Ihnen dabei am wichtigsten, worauf möchten Sie auf keinen Fall verzichten?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Mir ist das ehrlich egal. Wer in der Altstadt wohnt, weiß, dass dort wenig Platz ist. Die Stadt muss dafür nichts Besonderes tun, die Leute sollen das Auto einfach woanders abstellen.",
+      "fits": true,
+      "next": 4,
+      "line": "ALT",
+      "say": "Da bin ich anderer Meinung, gerade für ältere Anwohner ist das nicht so einfach. Mir wäre auch wichtig, dass Kunden kurz vor dem Laden halten dürfen. Aber was ist Ihnen bei unserem Vorschlag am wichtigsten, worauf möchten Sie nicht verzichten?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Für mich ist am wichtigsten, dass weniger Autos durch die Altstadt fahren. Darauf möchte ich nicht verzichten. Aber ich bin einverstanden, dass man kurz vor dem Geschäft halten darf, zum Beispiel zehn Minuten am Vormittag.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Mit vielem davon kann ich leben, auch wenn wir uns vielleicht nicht in allem einig sind. Mir ist nur wichtig, dass meine Kunden gut zu mir kommen können. Fassen Sie doch bitte zum Schluss zusammen, was wir dem Stadtrat vorschlagen und warum."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht genau. Eigentlich möchte ich auf nichts verzichten, und ich möchte keine Ausnahmen für Autos. Das finde ich nicht gut, die Altstadt soll komplett autofrei sein.",
+      "fits": true,
+      "note": "Alternative line proposes a compromise itself (does part of the summary) but still asks the candidate to react; acceptable.",
+      "next": 5,
+      "line": "ALT",
+      "say": "Dann mache ich einen Vorschlag, auch wenn wir noch nicht in allem einig sind. Die Altstadt wird für den Durchgangsverkehr gesperrt, aber Lieferwagen und Kunden dürfen kurz halten. Was würden Sie daran ändern, damit wir beide damit leben können?"
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s4-dialog/unbezahlte-praktika",
+  "contentHash": "3d353aaffad929010b883fd8df1ca3ce2228320d5b4dfdb74b15e4f4117a52e3",
+  "solver": "sonnet-dialog-review-dw-b-r2",
+  "overall": {
+    "fits": true,
+    "note": "Doable at C1 in 60s per turn, natural error-free German, every line asks something, no line does the candidate's task; only mild redundancy when the candidate already mentioned small agencies."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich sehe unbezahlte Praktika eher kritisch, weil sie junge Menschen ausnutzen können und nur Leute mit finanzieller Unterstützung sich so etwas leisten können. Andererseits verstehe ich, dass kleine Agenturen wenig Geld haben, deshalb sollte man nach Fällen unterscheiden.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich finde, dass Praktika unbedingt bezahlt werden müssen, ohne Ausnahme. Wer arbeitet, soll Geld bekommen, und Einblicke in den Beruf sind kein Ersatz für ein Gehalt.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das halte ich für ein echtes Problem. Wenn kleine Agenturen keine Plätze mehr anbieten, verlieren junge Leute Chancen. Deshalb wäre ein striktes Verbot vielleicht zu hart, und der Verband sollte Ausnahmen oder Mindeststandards vorsehen.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Viele Hochschulen verlangen ja Pflichtpraktika im Studium. Sollte der Verband für solche Pflichtpraktika andere Regeln empfehlen als für Praktika nach dem Abschluss, und wenn ja, welche?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, das sehe ich anders. Wenn eine Agentur sich keine Praktikanten leisten kann, dann soll sie eben keine nehmen. Das Prinzip ist wichtiger als die Zahl der Plätze.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Viele Hochschulen verlangen ja Pflichtpraktika im Studium. Sollte der Verband für solche Pflichtpraktika andere Regeln empfehlen als für Praktika nach dem Abschluss, und wenn ja, welche?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich denke ja. Bei Pflichtpraktika im Studium lernen die Studierenden und bekommen Credits, da wäre ein unbezahltes Praktikum eher vertretbar, wenn es klar begrenzt ist. Nach dem Abschluss ist es dagegen normale Arbeit und sollte bezahlt werden, mindestens mit einer kleinen Vergütung.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Ein Argument der Kritiker beschäftigt mich allerdings, nämlich dass unbezahlte Praktikanten manchmal reguläre Stellen ersetzen. Halten Sie das für ein reales Problem, und was könnte der Verband dagegen tun?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Eigentlich nicht. Ich glaube, es sollte für alle Praktika die gleiche Regel gelten, egal ob Pflicht oder nicht. Sonst wird es zu kompliziert, und ehrlich gesagt weiß ich nicht, welche Regeln das sein sollten.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Ein Argument der Kritiker beschäftigt mich allerdings, nämlich dass unbezahlte Praktikanten manchmal reguläre Stellen ersetzen. Halten Sie das für ein reales Problem, und was könnte der Verband dagegen tun?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das ist ein reales Problem, das habe ich auch schon gehört. Der Verband könnte eine Höchstdauer für Praktika empfehlen und verlangen, dass es einen klaren Lernplan und eine Betreuung gibt, damit Praktikanten keine normalen Stellen ersetzen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ich glaube, das passiert nur selten, deshalb halte ich es nicht für so wichtig. Der Verband kann da wenig machen, das ist Sache der einzelnen Firmen. Mir ist das ehrlich gesagt ziemlich egal.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich bin eher dafür, unbezahlte Praktika zu erlauben. Junge Leute sammeln Erfahrung, und das ist für den Lebenslauf oft mehr wert als ein kleines Gehalt.",
+      "fits": true,
+      "note": "Candidate favours allowing unpaid internships; line 2 still talks about a possible ban, acceptable as the partner's own concern.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich lehne sie grundsätzlich ab, weil Arbeit bezahlt werden muss. Aber für kleine Agenturen wie Ihre könnte der Verband eine Übergangsfrist oder eine Förderung vorschlagen, damit sie weiter Plätze anbieten können.",
+      "fits": true,
+      "note": "Candidate already proposed help for small agencies; line 2 repeats that worry but still asks something.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Das ist ein Problem bei großen Firmen, aber nicht bei kleinen Agenturen wie Ihrer. Dort bekommen Praktikanten meistens echte Betreuung. Der Verband sollte kleine Betriebe deshalb nicht mit neuen Regeln belasten.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das ist real. Der Verband könnte empfehlen, dass Praktikanten höchstens drei Monate bleiben und eine feste Ansprechperson haben, aber kleine Agenturen sollten dabei Ausnahmen bekommen, damit sie weiter ausbilden können.",
+      "fits": true,
+      "note": "Candidate already asked for exceptions for small agencies; line 5 repeats the partner's concern, still fits.",
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich finde, dass unbezahlte Praktika in Ordnung sind, wenn sie kurz sind und die Praktikanten wirklich etwas lernen. Eine kleine Agentur wie Ihre kann einfach nicht jedem Geld zahlen, und der Verband sollte das nicht verbieten.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Freut mich, dass wir da nicht weit auseinanderliegen. Lassen Sie uns das noch genauer machen. Wer sollte aus Ihrer Sicht dafür sorgen, dass Praktikanten wirklich etwas lernen und nicht nur als billige Arbeitskräfte eingesetzt werden?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Das weiß ich ehrlich gesagt nicht genau. Ich habe keine feste Meinung dazu, es hängt wohl vom Einzelfall ab.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Ich sehe vor allem eine praktische Gefahr. Wenn der Verband unbezahlte Praktika grundsätzlich ablehnt, würden kleine Agenturen wie meine vermutlich gar keine Plätze mehr anbieten. Halten Sie das für ein echtes Problem, oder sehen Sie das anders?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ja, das stimmt, aber ich weiß nicht, was der Verband tun könnte. Vielleicht sollte man einfach alle unbezahlten Praktika verbieten.",
+      "fits": true,
+      "note": "Candidate wants to ban all; 'was wir gemeinsam empfehlen' assumes agreement, but the candidate can still state and justify a recommendation.",
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das ist ein Problem. Der Verband könnte einen Mindestlohn für Praktikanten empfehlen, zum Beispiel ab dem dritten Monat, und eine Kontrolle durch eine Beschwerdestelle einführen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das kommt vor. Der Verband könnte empfehlen, dass Praktikanten eine kleine Aufwandsentschädigung bekommen, auch in kleinen Agenturen, und dass die Aufgaben klar vom normalen Team getrennt sind.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Nein, ich sehe darin kein reales Problem. Praktikanten ersetzen ja keine Stellen, sie lernen nur zu. Der Verband muss dagegen nichts tun.",
+      "fits": true,
+      "next": 5,
+      "line": "ALT",
+      "say": "Da bin ich mir nicht ganz so sicher, aber lassen wir das so stehen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das ist ein Problem. Der Verband könnte ein Gütesiegel für faire Praktika einführen, und Firmen, die es haben, bekommen zum Beispiel Vorteile bei Ausschreibungen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, dann sollten wir zu einem Ergebnis kommen. Mir ist nur wichtig, dass kleine Agenturen wie meine weiter Praktikumsplätze anbieten können. Fassen Sie doch bitte noch einmal zusammen, was wir den Mitgliedsunternehmen gemeinsam empfehlen, und begründen Sie es."
+    }
+  ]
+}

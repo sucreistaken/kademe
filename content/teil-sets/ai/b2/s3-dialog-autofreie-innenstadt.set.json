@@ -167,5 +167,10 @@
       }
     }
   ],
-  "answerSource": "No key: rated by the rubric."
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-b-r2",
+    "notes": "Dialogue review: 8 answers routed (4 cooperative, 4 contrary), every next line fits. Doable in 50 s each at B2, natural error-free lines, each turn asks something answerable; the turn 5 summary request is the candidate's own task and no line presupposes a decision."
+  }
 }

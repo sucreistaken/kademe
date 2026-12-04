@@ -170,5 +170,10 @@
       }
     }
   ],
-  "answerSource": "No key: rated by the rubric."
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-b-r2",
+    "notes": "Dialogue review: 10 answers routed (4 cooperative, 6 contrary), every next line fits. Doable at C1 in 60 s per turn, natural German, every line asks something answerable and none presupposes a decision; the three routed alternatives all follow the preceding answer."
+  }
 }

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s4-dialog/anwesenheitspflicht-hochschule",
+  "contentHash": "f7c0c840987b3a73d2dd656afca06bcc11978e9bb5406e857cb356ef655d09fe",
+  "solver": "sonnet-dialog-review-dw-b-r2",
+  "overall": {
+    "fits": true,
+    "note": "Doable at C1 in 60 s per turn, natural German, every line asks something answerable and none presupposes a decision; the three routed alternatives all follow the preceding answer."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Herr Professor. Ich verstehe Ihr Problem, aber aus Sicht der Studierenden würde eine strikte Pflicht eher Druck erzeugen als Motivation. Viele Studierende arbeiten nebenbei oder pflegen Angehörige, und sie lernen auch selbstständig sehr gut. Besser wäre es, die Seminare so spannend zu gestalten, dass die Leute freiwillig kommen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Wir sollen ja gemeinsam einen Vorschlag finden, deshalb nenne ich Ihnen ein Argument, das ich von Kolleginnen und Kollegen immer wieder höre. Wer regelmäßig fehlt, besteht am Ende vielleicht trotzdem die Prüfung, hat aber wenig gelernt, und der Abschluss verliert an Wert. Wie bewerten Sie dieses Argument?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ehrlich gesagt lehnen wir eine Anwesenheitspflicht komplett ab. Wir sind erwachsen und müssen selbst entscheiden, wie wir lernen. Ich sehe da keinen Spielraum für Kompromisse.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Wir sollen ja gemeinsam einen Vorschlag finden, deshalb nenne ich Ihnen ein Argument, das ich von Kolleginnen und Kollegen immer wieder höre. Wer regelmäßig fehlt, besteht am Ende vielleicht trotzdem die Prüfung, hat aber wenig gelernt, und der Abschluss verliert an Wert. Wie bewerten Sie dieses Argument?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Da bin ich ehrlich gesagt nicht sicher. Ich verstehe Ihre Sorge, und vielleicht hilft eine Pflicht tatsächlich, aber ich weiß nicht, ob das für alle Studierenden gut ist.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ich verstehe. Wir sollen ja gemeinsam einen Vorschlag finden, deshalb nenne ich Ihnen ein Argument, das ich von Kolleginnen und Kollegen immer wieder höre. Wer regelmäßig fehlt, besteht am Ende vielleicht trotzdem die Prüfung, hat aber wenig gelernt, und der Abschluss verliert an Wert. Wie bewerten Sie dieses Argument?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Da stimme ich Ihnen im Grunde zu. Wenn nur die Hälfte kommt, leidet die Diskussion, und eine Anwesenheitspflicht kann ich als Studentenvertreterin gut nachvollziehen. Sie sollte aber nicht zu streng sein.",
+      "fits": true,
+      "note": "Alternative line takes up the partial agreement and asks for a reply to the opposing view; fine.",
+      "next": 2,
+      "line": "ALT",
+      "say": "Interessant, dass Sie dem zumindest teilweise zustimmen. Viele Ihrer Kommilitoninnen und Kommilitonen sagen allerdings, sie seien erwachsen und könnten selbst entscheiden, wie sie lernen. Was würden Sie ihnen antworten?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Das Argument hat einen wahren Kern, denn wer nie da ist, lernt oft wirklich weniger. Aber ich glaube, die Prüfung selbst zeigt, ob jemand etwas gelernt hat. Wenn jemand besteht, dann hat er das Wissen offenbar erworben, auch ohne ständig anwesend zu sein. Der Wert des Abschlusses hängt also eher von der Qualität der Prüfungen ab.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Unabhängig davon, wie wir uns am Ende entscheiden, ist mir ein Punkt wichtig, nämlich die Studierenden, die nebenher arbeiten oder Kinder haben. Welche Regelung wäre für diese Gruppe aus Ihrer Sicht fair, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Das überzeugt mich nicht. Das ist doch nur eine Vermutung, und ich kenne genug Leute, die zu Hause mehr lernen als im Seminar. Dazu fällt mir nichts weiter ein.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Da sind wir wohl unterschiedlicher Meinung, und das ist in Ordnung. Unabhängig davon, wie wir uns entscheiden, ist mir ein Punkt wichtig, nämlich die Studierenden, die nebenher arbeiten oder Kinder haben. Welche Regelung wäre für diese Gruppe aus Ihrer Sicht fair, und warum?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich fände es fair, wenn diese Studierenden mit einem Nachweis, zum Beispiel einem Arbeitsvertrag, von der Pflicht befreit werden könnten. Alternativ könnten sie Ersatzleistungen erbringen, etwa ein kurzes Protokoll oder eine schriftliche Aufgabe. So müssen sie nicht zwischen Einkommen und Studium wählen.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Ich will Ihnen ehrlich sagen, was mich bei jeder Regelung umtreibt, nämlich der Aufwand. Wir Lehrenden wollen unterrichten und nicht Listen und Bescheinigungen kontrollieren. Wie ließe sich das aus Ihrer Sicht vermeiden?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, da habe ich keine richtige Meinung. Ich denke, jeder muss das für sich selbst regeln, und eine besondere Regel brauchen wir nicht.",
+      "fits": true,
+      "next": 4,
+      "line": "ALT",
+      "say": "Das ist auch keine leichte Frage. Mich treibt bei jeder Regelung vor allem der Aufwand um. Wir Lehrenden wollen unterrichten und nicht Listen und Bescheinigungen kontrollieren. Wie ließe sich das aus Ihrer Sicht vermeiden?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Man könnte den Aufwand klein halten, wenn die Studierenden sich selbst digital eintragen, zum Beispiel über eine App oder einen QR-Code am Anfang der Sitzung. Und Bescheinigungen müssten nur im Ausnahmefall vorgelegt werden, nicht bei jedem Fehltermin. Dann müssten Sie keine Listen führen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Kommission einen gemeinsamen Vorschlag machen. Ich könnte mir vorstellen, die Pflicht auf zwei Drittel der Sitzungen zu begrenzen. Können Sie das mittragen, oder was würden Sie stattdessen vorschlagen?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Das ist mir ehrlich gesagt egal. Wenn Sie keine Listen führen wollen, dann sollten Sie gar keine Pflicht einführen. Das wäre die einfachste Lösung.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Gut, wir müssen der Kommission einen gemeinsamen Vorschlag machen. Ich könnte mir vorstellen, die Pflicht auf zwei Drittel der Sitzungen zu begrenzen. Können Sie das mittragen, oder was würden Sie stattdessen vorschlagen?"
+    }
+  ]
+}

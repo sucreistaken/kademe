@@ -56,7 +56,7 @@
             },
             "alt": {
               "line": {
-                "say": "Ich verstehe, dass das für Sie nicht verhandelbar ist, und ich gebe das genau so an die Abteilungsleitung weiter. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
+                "say": "Ich verstehe, dass Sie da wenig Spielraum haben, und ich gebe das genau so an die Abteilungsleitung weiter. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
               },
               "when": {
                 "any": [
@@ -67,11 +67,11 @@
                   "geht nicht anders",
                   "nur später",
                   "brauche den termin",
+                  "nicht früher",
+                  "kann nicht früher",
+                  "vergessen",
                   "sonst muss ich",
-                  "sonst kann ich",
-                  "absagen",
-                  "anderes angebot",
-                  "andere stelle"
+                  "sonst kann ich"
                 ]
               }
             }
@@ -126,5 +126,10 @@
       }
     }
   ],
-  "answerSource": "No key: rated by the rubric."
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-b-r3",
+    "notes": "Dialogue review: 4 answers routed (2 cooperative, 2 contrary), every next line fits. Doable in 40 s per turn at C1, natural German, each line asks something answerable, and the routed lines do not contradict the answers."
+  }
 }

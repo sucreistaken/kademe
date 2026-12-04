@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "set": "ai/c1-s1-dialog/arbeitsvertrag-rueckfragen",
+  "contentHash": "b4e654fcec88236ac56ac692063227c974815f3468766de97c7e4e57deffab0b",
+  "solver": "sonnet-dialog-review-dw-b-r3",
+  "overall": {
+    "fits": true,
+    "note": "Doable in 40 s per turn at C1, natural German, each line asks something answerable, and the routed lines do not contradict the answers."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Frau Albrecht, und vielen Dank für die Zusage, ich habe mich sehr gefreut. Das Problem ist die Kündigungsfrist bei meinem jetzigen Arbeitgeber. Sie beträgt vier Wochen zum Monatsende, deshalb kann ich leider erst einen Monat später anfangen. Ich möchte meinen Vertrag korrekt beenden und meine Projekte ordentlich übergeben.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Danke für die Information. Den Termin kläre ich heute noch mit der Abteilungsleitung. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht genau, ich glaube, es geht nicht früher. Vielleicht kann ich einfach sofort kündigen und früher kommen, mir ist das egal.",
+      "fits": true,
+      "note": "Takes up 'geht nicht früher' loosely ('wenig Spielraum'); moves on, acceptable.",
+      "next": 2,
+      "line": "ALT",
+      "say": "Ich verstehe, dass Sie da wenig Spielraum haben, und ich gebe das genau so an die Abteilungsleitung weiter. Bei der Gelegenheit habe ich eine Frage, die ich Ihnen ohnehin stellen wollte. Die Stelle bringt ungefähr zwei Dienstreisen im Monat mit sich. Wäre das für Sie grundsätzlich in Ordnung?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, Dienstreisen sind für mich grundsätzlich kein Problem. Ich bin schon in meiner jetzigen Stelle regelmäßig unterwegs und reise gern, wenn ich es rechtzeitig weiß.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Gut, danke. Ich melde mich morgen bei Ihnen, sobald ich mit der Abteilungsleitung gesprochen habe. Zum Schluss noch etwas Erfreuliches. Ihr neues Team möchte Sie gern schon vor Ihrem Start bei einem gemeinsamen Abendessen kennenlernen. Hätten Sie dafür Zeit, und welcher Tag würde Ihnen passen?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Zwei Reisen im Monat sind mir eigentlich zu viel. Ich habe kleine Kinder und möchte lieber höchstens eine Reise pro Monat machen.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Das verstehe ich, das gebe ich so an die Abteilungsleitung weiter, und ich melde mich morgen bei Ihnen. Zum Schluss noch etwas Erfreuliches. Ihr neues Team möchte Sie gern schon vor Ihrem Start bei einem gemeinsamen Abendessen kennenlernen. Hätten Sie dafür Zeit, und welcher Tag würde Ihnen passen?"
+    }
+  ]
+}
