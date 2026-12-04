@@ -98,7 +98,12 @@ export function teilCoverage(sets: readonly TeilCoverageInput[]): TeilPartCovera
     if (s.verdict === "RETIRED") row.retiredByTeacher += 1;
     if (s.source === "AI" && s.status === "APPROVED" && s.verdict === null) row.toReview += 1;
   }
-  for (const row of rows) row.servable = row.deferred ? 0 : Math.min(...row.components.map((c) => c.servable));
+  for (const row of rows) {
+    row.servable = row.deferred ? 0 : Math.min(...row.components.map((c) => c.servable));
+    // A dialogue part without a servable set is left out of new invitations (deferred by stock), like a part
+    // whose format is not built.
+    if (row.servable === 0 && row.components.every((c) => c.format === "DIALOG")) row.deferred = true;
+  }
   return rows;
 }
 
