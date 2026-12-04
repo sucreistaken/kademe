@@ -1,12 +1,12 @@
 {
   "teilOutcome": {
-    "label": "Tu resultado",
+    "label": "Su resultado",
     "outcomePASS": "Aprobado",
     "outcomeFAIL": "No aprobado",
     "bandSEHR_GUT": "Aprobado con muy buena nota",
     "bandGUT": "Aprobado con buena nota",
     "bandBESTANDEN": "Aprobado",
-    "partial": "Fue un examen parcial: solo cuentan los módulos que hiciste.",
+    "partial": "Fue un examen parcial: solo cuentan los módulos que usted realizó.",
     "skillsTitle": "Por módulo",
     "skillPoints": "{points} de {max} puntos",
     "skillMinimum": "Mínimo: {minimum}",
@@ -14,11 +14,11 @@
     "skillNotReached": "Mínimo no alcanzado",
     "total": "Total: {points} de {max} puntos",
     "next": "Curso para continuar: {course}",
-    "focus": "Practica sobre todo: {skills}.",
+    "focus": "Practique sobre todo: {skills}.",
     "weakTitle": "Partes para practicar",
     "omitted": "No formaban parte de este examen: {parts}.",
     "caution": "Un solo examen no da un diagnóstico fiable. Las partes con menos de 5 tareas dicen poco.",
-    "wait": "Tu profesor está revisando tu examen. Podrás ver el resultado en este enlace cuando se publique.",
+    "wait": "Su profesor está revisando su examen. Podrá ver el resultado en este enlace cuando se publique.",
     "waitNotSat": "La segunda parte de su examen (escritura y expresión oral) no se realizó. Su escuela se pondrá en contacto con usted sobre los siguientes pasos."
   }
 }

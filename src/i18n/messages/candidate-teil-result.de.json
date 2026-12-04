@@ -1,12 +1,12 @@
 {
   "teilOutcome": {
-    "label": "Dein Ergebnis",
+    "label": "Ihr Ergebnis",
     "outcomePASS": "Bestanden",
     "outcomeFAIL": "Nicht bestanden",
     "bandSEHR_GUT": "Sehr gut bestanden",
     "bandGUT": "Gut bestanden",
     "bandBESTANDEN": "Bestanden",
-    "partial": "Das war eine Teilprüfung: Es zählen nur die Module, die du abgelegt hast.",
+    "partial": "Das war eine Teilprüfung: Es zählen nur die Module, die Sie abgelegt haben.",
     "skillsTitle": "Nach Modulen",
     "skillPoints": "{points} von {max} Punkten",
     "skillMinimum": "Mindestpunktzahl: {minimum}",
@@ -18,7 +18,7 @@
     "weakTitle": "Prüfungsteile zum Üben",
     "omitted": "Nicht Teil dieser Prüfung: {parts}.",
     "caution": "Eine einzelne Prüfung erlaubt keine sichere Diagnose. Teile mit weniger als 5 Aufgaben sagen wenig aus.",
-    "wait": "Deine Lehrkraft sieht deine Prüfung durch. Das Ergebnis erscheint unter diesem Link, sobald es freigegeben ist.",
+    "wait": "Ihre Lehrkraft sieht Ihre Prüfung durch. Das Ergebnis erscheint unter diesem Link, sobald es freigegeben ist.",
     "waitNotSat": "Der zweite Teil Ihrer Prüfung (Schreiben und Sprechen) wurde nicht abgelegt. Ihre Schule meldet sich bei Ihnen zum weiteren Vorgehen."
   }
 }
