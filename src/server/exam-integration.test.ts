@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { freezeTeil } from "@/lib/exam/teil/config";
 import { freezeTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilParts } from "@/lib/exam/teil/template";
 import type { TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
@@ -97,5 +98,54 @@ describe("integrationInvite: the placement on Teil sets (plan 2026-12-04-teil-pl
     expect(await integrationInvite(ctx, request({}))).toStrictEqual({ ok: true, assessmentId: "a-1" });
     expect(h.ensured).toStrictEqual(["placement"]);
     expect(h.invited).toStrictEqual([{ orgId: "o1", blueprintId: "bp-placement", fullName: "Ayşe Yılmaz", email: "ayse@example.com", claimedLevel: null, locale: "en", invitedBy: "u1", ttlDays: 14 }]);
+  });
+
+  /** A verification at a fully stocked B1 and at an unstocked A2, as the CRM invited them before the Teil placement. */
+  const verificationsAsBefore = async () => {
+    h.stock = [...full("B1"), ...placementStock()];
+    h.ensured = [];
+    h.invited = [];
+    expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toStrictEqual({ ok: true, assessmentId: "a-1" });
+    expect(await integrationInvite(ctx, request({ claimedLevel: "A2" }))).toStrictEqual({ ok: true, assessmentId: "a-1" });
+    expect(h.ensured).toStrictEqual(["teil-verification", "level-check"]);
+    const common = { orgId: "o1", fullName: "Ayşe Yılmaz", email: "ayse@example.com", locale: "en", invitedBy: "u1", ttlDays: 14 };
+    expect(h.invited).toStrictEqual([
+      { ...common, blueprintId: "bp-teil-verification", claimedLevel: "B1", teil: freezeTeil("VERIFICATION", "B1", ["L", "SB", "H", "W", "S"], { defer: ["S3", "S4"] }) },
+      { ...common, blueprintId: "bp-level-check", claimedLevel: "A2" },
+    ]);
+  };
+
+  it("with the switch off: a verification exactly as before", verificationsAsBefore);
+
+  describe("with the switch on", () => {
+    beforeEach(() => vi.stubEnv("TEIL_PLACEMENT", "on"));
+
+    it("every placement part stocked: the Teil placement with its parts frozen, no claim", async () => {
+      h.stock = placementStock();
+      expect(await integrationInvite(ctx, request({}))).toStrictEqual({ ok: true, assessmentId: "a-1" });
+      expect(h.ensured).toStrictEqual(["teil-placement"]);
+      expect(h.invited).toStrictEqual([
+        { orgId: "o1", blueprintId: "bp-teil-placement", fullName: "Ayşe Yılmaz", email: "ayse@example.com", claimedLevel: null, locale: "en", invitedBy: "u1", ttlDays: 14, teilPlacement: freezeTeilPlacement() },
+      ]);
+    });
+
+    it("a placement part without a servable set: today's placement exactly", async () => {
+      h.stock = placementStock().filter((c) => !(c.level === "B2" && c.part === "L2"));
+      expect(await integrationInvite(ctx, request({}))).toStrictEqual({ ok: true, assessmentId: "a-1" });
+      expect(h.ensured).toStrictEqual(["placement"]);
+      expect(h.invited).toStrictEqual([{ orgId: "o1", blueprintId: "bp-placement", fullName: "Ayşe Yılmaz", email: "ayse@example.com", claimedLevel: null, locale: "en", invitedBy: "u1", ttlDays: 14 }]);
+    });
+
+    it("the Teil placement that cannot be published refuses as a coverage gap; the old bank is not asked", async () => {
+      h.stock = placementStock();
+      h.coverageOk = false;
+      h.ensureOk = false;
+      expect(await integrationInvite(ctx, request({}))).toEqual({ ok: false, code: "COVERAGE" });
+      expect(h.invited).toEqual([]);
+      h.ensureOk = true;
+      expect(await integrationInvite(ctx, request({}))).toEqual({ ok: true, assessmentId: "a-1" });
+    });
+
+    it("a verification exactly as before", verificationsAsBefore);
   });
 });

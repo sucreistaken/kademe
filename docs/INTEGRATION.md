@@ -14,6 +14,7 @@ gönderilmez). Kod: `src/lib/exam/integration.ts` (saf), `src/server/exam-integr
 | `INTEGRATION_USER_ID` | hayır | Davetin "davet eden"i ve denetim kaydı. Boşsa okulun ilk OWNER'ı. |
 | `INTEGRATION_WEBHOOK_URL` | hayır | CRM'in webhook adresi (ör. `https://crm.../api/webhooks/kademe`). |
 | `INTEGRATION_WEBHOOK_SECRET` | hayır | Webhook HMAC anahtarı; CRM'deki `KADEME_WEBHOOK_SECRET` ile aynı. |
+| `TEIL_PLACEMENT` | hayır | Yalnız `on`: yerleştirme Teil setleriyle (25 bölümün stoğu tamsa); panel ve API aynı anahtarı okur. Başka her değerde bugünkü yerleştirme. |
 
 Webhook için sunucuya dakikalık bir zamanlayıcı daha gerekir: `POST /api/integration/cron/webhooks`,
 `Authorization: Bearer $CRON_SECRET` (diğer cron uçları gibi).
@@ -42,6 +43,13 @@ Webhook için sunucuya dakikalık bir zamanlayıcı daha gerekir: `POST /api/int
   Sprechen) hepsinin bankada sunulabilir seti varsa `verification` o seviyenin Teil sınavına davet eder (200 puan
   kuralı, öğretmen onayı şart); bir modül bile eksikse bugünkü seviye kontrolüne. Karar davet anında verilir ve
   davetin kopyasına yazılır; aynı davet sonradan motor değiştirmez. İstekte değişen bir alan yok.
+- Teil setleriyle yerleştirme (plan 2026-12-04-teil-placement): sunucuda `TEIL_PLACEMENT=on` ise ve yerleştirmenin
+  25 kısa bölümünün hepsinin bankada sunulabilir seti varsa `placement` Teil setleriyle yerleştirmeye davet eder
+  (seviyeye göre 76-108 dk, dilbilgisinden sonra her bölüm o ana kadarki tahminin çevresinden). Panelin "Önceki
+  yerleştirme sınavı" seçimi API'de yoktur. Anahtar kapalıysa ya da bir bölüm eksikse bugünkü yerleştirme sınavı,
+  hiçbir şey değişmeden. Sonuç aynı alanlarla gelir (`level`, `sublevel`, `skills`); Teil yerleştirmesi C1'in
+  üstünü ölçmez, bu yüzden `level` ve beceri seviyeleri en fazla C1'dir (öğretmen elle C2 yazabilir). Karar davet
+  anında verilir ve davetin kopyasına yazılır.
 - Aynı `externalId` + sınav (`placement` ya da `level-check:<seviye>`) tek davettir: tekrar çağrı aynı
   `candidateId`'yi ve link hâlâ açıksa aynı linki döner (200). Başlamadan süresi dolmuş link yerine aynı
   `candidateId` üstünde yeni davet açılır (201). Başlamış ya da bitmiş sınavda link `null`.

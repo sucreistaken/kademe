@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComputedResult } from "@/lib/exam/result";
 import { freezeTeil } from "@/lib/exam/teil/config";
+import { freezeTeilPlacement } from "@/lib/exam/teil/placement";
 import { computeTeilResult } from "@/lib/exam/teil/scoring";
 import { teilLevelsStock } from "@/lib/exam/teil/stock";
 import { teilParts } from "@/lib/exam/teil/template";
@@ -8,6 +9,7 @@ import type { TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 import {
   apiKeyMatches,
   candidateLocaleOf,
+  integrationPlacement,
   integrationTeil,
   integrationResultOf,
   integrationStatusOf,
@@ -328,6 +330,27 @@ describe("integrationTeil: which exam a CRM verification gets", () => {
     expect(integrationTeil(req("C1"), teilLevelsStock([]))).toBeNull();
     expect(integrationTeil(req(null, "placement"), teilLevelsStock(full("B1")))).toBeNull();
     expect(integrationTeil(req("A1"), teilLevelsStock(full("B1")))).toBeNull();
+  });
+});
+
+describe("integrationPlacement: which placement a CRM placement gets (plan 2026-12-04-teil-placement, P3)", () => {
+  /** One servable set for every component of the 25 placement parts. */
+  const placementStock = (): TeilStockCount[] => freezeTeilPlacement().parts.flatMap((p) => p.components.map((c) => ({ level: p.level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
+  const req = (mode: "verification" | "placement") => ({ mode });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("with the switch on and every placement part stocked: the frozen placement parts, no teacher to choose the previous test", () => {
+    vi.stubEnv("TEIL_PLACEMENT", "on");
+    expect(integrationPlacement(req("placement"), placementStock())).toEqual(freezeTeilPlacement());
+  });
+
+  it("the switch off, a missing part or a verification: today's exam", () => {
+    vi.stubEnv("TEIL_PLACEMENT", undefined);
+    expect(integrationPlacement(req("placement"), placementStock())).toBeNull();
+    vi.stubEnv("TEIL_PLACEMENT", "on");
+    expect(integrationPlacement(req("placement"), placementStock().filter((c) => !(c.level === "A2" && c.part === "H2")))).toBeNull();
+    expect(integrationPlacement(req("placement"), [])).toBeNull();
+    expect(integrationPlacement(req("verification"), placementStock())).toBeNull();
   });
 });
 

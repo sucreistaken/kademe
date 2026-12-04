@@ -6,6 +6,7 @@ import { readyTemplateByKey } from "@/lib/exam/templates";
 import {
   PLACEMENT_TEMPLATE,
   VERIFICATION_TEMPLATE,
+  integrationPlacement,
   integrationResultOf,
   integrationStatusOf,
   integrationTeil,
@@ -13,7 +14,7 @@ import {
   type CandidateStatusBody,
 } from "@/lib/exam/integration";
 import { teilLevelsStock } from "@/lib/exam/teil/stock";
-import { teilExamTemplate } from "@/lib/exam/teil/templates";
+import { teilExamTemplate, teilPlacementTemplate } from "@/lib/exam/teil/templates";
 import { resolveSigningSecret } from "@/lib/signing-secret";
 import { createInvitation, examLinkUrl, linkVerdict } from "@/server/invite";
 import { bankCounts } from "@/server/panel";
@@ -119,10 +120,32 @@ export type CreateCandidateResult =
 
 /**
  * Invites one student to the exam the request names, in the integration's name. A verification at a level where all
- * five Teil modules are stocked gets the Teil exam (plan 2026-12-04, P6.5); any other request, today's exam.
+ * five Teil modules are stocked gets the Teil exam (plan 2026-12-04, P6.5); a placement, while TEIL_PLACEMENT is on
+ * and every placement part is stocked, the placement on Teil sets (plan 2026-12-04-teil-placement, P3); any other
+ * request, today's exam.
  */
 export async function integrationInvite(ctx: IntegrationContext, req: CandidateRequest) {
-  const teil = integrationTeil(req, teilLevelsStock(await teilStockCounts(ctx.orgId)));
+  const counts = await teilStockCounts(ctx.orgId);
+  const teil = integrationTeil(req, teilLevelsStock(counts));
+  const teilPlacement = integrationPlacement(req, counts);
+  if (teilPlacement) {
+    // The same result fields as today's placement: a CEFR level and sublevel, never above C1.
+    const ensured = await ensureTemplateBlueprint(ctx.orgId, ctx.actorId, teilPlacementTemplate(), "tr");
+    if (!ensured.ok) return { ok: false as const, code: "COVERAGE" as const };
+    const r = await createInvitation({
+      orgId: ctx.orgId,
+      blueprintId: ensured.blueprint.id,
+      fullName: req.fullName,
+      email: req.email,
+      claimedLevel: null,
+      locale: req.locale,
+      invitedBy: ctx.actorId,
+      ttlDays: req.expiresInDays,
+      teilPlacement,
+    });
+    if (!r.ok) return { ok: false as const, code: "INVITE_FAILED" as const };
+    return { ok: true as const, assessmentId: r.assessmentId };
+  }
   if (teil) {
     const ensured = await ensureTemplateBlueprint(ctx.orgId, ctx.actorId, teilExamTemplate(teil.purpose), "tr");
     if (!ensured.ok) return { ok: false as const, code: "COVERAGE" as const };

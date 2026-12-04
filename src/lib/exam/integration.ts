@@ -3,9 +3,10 @@ import { z } from "zod";
 import { CANDIDATE_LOCALES, DEFAULT_CANDIDATE_LOCALE, type CandidateLocale } from "@/i18n/locale";
 import type { ComputedResult } from "@/lib/exam/result";
 import { freezeTeil, TEIL_MODULE_ORDER, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { freezeTeilPlacement, teilPlacementRoute, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { displayScore, type TeilBand, type TeilResult } from "@/lib/exam/teil/scoring";
 import { teilDeferredParts, teilRoute, type TeilModuleStock } from "@/lib/exam/teil/stock";
-import { TEIL_SECTION, type TeilLevel } from "@/lib/exam/teil/types";
+import { TEIL_SECTION, type TeilLevel, type TeilStockCount } from "@/lib/exam/teil/types";
 import type { Cefr, ExamMode } from "@/lib/exam/types";
 
 /**
@@ -104,6 +105,16 @@ export function integrationTeil(req: Pick<CandidateRequest, "mode" | "claimedLev
   const level = req.claimedLevel;
   const route = teilRoute({ purpose: "VERIFICATION", level, modules: TEIL_MODULE_ORDER, stock: stock[level] ?? [], preferOld: false });
   return route.engine === "TEIL" ? freezeTeil("VERIFICATION", level, route.modules, { defer: teilDeferredParts(stock[level] ?? []) }) : null;
+}
+
+/**
+ * The placement on Teil sets a CRM placement gets (plan 2026-12-04-teil-placement, T10), or null for today's
+ * placement: the panel's route (`teilPlacementRoute`: the TEIL_PLACEMENT switch on and every placement part stocked)
+ * with no teacher in the loop, so never the previous placement test by choice. A verification never routes here.
+ */
+export function integrationPlacement(req: Pick<CandidateRequest, "mode">, counts: readonly TeilStockCount[]): ResolvedTeilPlacement | null {
+  if (req.mode !== "placement") return null;
+  return teilPlacementRoute({ counts, preferOld: false }).engine === "TEIL" ? freezeTeilPlacement() : null;
 }
 
 /**
