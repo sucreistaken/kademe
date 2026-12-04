@@ -101,7 +101,14 @@ export function checkTeilSet(set: CheckableSet): TeilIssue[] {
 
   set.items.forEach((item, i) => {
     const f = teilFormatOf(item);
-    if (f !== format) add("ITEM_FORMAT", `Item ${i + 1} is ${f ?? "no Teil format"}, the set is ${format}`);
+    if (f === format) return;
+    const c = item.content;
+    // Said plainly, so a transcriber does not try another format for it.
+    if (f === null && c.kind === "CHOICE" && c.options.length >= 5) {
+      add("ITEM_FORMAT", `Item ${i + 1} has ${c.options.length} options: a choice of five or more options is not built (only MC2, MC3 and MC4 are).`);
+    } else {
+      add("ITEM_FORMAT", `Item ${i + 1} is ${f ?? "no Teil format"}, the set is ${format}`);
+    }
   });
 
   const refs = new Set(set.stimuli.map((s) => s.ref));

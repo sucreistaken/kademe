@@ -160,6 +160,16 @@ describe("planAudit: what is never tagged", () => {
     expect(verdictOf(plan, draft.id).reason).toBe("NOT_APPROVED");
   });
 
+  it("leaves four-option choice (MC4, no part's format) as FORMAT_MC4, and a four-option grammar sentence as a sentence", () => {
+    const s = stim("B1", "READING");
+    const four = mc("B1", "READING", 4, { stimulusId: s.id });
+    const sentence = mc("A1", "GRAMMAR", 4);
+    const plan = planAudit(input([s], [four, sentence]));
+    expect(plan.sets).toEqual([]);
+    expect(verdictOf(plan, four.id)).toMatchObject({ verdict: "LEAVE", reason: "FORMAT_MC4", format: "MC4", toPart: null });
+    expect(verdictOf(plan, sentence.id).reason).toBe("SINGLE_SENTENCE_GRAMMAR");
+  });
+
   it("does not put picture matching into a reading part", () => {
     const s = stim("A1", "READING", { body: words(12) });
     const m = matching("A1", "READING", 5, true, { stimulusId: s.id });

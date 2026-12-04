@@ -50,6 +50,13 @@ describe("the placement parts (T3)", () => {
     expect(() => placementPartsByRule(long)).toThrow(/no short L part at C1/);
   });
 
+  it("never holds a four-option (MC4) part, though the rule could rank one (nominal guess a quarter)", () => {
+    expect(tp.parts.flatMap((p) => p.components.map((c) => c.format))).not.toContain("MC4");
+    // C1 Lesen 1 is the level's only short reading part: it stays eligible if its format were MC4.
+    const template = TEIL_TEMPLATE.map((p) => (p.level === "C1" && p.id === "L1" ? { ...p, components: [{ format: "MC4" as TeilFormat, units: 10 }] } : p));
+    expect(placementPartsByRule(template).L.C1).toBe("L1");
+  });
+
   it("freezes 25 parts in section order, then level, none deferred", () => {
     expect(tp.parts.map((p) => p.level + p.id)).toEqual([
       "A1SB2", "B1SB2",
@@ -273,6 +280,8 @@ describe("stock and route", () => {
     expect(teilPlacementStock(noB2L2)).toEqual({ stocked: false, emptyParts: [{ level: "B2", part: "L2" }] });
     const otherFormat = [...noB2L2, { level: "B2" as const, part: "L2", format: "MC2" as const, sets: 3, bySource: {} }];
     expect(teilPlacementStock(otherFormat).emptyParts).toEqual([{ level: "B2", part: "L2" }]);
+    const fourOptions = [...noB2L2, { level: "B2" as const, part: "L2", format: "MC4" as const, sets: 3, bySource: {} }];
+    expect(teilPlacementStock(fourOptions).emptyParts).toEqual([{ level: "B2", part: "L2" }]);
     const zero = fullCounts().map((c) => (c.level === "A1" && c.part === "SB2" ? { ...c, sets: 0 } : c));
     expect(teilPlacementStock(zero).emptyParts).toEqual([{ level: "A1", part: "SB2" }]);
   });

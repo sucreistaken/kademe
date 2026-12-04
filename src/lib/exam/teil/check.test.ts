@@ -162,6 +162,28 @@ describe("checkTeilSet", () => {
     expect(codes({ ...set, source: "SCHOOL" })).toEqual(["FORMAT_NOT_IN_PART"]);
   });
 
+  it("takes an official four-option (MC4) set only unserved; an AI or school one stops at the format", () => {
+    const item: CheckItem = { type: "SINGLE_CHOICE", skillTag: "reading.detail", ...choice(4), stimulus: null };
+    expect(teilFormatOf(item)).toBe("MC4");
+    // No part of the template has an MC4 component.
+    const set: CheckableSet = { level: "B2", part: "L3", format: "MC4", source: "OFFICIAL", stimuli: [], items: [item, item] };
+    expect(checkTeilSet(set)).toEqual([{ code: "FORMAT_NOT_IN_PART", message: "Format MC4 is not a component of B2 L3" }]);
+    expect(codes({ ...set, source: "PUBLISHER" })).toEqual(["FORMAT_NOT_IN_PART"]);
+    for (const source of ["AI", "SCHOOL"] as const) expect(codes({ ...set, source }), source).toEqual(["FORMAT_NOT_IN_PART"]);
+    // Its items must all have four options: a three-option item is another format.
+    const mixed = { ...set, items: [item, { ...item, ...choice(3) }] };
+    expect(checkTeilSet(mixed).map((i) => i.message)).toContain("Item 2 is MC3, the set is MC4");
+  });
+
+  it("says plainly that a choice of five or more options is not built", () => {
+    for (const n of [5, 6]) {
+      const item: CheckItem = { type: "SINGLE_CHOICE", skillTag: "reading.detail", ...choice(n), stimulus: null };
+      const set: CheckableSet = { level: "B2", part: "L3", format: "MC4", source: "OFFICIAL", stimuli: [], items: [item] };
+      const issues = checkTeilSet(set).filter((i) => i.code === "ITEM_FORMAT");
+      expect(issues.map((i) => i.message)).toEqual([`Item 1 has ${n} options: a choice of five or more options is not built (only MC2, MC3 and MC4 are).`]);
+    }
+  });
+
   it("accepts the invented FORM set at A1 W1", () => {
     const r = parseTeilSetFile(FORM_SET_EXAMPLE);
     expect(r.ok).toBe(true);
@@ -312,6 +334,7 @@ describe("teilFormatOf", () => {
 
   it("maps each format", () => {
     expect(of("SINGLE_CHOICE", "x", choice(3).content)).toBe("MC3");
+    expect(of("SINGLE_CHOICE", "x", choice(4).content)).toBe("MC4");
     expect(of("MATCHING", "reading.structure", { kind: "MATCHING", left: [], right: [] })).toBe("SENTENCE_GAP");
     expect(of("MATCHING", "reading.global", { kind: "MATCHING", left: [], right: [] })).toBe("MATCH");
     expect(of("TRUE_FALSE_NG", "x", tfItem(1, true).content)).toBe("TF");
@@ -327,7 +350,8 @@ describe("teilFormatOf", () => {
   });
 
   it("returns null for items that fit no format", () => {
-    expect(of("SINGLE_CHOICE", "x", choice(4).content)).toBeNull();
+    expect(of("SINGLE_CHOICE", "x", choice(5).content)).toBeNull();
+    expect(of("SINGLE_CHOICE", "x", choice(4, 2).content)).toBeNull();
     expect(of("SINGLE_CHOICE", "x", choice(3, 2).content)).toBeNull();
     expect(of("MULTI_CHOICE", "x", choice(5, 2).content)).toBeNull();
     expect(of("GAP_FILL", "grammar.ctest", gap(null))).toBeNull();

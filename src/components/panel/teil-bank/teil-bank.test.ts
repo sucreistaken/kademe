@@ -223,6 +223,25 @@ describe("the set page", () => {
     expect(words).toContain("war (anahtar)");
   });
 
+  it("shows an unserved official four-option (MC4) set with all four options, the key marked, and why it is not served", () => {
+    const mc4 = preview({
+      row: { source: "OFFICIAL", provider: "invented", level: "B2", part: "L3", format: "MC4", servability: "FORMAT_NOT_IN_PART" },
+      snapshots: [snap("MC4", "i1", { section: "READING", level: "B2" })],
+    });
+    const words = text(page(mc4));
+    const ex = FORMAT_EXAMPLES.MC4 as { content: { options: Array<{ id: string; text: string }> }; key: { correct: string[] } };
+    for (const o of ex.content.options) expect(words).toContain(o.text);
+    const key = ex.content.options.find((o) => o.id === ex.key.correct[0])!;
+    expect(words).toContain(`${key.text} ✓ anahtar`);
+    expect(words).toMatch(/A [\s\S]* B [\s\S]* C [\s\S]* D /);
+    expect(words).toContain("4 seçenek");
+    expect(words).toContain("biçimi bu kısma ait değil");
+    expect(reviewRowView(reviewRow({ source: "OFFICIAL", provider: "invented", level: "B2", part: "L3", format: "MC4", servability: "FORMAT_NOT_IN_PART" }), "tr")).toMatchObject({
+      format: "4 seçenek",
+      unserved: "biçimi bu kısma ait değil",
+    });
+  });
+
   it("offers Geri al on a retired official set, never an edit link, and says official sets are not edited", () => {
     const retired = preview({
       row: { source: "OFFICIAL", provider: "telc", part: "L3", format: "TF", status: "RETIRED", verdict: "RETIRED", servability: "NOT_APPROVED", reviewer: "Halil", reviewedAt: new Date("2026-12-04T09:00:00Z"), note: "Bild fehlt." },

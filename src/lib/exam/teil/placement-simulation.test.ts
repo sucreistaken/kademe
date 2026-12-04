@@ -36,7 +36,8 @@ function itemsOf(format: TeilFormat, units: number): ItemSnapshot[] {
   switch (format) {
     case "MC3":
     case "MC2":
-      return Array.from({ length: units }, () => snapshot("SINGLE_CHOICE", "listening.detail", { kind: "CHOICE", options: options(format === "MC3" ? 3 : 2) }, { kind: "CHOICE", correct: ["o1"] }));
+    case "MC4":
+      return Array.from({ length: units }, () => snapshot("SINGLE_CHOICE", "listening.detail", { kind: "CHOICE", options: options({ MC2: 2, MC3: 3, MC4: 4 }[format]) }, { kind: "CHOICE", correct: ["o1"] }));
     case "TF":
     case "TFN":
       return [snapshot("TRUE_FALSE_NG", "reading.detail", { kind: "TFNG", statements: statements(units), twoWay: format === "TF" }, { kind: "TFNG", answers: {} })];
@@ -58,7 +59,7 @@ function itemsOf(format: TeilFormat, units: number): ItemSnapshot[] {
   }
 }
 
-const OBJECTIVE: TeilFormat[] = ["MC3", "MC2", "TF", "TFN", "MATCH", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "SHORT", "FORM"];
+const OBJECTIVE: TeilFormat[] = ["MC3", "MC2", "MC4", "TF", "TFN", "MATCH", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "SHORT", "FORM"];
 const part = (format: TeilFormat, units: number): Pick<TeilFrozenPart, "components"> => ({ components: [{ format, units }] });
 
 describe("simulatedPartUnits against the engine's observation rule", () => {

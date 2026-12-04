@@ -13,6 +13,11 @@ export const TEIL_FORMATS = [
   "MC3",
   /** Two options (a / b), as some official A1 tasks print them. No template part uses it: such sets stay unserved. */
   "MC2",
+  /**
+   * Four options, as digital TestDaF (Lesen 3, Hören 6) and some DSH tasks print them. No template part uses it: such
+   * sets stay unserved.
+   */
+  "MC4",
   "MATCH",
   "TF",
   "TFN",

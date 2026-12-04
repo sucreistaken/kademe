@@ -52,6 +52,13 @@ describe("teilCoverage", () => {
     expect(row(rows, "B1", "H1")).toMatchObject({ servable: 0, unserved: { NO_AUDIO: 1 } });
   });
 
+  it("counts an official four-option (MC4) set as unserved, never as a component of its part", () => {
+    const b2l3 = row(teilCoverage([input({ key: "official/x/b2-lesen-3", level: "B2", part: "L3", format: "MC4", servability: "FORMAT_NOT_IN_PART" })]), "B2", "L3");
+    expect(b2l3).toMatchObject({ servable: 0, unserved: { FORMAT_NOT_IN_PART: 1 } });
+    expect(b2l3.components.map((c) => c.format)).not.toContain("MC4");
+    expect(b2l3.components.every((c) => c.servable === 0)).toBe(true);
+  });
+
   it("serves nothing from a deferred dialogue part", () => {
     expect(row(teilCoverage([]), "A1", "S3")).toMatchObject({ deferred: true, servable: 0 });
     expect(row(teilCoverage([]), "A1", "S2").deferred).toBe(false);

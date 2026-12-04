@@ -49,6 +49,7 @@ const NOMINAL_GUESS: Partial<Record<TeilFormat, number>> = {
   TF: 1 / 2,
   MC2: 1 / 2,
   MC3: 1 / 3,
+  MC4: 1 / 4,
   TFN: 1 / 3,
   CLOZE_MC3: 1 / 3,
   CLOZE_MC4: 1 / 4,

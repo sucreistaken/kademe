@@ -8,6 +8,9 @@ import type { TeilFormat } from "./types";
  */
 export const TEIL_FORMATS_NOT_BUILT: readonly TeilFormat[] = [];
 
+/** The format of a single-choice item by its number of options. */
+const CHOICE_FORMATS: Partial<Record<number, TeilFormat>> = { 2: "MC2", 3: "MC3", 4: "MC4" };
+
 /** Skill tag of a sentence-gap (matching of removed sentences to gaps) reading item. */
 const SENTENCE_GAP_SKILL_TAG = "reading.structure";
 
@@ -17,7 +20,8 @@ export function teilFormatOf(item: { type: ItemType; skillTag: string; content: 
   switch (item.type) {
     case "SINGLE_CHOICE":
       if (c.kind !== "CHOICE" || c.pick !== undefined) return null;
-      return c.options.length === 3 ? "MC3" : c.options.length === 2 ? "MC2" : null;
+      // Five or more options is no format (check.ts says so in its refusal).
+      return CHOICE_FORMATS[c.options.length] ?? null;
     case "MATCHING":
       return item.skillTag === SENTENCE_GAP_SKILL_TAG ? "SENTENCE_GAP" : "MATCH";
     case "TRUE_FALSE_NG":

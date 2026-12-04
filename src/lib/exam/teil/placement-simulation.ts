@@ -46,6 +46,8 @@ function componentUnit(format: TeilFormat, units: number): SimulatedUnit {
     case "MC2":
     case "TF":
       return { guess: 1 / 2, weight: 1 };
+    case "MC4":
+      return { guess: 1 / 4, weight: 1 };
     case "MATCH":
       return { guess: 1 / (units + 2), weight: 1 };
     case "SENTENCE_GAP":
@@ -63,7 +65,7 @@ function componentUnit(format: TeilFormat, units: number): SimulatedUnit {
 }
 
 /**
- * A part's answer units, component by component: MC3 and TFN a third, TF a half; MATCH 1 / (units + 2); SENTENCE_GAP
+ * A part's answer units, component by component: MC3 and TFN a third, MC2 and TF a half, MC4 a quarter; MATCH 1 / (units + 2); SENTENCE_GAP
  * 1 / (units + 1); CLOZE_MC3 a third and CLOZE_MC4 a quarter, WORDBANK 1 / (units + 4), each gap weighing
  * 1 / TEIL_PLACEMENT_GAPS_PER_WEIGHT; every other format weight 1 and no guess.
  */

@@ -241,11 +241,14 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Why an item has no Teil format, or null when it has one. */
 function formatlessReason(item: AuditItem): Problem | null {
-  if (teilFormatOf(item) !== null) {
+  const format = teilFormatOf(item);
+  if (format !== null) {
     // A grammar item with a Teil format is still a single sentence unless it is a gap text.
     if (item.section === "GRAMMAR" && !(item.type === "GAP_FILL" && TEXT_GAP_TAGS.has(item.skillTag))) {
       return { code: "SINGLE_SENTENCE_GRAMMAR", message: "a single grammar sentence; Teil exams serve grammar only as texts (SB1/SB2)" };
     }
+    // MC4 is a format only for official sets kept unserved; no part takes it.
+    if (format === "MC4") return { code: "FORMAT_MC4", message: "four options; Teil choice items have three (MC3)" };
     return null;
   }
   const c = item.content;
@@ -257,9 +260,6 @@ function formatlessReason(item: AuditItem): Problem | null {
       return { code: "FORMAT_OTHER", message: `a cloze whose gaps have ${counts} choices; the template has three or four` };
     }
     return { code: "SINGLE_SENTENCE_GRAMMAR", message: "a single grammar sentence; Teil exams serve grammar only as texts (SB1/SB2)" };
-  }
-  if (item.type === "SINGLE_CHOICE" && c.kind === "CHOICE" && c.options.length === 4) {
-    return { code: "FORMAT_MC4", message: "four options; Teil choice items have three (MC3)" };
   }
   if (item.type === "GAP_FILL") return { code: "FORMAT_NOTE_GAP", message: "typed gaps in a reading or listening text; the template has no such part" };
   return { code: "FORMAT_OTHER", message: `${item.type}${c.kind === "CHOICE" ? ` with ${c.options.length} options` : ""} has no Teil format` };

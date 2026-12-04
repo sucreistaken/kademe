@@ -15,7 +15,7 @@ export type ExampleItem = {
   rubric?: unknown;
 };
 
-export const BUILT_FORMATS = ["MC3", "MC2", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO", "DIALOG"] as const satisfies readonly TeilFormat[];
+export const BUILT_FORMATS = ["MC3", "MC2", "MC4", "MATCH", "TF", "TFN", "SHORT", "SENTENCE_GAP", "CLOZE_MC3", "CLOZE_MC4", "WORDBANK", "FORM", "TEXT", "AUDIO", "DIALOG"] as const satisfies readonly TeilFormat[];
 export type BuiltFormat = (typeof BUILT_FORMATS)[number];
 
 /**
@@ -117,6 +117,21 @@ export const FORMAT_EXAMPLES: Record<BuiltFormat, ExampleItem> = {
       ],
     },
     key: { kind: "CHOICE", correct: ["a"] },
+  },
+  MC4: {
+    type: "SINGLE_CHOICE",
+    skillTag: "reading.detail",
+    prompt: "Warum bleibt das Hallenbad im Juli geschlossen?",
+    content: {
+      kind: "CHOICE",
+      options: [
+        { id: "a", text: "Das Dach wird repariert." },
+        { id: "b", text: "Es kommen zu wenige Gäste." },
+        { id: "c", text: "Es fehlt an Personal." },
+        { id: "d", text: "Eine neue Heizung wird eingebaut." },
+      ],
+    },
+    key: { kind: "CHOICE", correct: ["c"] },
   },
   MATCH: {
     type: "MATCHING",

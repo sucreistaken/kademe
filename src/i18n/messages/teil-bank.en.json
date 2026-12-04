@@ -35,6 +35,7 @@
     "reasonNO_ITEMS": "has no questions",
     "formatMC3": "3 options",
     "formatMC2": "2 options",
+    "formatMC4": "4 options",
     "formatMATCH": "matching",
     "formatTF": "true / false",
     "formatTFN": "true / false / not in the text",

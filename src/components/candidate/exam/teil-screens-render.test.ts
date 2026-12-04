@@ -93,6 +93,27 @@ describe("a choice with two options (MC2)", () => {
   });
 });
 
+describe("a choice with four options (MC4)", () => {
+  it("renders like any choice: the same option rows, lettered A to D, one radio group", () => {
+    const four = candidate(snapshotOf(FORMAT_EXAMPLES.MC4, "READING"));
+    const three = candidate(snapshotOf(FORMAT_EXAMPLES.MC3, "READING"));
+    const html4 = inLocale("en", createElement(ItemView, { item: four, answer: {}, onChange: () => {} }));
+    const html3 = inLocale("en", createElement(ItemView, { item: three, answer: {}, onChange: () => {} }));
+    expect(radios(html4)).toBe(4);
+    expect(html4.match(/role="radiogroup"/g)).toHaveLength(1);
+    const ex = FORMAT_EXAMPLES.MC4.content as { options: Array<{ text: string }> };
+    for (const o of ex.options) expect(html4).toContain(escape(o.text));
+    expect(html4).toMatch(/>A<\/span>[\s\S]*>B<\/span>[\s\S]*>C<\/span>[\s\S]*>D<\/span>/);
+    expect(html4).not.toMatch(/>E<\/span>/);
+    const rowClass = (html: string) => html.match(/<button type="button" role="radio"[^>]*class="([^"]+)"/)?.[1];
+    expect(rowClass(html4)).toBe(rowClass(html3));
+    expect(html4).toContain(escape(candidateT("en")("exam.pickOne")));
+    const picked = four.content.kind === "CHOICE" ? four.content.options[3].id : "";
+    const marked = inLocale("en", createElement(ItemView, { item: four, answer: { choiceIds: [picked] }, onChange: () => {} }));
+    expect(marked.match(/aria-checked="true"/g)).toHaveLength(1);
+  });
+});
+
 describe("a speaking task's times", () => {
   const times = (locale: CandidateLocale, think: number, answer: number) => inLocale(locale, createElement(TaskExpectations, { section: "SPEAKING", thinkSeconds: think, answerSeconds: answer }));
 

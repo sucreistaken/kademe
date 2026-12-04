@@ -17,7 +17,7 @@ All fields below are required unless marked optional. Unknown fields are refused
 
 - `schema`: always `1`.
 - `key`: the set's name in the database, lower case letters, digits, `-` and `/`, for example `official/telc-b1-test-1/lesen-3`. Importing the same key again with identical content does nothing; changed content becomes a new version and the old one is retired. Rows are never edited in place.
-- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT`, `AUDIO` or `DIALOG` (a conversation with a scripted partner, see "DIALOG" below). `MC2` (two options) is no part's format; see "MC2" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
+- `level`: `A1`, `A2`, `B1`, `B2` or `C1` (C2 has no parts). `part`: the part id of the template, for example `L3` (reading), `H1` (listening), `SB2` (grammar), `W1` (writing), `S1` (speaking). `format`: one component of that part: `MC3`, `MATCH`, `TF`, `TFN`, `SHORT`, `SENTENCE_GAP`, `CLOZE_MC3`, `CLOZE_MC4`, `WORDBANK`, `FORM`, `TEXT`, `AUDIO` or `DIALOG` (a conversation with a scripted partner, see "DIALOG" below). `MC2` (two options) and `MC4` (four options) are no part's format; see "MC2" and "MC4" below. A set holds one format, so a part with two components (reading 3 has `TF` and `MC3`) needs two files. An official or publisher set whose format the part does not have goes into the bank unserved (see "Sets the part does not serve").
 - `source`: `OFFICIAL`, `PUBLISHER`, `SCHOOL` or `AI`. `provider`: the exam provider or publisher, or `null`. `sourceRef`: `{ "file", "exam", "part", "pages"? }`, where it was read. `licenseNote`, `title`, `instruction`: free text (`instruction` is the German task instruction).
 - `answerSource`: where the official key was read ("Lösungen p. 34").
 - `blind` (optional): `{ "agreed": true, "solver": "name", "notes"? }`, the result of the blind solve. An `OFFICIAL` or `PUBLISHER` set without `blind.agreed` true is refused unless the import is run with `--allow-unverified`. A `DIALOG` set has no key to solve: its `blind` is written by its blind review and needs the review file beside it, for every source and without exception (see "DIALOG", "Blind review").
@@ -167,6 +167,45 @@ Some official A1 tasks offer two options instead of three. Write them as they ar
     "kind": "CHOICE",
     "correct": [
       "a"
+    ]
+  }
+}
+```
+
+### MC4 (four-option choice, a / b / c / d; stored unserved)
+
+Digital TestDaF (Lesen 3, Hören 6) and some DSH tasks offer four options. Write them as they are printed: a `SINGLE_CHOICE` item with exactly four options, in a set of format `MC4`; the item rules take four options as they are. No part of the template uses `MC4`, so such a set goes into the bank unserved, exactly like `MC2`: give the part it belongs to and `"waive": ["FORMAT_NOT_IN_PART"]` (an `OFFICIAL` or `PUBLISHER` set only). A choice with five or more options has no format: the checker refuses it as a shape that is not built, so do not trim it to four options or write it as another format.
+
+```json
+{
+  "type": "SINGLE_CHOICE",
+  "skillTag": "reading.detail",
+  "prompt": "Warum bleibt das Hallenbad im Juli geschlossen?",
+  "content": {
+    "kind": "CHOICE",
+    "options": [
+      {
+        "id": "a",
+        "text": "Das Dach wird repariert."
+      },
+      {
+        "id": "b",
+        "text": "Es kommen zu wenige Gäste."
+      },
+      {
+        "id": "c",
+        "text": "Es fehlt an Personal."
+      },
+      {
+        "id": "d",
+        "text": "Eine neue Heizung wird eingebaut."
+      }
+    ]
+  },
+  "key": {
+    "kind": "CHOICE",
+    "correct": [
+      "c"
     ]
   }
 }

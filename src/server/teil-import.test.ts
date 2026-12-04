@@ -245,6 +245,15 @@ describe("coverage report with unserved sets", () => {
     // Without unserved sets the report is as before.
     expect(coverageText(rows)).not.toContain("Unserved");
   });
+
+  it("lists an official four-option (MC4) set under the unserved sets, never as coverage", () => {
+    const mc4: LiveSet = { key: "official/c/lesen-3-mc4", version: 1, level: "B2", part: "L3", format: "MC4" };
+    expect(coverageCounts([mc4]).size).toBe(0);
+    const rows = coverageRows(coverageCounts([mc4]));
+    expect(rows.some((r) => r.format === "MC4")).toBe(false);
+    expect(coverageText(rows, [], unservedSets([mc4]))).toMatch(/Unserved sets \(1\)[^\n]*\n {2}B2 L3\s+MC4\s+official\/c\/lesen-3-mc4 v1/);
+    expect(coverageMarkdown(rows, [], unservedSets([mc4]))).toContain("| B2 | L3 | MC4 | official/c/lesen-3-mc4 v1 |");
+  });
 });
 
 /*
@@ -329,6 +338,49 @@ describe("dry run of invented official sets that used to be refused", () => {
     expect(decide(file)).toEqual({ kind: "CREATE", version: 1 });
     expect(isServedTeilSet(file)).toBe(false);
     expect(coverageCounts([{ ...file, version: 1 }]).size).toBe(0);
+  });
+
+  const fourOptions = (options: number, json: Record<string, unknown> = {}) =>
+    parse({
+      key: "official/invented/lesen-3",
+      level: "B2",
+      part: "L3",
+      format: "MC4",
+      title: "Lesen 3",
+      stimuli: [{ ref: "t1", title: "Ein Text", body: "Die Bibliothek der Stadt bleibt im August wegen Bauarbeiten geschlossen." }],
+      items: [1, 2].map((n) => ({
+        stimulus: "t1",
+        type: "SINGLE_CHOICE",
+        skillTag: "reading.detail",
+        prompt: "Frage " + n + ": Was steht im Text?",
+        content: { kind: "CHOICE", options: Array.from({ length: options }, (_, i) => ({ id: "abcdef"[i], text: "Aussage " + (i + 1) + "." })) },
+        key: { kind: "CHOICE", correct: ["a"] },
+      })),
+      waive: ["FORMAT_NOT_IN_PART"],
+      ...json,
+    });
+
+  it("imports an official four-option (MC4) set unserved, with the default item rules, and never an AI one", () => {
+    const file = fourOptions(4);
+    expect(itemProblemLines(file)).toEqual([]);
+    expect(decide(file)).toEqual({ kind: "CREATE", version: 1 });
+    expect(isServedTeilSet(file)).toBe(false);
+    expect(unservedSets([{ ...file, version: 1 }]).map((s) => s.format)).toEqual(["MC4"]);
+    expect(coverageCounts([{ ...file, version: 1 }]).size).toBe(0);
+    const unwaived = decide(fourOptions(4, { waive: undefined }));
+    expect(unwaived.kind === "REFUSE" && unwaived.reasons).toEqual(["FORMAT_NOT_IN_PART: Format MC4 is not a component of B2 L3"]);
+    const ai = decide(fourOptions(4, { source: "AI", waive: undefined }));
+    expect(ai.kind === "REFUSE" && ai.reasons).toContain("FORMAT_NOT_IN_PART: Format MC4 is not a component of B2 L3");
+  });
+
+  it("refuses a choice of five or six options as a shape that is not built", () => {
+    for (const n of [5, 6]) {
+      const refused = decide(fourOptions(n));
+      expect(refused.kind === "REFUSE" && refused.reasons, String(n)).toEqual([
+        `ITEM_FORMAT: Item 1 has ${n} options: a choice of five or more options is not built (only MC2, MC3 and MC4 are).`,
+        `ITEM_FORMAT: Item 2 has ${n} options: a choice of five or more options is not built (only MC2, MC3 and MC4 are).`,
+      ]);
+    }
   });
 
   it("imports a 20-minute preparation time when the file waives SPEAKING_THINK_TIME", () => {
