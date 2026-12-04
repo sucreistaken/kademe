@@ -20,6 +20,7 @@ import type { ProctoringPolicy } from "@/lib/proctor/policy";
 import type { CandidateState } from "@/lib/exam-flow";
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { captureReference } from "@/components/candidate/exam/sitting-check";
 
 /**
  * The system check, as a guided flow: one screen, one sentence, one big
@@ -34,9 +35,19 @@ type T = TypedT<"examCheck">;
 
 const POSE: Record<CheckStep, MascotPose> = { devices: "wave", look: "think", screen: "think", ready: "wave", blocked: "think" };
 
-export function SystemCheck({ token, policy }: { token: string; policy: ProctoringPolicy }) {
+export function SystemCheck({
+  token,
+  policy,
+  sitting,
+}: {
+  token: string;
+  policy: ProctoringPolicy;
+  /** The second sitting of a Teil exam (B2, C1): the check says so; it runs exactly like the first one. */
+  sitting?: 2;
+}) {
   const router = useRouter();
   const t = useT("examCheck");
+  const te = useT("teilExam");
   const f = useT("examFlow");
   const cw = useT("cheatWarning");
   const { engine, snap } = useProctor();
@@ -160,7 +171,8 @@ export function SystemCheck({ token, policy }: { token: string; policy: Proctori
     setError(null);
     try {
       if (policy.fullscreen) await engine.enterFullscreen();
-      if (policy.camera) await engine.captureWebcam("REFERENCE");
+      // A new reference photo every time the check is passed (a second sitting needs one taken after the first ended).
+      if (policy.camera) await captureReference(() => engine.captureWebcam("REFERENCE"));
       await engine.flush();
       const next = await apiSend<CandidateState>(token, "/device-check", {});
       engine.arm();
@@ -257,6 +269,7 @@ export function SystemCheck({ token, policy }: { token: string; policy: Proctori
   return (
     <CandidateColumn width={last ? 940 : 640} padding={last ? "px-7 pt-3 pb-3" : undefined}>
       <div className="flex flex-col items-center text-center">
+        {sitting === 2 ? <p className="tnum mb-2 text-[13px] font-bold uppercase tracking-[0.04em] text-muted">{te("sittingOf", { n: 2, total: 2 })}</p> : null}
         {result.index !== null && result.total > 1 ? <Progress plan={plan.steps} current={result.index} t={t} compact={last} /> : null}
 
         {picture ? (
