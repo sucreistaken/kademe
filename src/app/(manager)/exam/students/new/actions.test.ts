@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BlueprintConfig } from "@/lib/exam/blueprint";
 import { courseExamTemplate } from "@/lib/exam/course/templates";
 import { freezeTeil } from "@/lib/exam/teil/config";
-import { freezeTeilPlacement } from "@/lib/exam/teil/placement";
-import { teilExamTemplate } from "@/lib/exam/teil/templates";
+import { freezeTeilPlacement, teilPlacementSnapshot, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { teilExamTemplate, teilPlacementTemplate } from "@/lib/exam/teil/templates";
 import type { TeilFormat, TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 import { examTemplateByKey, type ExamTemplate } from "@/lib/exam/templates";
 import { orgTime } from "@/lib/exam-window";
@@ -559,36 +560,115 @@ describe("inviteStudentsAction: the placement on Teil sets (plan 2026-12-04-teil
     vi.unstubAllEnvs();
   });
 
+  /** Today's placement invitations of the three-row list, as the code before the Teil placement wrote them. */
+  const todayRow = (fullName: string, email: string) => ({
+    orgId: "o1",
+    blueprintId: "bp-placement",
+    fullName,
+    email,
+    claimedLevel: null,
+    locale: "tr",
+    invitedBy: "u1",
+    notBefore: null,
+    expiresAt: new Date("2026-12-18T09:00:00.000Z"),
+    difficultyOffset: undefined,
+  });
+  const TODAY_INVITED = [todayRow("Ayşe Yılmaz", "ayse@ornek.com"), todayRow("Can Demir", "can@ornek.com"), todayRow("Deniz Kaya", "deniz@ornek.com")];
+  const todayCreated = (line: number, fullName: string, email: string) => ({ line, fullName, email, url: `http://localhost:3100/a/tok-${line}`, expiresAt: "2026-10-28T10:00:00.000Z", notBefore: null });
+  const TODAY_RESULT = {
+    ok: true,
+    examName: "Placement test",
+    created: [todayCreated(1, "Ayşe Yılmaz", "ayse@ornek.com"), todayCreated(2, "Can Demir", "can@ornek.com"), todayCreated(3, "Deniz Kaya", "deniz@ornek.com")],
+    failed: [],
+    mailed: false,
+  };
+  const invitePlacement = (preferOld?: boolean | null) => {
+    state.ensured = [];
+    state.invited = [];
+    return inviteStudentsAction({ ...input(), placementPreferOld: preferOld } as InviteStudentsInput);
+  };
+  const teilPlacementRow = (): Row => {
+    const t = teilPlacementTemplate();
+    return { id: "bp-teil-placement", orgId: "o1", mode: "PLACEMENT", status: "PUBLISHED", config: t.config, name: t.name.en };
+  };
+
+  beforeEach(() => {
+    state.ensureByKey = {
+      placement: { ok: true, blueprint: published("placement"), created: false },
+      "teil-placement": { ok: true, blueprint: teilPlacementRow(), created: false },
+    };
+  });
+
   it("with the switch off: today's placement exactly, the same invitations and result, no Teil stock counted, even when stocked", async () => {
     state.teilStock = PLACEMENT_STOCK;
     for (const preferOld of [undefined, null, false, true]) {
-      state.ensured = [];
-      state.invited = [];
-      state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
-      const r = await inviteStudentsAction({ ...input(), placementPreferOld: preferOld } as InviteStudentsInput);
+      const r = await invitePlacement(preferOld);
       expect(state.ensured).toStrictEqual([{ orgId: "o1", key: "placement", locale: "en" }]);
-      const row = (fullName: string, email: string) => ({
-        orgId: "o1",
-        blueprintId: "bp-placement",
-        fullName,
-        email,
-        claimedLevel: null,
-        locale: "tr",
-        invitedBy: "u1",
-        notBefore: null,
-        expiresAt: new Date("2026-12-18T09:00:00.000Z"),
-        difficultyOffset: undefined,
-      });
-      expect(state.invited).toStrictEqual([row("Ayşe Yılmaz", "ayse@ornek.com"), row("Can Demir", "can@ornek.com"), row("Deniz Kaya", "deniz@ornek.com")]);
-      const created = (line: number, fullName: string, email: string) => ({ line, fullName, email, url: `http://localhost:3100/a/tok-${line}`, expiresAt: "2026-10-28T10:00:00.000Z", notBefore: null });
-      expect(r).toStrictEqual({
-        ok: true,
-        examName: "Placement test",
-        created: [created(1, "Ayşe Yılmaz", "ayse@ornek.com"), created(2, "Can Demir", "can@ornek.com"), created(3, "Deniz Kaya", "deniz@ornek.com")],
-        failed: [],
-        mailed: false,
-      });
+      expect(state.invited).toStrictEqual(TODAY_INVITED);
+      expect(r).toStrictEqual(TODAY_RESULT);
     }
     expect(state.teilCounted).toBe(0);
+  });
+
+  describe("with the switch on", () => {
+    beforeEach(() => vi.stubEnv("TEIL_PLACEMENT", "on"));
+
+    it("every placement part stocked: the Teil placement for every row, its parts frozen, the longest route's minutes", async () => {
+      state.teilStock = PLACEMENT_STOCK;
+      const r = await invitePlacement();
+      expect(state.ensured).toStrictEqual([{ orgId: "o1", key: "teil-placement", locale: "en" }]);
+      expect(state.invited).toHaveLength(3);
+      for (const i of state.invited) {
+        expect(i).toMatchObject({ blueprintId: "bp-teil-placement", claimedLevel: null, teilPlacement: freezeTeilPlacement() });
+        expect("teil" in i).toBe(false);
+        expect(i.difficultyOffset).toBeUndefined();
+        const snap = teilPlacementSnapshot(teilPlacementRow().config as BlueprintConfig, i.teilPlacement as ResolvedTeilPlacement);
+        expect(snap.sections.map((s) => s.durationMinutes)).toEqual([23, 30, 22, 25, 10]);
+      }
+      // The invitation message names the longest route (the consent screen says "up to" the same minutes).
+      expect(r).toMatchObject({ ok: true, examName: "Placement test", created: [{ line: 1, minutes: 108 }, { line: 2, minutes: 108 }, { line: 3, minutes: 108 }], failed: [] });
+      // Counted once for the list, never from the wizard.
+      expect(state.teilCounted).toBe(1);
+    });
+
+    it("a placement part without a servable set (B2 Lesen 2): today's placement, exactly as with the switch off", async () => {
+      state.teilStock = PLACEMENT_STOCK.filter((c) => !(c.level === "B2" && c.part === "L2"));
+      expect(await invitePlacement()).toStrictEqual(TODAY_RESULT);
+      expect(state.ensured).toStrictEqual([{ orgId: "o1", key: "placement", locale: "en" }]);
+      expect(state.invited).toStrictEqual(TODAY_INVITED);
+    });
+
+    it("the previous placement test chosen: today's placement, exactly as with the switch off", async () => {
+      state.teilStock = PLACEMENT_STOCK;
+      expect(await invitePlacement(true)).toStrictEqual(TODAY_RESULT);
+      expect(state.ensured).toStrictEqual([{ orgId: "o1", key: "placement", locale: "en" }]);
+      expect(state.invited).toStrictEqual(TODAY_INVITED);
+    });
+
+    it("never trusts the wizard: the server's own count decides, and a stray value is no choice", async () => {
+      state.teilStock = [];
+      await invitePlacement(false);
+      expect(state.invited).toStrictEqual(TODAY_INVITED);
+      state.teilStock = PLACEMENT_STOCK;
+      state.invited = [];
+      await inviteStudentsAction({ ...input(), placementPreferOld: "yes" } as unknown as InviteStudentsInput);
+      expect(state.invited).toHaveLength(3);
+      expect(state.invited.every((i) => "teilPlacement" in i)).toBe(true);
+    });
+
+    it("the Teil placement's own key, invited directly, is no exam", async () => {
+      state.teilStock = PLACEMENT_STOCK;
+      expect(await inviteStudentsAction(input({ exam: "template:teil-placement" }))).toEqual({ ok: false, code: "EXAM" });
+      expect(state.ensured).toEqual([]);
+      expect(state.invited).toEqual([]);
+    });
+
+    it("the other exams do not count the placement stock and get no Teil placement", async () => {
+      state.teilStock = PLACEMENT_STOCK;
+      state.ensureResult = { ok: true, blueprint: published("quick-screen"), created: false };
+      await inviteStudentsAction(input({ exam: "template:quick-screen" }));
+      expect(state.teilCounted).toBe(0);
+      expect(state.invited.every((i) => !("teilPlacement" in i))).toBe(true);
+    });
   });
 });

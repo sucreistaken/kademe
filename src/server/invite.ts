@@ -9,6 +9,7 @@ import { isCourseForm, singleInviteForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
 import type { BlueprintConfig } from "@/lib/exam/blueprint";
 import { teilSnapshot, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { teilPlacementSnapshot, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilInvitationName, teilNameLocale } from "@/lib/exam/teil/templates";
 import type { Cefr } from "@/lib/exam/types";
 import { outboxLinkPlaceholder } from "@/lib/outbox";
@@ -60,6 +61,12 @@ export type InviteInput = {
    * same purpose (teil/templates.ts). A verification claims the Teil level; a final exam claims none and has no form.
    */
   teil?: ResolvedTeilConfig;
+  /**
+   * The placement on Teil sets (plan 2026-12-04-teil-placement, P3): the frozen placement parts
+   * (`freezeTeilPlacement`), written into the student's copy with `teilPlacementSnapshot`. Only on the published Teil
+   * placement (teil/templates.ts), never together with `teil`; a placement claims no level.
+   */
+  teilPlacement?: ResolvedTeilPlacement;
 };
 
 export type InviteResult =
@@ -138,10 +145,13 @@ export async function createInvitation(input: InviteInput): Promise<InviteResult
     .where(and(eq(examBlueprints.id, input.blueprintId), eq(examBlueprints.orgId, input.orgId)));
   if (!blueprint) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (blueprint.status !== "PUBLISHED") return { ok: false, code: "NOT_PUBLISHED" };
+  // One invitation never mixes engines: a Teil exam and the Teil placement are two different exams.
+  if (input.teil && input.teilPlacement) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (input.teil) return createTeilInvitation(input, blueprint, input.teil);
-  // A Teil exam (or a copy of one) is only ever sat with its level and modules frozen in: without them its placeholder
-  // sections would run on the old engine.
-  if (blueprint.config.teil) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
+  if (input.teilPlacement) return createTeilPlacementInvitation(input, blueprint, input.teilPlacement);
+  // A Teil exam or the Teil placement (or a copy of one) is only ever sat with its parts frozen in: without them its
+  // placeholder sections would run on the old engine.
+  if (blueprint.config.teil || blueprint.config.teilPlacement) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
   if (blueprint.mode === "LEVEL_VERIFICATION" && !input.claimedLevel) return { ok: false, code: "CLAIM_REQUIRED" };
 
   // Only a verification has a claim; a course test never needs one (spec 2026-10-28). It sits one of
@@ -181,6 +191,23 @@ async function createTeilInvitation(input: InviteInput, blueprint: Blueprint, te
     storedName: teilInvitationName(teil.purpose, teil.level, teilNameLocale(teil.purpose, blueprint.name)),
     claimedLevel: teil.purpose === "VERIFICATION" ? teil.level : null,
     auditExtra: { teil: { purpose: teil.purpose, level: teil.level, modules: teil.modules } },
+  });
+}
+
+/**
+ * A placement on Teil sets (plan 2026-12-04-teil-placement, P3): only on the published Teil placement (mode PLACEMENT,
+ * `teilPlacement` without parts), so one invitation never mixes engines. The student's copy is `teilPlacementSnapshot`
+ * (the five placement sections, the parts frozen, no level shift); no claim; the stored name is the published exam's,
+ * the placement's own name, so the student and the panel read it as today's placement.
+ */
+async function createTeilPlacementInvitation(input: InviteInput, blueprint: Blueprint, tp: ResolvedTeilPlacement): Promise<InviteResult> {
+  if (blueprint.mode !== "PLACEMENT" || !blueprint.config.teilPlacement || blueprint.config.teil) return { ok: false, code: "BLUEPRINT_NOT_FOUND" };
+  return writeInvitation(input, {
+    blueprint,
+    snapshot: teilPlacementSnapshot(blueprint.config, tp),
+    storedName: blueprint.name,
+    claimedLevel: null,
+    auditExtra: { teilPlacement: { version: tp.version } },
   });
 }
 

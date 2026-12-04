@@ -59,7 +59,8 @@ vi.mock("@/server/exam-exposure", () => ({
 import { blueprintConfigSchema, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { courseBlueprint } from "@/lib/exam/course/config";
 import { freezeTeil, resolvedTeil } from "@/lib/exam/teil/config";
-import { teilExamTemplate } from "@/lib/exam/teil/templates";
+import { freezeTeilPlacement, resolvedTeilPlacement, teilPlacementSnapshot } from "@/lib/exam/teil/placement";
+import { teilExamTemplate, teilPlacementTemplate } from "@/lib/exam/teil/templates";
 import { examTemplateByKey } from "@/lib/exam/templates";
 import { outboxLinkPlaceholder } from "@/lib/outbox";
 import { createInvitation, examLinkToken, inviteLink, linkVerdict } from "./invite";
@@ -321,6 +322,10 @@ describe("createInvitation: a Teil exam (plan 2026-12-04, P6.3)", () => {
 });
 
 describe("createInvitation: the placement (plan 2026-12-04-teil-placement, P3)", () => {
+  const teilRowOf = (purpose: "VERIFICATION" | "FINAL") => {
+    const t = teilExamTemplate(purpose);
+    return { id: `bp-${t.key}`, orgId: "o1", name: t.name.tr, mode: t.mode, status: "PUBLISHED", config: t.config };
+  };
   const stored = () => state.inserts.find((i) => i.table === "examAssessments")!.values;
   const audit = () => (state.inserts.find((i) => i.table === "auditLogs")!.values as { meta: Record<string, unknown> }).meta;
 
@@ -335,6 +340,61 @@ describe("createInvitation: the placement (plan 2026-12-04-teil-placement, P3)",
     expect(JSON.stringify(config)).toBe(before);
     expect(audit()).toStrictEqual({ blueprintId: "bp1", mode: "PLACEMENT", claimedLevel: null });
     expect(state.inserts.map((i) => i.table)).toEqual(["candidates", "assessments", "examAssessments", "assessmentLinks", "messageOutbox", "auditLogs"]);
+  });
+
+  const placementRow = (over: Record<string, unknown> = {}) => {
+    const t = teilPlacementTemplate();
+    return { id: "bp-teil-placement", orgId: "o1", name: t.name.tr, mode: t.mode, status: "PUBLISHED", config: t.config, ...over };
+  };
+  const invitePlacement = (over: Record<string, unknown> = {}) =>
+    createInvitation({ orgId: "o1", blueprintId: "bp-teil-placement", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "en", invitedBy: "u1", teilPlacement: freezeTeilPlacement(), ...over });
+
+  it("with teilPlacement: the parts frozen into the student's copy on the published Teil placement, no claim, the placement's name", async () => {
+    const row = placementRow();
+    const before = JSON.stringify(row.config);
+    state.selects = [[row]];
+    expect(await invitePlacement({ claimedLevel: "B1" })).toMatchObject({ ok: true });
+    const snap = stored().blueprintSnapshot as BlueprintConfig;
+    expect(() => blueprintConfigSchema.parse(snap)).not.toThrow();
+    expect(snap).toStrictEqual(teilPlacementSnapshot(row.config, freezeTeilPlacement()));
+    expect(resolvedTeilPlacement(snap)?.parts).toHaveLength(25);
+    expect(resolvedTeil(snap)).toBeNull();
+    expect(snap.sections.map((s) => [s.section, s.durationMinutes])).toEqual([
+      ["GRAMMAR", 23],
+      ["READING", 30],
+      ["LISTENING", 22],
+      ["WRITING", 25],
+      ["SPEAKING", 10],
+    ]);
+    expect(stored()).toMatchObject({ mode: "PLACEMENT", claimedLevel: null, blueprintName: "Yerleştirme sınavı", blueprintId: "bp-teil-placement" });
+    expect(audit()).toStrictEqual({ blueprintId: "bp-teil-placement", mode: "PLACEMENT", claimedLevel: null, teilPlacement: { version: 1 } });
+    expect(JSON.stringify(row.config)).toBe(before);
+    expect(resolvedTeilPlacement(row.config)).toBeNull();
+    // The student reads the placement's name in their own language, as for today's placement.
+    expect((state.inserts.find((i) => i.table === "messageOutbox")!.values as { subject: string }).subject).toBe("Your German exam: Placement test");
+  });
+
+  it("refuses teilPlacement anywhere but the published Teil placement, and with teil, writing nothing", async () => {
+    state.selects = [[{ ...blueprint, config: examTemplateByKey("placement")!.config }]];
+    expect(await invitePlacement()).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[{ ...teilRowOf("VERIFICATION"), id: "bp-teil-placement" }]];
+    expect(await invitePlacement()).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[placementRow({ mode: "LEVEL_VERIFICATION" })]];
+    expect(await invitePlacement()).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[placementRow()]];
+    expect(await invitePlacement({ teil: freezeTeil("VERIFICATION", "B1", ["L"]) })).toEqual({ ok: false, code: "BLUEPRINT_NOT_FOUND" });
+    state.selects = [[placementRow({ status: "DRAFT" })]];
+    expect(await invitePlacement()).toEqual({ ok: false, code: "NOT_PUBLISHED" });
+    expect(state.inserts).toEqual([]);
+  });
+
+  it("refuses an invitation without teilPlacement on the Teil placement (or a copy), so its empty sections never run on the old engine", async () => {
+    state.selects = [[placementRow({ id: "bp-copy", name: "Kopie (2)" })]];
+    expect(await createInvitation({ orgId: "o1", blueprintId: "bp-copy", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" })).toEqual({
+      ok: false,
+      code: "BLUEPRINT_NOT_FOUND",
+    });
+    expect(state.inserts).toEqual([]);
   });
 });
 

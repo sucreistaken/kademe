@@ -10,9 +10,10 @@ import { assignCourseForms, isCourseForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
 import { parseExamChoice } from "@/lib/exam/exam-choice";
 import { freezeTeil } from "@/lib/exam/teil/config";
+import { freezeTeilPlacement, teilPlacementEnabled, teilPlacementMinutes, teilPlacementRoute, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilDeferredParts, teilLevelsStock } from "@/lib/exam/teil/stock";
 import { isTeilLevel } from "@/lib/exam/teil/template";
-import { isTeilTemplateKey, teilExamTemplate, teilInvitationName } from "@/lib/exam/teil/templates";
+import { isTeilTemplateKey, teilExamTemplate, teilInvitationName, teilPlacementTemplate } from "@/lib/exam/teil/templates";
 import type { TeilLevel } from "@/lib/exam/teil/types";
 import { readyTemplateByKey } from "@/lib/exam/templates";
 import type { Cefr } from "@/lib/exam/types";
@@ -26,6 +27,7 @@ import { sendOutboxAfterResponse, type OutboxSend } from "@/server/mail";
 import { requireUser } from "@/server/session";
 import { teilStockCounts } from "@/server/teil-sets";
 import { ensureTemplateBlueprint } from "@/server/template-blueprint";
+import { PLACEMENT_TEMPLATE_KEY } from "./placement-plan";
 import { claimFor, listWait, MAX_LIST_TEXT, parseStudentRows, type StudentRow } from "./rows";
 import { cleanTeilRequest, teilLevelPlans, teilRowLevel, teilTargetOf, type TeilInviteRequest, type TeilTarget } from "./teil-plan";
 
@@ -50,6 +52,12 @@ export type InviteStudentsInput = {
    * The server counts the stock again and routes each row by its level (`teilRoute`); omitted or null: the old path.
    */
   teil?: TeilInviteRequest | null;
+  /**
+   * The placement (plan 2026-12-04-teil-placement, P3): the teacher chose the previous placement test over the one on
+   * Teil sets. Only `true` counts. The server routes the list on its own stock count (`teilPlacementRoute`), and only
+   * while TEIL_PLACEMENT is on; otherwise this is ignored and the placement runs as before.
+   */
+  placementPreferOld?: boolean | null;
 };
 
 /** TEIL_STOCK: a Teil row whose level has no stocked exam and no previous one (the C1 Abschlusstest). */
@@ -76,6 +84,17 @@ export type InviteStudentsResult =
 async function courseFormsFor(orgId: string, key: CourseKey, rows: ReadonlyArray<{ email: string }>, forced: CourseForm | null): Promise<CourseForm[]> {
   const seen = forced ? new Map<string, Set<CourseForm>>() : await courseFormsSeenBy(orgId, rows.map((r) => r.email), key);
   return assignCourseForms(rows.map((r) => seen.get(r.email.trim().toLowerCase()) ?? new Set<CourseForm>()), forced);
+}
+
+/**
+ * The placement parts a placement list freezes (plan 2026-12-04-teil-placement, T10), or null for today's placement:
+ * routed on the server's own stock count, never the wizard's. With the switch off nothing is counted at all, so the
+ * placement runs exactly as before the Teil placement.
+ */
+async function teilPlacementFor(orgId: string, preferOld: unknown): Promise<ResolvedTeilPlacement | null> {
+  if (!teilPlacementEnabled()) return null;
+  const route = teilPlacementRoute({ counts: await teilStockCounts(orgId), preferOld: preferOld === true });
+  return route.engine === "TEIL" ? freezeTeilPlacement() : null;
 }
 
 /** The posted window with only strings in it (a server action's input is not typed at runtime). */
@@ -129,8 +148,9 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   }
 
   let bp: typeof examBlueprints.$inferSelect | undefined;
+  const teilPlacement = choice.kind === "template" && choice.key === PLACEMENT_TEMPLATE_KEY ? await teilPlacementFor(user.orgId, input.placementPreferOld) : null;
   if (choice.kind === "template") {
-    const template = readyTemplateByKey(choice.key);
+    const template = teilPlacement ? teilPlacementTemplate() : readyTemplateByKey(choice.key);
     if (!template) return { ok: false, code: "EXAM" };
     // Asked before anything is published, so a missing claim publishes nothing.
     if (template.mode === "LEVEL_VERIFICATION" && parsed.rows.some((r) => !claimFor(r, template.mode, batch))) return { ok: false, code: "CLAIM_REQUIRED" };
@@ -155,6 +175,8 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   const courseKey = exam.mode === "COURSE_TEST" ? exam.config.course?.key : undefined;
   if (exam.mode === "COURSE_TEST" && !courseKey) return { ok: false, code: "EXAM" };
   const forms = courseKey ? await courseFormsFor(user.orgId, courseKey, parsed.rows, isCourseForm(input.courseForm) ? input.courseForm : null) : null;
+  // A Teil placement's length depends on the student's level; the message names the longest route, as the consent screen does.
+  const placementMinutes = teilPlacement ? teilPlacementMinutes().max : null;
 
   const created: Extract<InviteStudentsResult, { ok: true }>["created"] = [];
   const failed: Extract<InviteStudentsResult, { ok: true }>["failed"] = [];
@@ -162,9 +184,9 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   for (const [i, row] of parsed.rows.entries()) {
     const fullName = row.fullName.replace(/\s+/g, " ").trim();
     try {
-      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, fullName, email: row.email, claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(forms ? { courseForm: forms[i] } : {}) });
+      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, fullName, email: row.email, claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(forms ? { courseForm: forms[i] } : {}), ...(teilPlacement ? { teilPlacement } : {}) });
       if (r.ok) mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
-      if (r.ok) created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}) });
+      if (r.ok) created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(placementMinutes ? { minutes: placementMinutes } : {}) });
       else failed.push({ line: row.line, fullName, email: row.email, code: r.code });
     } catch {
       failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC" });
