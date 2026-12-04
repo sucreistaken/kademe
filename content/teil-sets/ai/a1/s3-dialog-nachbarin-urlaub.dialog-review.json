@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "set": "ai/a1-s3-dialog/nachbarin-urlaub",
+  "contentHash": "708004c8dd6858282f419207b424b325d3a33212a813732953bb4f8f4ef1fc74",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable A1 card with four short, answerable turns and natural German; routed lines all fit, the one weak spot is that turn 4 moves on after a non-answer about the destination without comment."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag, Frau Hoffmann. Ich fahre nächste Woche in Urlaub. Können Sie bitte meine Blumen gießen und die Post nehmen?",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Ach so. Ich helfe Ihnen gern, ich bin fast immer zu Hause. Wann bringen Sie mir den Schlüssel?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Vielleicht nichts.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Ach so. Ich bin nächste Woche fast immer zu Hause. Kann ich Ihnen vielleicht bei etwas helfen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich bringe Ihnen den Schlüssel morgen Abend.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Und wohin fahren Sie in Urlaub, und mit wem?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, mir egal. Vielleicht später.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Kein Problem, ich bin jeden Abend zu Hause. Und wohin fahren Sie in Urlaub?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich fahre nach Spanien mit meiner Familie.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Wenn etwas ist, schreibe ich Ihnen eine Nachricht. Wie ist Ihre Handynummer?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Das weiß ich nicht. Mir egal.",
+      "fits": true,
+      "note": "Moves on without taking up the non-answer, acceptable.",
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Wenn etwas ist, schreibe ich Ihnen eine Nachricht. Wie ist Ihre Handynummer?"
+    }
+  ]
+}

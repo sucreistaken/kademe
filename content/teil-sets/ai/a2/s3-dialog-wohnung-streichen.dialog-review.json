@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "set": "ai/a2-s3-dialog/wohnung-streichen",
+  "contentHash": "f22bd70942db405ddae9b688899740c86440c427bdf627d53e087e73e0ccf6b3",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable at A2 in 30 s per turn, natural German, every line asks something; the Friday-evening answer is only loosely taken up by the alternative turn-2 line."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich kann am Samstag um acht Uhr kommen. Ich muss aber um zwölf Uhr gehen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Wir brauchen noch Farbe und Pinsel, und ich habe leider kein Auto. Wer soll die Sachen kaufen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Samstag geht nicht. Ich kann nur am Sonntag kommen, am Nachmittag.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Wir brauchen noch Farbe und Pinsel, und ich habe leider kein Auto. Wer soll die Sachen kaufen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich kaufe die Farbe und die Pinsel. Ich habe ein Auto. Ich fahre am Freitag zum Baumarkt.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Welche Farbe findest du gut für das Wohnzimmer? Weiß finde ich ein bisschen langweilig."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich habe keine Zeit zum Einkaufen. Du musst die Sachen kaufen, vielleicht mit dem Bus.",
+      "fits": true,
+      "note": "Kemal orders online instead of taking up the bus idea; fine.",
+      "next": 3,
+      "line": "ALT",
+      "say": "Okay, kein Problem, dann bestelle ich alles im Internet. Welche Farbe findest du gut für das Wohnzimmer? Weiß finde ich langweilig."
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich finde Gelb schön. Das ist hell und freundlich für das Wohnzimmer.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Das dauert bestimmt ein paar Stunden. Was machen wir mit dem Essen?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Mir ist die Farbe egal. Du entscheidest, es ist deine Wohnung.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Das dauert bestimmt ein paar Stunden. Was machen wir mit dem Essen?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ich bringe Brötchen und Kaffee mit. Wir können in der Pause frühstücken.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Und was machen wir mit den Möbeln? Das Sofa ist sehr schwer."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Ich esse nicht gern bei der Arbeit. Vielleicht gar nichts.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Und was machen wir mit den Möbeln? Das Sofa ist sehr schwer."
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Am Wochenende habe ich keine Zeit. Ich kann am Freitagabend kommen.",
+      "fits": true,
+      "note": "Line moves to 'another weekend' without taking up the offered Friday evening; still gives a question to answer.",
+      "next": 2,
+      "line": "ALT",
+      "say": "Okay. Sonst machen wir es eben ein anderes Wochenende. Wir brauchen aber noch Farbe und Pinsel. Wer soll die Sachen kaufen?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können am Samstag um neun Uhr anfangen. Ich habe nur bis zwölf Uhr Zeit.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Wir brauchen noch Farbe und Pinsel, und ich habe leider kein Auto. Wer soll die Sachen kaufen?"
+    }
+  ]
+}

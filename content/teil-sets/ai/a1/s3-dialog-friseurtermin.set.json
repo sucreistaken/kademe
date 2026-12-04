@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "key": "ai/a1-s3-dialog/friseurtermin",
+  "level": "A1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 S3, component DIALOG (4 turns of 25 s, 30 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Einen Termin beim Friseur machen",
+  "instruction": "Rufen Sie beim Friseur an und machen Sie einen Termin.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie möchten sich die Haare schneiden lassen und rufen beim Friseursalon Schulz an. Frau Schulz ist am Telefon. Sagen Sie, was Sie möchten, und machen Sie einen Termin. Sie haben nur am Nachmittag Zeit. Antworten Sie auf ihre Fragen. Fragen Sie am Ende, ob Sie mit Karte bezahlen können.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 100,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Schulz",
+          "turns": [
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Friseursalon Schulz, guten Tag! Was kann ich für Sie tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Gern. Am Donnerstag ist noch um zehn oder um vier Uhr frei. Was passt Ihnen besser?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay, einen Moment, ich schaue im Kalender. Wie ist Ihr Name, bitte?"
+            },
+            "alt": {
+              "line": {
+                "say": "Hm, diese Woche ist sonst leider alles voll. Nächste Woche ist mehr frei. Wie ist Ihr Name, bitte?"
+              },
+              "when": {
+                "any": [
+                  "freitag",
+                  "montag",
+                  "dienstag",
+                  "mittwoch",
+                  "samstag",
+                  "nächste woche",
+                  "anderen tag",
+                  "anderer tag",
+                  "andere zeit",
+                  "anderen termin",
+                  "später",
+                  "abends"
+                ],
+                "none": [
+                  "vier uhr passt",
+                  "um vier passt",
+                  "vier passt",
+                  "vier ist gut",
+                  "vier geht",
+                  "um vier bitte",
+                  "vier uhr bitte",
+                  "zehn uhr passt",
+                  "um zehn passt",
+                  "zehn ist gut",
+                  "zehn geht",
+                  "zehn uhr bitte"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Danke schön. Ich schreibe Ihnen noch eine Nachricht. Haben Sie sonst noch eine Frage?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sagen, dass man einen Termin zum Haareschneiden möchte",
+          "Schritt 2: einen Termin am Nachmittag wählen oder einen anderen Termin vorschlagen",
+          "Schritt 3: den eigenen Namen nennen",
+          "Schritt 4: fragen, ob man mit Karte bezahlen kann"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "sagen, was Sie möchten",
+          "einen Termin wählen",
+          "auf Fragen antworten",
+          "nach dem Bezahlen fragen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 6 answers routed (3 cooperative, 3 contrary), every next line fits. Doable A1 card with a clear four-turn flow; only soft spots are that turn 2 assumes Thursday and turn 4 thanks the candidate even after a refused name."
+  }
+}

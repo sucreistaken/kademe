@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s3-dialog/sprachtandem",
+  "contentHash": "afd9c39ffd996f7c0cf8b3d348a9954243197e2baef3b79bc281bdf596c27606",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Card and lines are doable at B1 in 40 seconds, the German is natural, and every line asks something; only minor friction where the fixed turn-5 line 'Hm, darüber sprechen wir nach den ersten Treffen' sounds a bit dismissive after a cooperative 1:1 split."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich schlage vor, dass wir uns einmal pro Woche treffen, zum Beispiel am Mittwochabend. Ich arbeite bis achtzehn Uhr, deshalb habe ich danach Zeit.",
+      "fits": true,
+      "note": "Turn 2 line moves on without taking up the proposed time; Hannah's shift work still leaves a question to answer.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich arbeite im Krankenhaus im Schichtdienst und kann leider nicht immer am gleichen Tag. Was hältst du davon, wenn wir jeden Termin kurz vorher ausmachen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich glaube, einmal im Monat reicht mir. Ich habe sehr viel Arbeit und wenig Zeit, aber am Wochenende könnte ich vielleicht.",
+      "fits": true,
+      "note": "Moves on without reacting to 'einmal im Monat'; acceptable.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich arbeite im Krankenhaus im Schichtdienst und kann leider nicht immer am gleichen Tag. Was hältst du davon, wenn wir jeden Termin kurz vorher ausmachen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, das ist eine gute Idee. Wir können uns kurz vorher schreiben, dann finden wir einen Termin für uns beide.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wo wollen wir uns treffen? Ich wohne im Zentrum, aber die Cafés dort sind ziemlich teuer."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte lieber einen festen Termin haben, zum Beispiel jeden Samstag. Dann kann ich besser planen.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Verstehe, mit festen Terminen ist es für dich einfacher. Ich schaue mal, was mit meinem Dienstplan möglich ist. Und wo wollen wir uns treffen? Die Cafés im Zentrum sind ziemlich teuer."
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können uns in der Stadtbibliothek treffen. Dort ist es ruhig und nicht teuer. Oder wir gehen in einen Park, wenn das Wetter schön ist.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wie teilen wir die Zeit zwischen den Sprachen auf? Ich habe ein bisschen Angst, dass wir am Ende nur Deutsch sprechen."
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Das ist mir egal. Ich weiß nicht, wo es gut ist, ich kenne die Stadt nicht so gut.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wie teilen wir die Zeit zwischen den Sprachen auf? Ich habe ein bisschen Angst, dass wir am Ende nur Deutsch sprechen."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können eine Stunde Deutsch und eine Stunde Türkisch sprechen. So lernen wir beide gleich viel.",
+      "fits": true,
+      "note": "Turn 5 line brushes off an agreed split slightly but still gives a question to answer.",
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Hm, darüber sprechen wir nach den ersten Treffen sicher noch einmal. Was möchtest du bei unseren Treffen gern machen, und warum?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte lieber mehr Deutsch sprechen, weil ich mein Deutsch verbessern will. Türkisch kann ich später lernen.",
+      "fits": true,
+      "next": 5,
+      "line": "ALT",
+      "say": "Hm, ich möchte aber auch deine Sprache üben. Vielleicht machen wir einfach halb und halb, eine Stunde Deutsch und eine Stunde deine Sprache. Was möchtest du bei unseren Treffen gern machen, und warum?"
+    },
+    {
+      "turn": 5,
+      "kind": "COOPERATIVE",
+      "answer": "Ich möchte gern zusammen spazieren gehen und dabei sprechen, weil das entspannt ist. Wir können auch zusammen kochen.",
+      "fits": true,
+      "next": null,
+      "line": "DEFAULT",
+      "say": null
+    },
+    {
+      "turn": 5,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, mir ist alles recht. Vielleicht einfach nur Kaffee trinken.",
+      "fits": true,
+      "next": null,
+      "line": "DEFAULT",
+      "say": null
+    }
+  ]
+}

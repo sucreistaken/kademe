@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "set": "ai/a1-s3-dialog/friseurtermin",
+  "contentHash": "e00c2469dc46f5e247dc5ba3c90b12b7f207445265829a346febb6b3b0101b96",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable A1 card with a clear four-turn flow; only soft spots are that turn 2 assumes Thursday and turn 4 thanks the candidate even after a refused name."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag. Ich möchte einen Termin. Ich möchte die Haare schneiden.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Gern. Am Donnerstag ist noch um zehn oder um vier Uhr frei. Was passt Ihnen besser?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte einen Termin am Freitag, bitte.",
+      "fits": true,
+      "note": "Offers Thursday after the candidate asked Friday; reads as the salon's free slots, acceptable.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Gern. Am Donnerstag ist noch um zehn oder um vier Uhr frei. Was passt Ihnen besser?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Um vier Uhr ist gut. Ich habe nur am Nachmittag Zeit.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay, einen Moment, ich schaue im Kalender. Wie ist Ihr Name, bitte?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, Donnerstag ist nicht gut. Ich habe am Montag Zeit.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Hm, diese Woche ist sonst leider alles voll. Nächste Woche ist mehr frei. Wie ist Ihr Name, bitte?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Mein Name ist Ali Yilmaz.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Danke schön. Ich schreibe Ihnen noch eine Nachricht. Haben Sie sonst noch eine Frage?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Mein Name ist nicht wichtig. Ich komme einfach.",
+      "fits": true,
+      "note": "'Danke schön' after a refused name is slightly odd but nothing is contradicted.",
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Danke schön. Ich schreibe Ihnen noch eine Nachricht. Haben Sie sonst noch eine Frage?"
+    }
+  ]
+}

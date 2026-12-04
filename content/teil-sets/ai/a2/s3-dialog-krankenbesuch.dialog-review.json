@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "set": "ai/a2-s3-dialog/krankenbesuch",
+  "contentHash": "3fbd27aa6152bf1a534e425c8209a70d6c410e780cf20f8a2628ff6cfdb00949",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable A2 card with natural German and a question in every line; minor gap: Mira offers fixed days that clash with the candidate's work hours and ignores off-card counter-proposals, which is acceptable."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Hallo Mira! Ja, gute Idee. Ich arbeite von Montag bis Freitag bis siebzehn Uhr. Am Wochenende habe ich Zeit.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich kann nur am Mittwoch oder am Samstag, und die Besuchszeit ist bis sieben Uhr abends. Passt dir einer von den beiden Tagen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Diese Woche habe ich viel Arbeit. Vielleicht nächste Woche?",
+      "fits": true,
+      "note": "Moves on without taking up 'next week'; still fits.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich kann nur am Mittwoch oder am Samstag, und die Besuchszeit ist bis sieben Uhr abends. Passt dir einer von den beiden Tagen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Der Samstag passt mir gut. Da habe ich frei.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Gut, dann schreibe ich Daniel, dass wir kommen. Was bringen wir ihm mit?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Nein, Mittwoch und Samstag passt nicht. Ich möchte lieber am Freitag gehen.",
+      "fits": true,
+      "note": "Does not react to Friday but moves on; fits.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich frage Daniel heute noch, wann es ihm passt, und schreibe dir dann. Was bringen wir ihm mit?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können Blumen mitbringen. Oder Schokolade, Daniel mag Schokolade.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Wie fahren wir zum Krankenhaus? Ich habe kein Auto, und mit dem Bus dauert es fast eine Stunde."
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Vielleicht nichts? Ein Geschenk ist mir egal.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Wie fahren wir zum Krankenhaus? Ich habe kein Auto, und mit dem Bus dauert es fast eine Stunde."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ich habe ein Auto. Ich kann dich abholen, dann fahren wir zusammen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Wann und wo wollen wir uns treffen?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte nicht mit dem Bus fahren. Wir nehmen ein Taxi, das ist besser.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Wann und wo wollen wir uns treffen?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Wir fahren mit dem Bus. Eine Stunde ist nicht so schlecht, wir können zusammen sprechen.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Wann und wo wollen wir uns treffen?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ich weiß nicht. Vielleicht mit dem Zug? Der ist schneller als der Bus.",
+      "fits": true,
+      "note": "Mira overrides the train idea with the bus without a reason; acceptable but a little curt.",
+      "next": 5,
+      "line": "ALT",
+      "say": "Dann nehmen wir einfach zusammen den Bus. Wann und wo wollen wir uns treffen?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Mein Bruder hat ein Auto. Er kann uns zum Krankenhaus fahren.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Wann und wo wollen wir uns treffen?"
+    }
+  ]
+}

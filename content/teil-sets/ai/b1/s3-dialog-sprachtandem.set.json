@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s3-dialog/sprachtandem",
+  "level": "B1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S3, component DIALOG (5 turns of 40 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Ein Sprachtandem planen",
+  "instruction": "Planen Sie mit Hannah Ihr Sprachtandem.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie haben über eine Internetseite Hannah kennengelernt. Hannah ist Deutsche und möchte Ihre Muttersprache lernen, und Sie möchten Ihr Deutsch verbessern. Heute treffen Sie sich zum ersten Mal und planen Ihr Sprachtandem. Sprechen Sie darüber, wann und wie oft Sie sich treffen, wo Sie sich treffen, wie Sie die Zeit zwischen den Sprachen aufteilen und was Sie zusammen machen möchten. Sie arbeiten von Montag bis Freitag bis achtzehn Uhr. Machen Sie Vorschläge, reagieren Sie auf Hannah und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 200,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Hannah",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo, schön, dich kennenzulernen! Ich finde, wir sollten uns regelmäßig treffen. Wie oft und wann hättest du denn Zeit?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Ich arbeite im Krankenhaus im Schichtdienst und kann leider nicht immer am gleichen Tag. Was hältst du davon, wenn wir jeden Termin kurz vorher ausmachen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Und wo wollen wir uns treffen? Ich wohne im Zentrum, aber die Cafés dort sind ziemlich teuer."
+            },
+            "alt": {
+              "line": {
+                "say": "Verstehe, mit festen Terminen ist es für dich einfacher. Ich schaue mal, was mit meinem Dienstplan möglich ist. Und wo wollen wir uns treffen? Die Cafés im Zentrum sind ziemlich teuer."
+              },
+              "when": {
+                "any": [
+                  "fest*",
+                  "zu kompliziert",
+                  "nicht so gut",
+                  "nicht praktisch",
+                  "lieber immer",
+                  "lieber jede",
+                  "immer am gleichen",
+                  "immer am selben",
+                  "schwierig für mich",
+                  "plane gern",
+                  "lieber regelmäßig"
+                ],
+                "none": [
+                  "keinen festen",
+                  "keine festen",
+                  "kein fester",
+                  "nicht fest",
+                  "nichts fest*",
+                  "brauche keine",
+                  "brauchen keine",
+                  "kein problem",
+                  "gute idee",
+                  "finde ich gut",
+                  "einverstanden"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Und wie teilen wir die Zeit zwischen den Sprachen auf? Ich habe ein bisschen Angst, dass wir am Ende nur Deutsch sprechen."
+            }
+          },
+          {
+            "line": {
+              "say": "Hm, darüber sprechen wir nach den ersten Treffen sicher noch einmal. Was möchtest du bei unseren Treffen gern machen, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Hm, ich möchte aber auch deine Sprache üben. Vielleicht machen wir einfach halb und halb, eine Stunde Deutsch und eine Stunde deine Sprache. Was möchtest du bei unseren Treffen gern machen, und warum?"
+              },
+              "when": {
+                "any": [
+                  "nur deutsch",
+                  "mehr deutsch",
+                  "viel deutsch",
+                  "lieber deutsch",
+                  "deutsch wichtiger",
+                  "weiß nicht",
+                  "keine ahnung",
+                  "egal",
+                  "ohne plan",
+                  "wie es kommt",
+                  "entscheide du",
+                  "keine idee"
+                ],
+                "none": [
+                  "nicht nur deutsch",
+                  "nicht mehr deutsch",
+                  "nicht so viel deutsch",
+                  "halb",
+                  "hälfte",
+                  "gleich viel",
+                  "stunde",
+                  "minuten",
+                  "zuerst",
+                  "danach",
+                  "fair"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sagen, wie oft und wann man sich treffen kann, passend zur eigenen Arbeit",
+          "Schritt 2: auf Hannahs Vorschlag zu kurzfristigen Terminen reagieren und die Meinung begründen",
+          "Schritt 3: einen Treffpunkt vorschlagen und begründen",
+          "Schritt 4: einen Vorschlag machen, wie man die Zeit zwischen den Sprachen aufteilt",
+          "Schritt 5: Aktivitäten für die Treffen vorschlagen und begründen"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "Termine finden",
+          "einen Treffpunkt vorschlagen",
+          "die Zeit aufteilen",
+          "Aktivitäten vorschlagen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 10 answers routed (5 cooperative, 5 contrary), every next line fits. Card and lines are doable at B1 in 40 seconds, the German is natural, and every line asks something; only minor friction where the fixed turn-5 line 'Hm, darüber sprechen wir nach den ersten Treffen' sounds a bit dismissive after a cooperative 1:1 split."
+  }
+}

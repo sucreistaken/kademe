@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "key": "ai/a1-s3-dialog/pullover-kaufen",
+  "level": "A1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 S3, component DIALOG (4 turns of 25 s, 30 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Einen Pullover kaufen",
+  "instruction": "Kaufen Sie einen Pullover und sprechen Sie mit Herrn Brandt.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie sind in einem kleinen Geschäft, das nur Pullover verkauft. Sie möchten einen warmen Pullover kaufen. Der Verkäufer, Herr Brandt, spricht mit Ihnen. Sagen Sie, was Sie suchen, und beantworten Sie seine Fragen. Sagen Sie, welcher Pullover Ihnen gefällt. Fragen Sie am Ende, ob Sie einen Pullover zurückbringen können, wenn er nicht passt.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 100,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Herr Brandt",
+          "turns": [
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "B",
+        "turns": [
+          {
+            "line": {
+              "say": "Guten Tag! Was kann ich für Sie tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Bei uns gibt es nur Pullover, aber in allen Größen. Welche Größe brauchen Sie?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Hier sind zwei warme Pullover, in Blau und in Grau. Welcher gefällt Ihnen besser?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Anprobieren können Sie dort hinten. Haben Sie noch eine Frage?"
+            },
+            "alt": {
+              "line": {
+                "say": "Okay. Nächste Woche bekommen wir auch Pullover in anderen Farben. Haben Sie noch eine Frage?"
+              },
+              "when": {
+                "any": [
+                  "gefällt mir nicht",
+                  "gefallen mir nicht",
+                  "nicht so schön",
+                  "keiner",
+                  "keinen",
+                  "andere farbe*",
+                  "anderen farbe*",
+                  "mag ich nicht",
+                  "schwarz*",
+                  "rot*",
+                  "grün*",
+                  "braun*"
+                ],
+                "none": [
+                  "blaue gefällt mir gut",
+                  "graue gefällt mir gut",
+                  "blaue ist schön",
+                  "graue ist schön",
+                  "nehme den",
+                  "nehme ich",
+                  "kaufe den",
+                  "kaufe ich",
+                  "probiere"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sagen, dass man einen warmen Pullover sucht",
+          "Schritt 2: die eigene Größe nennen",
+          "Schritt 3: sagen, welcher Pullover einem gefällt, oder nach einer anderen Farbe fragen",
+          "Schritt 4: fragen, ob man einen Pullover zurückbringen kann, wenn er nicht passt"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "sagen, was Sie suchen",
+          "Fragen beantworten",
+          "sagen, was Ihnen gefällt",
+          "am Ende eine Frage stellen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 6 answers routed (3 cooperative, 3 contrary), every next line fits. Short, natural A1 dialogue with one question per turn and a card that fits 25 seconds; only weakness is that the default lines ignore refusals and keep a fixed path."
+  }
+}

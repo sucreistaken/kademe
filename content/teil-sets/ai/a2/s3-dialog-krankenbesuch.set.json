@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "key": "ai/a2-s3-dialog/krankenbesuch",
+  "level": "A2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 S3, component DIALOG (5 turns of 30 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Einen Freund im Krankenhaus besuchen",
+  "instruction": "Planen Sie mit Mira einen Besuch im Krankenhaus.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihr Freund Daniel liegt nach einem Unfall im Krankenhaus. Sie möchten ihn diese Woche zusammen mit Ihrer Freundin Mira besuchen. Planen Sie: An welchem Tag gehen Sie? Was bringen Sie mit? Wie kommen Sie zum Krankenhaus? Sie arbeiten von Montag bis Freitag bis siebzehn Uhr. Machen Sie Vorschläge und reagieren Sie auf Mira.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 150,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Mira",
+          "turns": [
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "A",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Du weißt ja, Daniel liegt im Krankenhaus. Wollen wir ihn diese Woche zusammen besuchen? Wann hast du Zeit?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Ich kann nur am Mittwoch oder am Samstag, und die Besuchszeit ist bis sieben Uhr abends. Passt dir einer von den beiden Tagen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Ich frage Daniel heute noch, wann es ihm passt, und schreibe dir dann. Was bringen wir ihm mit?"
+            },
+            "alt": {
+              "line": {
+                "say": "Gut, dann schreibe ich Daniel, dass wir kommen. Was bringen wir ihm mit?"
+              },
+              "when": {
+                "any": [
+                  "mittwoch passt",
+                  "samstag passt",
+                  "mittwoch geht",
+                  "samstag geht",
+                  "mittwoch ist gut",
+                  "samstag ist gut",
+                  "am mittwoch kann ich",
+                  "am samstag kann ich",
+                  "passt mir",
+                  "habe ich zeit",
+                  "hab ich zeit",
+                  "nehmen wir"
+                ],
+                "none": [
+                  "nicht",
+                  "kein",
+                  "keine",
+                  "weiß",
+                  "vielleicht",
+                  "oder",
+                  "aber"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Wie fahren wir zum Krankenhaus? Ich habe kein Auto, und mit dem Bus dauert es fast eine Stunde."
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Wann und wo wollen wir uns treffen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Dann nehmen wir einfach zusammen den Bus. Wann und wo wollen wir uns treffen?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "keine idee",
+                  "egal",
+                  "entscheide du",
+                  "du entscheidest",
+                  "wie du willst",
+                  "auch kein auto",
+                  "schwierig"
+                ],
+                "none": [
+                  "fahrrad",
+                  "rad",
+                  "mein auto",
+                  "meinem auto",
+                  "taxi",
+                  "zu fuß",
+                  "bahn",
+                  "abholen",
+                  "hole dich",
+                  "laufen"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: sagen, wann man diese Woche Zeit hat",
+          "Schritt 2: einen Tag wählen, der für beide und zur Besuchszeit passt, oder einen anderen vorschlagen",
+          "Schritt 3: vorschlagen, was man mitbringt",
+          "Schritt 4: eine Lösung für die Fahrt vorschlagen",
+          "Schritt 5: einen Treffpunkt und eine Uhrzeit nennen"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "einen Tag finden",
+          "über ein Geschenk sprechen",
+          "die Fahrt planen",
+          "auf Mira reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 11 answers routed (7 cooperative, 4 contrary), every next line fits. Doable A2 card with natural German and a question in every line; minor gap: Mira offers fixed days that clash with the candidate's work hours and ignores off-card counter-proposals, which is acceptable."
+  }
+}

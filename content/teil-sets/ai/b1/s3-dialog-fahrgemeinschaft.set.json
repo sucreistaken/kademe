@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s3-dialog/fahrgemeinschaft",
+  "level": "B1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S3, component DIALOG (5 turns of 40 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Eine Fahrgemeinschaft planen",
+  "instruction": "Planen Sie mit Markus eine Fahrgemeinschaft zur Arbeit.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie und Ihr Kollege Markus wohnen im selben Dorf und fahren jeden Tag mit dem eigenen Auto zur Arbeit in die Stadt. In Zukunft möchten Sie zusammen fahren. Planen Sie die Fahrgemeinschaft: Wer fährt an welchen Tagen? Wo treffen Sie sich? Wie teilen Sie die Kosten? Ihre Arbeit beginnt jeden Tag um acht Uhr, und am Freitag haben Sie schon um zwölf Uhr frei. Machen Sie Vorschläge, reagieren Sie auf Markus und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 200,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Markus",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Schön, dass wir über die Fahrgemeinschaft sprechen. Ich finde die Idee gut, weil das Benzin so teuer geworden ist. Wie stellst du dir das vor?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Ich muss dir aber noch etwas sagen. Montags fange ich schon um sieben an, weil wir dann immer eine Teambesprechung haben. Was machen wir am Montag?"
+            },
+            "alt": {
+              "line": {
+                "say": "Schade. Zusammen ist es aber billiger, und wir können es ja einen Monat probieren. Montags fange ich allerdings schon um sieben an. Was machen wir am Montag?"
+              },
+              "when": {
+                "any": [
+                  "lieber allein",
+                  "allein fahren",
+                  "alleine fahren",
+                  "keine lust",
+                  "keine gute idee",
+                  "lieber nicht",
+                  "ohne mich",
+                  "doch nicht",
+                  "nicht mitmachen",
+                  "lieber mit"
+                ],
+                "none": [
+                  "nicht allein",
+                  "nicht alleine",
+                  "mit dir",
+                  "freitags fahre ich",
+                  "am freitag fahre ich",
+                  "nur am freitag",
+                  "nur freitags",
+                  "montags fahre ich",
+                  "am montag fahre ich"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Und wo treffen wir uns morgens? Ich wohne ja am anderen Ende vom Dorf, beim Sportplatz."
+            },
+            "alt": {
+              "line": {
+                "say": "Dann fährt montags am besten jeder allein, und an den anderen Tagen fahren wir zusammen. Und wo treffen wir uns morgens? Ich wohne beim Sportplatz."
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "egal",
+                  "entscheide du",
+                  "du entscheidest",
+                  "allein",
+                  "alleine",
+                  "eigenen auto",
+                  "eigenes auto",
+                  "schwierig",
+                  "zu früh"
+                ],
+                "none": [
+                  "auch um",
+                  "auch früher",
+                  "auch früh",
+                  "kein problem",
+                  "nicht allein",
+                  "nicht alleine",
+                  "gern allein",
+                  "um sechs",
+                  "halb sieben",
+                  "zusammen um",
+                  "stehe"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Und wie machen wir das mit den Kosten? Mein Auto ist ziemlich alt und braucht viel Benzin."
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Am Freitag arbeite ich übrigens bis vier, und du hast ja schon mittags frei. Wie machen wir das am Freitag?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: vorschlagen, wer an welchen Tagen fährt",
+          "Schritt 2: eine Lösung für Markus' frühen Beginn am Montag vorschlagen",
+          "Schritt 3: einen Treffpunkt vorschlagen und begründen",
+          "Schritt 4: einen fairen Vorschlag zu den Kosten machen",
+          "Schritt 5: eine Lösung für den Freitag finden"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "die Fahrten verteilen",
+          "einen Treffpunkt finden",
+          "über die Kosten sprechen",
+          "auf Probleme reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 8 answers routed (4 cooperative, 4 contrary), every next line fits. Doable in 40 s per turn at B1, natural error-free German, every line asks something; the Friday question in turn 5 does not presuppose a decision, but turn 4 and 5 default lines ignore earlier answers slightly."
+  }
+}

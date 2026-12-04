@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s3-dialog/wg-putzplan",
+  "contentHash": "fa6c8b890bfa526ce4130bc1dc12beb5820e98cc563cd7b58e3a1acfd7575d34",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable at B1 in 40 s each, natural German, every line asks something; only minor soft spots where a default line ignores a detail of the answer."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Mich stört am meisten, dass das schmutzige Geschirr immer in der Küche liegt. Auch das Bad ist oft nicht sauber, und das finde ich nicht schön.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich finde, wir brauchen einen festen Putzplan, sonst streiten wir immer weiter. Ich kann aber nur am Wochenende putzen, weil ich unter der Woche lange arbeite. Wie sollen wir die Arbeit verteilen?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Eigentlich stört mich nicht so viel. Mir ist die Wohnung ziemlich egal, ich bin nur selten zu Hause.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich finde, wir brauchen einen festen Putzplan, sonst streiten wir immer weiter. Ich kann aber nur am Wochenende putzen, weil ich unter der Woche lange arbeite. Wie sollen wir die Arbeit verteilen?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich schlage vor, dass jeder eine Aufgabe bekommt. Ich mache die Küche, du machst das Bad, und Sami putzt den Flur und nimmt den Müll. Dann wechseln wir jede Woche.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, das ist schwierig. Ich möchte lieber nicht das Bad putzen, das mag ich gar nicht. Vielleicht kann Sami alles machen.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Weil du nur am Wochenende Zeit hast, putzt du am Samstag das Bad. Ich putze unter der Woche die Küche, und Sami macht den Rest am Sonntag.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich finde, jeder putzt sein eigenes Zimmer und alles andere machen wir zusammen. Einen Plan mit Aufgaben brauchen wir nicht.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können zusammen putzen, alle drei am Samstag. Dann geht es schneller, und niemand muss allein arbeiten.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte nicht so viel putzen. Jeder macht einmal im Monat die ganze Wohnung, das reicht doch.",
+      "fits": true,
+      "note": "Turn 3 asks again how often although the candidate already said monthly; acceptable, candidate can justify or change.",
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Wir machen einen Plan für jede Woche. Jede Woche hat eine Person die Küche und das Bad, und die anderen machen kleine Sachen wie Müll.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Am Wochenende habe ich keine Zeit, da besuche ich meine Familie. Ich putze lieber am Mittwoch, und Sami putzt am Wochenende.",
+      "fits": true,
+      "note": "Lea's 'ohne klare Regeln' slightly ignores that the candidate gave a concrete split, but it still invites an answer about frequency.",
+      "next": 3,
+      "line": "ALT",
+      "say": "Hm, ohne klare Regeln wird das nichts, glaube ich. Sami sagt übrigens, einmal im Monat putzen reicht. Wie oft sollten wir deiner Meinung nach putzen?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte nicht selbst putzen. Wir können eine Putzfrau nehmen und alle ein bisschen Geld zahlen.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Ich glaube, einmal im Monat ist zu wenig. Wir sollten jede Woche putzen, weil sonst alles sehr schnell schmutzig wird und wir wieder Streit haben.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich finde, einmal pro Woche sollten wir mindestens putzen. Und was machen wir, wenn jemand nicht putzt? Das passiert bei Sami leider oft."
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Ich finde, Sami hat recht. Einmal im Monat reicht, weil wir alle wenig Zeit haben und die Wohnung nicht so groß ist.",
+      "fits": true,
+      "next": 4,
+      "line": "ALT",
+      "say": "Hm, da bin ich anderer Meinung. Küche und Bad benutzen wir jeden Tag, da reicht einmal im Monat nicht. Und was machen wir, wenn jemand nicht putzt?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ich denke, wer nicht putzt, muss in der nächsten Woche die Arbeit von dem anderen auch machen. Oder er muss Geld in eine Kasse zahlen, zum Beispiel fünf Euro.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Noch etwas anderes. Bis jetzt kaufe immer ich die Putzmittel und bezahle sie allein. Wie sollen wir das in Zukunft machen?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Das weiß ich nicht. Ich möchte keine Strafe, das ist mir zu streng. Mir ist egal, was dann passiert.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Noch etwas anderes. Bis jetzt kaufe immer ich die Putzmittel und bezahle sie allein. Wie sollen wir das in Zukunft machen?"
+    }
+  ]
+}

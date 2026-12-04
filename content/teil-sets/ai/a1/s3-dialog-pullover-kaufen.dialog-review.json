@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "set": "ai/a1-s3-dialog/pullover-kaufen",
+  "contentHash": "35c988ee3e729b1cdd4f786ab3af16a87bda03ea7927d232f774765093d0f544",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Short, natural A1 dialogue with one question per turn and a card that fits 25 seconds; only weakness is that the default lines ignore refusals and keep a fixed path."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Guten Tag. Ich suche einen warmen Pullover.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Bei uns gibt es nur Pullover, aber in allen Größen. Welche Größe brauchen Sie?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Ich schaue nur.",
+      "fits": true,
+      "note": "Line moves on and asks the size although the candidate said only looking; acceptable at A1.",
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Bei uns gibt es nur Pullover, aber in allen Größen. Welche Größe brauchen Sie?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Ich brauche Größe M.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Hier sind zwei warme Pullover, in Blau und in Grau. Welcher gefällt Ihnen besser?"
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht, welche Größe ich habe.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Hier sind zwei warme Pullover, in Blau und in Grau. Welcher gefällt Ihnen besser?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Der blaue Pullover gefällt mir besser.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Anprobieren können Sie dort hinten. Haben Sie noch eine Frage?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Beide gefallen mir nicht. Ich möchte einen roten Pullover.",
+      "fits": true,
+      "next": 4,
+      "line": "ALT",
+      "say": "Okay. Nächste Woche bekommen wir auch Pullover in anderen Farben. Haben Sie noch eine Frage?"
+    }
+  ]
+}

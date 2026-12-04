@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "key": "ai/a1-s3-dialog/nachbarin-urlaub",
+  "level": "A1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A1 S3, component DIALOG (4 turns of 25 s, 30 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Die Nachbarin um Hilfe bitten",
+  "instruction": "Bitten Sie Ihre Nachbarin, Frau Hoffmann, um Hilfe.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie fahren nächste Woche für zehn Tage in Urlaub. Sie klingeln bei Ihrer Nachbarin, Frau Hoffmann. Bitten Sie sie um Hilfe: Sie soll Ihre Blumen gießen und die Post aus Ihrem Briefkasten nehmen. Sagen Sie auch, wann Sie ihr den Schlüssel bringen. Antworten Sie auf ihre Fragen.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 30,
+        "answerSeconds": 100,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Frau Hoffmann",
+          "turns": [
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            },
+            {
+              "answerSeconds": 25
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Schön, Sie zu sehen. Was kann ich für Sie tun?"
+            }
+          },
+          {
+            "line": {
+              "say": "Ach so. Ich helfe Ihnen gern, ich bin fast immer zu Hause. Wann bringen Sie mir den Schlüssel?"
+            },
+            "alt": {
+              "line": {
+                "say": "Ach so. Ich bin nächste Woche fast immer zu Hause. Kann ich Ihnen vielleicht bei etwas helfen?"
+              },
+              "when": {
+                "any": [
+                  "nur hallo",
+                  "hallo sagen",
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "nichts",
+                  "nur so",
+                  "alles gut",
+                  "nur fragen",
+                  "wie geht es ihnen",
+                  "danke gut",
+                  "gut danke"
+                ],
+                "none": [
+                  "blume*",
+                  "pflanze*",
+                  "gieß*",
+                  "post",
+                  "briefkasten",
+                  "schlüssel",
+                  "können sie",
+                  "könnten sie",
+                  "katze",
+                  "bitte",
+                  "helfen sie"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Und wohin fahren Sie in Urlaub, und mit wem?"
+            },
+            "alt": {
+              "line": {
+                "say": "Kein Problem, ich bin jeden Abend zu Hause. Und wohin fahren Sie in Urlaub?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "weiß ich noch nicht",
+                  "keine ahnung",
+                  "noch nicht",
+                  "nicht sicher",
+                  "kann nicht",
+                  "keine zeit",
+                  "geht nicht",
+                  "schwierig",
+                  "vielleicht",
+                  "mal sehen"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Wenn etwas ist, schreibe ich Ihnen eine Nachricht. Wie ist Ihre Handynummer?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: Frau Hoffmann bitten, die Blumen zu gießen und die Post aus dem Briefkasten zu nehmen",
+          "Schritt 2: sagen, wann man ihr den Schlüssel bringt",
+          "Schritt 3: sagen, wohin und mit wem man in Urlaub fährt",
+          "Schritt 4: die eigene Handynummer nennen"
+        ],
+        "register": "formell (Sie)",
+        "studentPoints": [
+          "um Hilfe bitten",
+          "sagen, was Frau Hoffmann machen soll",
+          "über den Schlüssel sprechen",
+          "auf Fragen antworten"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 6 answers routed (3 cooperative, 3 contrary), every next line fits. Doable A1 card with four short, answerable turns and natural German; routed lines all fit, the one weak spot is that turn 4 moves on after a non-answer about the destination without comment."
+  }
+}

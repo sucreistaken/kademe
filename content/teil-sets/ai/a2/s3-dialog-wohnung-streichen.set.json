@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "key": "ai/a2-s3-dialog/wohnung-streichen",
+  "level": "A2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 S3, component DIALOG (5 turns of 30 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Ein Wohnzimmer streichen",
+  "instruction": "Planen Sie mit Kemal, wie Sie sein Wohnzimmer streichen.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihr Freund Kemal möchte sein Wohnzimmer neu streichen, und Sie helfen ihm am Wochenende. Planen Sie zusammen: Wann fangen Sie an? Wer kauft Farbe und Pinsel? Welche Farbe nehmen Sie? Was machen Sie mit dem Essen? Sie arbeiten am Samstag bis zwölf Uhr. Machen Sie Vorschläge und reagieren Sie auf Kemal.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 150,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Kemal",
+          "turns": [
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "B",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Danke, dass du mir beim Streichen hilfst. Ich habe das ganze Wochenende Zeit. Wann kannst du kommen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Wir brauchen noch Farbe und Pinsel, und ich habe leider kein Auto. Wer soll die Sachen kaufen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Okay. Sonst machen wir es eben ein anderes Wochenende. Wir brauchen aber noch Farbe und Pinsel. Wer soll die Sachen kaufen?"
+              },
+              "when": {
+                "any": [
+                  "gar nicht",
+                  "kann nicht kommen",
+                  "nicht kommen",
+                  "keine zeit",
+                  "kann leider nicht",
+                  "wochenende nicht",
+                  "wochenende kann ich nicht",
+                  "nächstes wochenende",
+                  "nächste woche",
+                  "andermal",
+                  "anderes wochenende",
+                  "geht leider nicht"
+                ],
+                "none": [
+                  "komme gern",
+                  "komme ich gern",
+                  "ich komme um",
+                  "komme ich um",
+                  "ab eins",
+                  "ab zwei",
+                  "nach der arbeit",
+                  "nachmittag*",
+                  "sonntag geht",
+                  "sonntag passt",
+                  "sonntag habe ich zeit",
+                  "sonntag komme ich",
+                  "am sonntag komme"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Welche Farbe findest du gut für das Wohnzimmer? Weiß finde ich ein bisschen langweilig."
+            },
+            "alt": {
+              "line": {
+                "say": "Okay, kein Problem, dann bestelle ich alles im Internet. Welche Farbe findest du gut für das Wohnzimmer? Weiß finde ich langweilig."
+              },
+              "when": {
+                "any": [
+                  "kein auto",
+                  "keine zeit",
+                  "kann nicht",
+                  "kann ich nicht",
+                  "kauf du",
+                  "kaufst du",
+                  "weiß nicht",
+                  "keine ahnung",
+                  "internet",
+                  "online",
+                  "bestell*",
+                  "schwierig"
+                ],
+                "none": [
+                  "ich kaufe",
+                  "kaufe ich",
+                  "ich hole",
+                  "hole ich",
+                  "ich gehe",
+                  "gehe ich",
+                  "ich kann",
+                  "mein auto",
+                  "meinem auto",
+                  "ich fahre"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Das dauert bestimmt ein paar Stunden. Was machen wir mit dem Essen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Und was machen wir mit den Möbeln? Das Sofa ist sehr schwer."
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: eine Zeit am Wochenende nennen, die zur eigenen Arbeit passt",
+          "Schritt 2: sagen, wer Farbe und Pinsel kauft, oder einen anderen Vorschlag machen",
+          "Schritt 3: eine Farbe vorschlagen und kurz begründen",
+          "Schritt 4: einen Vorschlag zum Essen machen",
+          "Schritt 5: eine Lösung für die Möbel vorschlagen"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "einen Termin finden",
+          "den Einkauf planen",
+          "über die Farbe sprechen",
+          "auf Kemal reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 10 answers routed (5 cooperative, 5 contrary), every next line fits. Doable at A2 in 30 s per turn, natural German, every line asks something; the Friday-evening answer is only loosely taken up by the alternative turn-2 line."
+  }
+}

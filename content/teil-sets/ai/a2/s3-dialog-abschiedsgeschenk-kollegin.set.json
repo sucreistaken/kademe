@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "key": "ai/a2-s3-dialog/abschiedsgeschenk-kollegin",
+  "level": "A2",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "A2 S3, component DIALOG (5 turns of 30 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Ein Abschiedsgeschenk planen",
+  "instruction": "Planen Sie mit Felix ein Geschenk für Ihre Kollegin.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Ihre Kollegin Sandra hat am Freitag ihren letzten Arbeitstag, denn sie zieht in eine andere Stadt. Sie und Ihr Kollege Felix möchten ihr zusammen ein Geschenk kaufen. Planen Sie zusammen: Was schenken Sie Sandra? Wie viel Geld geben Sie aus? Wann kaufen Sie das Geschenk? Sie haben diese Woche am Mittwoch keine Zeit. Machen Sie Vorschläge und reagieren Sie auf Felix.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 150,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Felix",
+          "turns": [
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            },
+            {
+              "answerSeconds": 30
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "C",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo! Sandra hört ja am Freitag auf. Sie liest gern und trinkt viel Tee. Was können wir ihr zusammen schenken?"
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Ich habe diesen Monat nicht viel Geld und kann höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+            },
+            "alt": {
+              "line": {
+                "say": "Vielleicht ein Buch oder eine schöne Teetasse? Ich kann aber höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "weiß ich nicht",
+                  "keine ahnung",
+                  "keine idee",
+                  "egal",
+                  "entscheide du",
+                  "du entscheidest",
+                  "sag du",
+                  "schwierig",
+                  "fällt mir nichts"
+                ],
+                "none": [
+                  "vielleicht",
+                  "wie wäre",
+                  "wir können",
+                  "wir könnten",
+                  "buch",
+                  "tee",
+                  "tasse",
+                  "blumen",
+                  "gutschein",
+                  "schokolade",
+                  "kuchen",
+                  "karte"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Wann gehen wir zusammen einkaufen? Ich arbeite jeden Tag bis sechs, und wir brauchen das Geschenk vor Freitag."
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Sollen wir Sandra auch eine Karte schreiben? Was soll darauf stehen?"
+            },
+            "alt": {
+              "line": {
+                "say": "Hm, okay. Wenn es zusammen nicht klappt, kaufe ich es allein. Sollen wir Sandra auch eine Karte schreiben?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "keine ahnung",
+                  "keine zeit",
+                  "kann nicht",
+                  "geht nicht",
+                  "samstag",
+                  "sonntag",
+                  "freitag",
+                  "nächste woche",
+                  "schwierig",
+                  "allein",
+                  "kauf du"
+                ],
+                "none": [
+                  "montag",
+                  "dienstag",
+                  "donnerstag",
+                  "nicht allein"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Und wann geben wir Sandra das Geschenk? Am Freitag ist ja ihr letzter Tag."
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: ein Geschenk für Sandra vorschlagen",
+          "Schritt 2: sagen, wie viel Geld man selbst ausgeben möchte",
+          "Schritt 3: einen Termin zum Einkaufen vorschlagen, der vor Freitag und nach Felix' Arbeit liegt",
+          "Schritt 4: sagen, ob man eine Karte schreibt und was darauf stehen soll",
+          "Schritt 5: vorschlagen, wann man Sandra das Geschenk gibt"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "ein Geschenk vorschlagen",
+          "über das Geld sprechen",
+          "einen Termin zum Einkaufen finden",
+          "auf Felix reagieren"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 13 answers routed (6 cooperative, 7 contrary), every next line fits. Doable at A2 in 30 s per turn, natural German, every line asks something; only mild looseness: Felix's neutral 'Okay' follows a Saturday plan despite 'vor Freitag'."
+  }
+}

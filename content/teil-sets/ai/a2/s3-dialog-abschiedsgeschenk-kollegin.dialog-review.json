@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "set": "ai/a2-s3-dialog/abschiedsgeschenk-kollegin",
+  "contentHash": "68816ab8839c6edbddf3e8ab62d8570c22fe4de010dea8a20a58487562b3ade3",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable at A2 in 30 s per turn, natural German, every line asks something; only mild looseness: Felix's neutral 'Okay' follows a Saturday plan despite 'vor Freitag'."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich habe eine Idee. Wir können ein Buch und eine schöne Tasse schenken, weil sie gern liest und Tee trinkt.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich habe diesen Monat nicht viel Geld und kann höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ein Buch finde ich nicht gut. Ich möchte lieber Blumen schenken.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich habe diesen Monat nicht viel Geld und kann höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Zehn Euro ist gut für mich. Ich gebe auch zehn Euro, dann haben wir zwanzig Euro.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Wann gehen wir zusammen einkaufen? Ich arbeite jeden Tag bis sechs, und wir brauchen das Geschenk vor Freitag."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Zehn Euro ist zu wenig. Ich möchte dreißig Euro ausgeben, das Geschenk soll schön sein.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Okay. Wann gehen wir zusammen einkaufen? Ich arbeite jeden Tag bis sechs, und wir brauchen das Geschenk vor Freitag."
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können am Donnerstag nach der Arbeit einkaufen, so um sechs Uhr. Passt das?",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Sollen wir Sandra auch eine Karte schreiben? Was soll darauf stehen?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Ich habe keine Zeit am Donnerstag und am Freitag. Wir gehen am Samstag.",
+      "fits": true,
+      "note": "Felix accepts Saturday although he said the gift is needed before Friday; he just moves on",
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Sollen wir Sandra auch eine Karte schreiben? Was soll darauf stehen?"
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ja, eine Karte ist gut. Wir schreiben: Alles Gute in der neuen Stadt und danke für die schöne Zeit.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Und wann geben wir Sandra das Geschenk? Am Freitag ist ja ihr letzter Tag."
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Nein, ich glaube eine Karte ist nicht nötig. Das Geschenk ist genug.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Okay. Und wann geben wir Sandra das Geschenk? Am Freitag ist ja ihr letzter Tag."
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Mir ist alles egal, du kannst entscheiden.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Vielleicht ein Buch oder eine schöne Teetasse? Ich kann aber höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+    },
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Wir kaufen einen Gutschein für ein Restaurant. Dann kann sie in der neuen Stadt essen gehen.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Okay. Ich habe diesen Monat nicht viel Geld und kann höchstens zehn Euro geben. Wie viel möchtest du ausgeben?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Am Mittwoch gehe ich gern einkaufen, direkt nach der Arbeit.",
+      "fits": true,
+      "note": "Ignores the Wednesday constraint of the card, but Felix could not know it",
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Sollen wir Sandra auch eine Karte schreiben? Was soll darauf stehen?"
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Weiß nicht. Mir ist egal, wann wir gehen.",
+      "fits": true,
+      "note": "Fine; slightly odd but still gives something to answer",
+      "next": 4,
+      "line": "ALT",
+      "say": "Hm, okay. Wenn es zusammen nicht klappt, kaufe ich es allein. Sollen wir Sandra auch eine Karte schreiben?"
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können morgen einkaufen gehen, am Dienstag, nach sechs Uhr.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Okay. Sollen wir Sandra auch eine Karte schreiben? Was soll darauf stehen?"
+    }
+  ]
+}

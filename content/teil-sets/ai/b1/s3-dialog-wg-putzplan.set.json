@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "key": "ai/b1-s3-dialog/wg-putzplan",
+  "level": "B1",
+  "part": "S3",
+  "format": "DIALOG",
+  "source": "AI",
+  "provider": "campus-german",
+  "sourceRef": {
+    "file": "src/lib/exam/teil/dialog.ts",
+    "exam": "Campus German Teil template",
+    "part": "B1 S3, component DIALOG (5 turns of 40 s, 60 s preparation)"
+  },
+  "licenseNote": "Written for Campus German Academy with AI (Claude), 2026-12. Reviewed after the fact.",
+  "title": "Sprechen 3: Einen Putzplan für die WG machen",
+  "instruction": "Planen Sie mit Lea, wie Sie in Ihrer WG das Putzen organisieren.",
+  "stimuli": [],
+  "items": [
+    {
+      "stimulus": null,
+      "type": "SPEAKING_PROMPT",
+      "skillTag": "speaking.dialogue",
+      "prompt": "Sie wohnen mit Lea und Sami in einer Wohngemeinschaft. In letzter Zeit ist die Wohnung oft schmutzig, und es gibt deshalb Streit. Sie möchten mit Lea einen Putzplan machen. Sprechen Sie darüber, was Sie stört, wer welche Arbeit macht, wie oft geputzt wird und was passiert, wenn jemand nicht putzt. Machen Sie Vorschläge, reagieren Sie auf Leas Ideen und begründen Sie Ihre Meinung.",
+      "content": {
+        "kind": "SPEAKING",
+        "thinkSeconds": 60,
+        "answerSeconds": 200,
+        "maxTakes": 1,
+        "dialog": {
+          "partner": "Lea",
+          "turns": [
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            },
+            {
+              "answerSeconds": 40
+            }
+          ]
+        }
+      },
+      "key": {
+        "kind": "DIALOG",
+        "voice": "D",
+        "turns": [
+          {
+            "line": {
+              "say": "Hallo, gut, dass du Zeit hast. In letzter Zeit gibt es bei uns oft Streit wegen der Wohnung. Was stört dich denn am meisten?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Ich finde, wir brauchen einen festen Putzplan, sonst streiten wir immer weiter. Ich kann aber nur am Wochenende putzen, weil ich unter der Woche lange arbeite. Wie sollen wir die Arbeit verteilen?"
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Sami sagt übrigens, einmal im Monat putzen reicht völlig. Wie oft sollten wir deiner Meinung nach putzen, und warum?"
+            },
+            "alt": {
+              "line": {
+                "say": "Hm, ohne klare Regeln wird das nichts, glaube ich. Sami sagt übrigens, einmal im Monat putzen reicht. Wie oft sollten wir deiner Meinung nach putzen?"
+              },
+              "when": {
+                "any": [
+                  "weiß nicht",
+                  "keine ahnung",
+                  "egal",
+                  "nicht so wichtig",
+                  "nicht wichtig",
+                  "keine lust",
+                  "ohne mich",
+                  "keine zeit",
+                  "sami soll",
+                  "macht ihr",
+                  "was er möchte",
+                  "was er will"
+                ],
+                "none": [
+                  "ich mache",
+                  "mache ich",
+                  "ich übernehme",
+                  "übernehme ich",
+                  "ich schlage vor",
+                  "mein vorschlag",
+                  "vielleicht",
+                  "kann ich",
+                  "machst du",
+                  "putzt du"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Verstehe. Ich finde, einmal pro Woche sollten wir mindestens putzen. Und was machen wir, wenn jemand nicht putzt? Das passiert bei Sami leider oft."
+            },
+            "alt": {
+              "line": {
+                "say": "Hm, da bin ich anderer Meinung. Küche und Bad benutzen wir jeden Tag, da reicht einmal im Monat nicht. Und was machen wir, wenn jemand nicht putzt?"
+              },
+              "when": {
+                "any": [
+                  "einmal im monat",
+                  "einmal pro monat",
+                  "monat reicht",
+                  "monat ist genug",
+                  "sami hat recht",
+                  "alle vier wochen",
+                  "jeden monat",
+                  "im monat reicht",
+                  "monatlich",
+                  "reicht völlig",
+                  "einmal reicht"
+                ],
+                "none": [
+                  "nicht genug",
+                  "reicht nicht",
+                  "zu wenig",
+                  "nicht einmal im monat",
+                  "mehr als einmal",
+                  "nicht recht",
+                  "pro woche",
+                  "jede woche",
+                  "jeden tag",
+                  "in der woche",
+                  "wöchentlich",
+                  "täglich",
+                  "sami hat nicht"
+                ]
+              }
+            }
+          },
+          {
+            "line": {
+              "say": "Okay. Noch etwas anderes. Bis jetzt kaufe immer ich die Putzmittel und bezahle sie allein. Wie sollen wir das in Zukunft machen?"
+            }
+          }
+        ]
+      },
+      "rubric": {
+        "contentPoints": [
+          "Schritt 1: beschreiben, was in der Wohnung stört",
+          "Schritt 2: eine Verteilung der Arbeit vorschlagen, die zu Leas Zeit am Wochenende passt",
+          "Schritt 3: sagen, wie oft geputzt werden soll, und es begründen",
+          "Schritt 4: eine Regel vorschlagen für den Fall, dass jemand nicht putzt",
+          "Schritt 5: eine Lösung für die Putzmittel vorschlagen und begründen"
+        ],
+        "register": "informell (du)",
+        "studentPoints": [
+          "sagen, was Sie stört",
+          "die Arbeit verteilen",
+          "über die Häufigkeit sprechen",
+          "Regeln vorschlagen und begründen"
+        ]
+      }
+    }
+  ],
+  "answerSource": "No key: rated by the rubric.",
+  "blind": {
+    "agreed": true,
+    "solver": "sonnet-dialog-review-dw-a2",
+    "notes": "Dialogue review: 15 answers routed (7 cooperative, 8 contrary), every next line fits. Doable at B1 in 40 s each, natural German, every line asks something; only minor soft spots where a default line ignores a detail of the answer."
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "set": "ai/b1-s3-dialog/fahrgemeinschaft",
+  "contentHash": "1f3359d953ea85efb14b602be07bf5ae97de6d408a79ec3e20880c5dd303c662",
+  "solver": "sonnet-dialog-review-dw-a2",
+  "overall": {
+    "fits": true,
+    "note": "Doable in 40 s per turn at B1, natural error-free German, every line asks something; the Friday question in turn 5 does not presuppose a decision, but turn 4 and 5 default lines ignore earlier answers slightly."
+  },
+  "samples": [
+    {
+      "turn": 1,
+      "kind": "COOPERATIVE",
+      "answer": "Ich schlage vor, dass wir uns abwechseln. Eine Woche fahre ich und die nächste Woche fährst du. Das ist fair.",
+      "fits": true,
+      "next": 2,
+      "line": "DEFAULT",
+      "say": "Verstehe. Ich muss dir aber noch etwas sagen. Montags fange ich schon um sieben an, weil wir dann immer eine Teambesprechung haben. Was machen wir am Montag?"
+    },
+    {
+      "turn": 1,
+      "kind": "CONTRARY",
+      "answer": "Ich weiß nicht. Ich fahre lieber allein, weil ich dann flexibel bin.",
+      "fits": true,
+      "next": 2,
+      "line": "ALT",
+      "say": "Schade. Zusammen ist es aber billiger, und wir können es ja einen Monat probieren. Montags fange ich allerdings schon um sieben an. Was machen wir am Montag?"
+    },
+    {
+      "turn": 2,
+      "kind": "COOPERATIVE",
+      "answer": "Dann kann ich am Montag fahren und dich früher abholen, um halb sieben. Das ist kein Problem für mich.",
+      "fits": true,
+      "next": 3,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wo treffen wir uns morgens? Ich wohne ja am anderen Ende vom Dorf, beim Sportplatz."
+    },
+    {
+      "turn": 2,
+      "kind": "CONTRARY",
+      "answer": "Am Montag fahre ich lieber allein. Sieben Uhr ist mir zu früh, ich fange ja erst um acht an.",
+      "fits": true,
+      "next": 3,
+      "line": "ALT",
+      "say": "Dann fährt montags am besten jeder allein, und an den anderen Tagen fahren wir zusammen. Und wo treffen wir uns morgens? Ich wohne beim Sportplatz."
+    },
+    {
+      "turn": 3,
+      "kind": "COOPERATIVE",
+      "answer": "Wir können uns an der Bushaltestelle in der Mitte vom Dorf treffen. Das ist für uns beide nicht weit.",
+      "fits": true,
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wie machen wir das mit den Kosten? Mein Auto ist ziemlich alt und braucht viel Benzin."
+    },
+    {
+      "turn": 3,
+      "kind": "CONTRARY",
+      "answer": "Ich möchte lieber, dass du zu mir kommst. Ich wohne neben der Kirche, und das ist besser für mich.",
+      "fits": true,
+      "note": "Moves on without taking up the proposed meeting place; still fits.",
+      "next": 4,
+      "line": "DEFAULT",
+      "say": "Verstehe. Und wie machen wir das mit den Kosten? Mein Auto ist ziemlich alt und braucht viel Benzin."
+    },
+    {
+      "turn": 4,
+      "kind": "COOPERATIVE",
+      "answer": "Ich finde, wir teilen die Kosten. Ich gebe dir jeden Monat zwanzig Euro für das Benzin.",
+      "fits": true,
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Verstehe. Am Freitag arbeite ich übrigens bis vier, und du hast ja schon mittags frei. Wie machen wir das am Freitag?"
+    },
+    {
+      "turn": 4,
+      "kind": "CONTRARY",
+      "answer": "Mir ist das egal. Ich weiß nicht, was wir machen sollen.",
+      "fits": true,
+      "note": "Moves on without taking up the non-answer; still fits.",
+      "next": 5,
+      "line": "DEFAULT",
+      "say": "Verstehe. Am Freitag arbeite ich übrigens bis vier, und du hast ja schon mittags frei. Wie machen wir das am Freitag?"
+    }
+  ]
+}
