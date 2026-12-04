@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { gradeTeilAnswer, RULE_MODEL } from "../grade-answer";
 import type { SpeakingMetrics } from "../grading";
@@ -262,5 +263,108 @@ describe("gradeTeilAnswer", () => {
 
   it("lets a provider failure through", async () => {
     await expect(gradeTeilAnswer(speaking(), vi.fn().mockRejectedValue(new Error("AI_UNAVAILABLE")))).rejects.toThrow("AI_UNAVAILABLE");
+  });
+});
+
+describe("a dialogue with its exchange (plan 2026-12-04 step 6, P2.3)", () => {
+  const LINES = [
+    "Hallo! Ich habe am Wochenende Zeit. Wohin möchtest du fahren?",
+    "Okay, dann mache ich einen Vorschlag. Wir fahren an den See. Wann treffen wir uns?",
+    "Gut, das passt mir. Wie fahren wir dorthin? Ich habe kein Auto.",
+    "Prima, dann ist alles klar. Was machen wir, wenn es regnet?",
+  ];
+  const EXCHANGE: NonNullable<TeilSpeakingJob["exchange"]> = [
+    { partner: LINES[0], answer: "Ich weiß nicht.\nVielleicht an den See?", typed: false, empty: false },
+    { partner: LINES[1], answer: "", typed: false, empty: true },
+    { partner: LINES[2], answer: "Wir nehmen den Zug, der ist billig.", typed: true, empty: false },
+    { partner: LINES[3], answer: "Dann gehen wir ins Museum.", typed: false, empty: false },
+    { partner: "", answer: "", typed: false, empty: true },
+  ];
+  const TRANSCRIPT = "Ich weiß nicht.\nVielleicht an den See?\nWir nehmen den Zug, der ist billig.\nDann gehen wir ins Museum.";
+  const dialogue = (over: Partial<TeilSpeakingJob> = {}): TeilSpeakingJob =>
+    speaking("S_DIALOGUE", {
+      level: "A2",
+      part: "S3",
+      criteria: teilPart("A2", "S3")!.criteria!,
+      task: "Planen Sie mit Jonas einen Ausflug am Wochenende.",
+      contentPoints: ["ein Ziel vorschlagen", "über die Fahrt sprechen"],
+      answerSeconds: 150,
+      transcript: TRANSCRIPT,
+      exchange: EXCHANGE,
+      partnerName: "Jonas",
+      ...over,
+    });
+
+  it("shows every played line with the partner's name and each answer, an empty turn as (keine Antwort) and a typed one marked", () => {
+    const u = user(dialogue());
+    expect(u).toContain("Gesprächsverlauf");
+    for (const line of LINES) expect(u).toContain(`Partner/in (Jonas): ${line}`);
+    // A candidate's answer stays on its own line, whatever line breaks the transcript had.
+    expect(u).toContain("Kandidat/in: Ich weiß nicht. Vielleicht an den See?");
+    expect(u).toContain("Kandidat/in (getippt): Wir nehmen den Zug, der ist billig.");
+    expect(u.match(/Kandidat\/in: \(keine Antwort\)/g)).toHaveLength(2);
+    // The turn never reached says so instead of an empty partner line.
+    expect(u).toContain("5. Partner/in (Jonas): (nicht erreicht)");
+    expect(u).toContain("Antwortzeit: bis zu 150 Sekunden, auf 5 Gesprächsschritte verteilt.");
+    // The order is the conversation's: line, answer, next line.
+    expect(u.indexOf(LINES[0])).toBeLessThan(u.indexOf("Vielleicht an den See?"));
+    expect(u.indexOf("Vielleicht an den See?")).toBeLessThan(u.indexOf(LINES[1]));
+    // The candidate's answers are not printed a second time as a transcript block.
+    expect(u).not.toContain("Transkript:");
+    expect(buildTeilRubricMessages(dialogue()).map((m) => m.content).join("\n")).not.toContain("\u2014");
+  });
+
+  it("tells the model the partner is a fixed recording, what interaction judges and where quotes may come from", () => {
+    const s = system(dialogue());
+    expect(s).toContain("GESPRÄCH");
+    expect(s).toContain("Aufnahme mit festem Text");
+    expect(s).toContain("ist das nicht der Fehler der lernenden Person");
+    expect(s).toMatch(/interaction: .*fragt sie zurück.*Vorschläge.*stimmt sie zu/);
+    expect(s).toContain('Zitate (evidence) nimmst du nur aus den Zeilen "Kandidat/in"');
+    expect(s).toContain("intelligibility_fluency lässt sich aus einem Text nicht beurteilen");
+    // Without a name the partner is still named as such.
+    expect(user(dialogue({ partnerName: undefined }))).toContain(`1. Partner/in: ${LINES[0]}`);
+  });
+
+  it("counts only the candidate's words and treats a dialogue with nothing said as empty", () => {
+    expect(user(dialogue())).toContain("Wortzahl (vom System gezählt): 19");
+    const silent = dialogue({ transcript: "", exchange: EXCHANGE.map((t) => ({ ...t, answer: "", typed: false, empty: true })) });
+    expect(user(silent)).toContain("Wortzahl (vom System gezählt): 0");
+  });
+
+  it("drops a quote taken from a partner line and keeps one from the candidate's turns", () => {
+    const reply = answer("S_DIALOGUE", {}, {
+      contentPoints: [
+        { point: "Ziel", done: "YES", evidence: "Wir fahren an den See" },
+        { point: "Fahrt", done: "YES", evidence: "Wir nehmen den Zug" },
+      ],
+    });
+    const parsed = parseTeilRubricAnswer(reply, dialogue());
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(finishTeilProposal(parsed.proposal, dialogue()).contentPoints?.map((r) => r.evidence)).toEqual(["", "Wir nehmen den Zug"]);
+  });
+
+  it("nulls intelligibility_fluency whatever the model said", () => {
+    const rows = { contentPoints: ["Ziel", "Fahrt"].map((point) => ({ point, done: "YES", evidence: "" })) };
+    const parsed = parseTeilRubricAnswer(answer("S_DIALOGUE", { intelligibility_fluency: 4, interaction: 2 }, rows), dialogue());
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.proposal.criteria.find((c) => c.id === "intelligibility_fluency")).toEqual({ id: "intelligibility_fluency", band: null, rationale: TEIL_NOT_ASSESSABLE_DE });
+    expect(parsed.proposal.criteria.find((c) => c.id === "interaction")?.band).toBe(2);
+  });
+
+  it("speaks of typed answers and gives no timing when no turn was recorded", () => {
+    const typed = dialogue({ typed: true, exchange: EXCHANGE.map((t) => ({ ...t, typed: !t.empty })) });
+    expect(user(typed)).not.toContain("Wörter pro Minute");
+    expect(system(typed)).toContain("die getippten Gesprächsbeiträge");
+    expect(user(dialogue())).toContain("Wörter pro Minute: 84");
+  });
+
+  it("leaves the prompts without an exchange byte-identical to before the dialogue (hashes taken before the change)", () => {
+    const hash = (job: TeilSpeakingJob) => createHash("sha256").update(JSON.stringify(buildTeilRubricMessages(job))).digest("hex");
+    expect(hash(speaking("S_MONOLOGUE", { steps: ["Wohin sind Sie gefahren?", "Was hat Ihnen gefallen?"], contentPoints: ["Ort", "Wetter"] }))).toBe(
+      "8d3e509394b0f41c81ecff415a27655f44f06f1ee5964a3758efb29147e4e6bb",
+    );
+    expect(hash(speaking("S_MONOLOGUE", { typed: true }))).toBe("d370356be9abb4257a7c331342f3f9eab1bbf09fd4ad90162ad5aaa4b22edc1c");
+    expect(hash(speaking("S_DIALOGUE", { part: "S3", criteria: teilPart("B1", "S3")!.criteria! }))).toBe("0e247618826aeb758cd18a2a08e5c0c6689e847151d694314190cd5c9b9ba9dd");
   });
 });
