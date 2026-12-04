@@ -321,6 +321,9 @@ describe("buildDetail, a dialogue (Teil Sprechen with a scripted partner)", () =
     const html = renderToStaticMarkup(createElement(DetailSheet, { sections: buildDetail(src()), studentName: "Anna Muster", levels: false, t: managerT("de"), locale: "de" }));
     expect(html).toContain("Partner/in (Mia): Schade. Und morgen?\nKandidat/in (getippt): Morgen kann ich um acht.");
     expect(html).toMatch(/<p lang="de" class="[^"]*whitespace-pre-line/);
+    // Titled as the conversation, not as the transcript of one spoken answer.
+    expect(html).toContain(">Gesprächsverlauf<");
+    expect(html).not.toContain("Transkript der gesprochenen Antwort");
   });
 
   it("without labels (the feedback draft and the analysis read no transcript) prints none", () => {

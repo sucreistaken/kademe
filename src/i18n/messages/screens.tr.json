@@ -1135,6 +1135,7 @@
     "task": "Görev",
     "studentText": "Öğrencinin yazdığı metin",
     "transcript": "Konuşmanın yazıya dökülmüşü (transkript)",
+    "dialogue": "Konuşmanın akışı (partnerin replikleri ve öğrencinin cevapları)",
     "noTranscript": "Bu cevap için transkript bulunamadı.",
     "typedInstead": "Öğrenci kayıt yerine yazdı.",
     "words": "{n} kelime",

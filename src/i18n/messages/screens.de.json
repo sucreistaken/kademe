@@ -1135,6 +1135,7 @@
     "task": "Aufgabe",
     "studentText": "Text der lernenden Person",
     "transcript": "Transkript der gesprochenen Antwort",
+    "dialogue": "Gesprächsverlauf",
     "noTranscript": "Für diese Antwort wurde kein Transkript gefunden.",
     "typedInstead": "Die lernende Person hat die Antwort getippt, statt sie aufzunehmen.",
     "words": "{n, plural, one {# Wort} other {# Wörter}}",

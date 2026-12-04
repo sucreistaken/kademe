@@ -255,7 +255,7 @@ function Task({ task, section, t, levels }: { task: DetailTask; section: string;
       ) : null}
       {task.transcript !== null ? (
         <div className="mt-3">
-          <div className="text-[0.85em] font-semibold text-muted">{t("resultReport.transcript")}</div>
+          <div className="text-[0.85em] font-semibold text-muted">{t(task.dialogue ? "resultReport.dialogue" : "resultReport.transcript")}</div>
           <p lang="de" className="mt-1 whitespace-pre-line rounded-[6px] bg-canvas px-3 py-2">
             {task.transcript}
           </p>

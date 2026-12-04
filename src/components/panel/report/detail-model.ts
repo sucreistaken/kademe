@@ -62,8 +62,10 @@ export type DetailTask = {
   /** The student's text: the writing answer, or a speaking answer typed in place of a recording. */
   text: string | null;
   typedInstead: boolean;
-  /** Speaking: the transcript of the recording, when one was made. */
+  /** Speaking: the transcript of the recording, when one was made; a dialogue's exchange, both speakers turn by turn. */
   transcript: string | null;
+  /** The transcript is a dialogue's exchange (plan 2026-12-04 step 6), titled as the conversation, not one answer. */
+  dialogue?: boolean;
   words: number | null;
   /** The level the teacher decided; null when no decision is stored. */
   level: string | null;
@@ -367,6 +369,7 @@ function productiveSection(src: DetailSource, section: Section, runId: string | 
       text,
       typedInstead: !!r.answer?.usedTextAlternative,
       transcript,
+      ...(section === "SPEAKING" && isDialogue(r.itemSnapshot) ? { dialogue: true } : {}),
       words: text ? wordsIn(text) : null,
       level: decided ? (g?.finalLevel ?? null) : null,
       decidedBy: decided && g?.decidedBy ? (src.nameOf[g.decidedBy] ?? null) : null,

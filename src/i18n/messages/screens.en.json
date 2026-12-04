@@ -1135,6 +1135,7 @@
     "task": "Task",
     "studentText": "The student's text",
     "transcript": "Transcript of the spoken answer",
+    "dialogue": "The conversation (the partner's lines and the student's answers)",
     "noTranscript": "No transcript was found for this answer.",
     "typedInstead": "The student typed the answer instead of recording it.",
     "words": "{n} words",
