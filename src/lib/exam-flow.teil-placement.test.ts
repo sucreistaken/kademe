@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultBlueprint, type BlueprintConfig } from "@/lib/exam/blueprint";
-import { freezeTeilPlacement, teilPlacementSnapshot } from "@/lib/exam/teil/placement";
+import { freezeTeilPlacement, teilPlacementSections, teilPlacementSnapshot } from "@/lib/exam/teil/placement";
 import { teilPlacementPosterior } from "@/lib/exam/teil/placement-estimate";
 import type { DrawableSet, TeilFormat, TeilLevel, TeilPlanRow } from "@/lib/exam/teil/types";
 import type { ExamMode, ItemSnapshot } from "@/lib/exam/types";
@@ -371,20 +371,24 @@ describe("closeSectionRun: a Teil placement section's estimate", () => {
 });
 
 describe("loadState: a Teil placement's clocks and amounts", () => {
-  it("announces up to 108 minutes and each section's route from no estimate before consent", async () => {
+  it("announces each section by its longest route and the sum of those as the total before consent", async () => {
     h.consented = false;
     fake.results = [[]];
     const state = await loadState(placementCtx());
     expect(state.step).toBe("CONSENT");
-    expect(state.estimatedMinutes).toBe(108);
+    expect(state.estimatedMinutes).toBe(110);
     // Objective sections are announced by their parts, never by a number of questions a drawn set may not hold.
     expect(state.sections.map((s) => [s.section, s.minutes, s.itemsLabel, s.navigable, s.parts?.map((p) => p.label).join(",") ?? null])).toEqual([
       ["GRAMMAR", 23, "2", true, "Teil 1,Teil 2"],
-      ["READING", 27, "2", true, "Teil 1,Teil 2"],
+      ["READING", 30, "2", true, "Teil 1,Teil 2"],
       ["LISTENING", 22, "2", true, "Teil 1,Teil 2"],
-      ["WRITING", 10, "1", true, null],
+      ["WRITING", 25, "1", true, null],
       ["SPEAKING", 10, "2", false, null],
     ]);
+    // The welcome list never under-states: each section is its longest route, and the header is their sum.
+    const longest = teilPlacementSections(freezeTeilPlacement());
+    expect(state.sections.map((s) => [s.section, s.minutes])).toEqual(longest.map((s) => [s.section, s.durationMinutes]));
+    expect(state.estimatedMinutes).toBe(longest.reduce((sum, s) => sum + s.durationMinutes, 0));
     expect("teil" in state).toBe(false);
     expect(state.sections.every((s) => !("omittedParts" in s))).toBe(true);
   });

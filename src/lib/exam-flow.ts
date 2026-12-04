@@ -40,7 +40,7 @@ import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
 import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilFrozenPart, type TeilPurpose } from "@/lib/exam/teil/config";
-import { preferFittingSets, resolvedTeilPlacement, teilPlacementMinutes, teilPlacementStage, withPlacementLabels, type PlacementTaskTimer, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { preferFittingSets, resolvedTeilPlacement, teilPlacementSections, teilPlacementStage, withPlacementLabels, type PlacementTaskTimer, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilPlacementRunEstimate } from "@/lib/exam/reestimate-run";
 import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
@@ -326,20 +326,26 @@ export async function progressSummary(ctx: ExamCandidateContext) {
  * section starts. The amount of a started section is its route at the estimate it started from (every part stocked);
  * nothing reads it once the section runs, the screens count the served items then.
  */
-async function placementSectionViews(assessmentId: string, tp: ResolvedTeilPlacement, sections: readonly SectionConfig[]): Promise<Map<Section, PlacementSectionView>> {
+async function placementSectionViews(assessmentId: string, tp: ResolvedTeilPlacement, sections: readonly SectionConfig[], welcome = false): Promise<Map<Section, PlacementSectionView>> {
   const [attempt] = await db.select().from(attempts).where(eq(attempts.assessmentId, assessmentId)).limit(1);
   const runs = attempt ? await runsOf(attempt.id) : [];
   const views = new Map<Section, PlacementSectionView>();
+  // The welcome page (before consent, nothing run): nothing is routed yet, so each section is told by its longest route,
+  // the list never under-states and the header total is exactly their sum.
+  const longest = welcome && runs.length === 0 ? new Map(teilPlacementSections(tp).map((x) => [x.section, x.durationMinutes])) : null;
   for (const s of sections) {
     const run = runs.find((r) => r.section === s.section && r.startedAt);
     const before = run ? runs.filter((r) => r.orderIndex < run.orderIndex) : runs;
     const stage = teilPlacementStage(tp, s.section, pooledOf(before)?.mean ?? null);
-    const minutes = run?.startedAt && run.deadlineAt ? Math.round((run.deadlineAt.getTime() - run.startedAt.getTime()) / 60_000) : stage.minutes;
+    const minutes = run?.startedAt && run.deadlineAt ? Math.round((run.deadlineAt.getTime() - run.startedAt.getTime()) / 60_000) : (longest?.get(s.section) ?? stage.minutes);
     const parts = stage.parts.map((_, i) => ({ id: `Teil ${i + 1}`, label: `Teil ${i + 1}` }));
     views.set(s.section, { minutes, itemsLabel: String(stage.parts.length), ...(isObjectiveSection(s.section) ? { parts } : {}) });
   }
   return views;
 }
+
+/** The welcome header's total: the sum of the section list's minutes (each section's longest route). */
+export const placementOverviewMinutes = (tp: ResolvedTeilPlacement): number => teilPlacementSections(tp).reduce((sum, s) => sum + s.durationMinutes, 0);
 
 type PlacementSectionView = { minutes: number; itemsLabel: string; parts?: Array<{ id: string; label: string }> };
 
@@ -348,7 +354,8 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
   const sections = enabledSections(cfg);
   const teil = resolvedTeil(cfg);
   const placement = teil ? null : resolvedTeilPlacement(cfg);
-  const placed = placement ? await placementSectionViews(ctx.assessment.id, placement, sections) : null;
+  const consented = await hasConsented(ctx.assessment.id);
+  const placed = placement ? await placementSectionViews(ctx.assessment.id, placement, sections, !consented) : null;
   const base: CandidateState = {
     step: "CONSENT",
     examName: candidateExamName(ctx.assessment.examName, ctx.locale),
@@ -356,7 +363,7 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
     mode: ctx.assessment.mode,
     claimedLevel: ctx.assessment.claimedLevel,
     // A Teil placement's length depends on the route: the overview names the longest (conflict 10, "up to").
-    estimatedMinutes: placement ? teilPlacementMinutes(placement).max : estimatedMinutes(cfg),
+    estimatedMinutes: placement ? placementOverviewMinutes(placement) : estimatedMinutes(cfg),
     expiresAt: ctx.link.expiresAt.toISOString(),
     sections: sections.map((s, i) => {
       const textOnly = isTextOnly(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset);
@@ -386,7 +393,7 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
   /** A Teil exam's state names the sitting it is in; every other exam's state is returned as it is. */
   const inSitting = (state: CandidateState, sitting: 1 | 2 | null): CandidateState => (state.teil ? { ...state, teil: { ...state.teil, sitting } } : state);
 
-  if (!(await hasConsented(ctx.assessment.id))) return base;
+  if (!consented) return base;
   if (!ctx.candidate.fullName || !ctx.candidate.email) return inSitting({ ...base, step: "INFO" }, 1);
 
   const { attempt } = await workingAttempt(ctx.assessment.id);
