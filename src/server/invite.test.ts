@@ -60,6 +60,7 @@ import { blueprintConfigSchema, type BlueprintConfig } from "@/lib/exam/blueprin
 import { courseBlueprint } from "@/lib/exam/course/config";
 import { freezeTeil, resolvedTeil } from "@/lib/exam/teil/config";
 import { teilExamTemplate } from "@/lib/exam/teil/templates";
+import { examTemplateByKey } from "@/lib/exam/templates";
 import { outboxLinkPlaceholder } from "@/lib/outbox";
 import { createInvitation, examLinkToken, inviteLink, linkVerdict } from "./invite";
 
@@ -316,6 +317,24 @@ describe("createInvitation: a Teil exam (plan 2026-12-04, P6.3)", () => {
     await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" });
     expect("teil" in stored().blueprintSnapshot).toBe(false);
     expect("teil" in audit()).toBe(false);
+  });
+});
+
+describe("createInvitation: the placement (plan 2026-12-04-teil-placement, P3)", () => {
+  const stored = () => state.inserts.find((i) => i.table === "examAssessments")!.values;
+  const audit = () => (state.inserts.find((i) => i.table === "auditLogs")!.values as { meta: Record<string, unknown> }).meta;
+
+  it("without teilPlacement: the published placement's own config is the student's copy, no claim, the audit as before", async () => {
+    const config = examTemplateByKey("placement")!.config;
+    const before = JSON.stringify(config);
+    state.selects = [[{ ...blueprint, config }]];
+    const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: "B1", locale: "tr", invitedBy: "u1" });
+    expect(r).toMatchObject({ ok: true });
+    expect(stored()).toStrictEqual({ assessmentId: "assessments-1", blueprintId: "bp1", blueprintName: "Yerleştirme", blueprintSnapshot: config, mode: "PLACEMENT", claimedLevel: null });
+    expect(stored().blueprintSnapshot).toBe(config);
+    expect(JSON.stringify(config)).toBe(before);
+    expect(audit()).toStrictEqual({ blueprintId: "bp1", mode: "PLACEMENT", claimedLevel: null });
+    expect(state.inserts.map((i) => i.table)).toEqual(["candidates", "assessments", "examAssessments", "assessmentLinks", "messageOutbox", "auditLogs"]);
   });
 });
 

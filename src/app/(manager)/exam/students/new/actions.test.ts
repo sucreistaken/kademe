@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { courseExamTemplate } from "@/lib/exam/course/templates";
 import { freezeTeil } from "@/lib/exam/teil/config";
+import { freezeTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilExamTemplate } from "@/lib/exam/teil/templates";
 import type { TeilFormat, TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 import { examTemplateByKey, type ExamTemplate } from "@/lib/exam/templates";
@@ -28,6 +29,8 @@ const state = vi.hoisted(() => ({
   seenAsked: [] as unknown[][],
   /** Servable Teil sets (server/teil-sets.ts), and a published exam per template key where one is set. */
   teilStock: [] as unknown[],
+  /** How often the Teil stock was counted. */
+  teilCounted: 0,
   ensureByKey: {} as Record<string, unknown>,
 }));
 
@@ -66,7 +69,12 @@ vi.mock("@/server/template-blueprint", () => ({
     return state.ensureByKey[template.key] ?? state.ensureResult;
   },
 }));
-vi.mock("@/server/teil-sets", () => ({ teilStockCounts: async () => state.teilStock }));
+vi.mock("@/server/teil-sets", () => ({
+  teilStockCounts: async () => {
+    state.teilCounted += 1;
+    return state.teilStock;
+  },
+}));
 
 import { inviteStudentsAction } from "./actions";
 
@@ -89,6 +97,7 @@ beforeEach(() => {
   state.seen = new Map();
   state.seenAsked = [];
   state.teilStock = [];
+  state.teilCounted = 0;
   state.ensureByKey = {};
 });
 
@@ -533,5 +542,53 @@ describe("inviteStudentsAction: the Teil exam (plan 2026-12-04, P6.4)", () => {
     state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
     await inviteStudentsAction(input({ teil: { level: "B1", modules: ["L"], preferOld: false } }));
     expect(state.invited.every((i) => !("teil" in i) && i.blueprintId === "bp-placement")).toBe(true);
+  });
+});
+
+describe("inviteStudentsAction: the placement on Teil sets (plan 2026-12-04-teil-placement, P3)", () => {
+  /** One servable set for every component of the 25 placement parts. */
+  const PLACEMENT_STOCK: TeilStockCount[] = freezeTeilPlacement().parts.flatMap((p) => p.components.map((c) => ({ level: p.level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
+  const NOW = new Date("2026-12-04T09:00:00.000Z");
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    vi.stubEnv("TEIL_PLACEMENT", undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("with the switch off: today's placement exactly, the same invitations and result, no Teil stock counted, even when stocked", async () => {
+    state.teilStock = PLACEMENT_STOCK;
+    for (const preferOld of [undefined, null, false, true]) {
+      state.ensured = [];
+      state.invited = [];
+      state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+      const r = await inviteStudentsAction({ ...input(), placementPreferOld: preferOld } as InviteStudentsInput);
+      expect(state.ensured).toStrictEqual([{ orgId: "o1", key: "placement", locale: "en" }]);
+      const row = (fullName: string, email: string) => ({
+        orgId: "o1",
+        blueprintId: "bp-placement",
+        fullName,
+        email,
+        claimedLevel: null,
+        locale: "tr",
+        invitedBy: "u1",
+        notBefore: null,
+        expiresAt: new Date("2026-12-18T09:00:00.000Z"),
+        difficultyOffset: undefined,
+      });
+      expect(state.invited).toStrictEqual([row("Ayşe Yılmaz", "ayse@ornek.com"), row("Can Demir", "can@ornek.com"), row("Deniz Kaya", "deniz@ornek.com")]);
+      const created = (line: number, fullName: string, email: string) => ({ line, fullName, email, url: `http://localhost:3100/a/tok-${line}`, expiresAt: "2026-10-28T10:00:00.000Z", notBefore: null });
+      expect(r).toStrictEqual({
+        ok: true,
+        examName: "Placement test",
+        created: [created(1, "Ayşe Yılmaz", "ayse@ornek.com"), created(2, "Can Demir", "can@ornek.com"), created(3, "Deniz Kaya", "deniz@ornek.com")],
+        failed: [],
+        mailed: false,
+      });
+    }
+    expect(state.teilCounted).toBe(0);
   });
 });

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { freezeTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilParts } from "@/lib/exam/teil/template";
 import type { TeilLevel, TeilStockCount } from "@/lib/exam/teil/types";
 
@@ -81,5 +82,20 @@ describe("integrationInvite", () => {
     expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toEqual({ ok: false, code: "COVERAGE" });
     h.stock = full("B1");
     expect(await integrationInvite(ctx, request({ claimedLevel: "B1" }))).toEqual({ ok: true, assessmentId: "a-1" });
+  });
+});
+
+describe("integrationInvite: the placement on Teil sets (plan 2026-12-04-teil-placement, P3)", () => {
+  /** One servable set for every component of the 25 placement parts. */
+  const placementStock = (): TeilStockCount[] => freezeTeilPlacement().parts.flatMap((p) => p.components.map((c) => ({ level: p.level, part: p.id, format: c.format, sets: 1, bySource: { OFFICIAL: 1 } })));
+
+  beforeEach(() => vi.stubEnv("TEIL_PLACEMENT", undefined));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("with the switch off: today's placement exactly, even with every placement part stocked", async () => {
+    h.stock = placementStock();
+    expect(await integrationInvite(ctx, request({}))).toStrictEqual({ ok: true, assessmentId: "a-1" });
+    expect(h.ensured).toStrictEqual(["placement"]);
+    expect(h.invited).toStrictEqual([{ orgId: "o1", blueprintId: "bp-placement", fullName: "Ayşe Yılmaz", email: "ayse@example.com", claimedLevel: null, locale: "en", invitedBy: "u1", ttlDays: 14 }]);
   });
 });
