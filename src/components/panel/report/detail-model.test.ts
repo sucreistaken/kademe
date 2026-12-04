@@ -1,7 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { answerTally } from "@/components/panel/result/answer-tally";
 import { describe, expect, it } from "vitest";
 import { CTEST_POOL_INSTRUCTION } from "@/lib/exam/ctest-instruction";
-import { buildDetail, gapParts, type DetailGrading, type DetailResponse, type DetailSource } from "./detail-model";
+import { managerT } from "@/i18n/manager";
+import { buildDetail, dialogReportLabels, gapParts, type DetailGrading, type DetailResponse, type DetailSource } from "./detail-model";
+import { DetailSheet } from "./detail-sheet";
 import type { ItemSnapshot } from "@/lib/exam/types";
 import tr from "@/i18n/messages/screens.tr.json";
 import en from "@/i18n/messages/screens.en.json";
@@ -244,6 +248,88 @@ describe("buildDetail productive", () => {
     const [, spk] = buildDetail(base);
     if (spk.kind !== "PRODUCTIVE") throw new Error("productive");
     expect(spk.tasks[0].transcript).toBe("Ich heisse Ben.");
+  });
+});
+
+describe("buildDetail, a dialogue (Teil Sprechen with a scripted partner)", () => {
+  // Invented: three turns, an alternative on turn 2.
+  const dialogue = snap({
+    type: "SPEAKING_PROMPT",
+    section: "SPEAKING",
+    level: "A2",
+    prompt: "Planen Sie mit Mia einen Kinoabend.",
+    content: { kind: "SPEAKING", thinkSeconds: 30, answerSeconds: 90, maxTakes: 1, dialog: { partner: "Mia", turns: [{ answerSeconds: 30 }, { answerSeconds: 30 }, { answerSeconds: 30 }] } },
+    key: {
+      kind: "DIALOG",
+      voice: "D",
+      turns: [
+        { line: { say: "Hallo! Gehen wir heute ins Kino?" } },
+        { line: { say: "Super. Welchen Film willst du sehen?" }, alt: { line: { say: "Schade. Und morgen?" }, when: { any: ["keine zeit"] } } },
+        { line: { say: "Wann treffen wir uns?" } },
+      ],
+    },
+  });
+  const partner = (line: "DEFAULT" | "ALT") => ({ line, reason: line === "ALT" ? ("MATCH" as const) : ("NO_ALT" as const), from: null, ms: 0, at: "2026-12-04T10:00:00Z", serves: 1 });
+  const answer = {
+    turns: [
+      { partner: partner("DEFAULT"), mediaAssetId: "d0" },
+      { partner: partner("ALT"), text: "Morgen kann ich um acht." },
+      { partner: partner("DEFAULT"), mediaAssetId: "d2" },
+    ],
+  };
+  const src = (over: Partial<DetailSource> = {}): DetailSource => ({
+    ...empty,
+    sections: ["SPEAKING"],
+    runs: [{ id: "rs", section: "SPEAKING", navigable: false }],
+    responses: [resp("s1", "rs", 1, dialogue, answer)],
+    transcripts: { d0: "Heute habe ich leider keine Zeit.", d2: "" },
+    dialogLabels: dialogReportLabels(managerT("de")),
+    ...over,
+  });
+  const transcriptOf = (s: DetailSource) => {
+    const [spk] = buildDetail(s);
+    if (spk.kind !== "PRODUCTIVE") throw new Error("productive");
+    return spk.tasks[0].transcript;
+  };
+
+  it("prints the exchange in German, in turn order, with the line that played and each answer", () => {
+    expect(transcriptOf(src())).toBe(
+      [
+        "Partner/in (Mia): Hallo! Gehen wir heute ins Kino?",
+        "Kandidat/in: Heute habe ich leider keine Zeit.",
+        "Partner/in (Mia): Schade. Und morgen?",
+        "Kandidat/in (getippt): Morgen kann ich um acht.",
+        "Partner/in (Mia): Wann treffen wir uns?",
+        "Kandidat/in: (keine Antwort)",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves out turns never served and says when a recording has no transcript yet", () => {
+    const short = { turns: [{ partner: partner("DEFAULT"), mediaAssetId: "d0" }] };
+    expect(transcriptOf(src({ responses: [resp("s1", "rs", 1, dialogue, short)], transcripts: {} }))).toBe("Partner/in (Mia): Hallo! Gehen wir heute ins Kino?\nKandidat/in: (kein Transkript)");
+    expect(transcriptOf(src({ responses: [resp("s1", "rs", 1, dialogue, {})] }))).toBeNull();
+  });
+
+  it("writes no Turkish word and no em dash", () => {
+    const out = transcriptOf(src())!;
+    expect(out).not.toMatch(/[ıİşŞğĞ]|Aday|cevap/);
+    expect(out).not.toContain(String.fromCharCode(0x2014));
+  });
+
+  it("reaches the printed sheet line by line, without a level", () => {
+    const html = renderToStaticMarkup(createElement(DetailSheet, { sections: buildDetail(src()), studentName: "Anna Muster", levels: false, t: managerT("de"), locale: "de" }));
+    expect(html).toContain("Partner/in (Mia): Schade. Und morgen?\nKandidat/in (getippt): Morgen kann ich um acht.");
+    expect(html).toMatch(/<p lang="de" class="[^"]*whitespace-pre-line/);
+  });
+
+  it("without labels (the feedback draft and the analysis read no transcript) prints none", () => {
+    expect(transcriptOf(src({ dialogLabels: undefined }))).toBeNull();
+  });
+
+  it("keeps a monologue's transcript as it was", () => {
+    const sp = snap({ type: "SPEAKING_PROMPT", section: "SPEAKING", prompt: "Erzählen Sie.", content: { kind: "SPEAKING", thinkSeconds: 5, answerSeconds: 60, maxTakes: 1 }, key: { kind: "NONE" } });
+    expect(transcriptOf(src({ responses: [resp("s2", "rs", 1, sp, { mediaAssetId: "m1" })], transcripts: { m1: "Ich heisse Ben." } }))).toBe("Ich heisse Ben.");
   });
 });
 

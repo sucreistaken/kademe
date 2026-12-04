@@ -13,7 +13,7 @@ import { buildTeilReport } from "@/components/panel/report/teil-model";
 import { TeilReportSheet } from "@/components/panel/report/teil-report-sheet";
 import { resolvedTeil } from "@/lib/exam/teil/config";
 import { studentTeilResult } from "@/lib/exam/teil/student-view";
-import { buildDetail } from "@/components/panel/report/detail-model";
+import { buildDetail, dialogReportLabels } from "@/components/panel/report/detail-model";
 import { DetailSheet } from "@/components/panel/report/detail-sheet";
 import { StudentSheet } from "@/components/candidate/exam/student-sheet";
 import { candidateTestName } from "@/lib/exam/course/student-view";
@@ -140,8 +140,11 @@ export default async function ResultReportPage({
           responses: view.responses,
           gradings: view.gradings,
           acceptances: await loadAcceptances(user.orgId, view.responses.map((r) => r.id)),
+          // Every recording's transcript, a dialogue's turns included (loadResultView reads answerMediaIds).
           transcripts: Object.fromEntries(view.transcripts.map((x) => [x.mediaAssetId, x.text])),
           nameOf: view.nameOf,
+          // A dialogue's exchange is printed with the teacher copy's German speaker labels.
+          dialogLabels: dialogReportLabels(sheetT),
         })
       : [];
 

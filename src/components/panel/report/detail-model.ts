@@ -1,7 +1,9 @@
 import { itemTally } from "@/components/panel/result/answer-tally";
 import { gapOptions, pickedTextKind, type GapOption, type PickedTextKind } from "@/components/panel/result/review-cards";
 import { responseState, reviewRows, type ReviewMark } from "@/components/panel/result/review-rows";
+import type { managerT } from "@/i18n/manager";
 import { withPoolInstruction } from "@/lib/exam/ctest-instruction";
+import { dialogExchange } from "@/lib/exam/teil/dialog";
 import { isFormatTopic, topicLabel, topicOf, type TopicId } from "@/lib/exam/topics";
 import { isResultLevel } from "@/lib/exam/cefr";
 import { isCTest, isObjectiveSection, type Cefr, type ItemAnswer, type ItemSnapshot, type ResultLevel, type Section } from "@/lib/exam/types";
@@ -110,10 +112,55 @@ export type DetailSource = {
   gradings: DetailGrading[];
   /** Teacher acceptances by response id (`gapIds` empty: the whole short answer). */
   acceptances: Record<string, { gapIds: string[] }>;
-  /** Transcript text by media asset id. */
+  /** Transcript text by media asset id (a dialogue's: one per turn recording). */
   transcripts: Record<string, string>;
   nameOf: Record<string, string>;
+  /**
+   * How a dialogue's exchange names its speakers (`dialogReportLabels`). The printed report passes the German ones;
+   * without them a dialogue task carries no transcript (the feedback draft and the student analysis read none).
+   */
+  dialogLabels?: DialogReportLabels;
 };
+
+/** The speakers and gaps of a dialogue's exchange as the report prints it. */
+export type DialogReportLabels = { partner: (name: string) => string; candidate: string; typed: string; none: string; noTranscript: string };
+
+/** The exchange labels in the translator's language; the report passes its German teacher-copy translator. */
+export function dialogReportLabels(t: ReturnType<typeof managerT>): DialogReportLabels {
+  return {
+    partner: (name) => t("teilPanel.dialogReportPartner", { name }),
+    candidate: t("teilPanel.dialogReportCandidate"),
+    typed: t("teilPanel.dialogReportTyped"),
+    none: t("teilPanel.dialogReportNone"),
+    noTranscript: t("teilPanel.dialogReportNoTranscript"),
+  };
+}
+
+/**
+ * A dialogue's exchange (plan 2026-12-04 step 6, P4.4), one line per speaker in turn order: the partner's line that
+ * actually played (the stored decision picks it from the script), then the candidate's answer (the transcript, the
+ * typed text, or no answer). A turn never served is left out. Null for any other task, and for a dialogue that never
+ * started.
+ */
+export function dialogExchangeText(s: ItemSnapshot, a: ItemAnswer | null, transcripts: Record<string, string>, labels: DialogReportLabels): string | null {
+  const content = s.content as ItemSnapshot["content"] | undefined;
+  const key = s.key as ItemSnapshot["key"] | undefined;
+  if (content?.kind !== "SPEAKING" || !content.dialog || key?.kind !== "DIALOG") return null;
+  const has = (id: string) => Object.prototype.hasOwnProperty.call(transcripts, id);
+  const { turns } = dialogExchange(key, a, (id) => (has(id) ? { text: transcripts[id], durationMs: 0 } : null));
+  const partner = labels.partner(content.dialog.partner);
+  const lines: string[] = [];
+  for (const turn of turns) {
+    if (turn.line === null) continue;
+    lines.push(`${partner}: ${turn.partner}`);
+    if (turn.mediaAssetId && !has(turn.mediaAssetId)) lines.push(`${labels.candidate}: ${labels.noTranscript}`);
+    else if (turn.empty) lines.push(`${labels.candidate}: ${labels.none}`);
+    else lines.push(`${turn.typed ? labels.typed : labels.candidate}: ${turn.answer.trim()}`);
+  }
+  return lines.length ? lines.join("\n") : null;
+}
+
+const isDialogue = (s: ItemSnapshot) => s.content?.kind === "SPEAKING" && !!s.content.dialog;
 
 /** A section's final level: A0 (Pre-A1) to C2. */
 const asLevel = (v: string | null | undefined): ResultLevel | null => (isResultLevel(v) ? v : null);
@@ -289,7 +336,17 @@ function productiveSection(src: DetailSource, section: Section, runId: string | 
     const decided = g?.status === "CONFIRMED" || g?.status === "OVERRIDDEN";
     const text = r.answer?.text?.trim() ? r.answer.text : null;
     const mediaId = r.answer?.mediaAssetId;
-    const transcript = section === "SPEAKING" && mediaId ? (src.transcripts[mediaId]?.trim() || null) : null;
+    // A dialogue prints its exchange (both speakers, turn by turn) where a monologue prints its one transcript.
+    const transcript =
+      section !== "SPEAKING"
+        ? null
+        : isDialogue(r.itemSnapshot)
+          ? src.dialogLabels
+            ? dialogExchangeText(r.itemSnapshot, r.answer, src.transcripts, src.dialogLabels)
+            : null
+          : mediaId
+            ? src.transcripts[mediaId]?.trim() || null
+            : null;
     const criteria: TeacherCriterion[] = [];
     // The report is German: the AI's wording is printed only when it was written in German, never as Turkish or English text.
     const germanNotes = g?.aiProposal?.rationaleLocale === "de";
