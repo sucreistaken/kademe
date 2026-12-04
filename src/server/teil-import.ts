@@ -192,18 +192,19 @@ export function teilImportRefusal(url: string | undefined, allowWorkingDb: boole
 /**
  * What the import does with one parsed file once its media were read, without touching storage or the database:
  * the template check, the item rules and the plan, as a dry run reports them. `audioSeconds` maps a recording's
- * path to its length.
+ * path to its length; `revive` lets a changed file replace a version a teacher retired (review list R4).
  */
 export function decideTeilFile(
   file: TeilSetFile,
   existing: ExistingSet[],
-  opts: { audioSeconds: Record<string, number>; mediaProblems: string[]; allowUnverified: boolean },
+  opts: { audioSeconds: Record<string, number>; mediaProblems: string[]; allowUnverified: boolean; revive?: boolean },
 ): SetAction {
   return planSetImport(file, existing, {
     issues: checkTeilSet(toCheckable(file, opts.audioSeconds)),
     itemProblems: itemProblemLines(file),
     mediaProblems: opts.mediaProblems,
     allowUnverified: opts.allowUnverified,
+    revive: opts.revive === true,
   });
 }
 
@@ -268,13 +269,21 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * Reads every `*.set.json` under `root` and plans each against what the database holds. Without `dryRun` writes the
  * `CREATE` and `NEW_VERSION` sets, one transaction per set (pictures and recordings are uploaded first; they are
  * content addressed, so an orphan after a failed transaction is harmless). Never changes a stored row except to
- * retire the replaced version's set and items.
+ * retire the replaced version's set and items. A key whose newest version a teacher retired is refused when its file
+ * changed, unless `revive` (review list R4).
  */
-export async function importTeilSets(root: string, opts: { orgId: string; dryRun: boolean; allowUnverified: boolean }): Promise<ImportReport> {
+export async function importTeilSets(root: string, opts: { orgId: string; dryRun: boolean; allowUnverified: boolean; revive?: boolean }): Promise<ImportReport> {
   const { db } = await import("@/db");
   const report: ImportReport = { created: [], newVersions: [], skipped: [], refused: [] };
   const stored = await db
-    .select({ id: teilSets.id, key: teilSets.key, version: teilSets.version, contentHash: teilSets.contentHash, status: teilSets.status })
+    .select({
+      id: teilSets.id,
+      key: teilSets.key,
+      version: teilSets.version,
+      contentHash: teilSets.contentHash,
+      status: teilSets.status,
+      reviewVerdict: teilSets.reviewVerdict,
+    })
     .from(teilSets)
     .where(eq(teilSets.orgId, opts.orgId));
   const existing: ExistingSet[] = stored;
@@ -320,7 +329,7 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
     const seconds: Record<string, number> = {};
     for (const [rel, a] of media?.audio ?? []) seconds[rel] = a.durationMs / 1000;
 
-    const action = decideTeilFile(file, existing, { audioSeconds: seconds, mediaProblems: problems, allowUnverified: opts.allowUnverified });
+    const action = decideTeilFile(file, existing, { audioSeconds: seconds, mediaProblems: problems, allowUnverified: opts.allowUnverified, revive: opts.revive });
     if (action.kind === "REFUSE") {
       refuse(file.key, action.reasons);
       continue;
@@ -356,8 +365,8 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       const itemInserts = itemRows(file, opts.orgId, lookup, ids).map((r) => ({ ...r, teilSetId: set.id }));
       for (let i = 0; i < itemInserts.length; i += 100) await tx.insert(items).values(itemInserts.slice(i, i + 100));
     });
-    existing.push({ key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED" });
-    stored.push({ id: "", key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED" });
+    existing.push({ key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null });
+    stored.push({ id: "", key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null });
   }
   return report;
 }

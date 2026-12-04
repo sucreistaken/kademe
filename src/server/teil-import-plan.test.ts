@@ -34,13 +34,19 @@ function file(patch: Record<string, unknown> = {}): TeilSetFile {
   return r.file;
 }
 
-const clean = { issues: [], itemProblems: [], mediaProblems: [], allowUnverified: false };
-const stored = (f: TeilSetFile, version: number, hash = setContentHash(f)): ExistingSet => ({ key: f.key, version, contentHash: hash, status: "APPROVED" });
+const clean = { issues: [], itemProblems: [], mediaProblems: [], allowUnverified: false, revive: false };
+const stored = (f: TeilSetFile, version: number, hash = setContentHash(f), reviewVerdict: ExistingSet["reviewVerdict"] = null): ExistingSet => ({
+  key: f.key,
+  version,
+  contentHash: hash,
+  status: reviewVerdict === "RETIRED" ? "RETIRED" : "APPROVED",
+  reviewVerdict,
+});
 
 describe("planSetImport", () => {
   it("creates a new key as version 1", () => {
     expect(planSetImport(file(), [], clean)).toEqual({ kind: "CREATE", version: 1 });
-    expect(planSetImport(file(), [{ key: "other", version: 3, contentHash: "x", status: "APPROVED" }], clean)).toEqual({ kind: "CREATE", version: 1 });
+    expect(planSetImport(file(), [{ key: "other", version: 3, contentHash: "x", status: "APPROVED", reviewVerdict: null }], clean)).toEqual({ kind: "CREATE", version: 1 });
   });
 
   it("skips when the highest version has the same hash, even if an older one differs", () => {
@@ -113,6 +119,39 @@ describe("planSetImport", () => {
   it("refuses an AI file that waives an item problem", () => {
     const r = planSetImport(file({ source: "AI", waive: ["MATCH_FEW_TARGETS"] }), [], clean);
     expect(r.kind === "REFUSE" && r.reasons.join(" ")).toMatch(/cannot waive anything/);
+  });
+
+  describe("a key whose newest version a teacher retired (review list R4)", () => {
+    const f = file({ source: "AI" });
+
+    it("skips an unchanged file", () => {
+      expect(planSetImport(f, [stored(f, 1, "old"), stored(f, 2, setContentHash(f), "RETIRED")], clean)).toEqual({ kind: "SKIP", reason: "UNCHANGED" });
+    });
+
+    it("refuses a changed file without --revive, naming the teacher's retirement", () => {
+      const r = planSetImport(f, [stored(f, 1, "old"), stored(f, 2, "older", "RETIRED")], clean);
+      expect(r.kind).toBe("REFUSE");
+      expect(r.kind === "REFUSE" && r.reasons).toHaveLength(1);
+      expect(r.kind === "REFUSE" && r.reasons[0]).toMatch(/^RETIRED_BY_TEACHER/);
+    });
+
+    it("makes a new version of a changed file with --revive", () => {
+      expect(planSetImport(f, [stored(f, 1, "old"), stored(f, 2, "older", "RETIRED")], { ...clean, revive: true })).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+    });
+
+    it("lists a file's own problems before the retirement", () => {
+      const r = planSetImport(f, [stored(f, 2, "older", "RETIRED")], { ...clean, issues: [{ code: "UNITS", message: "wrong count" }] });
+      expect(r.kind === "REFUSE" && r.reasons).toEqual(["UNITS: wrong count"]);
+    });
+
+    it("only reads the newest version: an older retired one does not block", () => {
+      expect(planSetImport(f, [stored(f, 1, "old", "RETIRED"), stored(f, 2, "older")], clean)).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+    });
+  });
+
+  it("makes a new, unreviewed version of a changed file the teacher marked fine", () => {
+    const f = file({ source: "AI" });
+    expect(planSetImport(f, [stored(f, 1, "older", "FINE")], clean)).toEqual({ kind: "NEW_VERSION", version: 2, retire: 1 });
   });
 
   it("needs no blind solve for a school file", () => {

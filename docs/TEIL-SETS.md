@@ -740,13 +740,15 @@ pnpm teil:import <root>                # write the sets (one transaction per set
 pnpm teil:report --root <root> --markdown <file>   # coverage per level and part, unserved sets, refused files with reasons
 ```
 
-Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
+Options: `--org <slug>` (default: the only organisation), `--allow-unverified` (import official sets without a blind solve), `--allow-working-db` (a database name not ending in `_teil` or `_check`; the shared `kademe` database is always refused), `--revive` (bring back a key a teacher retired, see "AI sets"). `--dry-run` converts pictures and reads recording lengths, so it validates everything; it uploads nothing. Imported sets are `APPROVED`. They are drawn by Teil exams (a level verification or an Abschlusstest invited as a Teil exam); never by the old engines (placement, the previous level check, course test forms) or the bank screen.
 
 `teil:report` shows per part how many live sets there are and how many of them are `SCHOOL` sets.
 
 ## AI sets
 
 Sets written for the school by a model live in the repository under `content/teil-sets/ai/<level>/` with `"source": "AI"` and are imported with the same command. Their two gates have no switch: nothing may be waived (the template binds an AI set in every field), and `blind.agreed` must be true (a separate solver agreed with the key), also with `--allow-unverified`. They are imported `APPROVED` and served at once; a teacher reviews them afterwards (spec ledger 7). `SCHOOL` sets are never imported from files: `teil:audit` tags them.
+
+The review happens on the bank screen ("Teil setleri", `/exam/bank/teil`): the teacher opens each AI set as the candidate meets it, with the key filled in, and marks it fine or retires it with a reason (any set, official included, can be retired; none is edited there). A retired key stays retired: an unchanged file is skipped, a changed one is refused `RETIRED_BY_TEACHER` until it is imported with `--revive`, after fixing what his note names; the new version then waits for his review again.
 
 ## The school's own bank: `pnpm teil:audit`
 

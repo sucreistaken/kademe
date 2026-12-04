@@ -2,7 +2,11 @@ import { TEIL_WAIVABLE_ISSUES, type TeilIssue } from "@/lib/exam/teil/check";
 import type { TeilSetFile } from "@/lib/exam/teil/set-file";
 import { setContentHash } from "@/lib/exam/teil/set-file";
 
-export type ExistingSet = { key: string; version: number; contentHash: string; status: string };
+/** A stored version of a set; `reviewVerdict` is the teacher's after-the-fact review of it (review list R1). */
+export type ExistingSet = { key: string; version: number; contentHash: string; status: string; reviewVerdict: "FINE" | "RETIRED" | null };
+
+/** The refusal of a changed file whose newest version a teacher retired (review list R4). */
+export const TEIL_RETIRED_BY_TEACHER = "RETIRED_BY_TEACHER: retired by a teacher; fix what the note names and import with --revive";
 
 export type SetAction =
   | { kind: "CREATE"; version: 1 }
@@ -20,11 +24,13 @@ export function itemProblemCode(line: string): string | null {
  * `itemProblems` are lines starting with the validateItem problem code; the ones named in the file's `waive` are
  * accepted. Of the template `issues` only FORMAT_NOT_IN_PART can be waived, and only by an official or publisher set
  * (it is then imported unserved). Official and publisher sets also need an agreed blind solve unless `allowUnverified`.
+ * A key whose newest version a teacher retired (review list R4) takes a changed file only with `revive`: the changed
+ * file would otherwise come back APPROVED over his decision. An unchanged file is skipped as always.
  */
 export function planSetImport(
   file: TeilSetFile,
   existing: ExistingSet[],
-  opts: { issues: TeilIssue[]; itemProblems: string[]; mediaProblems: string[]; allowUnverified: boolean },
+  opts: { issues: TeilIssue[]; itemProblems: string[]; mediaProblems: string[]; allowUnverified: boolean; revive: boolean },
 ): SetAction {
   const reasons: string[] = [];
   const waived = new Set(file.waive ?? []);
@@ -54,5 +60,6 @@ export function planSetImport(
   if (versions.length === 0) return { kind: "CREATE", version: 1 };
   const latest = versions.reduce((a, b) => (b.version > a.version ? b : a));
   if (latest.contentHash === setContentHash(file)) return { kind: "SKIP", reason: "UNCHANGED" };
+  if (latest.reviewVerdict === "RETIRED" && !opts.revive) return { kind: "REFUSE", reasons: [TEIL_RETIRED_BY_TEACHER] };
   return { kind: "NEW_VERSION", version: latest.version + 1, retire: latest.version };
 }

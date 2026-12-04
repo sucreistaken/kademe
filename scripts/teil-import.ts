@@ -14,6 +14,8 @@
  *   --org <id or name>    the organisation (default: the only one, an error when there are several)
  *   --allow-unverified    import OFFICIAL / PUBLISHER sets that have no agreed blind solve
  *   --allow-working-db    write to a local database not named *_teil / *_check
+ *   --revive              bring back a key a teacher retired on the review list: its changed file becomes a new,
+ *                         unreviewed version (without the flag such a file is refused RETIRED_BY_TEACHER)
  */
 import "dotenv/config";
 import { teilImportRefusal } from "../src/server/teil-import";
@@ -33,7 +35,7 @@ async function main() {
   const consumed = new Set(orgFlag >= 0 ? [orgFlag, orgFlag + 1] : []);
   const root = args.find((a, i) => !a.startsWith("--") && !consumed.has(i));
   if (!root) {
-    console.error("Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db]");
+    console.error("Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db] [--revive]");
     process.exit(2);
   }
   const refusal = teilImportRefusal(process.env.DATABASE_URL, args.includes("--allow-working-db"));
@@ -55,7 +57,7 @@ async function main() {
   const org = matching[0];
   console.log(`${dryRun ? "DRY RUN " : ""}Teil import from ${root} into ${org.name} (${new URL(process.env.DATABASE_URL!).pathname.slice(1)})`);
 
-  const report = await importTeilSets(root, { orgId: org.id, dryRun, allowUnverified: args.includes("--allow-unverified") });
+  const report = await importTeilSets(root, { orgId: org.id, dryRun, allowUnverified: args.includes("--allow-unverified"), revive: args.includes("--revive") });
   const verb = dryRun ? "would " : "";
   for (const k of report.created) console.log(`  ${verb}CREATE      ${k}`);
   for (const k of report.newVersions) console.log(`  ${verb}NEW_VERSION ${k}`);
