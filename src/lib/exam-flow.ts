@@ -11,6 +11,7 @@ import {
   items,
   sectionRuns,
   stimuli,
+  teilSets,
 } from "@/db/schema";
 import { eap, mulberry32, observationOf, poolLeft, replay, replayResponseOf, shouldStop, type Observation, type Posterior } from "@/lib/exam/adaptive";
 import {
@@ -38,9 +39,11 @@ import { singleInviteForm } from "@/lib/exam/course/forms";
 import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
-import type { TeilPurpose } from "@/lib/exam/teil/config";
-import type { StudentTeilResult } from "@/lib/exam/teil/student-view";
-import type { TeilLevel } from "@/lib/exam/teil/types";
+import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilPurpose } from "@/lib/exam/teil/config";
+import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
+import { teilPartLabel } from "@/lib/exam/teil/labels";
+import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
+import type { TeilItemTag, TeilLevel } from "@/lib/exam/teil/types";
 import { playsAllowed } from "@/lib/exam/listening-plays";
 import { drawFormatOf } from "@/lib/exam/item-format";
 import { hasAnswer, scoreItem } from "@/lib/exam/item-scoring";
@@ -77,7 +80,8 @@ import {
 } from "@/lib/exam/types";
 import { isProctored, type ProctoringPolicy } from "@/lib/proctor/policy";
 import { SUBMIT_SLACK_MS } from "@/lib/timer";
-import { courseFormsSeenBy, seenBy } from "@/server/exam-exposure";
+import { courseFormsSeenBy, seenBy, teilSetsSeenBy } from "@/server/exam-exposure";
+import { loadServableSets } from "@/server/teil-sets";
 
 /**
  * The student side of an exam, server only.
@@ -275,7 +279,15 @@ export type CandidateState = {
   teil?: { purpose: TeilPurpose; level: TeilLevel; sittings: 1 | 2; sitting: 1 | 2 | null };
 };
 
-function itemsLabel(s: SectionConfig, mode: ExamMode, claimed: Cefr | null, offset: number, course?: CourseKey): string {
+/** A Teil module's frozen parts: the ones it serves (template order), or with `deferred` the ones it leaves out. */
+function teilModuleParts(teil: ResolvedTeilConfig, section: Section, deferred = false) {
+  const skill = skillOfSection(section);
+  return teil.parts.filter((p) => p.skill === skill && p.deferred === deferred);
+}
+
+function itemsLabel(s: SectionConfig, mode: ExamMode, claimed: Cefr | null, offset: number, course?: CourseKey, teil?: ResolvedTeilConfig | null): string {
+  // A Teil module is announced by its parts (the intro lists them), not by questions.
+  if (teil) return String(teilModuleParts(teil, s.section).length);
   if (!isObjectiveSection(s.section)) return String(s.tasks);
   // A course form is fixed and holds the catalog's scored units: a gap, a statement or a question each.
   const units = mode === "COURSE_TEST" && course ? courseSections(course).find((p) => p.section === s.section)?.units : undefined;
@@ -301,6 +313,7 @@ export async function progressSummary(ctx: ExamCandidateContext) {
 export async function loadState(ctx: ExamCandidateContext): Promise<CandidateState> {
   const cfg = ctx.assessment.config;
   const sections = enabledSections(cfg);
+  const teil = resolvedTeil(cfg);
   const base: CandidateState = {
     step: "CONSENT",
     examName: candidateExamName(ctx.assessment.examName, ctx.locale),
@@ -315,24 +328,35 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
         section: s.section,
         position: i + 1,
         minutes: s.durationMinutes,
-        itemsLabel: itemsLabel(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset, cfg.course?.key),
+        itemsLabel: itemsLabel(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset, cfg.course?.key, teil),
         navigable: isNavigableConfig(s),
         textOnly,
         textKinds: textKindsOf(s, ctx.assessment.mode, ctx.assessment.claimedLevel),
         done: false,
+        ...(teil
+          ? {
+              parts: teilModuleParts(teil, s.section).map((p) => ({ id: p.id, label: teilPartLabel(p.id) })),
+              omittedParts: teilModuleParts(teil, s.section, true).map((p) => teilPartLabel(p.id)),
+            }
+          : {}),
       };
     }),
     proctoring: cfg.proctoring,
     maxPlays: cfg.listening.maxPlays,
+    ...(teil ? { teil: { purpose: teil.purpose, level: teil.level, sittings: teil.sittings, sitting: null } } : {}),
   };
+  /** A Teil exam's state names the sitting it is in; every other exam's state is returned as it is. */
+  const inSitting = (state: CandidateState, sitting: 1 | 2 | null): CandidateState => (state.teil ? { ...state, teil: { ...state.teil, sitting } } : state);
 
   if (!(await hasConsented(ctx.assessment.id))) return base;
-  if (!ctx.candidate.fullName || !ctx.candidate.email) return { ...base, step: "INFO" };
+  if (!ctx.candidate.fullName || !ctx.candidate.email) return inSitting({ ...base, step: "INFO" }, 1);
 
   const { attempt } = await workingAttempt(ctx.assessment.id);
   if (attempt.completedAt || attempt.terminatedAt) return finishedState(ctx, base, attempt);
-  if (isProctored(cfg.proctoring) && !attempt.deviceCheckedAt) return { ...base, step: "CHECK" };
+  if (isProctored(cfg.proctoring) && !attempt.deviceCheckedAt) return inSitting({ ...base, step: "CHECK" }, 1);
 
+  // A two-sitting Teil exam: whether a module of the second sitting has started (the second sitting is under way).
+  let sittingTwoBegun = false;
   // Walk the sections in order; close any whose clock ran out on the way.
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i];
@@ -341,6 +365,8 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
       .from(sectionRuns)
       .where(and(eq(sectionRuns.attemptId, attempt.id), eq(sectionRuns.section, s.section)))
       .limit(1);
+    const sitting = teil ? sittingOfSection(teil, s.section) : 1;
+    if (sitting === 2 && run?.startedAt) sittingTwoBegun = true;
     if (run?.submittedAt) {
       base.sections[i].done = true;
       if (run.completion === "SKIPPED") base.sections[i].skipped = true;
@@ -352,24 +378,38 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
       continue;
     }
     if (!run || !run.startedAt) {
-      return {
-        ...base,
-        step: "SECTION_INTRO",
-        current: {
-          section: s.section,
-          position: i + 1,
-          total: sections.length,
-          serverNow: new Date().toISOString(),
-          deadlineAt: null,
-          remainingMs: null,
-          answered: 0,
-          itemTotal: null,
-          item: null,
-          group: null,
-          listening: null,
-          nav: null,
+      if (teil && sitting === 2 && !sittingTwoBegun) {
+        // The second sitting of a B2 / C1 exam (plan P1.5, D13) opens on the same link until the link's last day;
+        // after that the modules not started stay not sat and the attempt ends. A proctored exam repeats the device
+        // check, with a reference photo taken after the first sitting, before the first module of the second.
+        if (Date.now() > ctx.link.expiresAt.getTime()) {
+          await finishAttempt(attempt.id);
+          const [ended] = await db.select().from(attempts).where(eq(attempts.id, attempt.id));
+          return finishedState(ctx, base, ended ?? attempt);
+        }
+        if (isProctored(cfg.proctoring) && !attempt.secondSittingCheckedAt) return inSitting({ ...base, step: "CHECK" }, 2);
+      }
+      return inSitting(
+        {
+          ...base,
+          step: "SECTION_INTRO",
+          current: {
+            section: s.section,
+            position: i + 1,
+            total: sections.length,
+            serverNow: new Date().toISOString(),
+            deadlineAt: null,
+            remainingMs: null,
+            answered: 0,
+            itemTotal: null,
+            item: null,
+            group: null,
+            listening: null,
+            nav: null,
+          },
         },
-      };
+        sitting,
+      );
     }
     if (run.navigable) {
       const view = await navigableView(ctx, run.id);
@@ -379,24 +419,27 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
         base.sections[i].done = true;
         continue;
       }
-      return {
-        ...base,
-        step: "ITEM",
-        current: {
-          section: s.section,
-          position: i + 1,
-          total: sections.length,
-          serverNow: new Date().toISOString(),
-          deadlineAt: run.deadlineAt?.toISOString() ?? null,
-          remainingMs: run.deadlineAt ? Math.max(0, run.deadlineAt.getTime() - Date.now()) : null,
-          answered: view.entries.filter((e) => e.filled > 0).length,
-          itemTotal: view.entries.length,
-          item: view.item,
-          group: view.group,
-          listening: view.listening,
-          nav: { entries: view.entries, review: view.review },
+      return inSitting(
+        {
+          ...base,
+          step: "ITEM",
+          current: {
+            section: s.section,
+            position: i + 1,
+            total: sections.length,
+            serverNow: new Date().toISOString(),
+            deadlineAt: run.deadlineAt?.toISOString() ?? null,
+            remainingMs: run.deadlineAt ? Math.max(0, run.deadlineAt.getTime() - Date.now()) : null,
+            answered: view.entries.filter((e) => e.filled > 0).length,
+            itemTotal: view.entries.length,
+            item: view.item,
+            group: view.group,
+            listening: view.listening,
+            nav: { entries: view.entries, review: view.review },
+          },
         },
-      };
+        sitting,
+      );
     }
     const item = await ensureCurrentItem(ctx, run.id);
     if (!item) {
@@ -407,24 +450,27 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
     }
     [run] = await db.select().from(sectionRuns).where(eq(sectionRuns.id, run.id));
     const answered = await countAnswered(run.id);
-    return {
-      ...base,
-      step: "ITEM",
-      current: {
-        section: s.section,
-        position: i + 1,
-        total: sections.length,
-        serverNow: new Date().toISOString(),
-        deadlineAt: run.deadlineAt?.toISOString() ?? null,
-        remainingMs: run.deadlineAt ? Math.max(0, run.deadlineAt.getTime() - Date.now()) : null,
-        answered,
-        itemTotal: run.itemPlan ? run.itemPlan.length : null,
-        item,
-        group: await listeningGroup(ctx, run.id, item.sequence, true),
-        listening: null,
-        nav: null,
+    return inSitting(
+      {
+        ...base,
+        step: "ITEM",
+        current: {
+          section: s.section,
+          position: i + 1,
+          total: sections.length,
+          serverNow: new Date().toISOString(),
+          deadlineAt: run.deadlineAt?.toISOString() ?? null,
+          remainingMs: run.deadlineAt ? Math.max(0, run.deadlineAt.getTime() - Date.now()) : null,
+          answered,
+          itemTotal: run.itemPlan ? run.itemPlan.length : null,
+          item,
+          group: await listeningGroup(ctx, run.id, item.sequence, true),
+          listening: null,
+          nav: null,
+        },
       },
-    };
+      sitting,
+    );
   }
 
   await finishAttempt(attempt.id);
@@ -458,6 +504,8 @@ async function finishedState(
 ): Promise<CandidateState> {
   const cfg = ctx.assessment.config;
   const [result] = await db.select().from(examResults).where(eq(examResults.attemptId, attempt.id)).limit(1);
+  const teil = resolvedTeil(cfg);
+  if (teil) return finishedTeilState(ctx, base, attempt, teil, result);
   const hasProductive = enabledSections(cfg).some((s) => !isObjectiveSection(s.section));
   const released = !!result?.releasedAt;
   const waitingFor = studentWaitingFor({ hasProductive, final: result?.status === "FINAL", computed: result?.computed });
@@ -500,6 +548,53 @@ async function finishedState(
   return {
     ...base,
     step: "DONE",
+    finished: {
+      terminated: !!attempt.terminatedAt,
+      terminationReason: attempt.terminationReason,
+      result: student,
+    },
+  };
+}
+
+/**
+ * The finished screen of a Teil exam: never a level (`levelShown` false), the student's Teil result once the teacher
+ * finalized and released it (`studentTeilResult`), and while it is not final the student waits for a teacher in every
+ * case (decision D9: no Teil result finalizes on its own), for the writing and speaking grading when W or S was invited.
+ */
+async function finishedTeilState(
+  ctx: ExamCandidateContext,
+  base: CandidateState,
+  attempt: typeof attempts.$inferSelect,
+  teil: ResolvedTeilConfig,
+  result: typeof examResults.$inferSelect | undefined,
+): Promise<CandidateState> {
+  const cfg = ctx.assessment.config;
+  const final = result?.status === "FINAL";
+  const released = !!result?.releasedAt;
+  const waitingFor: StudentResult["waitingFor"] = final ? null : teil.modules.some((m) => m === "W" || m === "S") ? "PRODUCTIVE" : "REVIEW";
+  const student: StudentResult = {
+    visibility: cfg.resultVisibility,
+    released,
+    awaitingTeacher: waitingFor !== null,
+    waitingFor,
+    levelShown: false,
+  };
+  if (released && final) {
+    student.analysis =
+      (await loadStudentAnalysis(
+        ctx.assessment.orgId,
+        attempt.id,
+        enabledSections(cfg).map((s) => s.section),
+        ctx.locale,
+      )) ?? undefined;
+    student.feedback = studentFacingFeedback(result.studentFeedback);
+    const shown = studentTeilResult(result.computed?.teil, result.finalOutcome, cfg.resultVisibility);
+    if (shown) student.teil = shown;
+  }
+  return {
+    ...base,
+    step: "DONE",
+    ...(base.teil ? { teil: { ...base.teil, sitting: null } } : {}),
     finished: {
       terminated: !!attempt.terminatedAt,
       terminationReason: attempt.terminationReason,
@@ -642,15 +737,22 @@ export type StartResult = { ok: true } | { ok: false; code: "SECTION_MISMATCH" |
  * system check. The pages enforce the order too, but a hand-made request must
  * not be able to skip them.
  */
-async function readyForExam(ctx: ExamCandidateContext, attempt: typeof attempts.$inferSelect): Promise<boolean> {
+async function readyForExam(ctx: ExamCandidateContext, attempt: typeof attempts.$inferSelect, section: Section): Promise<boolean> {
   if (!(await hasConsented(ctx.assessment.id))) return false;
   if (!ctx.candidate.fullName || !ctx.candidate.email) return false;
-  if (isProctored(ctx.assessment.config.proctoring) && !attempt.deviceCheckedAt) return false;
+  const proctored = isProctored(ctx.assessment.config.proctoring);
+  if (proctored && !attempt.deviceCheckedAt) return false;
+  // A two-sitting Teil exam: the second sitting's modules need their own device check (plan P1.3).
+  const teil = resolvedTeil(ctx.assessment.config);
+  if (proctored && teil && sittingOfSection(teil, section) === 2 && !attempt.secondSittingCheckedAt) return false;
   return true;
 }
 
-/** What a section serves: the planned item ids (null for an adaptive section), the level asked per task, and whether the bank had nothing at all. */
-type SectionPlan = { itemPlan: string[] | null; taskLevels: string[] | null; poolEmpty: boolean };
+/**
+ * What a section serves: the planned item ids (null for an adaptive section), the level asked per task, whether the
+ * bank had nothing at all, and (a Teil speaking module) the clock when the drawn tasks need more than the section's.
+ */
+type SectionPlan = { itemPlan: string[] | null; taskLevels: string[] | null; poolEmpty: boolean; minutes?: number };
 
 /**
  * A placement or level check section: drawn from the bank by the blueprint's
@@ -701,19 +803,59 @@ async function planCourseSection(ctx: ExamCandidateContext, s: SectionConfig): P
 }
 
 /**
+ * A Teil module (plan 2026-12-04, P1.3, decisions D5 and D6): per non-deferred part of the module, per component, one
+ * servable set, unseen by this student first (`drawTeilSets`); the plan is the drawn sets' items in template order.
+ * A part without a servable set is left out (the result reports it missing); a module with nothing servable plans
+ * nothing and is skipped as an empty bank is. Every writing or speaking task is asked at the exam's level. The
+ * speaking module's clock is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`).
+ */
+async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil: ResolvedTeilConfig): Promise<SectionPlan> {
+  const parts = teilModuleParts(teil, s.section);
+  const { sets, rows } = await loadServableSets(ctx.assessment.orgId, parts);
+  if (sets.length === 0) return { itemPlan: [], taskLevels: null, poolEmpty: false };
+  const seen = await teilSetsSeenBy(ctx.assessment.orgId, ctx.candidate.email, ctx.assessment.id);
+  const draws = drawTeilSets({ parts, sets, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
+  const itemPlan = teilItemPlan(draws, rows);
+  const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => teil.level);
+  if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false };
+  const tasks = await db.select({ content: items.content }).from(items).where(inArray(items.id, itemPlan));
+  const timers = tasks.flatMap((t) => (t.content.kind === "SPEAKING" ? [{ thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds }] : []));
+  return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(s.durationMinutes, timers) };
+}
+
+/**
+ * A two-sitting Teil exam whose second sitting has not begun and whose link's last day is past: the modules not
+ * started stay not sat, so the attempt ends (plan D13). False for every other exam and while the link is open.
+ */
+async function sittingTwoClosed(ctx: ExamCandidateContext, attemptId: string, section: Section): Promise<boolean> {
+  const teil = resolvedTeil(ctx.assessment.config);
+  if (!teil || sittingOfSection(teil, section) !== 2 || Date.now() <= ctx.link.expiresAt.getTime()) return false;
+  const runs = await runsOf(attemptId);
+  return !runs.some((r) => r.startedAt && sittingOfSection(teil, r.section) === 2);
+}
+
+/**
  * Starts the current section. Idempotent: a second call, a double click or a
  * reload return the section as it is, and the deadline never moves.
  */
 export async function startSection(ctx: ExamCandidateContext, position: number): Promise<StartResult> {
   const current = await currentSection(ctx);
   if (!current) return { ok: false, code: "NO_SECTION" };
-  if (!(await readyForExam(ctx, current.attempt))) return { ok: false, code: "NOT_READY" };
+  if (!(await readyForExam(ctx, current.attempt, current.config.section))) return { ok: false, code: "NOT_READY" };
   if (current.position !== position) return { ok: false, code: "SECTION_MISMATCH" };
   if (current.run?.startedAt) return { ok: true };
+  if (await sittingTwoClosed(ctx, current.attempt.id, current.config.section)) {
+    await finishAttempt(current.attempt.id);
+    return { ok: false, code: "NO_SECTION" };
+  }
 
   const s = current.config;
-  const { itemPlan, taskLevels, poolEmpty } =
-    ctx.assessment.mode === "COURSE_TEST" ? await planCourseSection(ctx, s) : await planDrawnSection(ctx, current.attempt.id, s);
+  const teil = resolvedTeil(ctx.assessment.config);
+  const { itemPlan, taskLevels, poolEmpty, minutes } = teil
+    ? await planTeilSection(ctx, s, teil)
+    : ctx.assessment.mode === "COURSE_TEST"
+      ? await planCourseSection(ctx, s)
+      : await planDrawnSection(ctx, current.attempt.id, s);
   if ((itemPlan && itemPlan.length === 0) || poolEmpty) {
     // The bank lost these items after the invitation (retired, rejected).
     // Skip the section rather than trap the student in front of it; the
@@ -730,7 +872,7 @@ export async function startSection(ctx: ExamCandidateContext, position: number):
   }
 
   const now = new Date();
-  const deadlineAt = new Date(now.getTime() + s.durationMinutes * 60_000);
+  const deadlineAt = new Date(now.getTime() + (minutes ?? s.durationMinutes) * 60_000);
   await db
     .insert(sectionRuns)
     .values({
@@ -763,14 +905,41 @@ export async function startSection(ctx: ExamCandidateContext, position: number):
 // Items
 // ---------------------------------------------------------------------------
 
-/** The item as served. Inside a transaction pass its `x` (see loadPool). */
-async function buildSnapshot(itemId: string, x: Executor = db): Promise<ItemSnapshot> {
+/**
+ * The item as served. Inside a transaction pass its `x` (see loadPool).
+ *
+ * In a Teil exam (`teil` given, plan P1.4) an item of a Teil set also carries its set (`ItemSnapshot.teil`); its text's
+ * kind is read from the text itself (D18: audio or speakers make it a recording, anything else is read, whatever
+ * section the import wrote), and a recording without its own play limit gets the frozen part's plays. A text's
+ * pictures travel with it in every exam. Without `teil` the snapshot is exactly what it always was.
+ */
+export async function buildSnapshot(itemId: string, x: Executor = db, teil: ResolvedTeilConfig | null = null): Promise<ItemSnapshot> {
   const [row] = await x
-    .select({ item: items, stimulus: stimuli })
+    .select({
+      item: items,
+      stimulus: stimuli,
+      set: { key: teilSets.key, level: teilSets.level, part: teilSets.part, format: teilSets.format, source: teilSets.source, title: teilSets.title, instruction: teilSets.instruction },
+    })
     .from(items)
     .leftJoin(stimuli, eq(stimuli.id, items.stimulusId))
+    .leftJoin(teilSets, eq(teilSets.id, items.teilSetId))
     .where(eq(items.id, itemId));
-  const { item, stimulus } = row;
+  const { item, stimulus, set } = row;
+  const tag: TeilItemTag | null =
+    teil && set && item.teilSetId
+      ? {
+          setId: item.teilSetId,
+          setKey: set.key,
+          source: set.source,
+          part: set.part,
+          format: set.format as TeilItemTag["format"],
+          title: set.title,
+          instruction: set.instruction,
+          order: item.teilOrder,
+        }
+      : null;
+  const frozenPart = tag ? teil?.parts.find((p) => p.id === set!.part && p.level === set!.level) : undefined;
+  const spoken = !!stimulus && (!!stimulus.audioKey || (stimulus.speakers?.length ?? 0) > 0);
   return {
     id: item.id,
     section: item.section,
@@ -788,15 +957,17 @@ async function buildSnapshot(itemId: string, x: Executor = db): Promise<ItemSnap
     stimulus: stimulus
       ? {
           id: stimulus.id,
-          section: stimulus.section as "READING" | "LISTENING",
+          section: tag ? (spoken ? "LISTENING" : "READING") : (stimulus.section as "READING" | "LISTENING"),
           level: stimulus.level,
           title: stimulus.title,
           body: stimulus.body,
           audioKey: stimulus.audioKey,
           audioDurationMs: stimulus.audioDurationMs,
-          maxPlays: stimulus.maxPlays,
+          maxPlays: tag && stimulus.maxPlays === null ? (frozenPart?.plays ?? null) : stimulus.maxPlays,
+          ...(stimulus.images?.length ? { images: stimulus.images } : {}),
         }
       : null,
+    ...(tag ? { teil: tag } : {}),
   };
 }
 
@@ -816,11 +987,11 @@ function applyOverrides(snapshot: ItemSnapshot, s: SectionConfig): ItemSnapshot 
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function serve(tx: Tx, runId: string, itemIds: string[], startSequence: number, s: SectionConfig) {
+async function serve(tx: Tx, runId: string, itemIds: string[], startSequence: number, s: SectionConfig, teil: ResolvedTeilConfig | null) {
   const rng = mulberry32(Math.floor(Math.random() * 2 ** 31));
   let sequence = startSequence;
   for (const itemId of itemIds) {
-    const snapshot = applyOverrides(await buildSnapshot(itemId, tx), s);
+    const snapshot = applyOverrides(await buildSnapshot(itemId, tx, teil), s);
     await tx
       .insert(itemResponses)
       .values({
@@ -863,7 +1034,7 @@ export async function ensureCurrentItem(ctx: ExamCandidateContext, runId: string
     if (run.itemPlan) {
       const next = run.itemPlan[responses.length];
       if (!next) return null;
-      await serve(tx, runId, [next], nextSequence, s);
+      await serve(tx, runId, [next], nextSequence, s, resolvedTeil(ctx.assessment.config));
     } else {
       const cfg = adaptiveConfigFor(s, ctx.assessment.mode, ctx.assessment.claimedLevel);
       const state = replay(
@@ -879,7 +1050,7 @@ export async function ensureCurrentItem(ctx: ExamCandidateContext, runId: string
       // The opening texts (GRAMMAR with texts, cTestLevels or cTest) come first; the engine never picks one.
       const next = nextAdaptiveItems(s, ctx.assessment.mode, ctx.assessment.claimedLevel, state, pool, cfg, mulberry32(Math.floor(Math.random() * 2 ** 31)));
       if (!next) return null;
-      await serve(tx, runId, next.itemIds, nextSequence, s);
+      await serve(tx, runId, next.itemIds, nextSequence, s, resolvedTeil(ctx.assessment.config));
     }
     const [created] = await tx
       .select({ id: itemResponses.id })
@@ -903,7 +1074,7 @@ async function serveWholePlan(ctx: ExamCandidateContext, runId: string) {
     const served = await tx.select({ itemId: itemResponses.itemId }).from(itemResponses).where(eq(itemResponses.sectionRunId, runId));
     if (served.length >= run.itemPlan.length) return;
     const have = new Set(served.map((r) => r.itemId));
-    await serve(tx, runId, run.itemPlan.filter((id) => !have.has(id)), served.length + 1, sectionConfigFor(ctx, run.section));
+    await serve(tx, runId, run.itemPlan.filter((id) => !have.has(id)), served.length + 1, sectionConfigFor(ctx, run.section), resolvedTeil(ctx.assessment.config));
   });
 }
 
@@ -995,7 +1166,7 @@ export type WriteCheck = { ok: true; run: SectionRun; response: ItemResponse } |
 export async function checkSection(ctx: ExamCandidateContext, position: unknown): Promise<SectionCheck> {
   const current = await currentSection(ctx);
   if (!current) return { ok: false, code: "NO_SECTION" };
-  if (!(await readyForExam(ctx, current.attempt))) return { ok: false, code: "NOT_READY" };
+  if (!(await readyForExam(ctx, current.attempt, current.config.section))) return { ok: false, code: "NOT_READY" };
   if (current.position !== position) return { ok: false, code: "SECTION_MISMATCH" };
   const run = current.run;
   if (!run?.startedAt || !run.deadlineAt) return { ok: false, code: "SECTION_NOT_STARTED" };
@@ -1255,7 +1426,7 @@ export async function closeSectionRun(runId: string, reason: "DONE" | "SUBMIT" |
     const objective = isObjectiveSection(run.section);
     let sequence = responses.length + 1;
     for (const itemId of run.itemPlan.filter((id) => !served.has(id))) {
-      const snapshot = await buildSnapshot(itemId);
+      const snapshot = await buildSnapshot(itemId, db, resolvedTeil(cfg));
       await db
         .insert(itemResponses)
         .values({
@@ -1356,6 +1527,31 @@ export async function finishAttempt(attemptId: string) {
     .where(and(eq(assessmentLinks.assessmentId, attempt.assessmentId), inArray(assessmentLinks.status, ["NOT_STARTED", "IN_PROGRESS"])));
   const { recomputeResult } = await import("@/lib/exam-results");
   await recomputeResult(attemptId);
+}
+
+/**
+ * Which sitting the device check in front of the student is for (plan P1.6). Sitting 2 once every module of the first
+ * sitting of a two-sitting Teil exam is handed in, with the moment the last of them closed (a reference photo for the
+ * second sitting must be newer). Sitting 1, and null, for every other exam and before then.
+ */
+export async function examSittingDue(ctx: ExamCandidateContext): Promise<{ sitting: 1 | 2; sittingOneEndedAt: Date | null }> {
+  const teil = resolvedTeil(ctx.assessment.config);
+  if (!teil || teil.sittings === 1) return { sitting: 1, sittingOneEndedAt: null };
+  const { attempt } = await workingAttempt(ctx.assessment.id);
+  const runs = await runsOf(attempt.id);
+  const ended = enabledSections(ctx.assessment.config)
+    .filter((s) => sittingOfSection(teil, s.section) === 1)
+    .map((s) => runs.find((r) => r.section === s.section)?.submittedAt ?? null);
+  if (ended.length === 0 || ended.some((at) => at === null)) return { sitting: 1, sittingOneEndedAt: null };
+  return { sitting: 2, sittingOneEndedAt: new Date(Math.max(...ended.map((at) => at!.getTime()))) };
+}
+
+/** The second sitting's device check passed. Written once: a repeated check leaves the first time standing. */
+export async function recordSecondSittingCheck(attemptId: string) {
+  await db
+    .update(attempts)
+    .set({ secondSittingCheckedAt: new Date() })
+    .where(and(eq(attempts.id, attemptId), isNull(attempts.secondSittingCheckedAt)));
 }
 
 /** Records one more play of a listening clip, refusing past the limit. */
