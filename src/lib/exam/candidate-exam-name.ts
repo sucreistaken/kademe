@@ -4,6 +4,7 @@ import candidateEn from "@/i18n/messages/candidate.en.json";
 import type { CandidateLocale } from "@/i18n/locale";
 import { courseGermanNameOf } from "@/lib/exam/course/templates";
 import { EXAM_TEMPLATES, type ExamTemplateKey } from "@/lib/exam/templates";
+import { teilFinalGermanName } from "@/lib/exam/teil/templates";
 
 /** The dictionary key (namespace `examNames`) that holds each template's name. */
 const NAME_KEY = {
@@ -30,10 +31,12 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\
  * A course test is the exception that needs no dictionary: "Zwischentest B1.1"
  * and "Abschlusstest B1" are proper names, so whatever language the manager's
  * panel stored ("Kurs ara sınavı B1.1", "Mid-course test B1.1"), every student
- * reads the German one.
+ * reads the German one. A final Teil exam is the same Abschlusstest, C1
+ * included (teil/templates.ts); a Teil verification is stored under the level
+ * check's name and reads like it.
  */
 export function candidateExamName(stored: string, locale: CandidateLocale): string {
-  const course = courseGermanNameOf(stored);
+  const course = courseGermanNameOf(stored) ?? teilFinalGermanName(stored);
   if (course) return course;
   const t = candidateT(locale);
   // The exam the seed and the production setup create is named after this

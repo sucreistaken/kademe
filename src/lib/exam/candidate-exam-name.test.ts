@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { candidateT } from "@/i18n/candidate";
 import { EXAM_TEMPLATES } from "@/lib/exam/templates";
+import { teilInvitationName } from "@/lib/exam/teil/templates";
 import { candidateExamName } from "./candidate-exam-name";
 
 /** What the exam creator writes for a template exam: the name, then the length (defaultExamName). */
@@ -79,5 +80,26 @@ describe("the exam name a student reads", () => {
       const once = candidateExamName("Dört beceride seviye kontrolü, 75 dk", locale);
       expect(candidateExamName(once, locale)).toBe(once);
     }
+  });
+});
+
+describe("the exam name a student reads: Teil exams (plan 2026-12-04, P6.1)", () => {
+  it("a final Teil exam reads 'Abschlusstest <level>' in every language, C1 included", () => {
+    for (const level of ["A1", "A2", "B1", "B2", "C1"] as const) {
+      for (const panel of ["tr", "en", "de"] as const) {
+        for (const locale of ["tr", "en", "de", "es", "ar"] as const) {
+          expect(candidateExamName(teilInvitationName("FINAL", level, panel), locale)).toBe(`Abschlusstest ${level}`);
+        }
+      }
+    }
+  });
+
+  it("a Teil verification keeps today's name, the level check's, in the student's language", () => {
+    expect(candidateExamName(teilInvitationName("VERIFICATION", "B1", "tr"), "de")).toBe(candidateT("de")("examNames.levelCheck"));
+    expect(candidateExamName(teilInvitationName("VERIFICATION", "C1", "en"), "tr")).toBe("Dört beceride seviye kontrolü");
+  });
+
+  it("a C1 name the manager typed is still shown as stored", () => {
+    expect(candidateExamName("Kurs sonu sınavı C1 (Ekim)", "de")).toBe("Kurs sonu sınavı C1 (Ekim)");
   });
 });
