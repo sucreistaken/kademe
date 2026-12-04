@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { safeEqual } from "@/lib/auth";
 import {
+  closeAbandonedTeilAttempts,
   closeExpiredRuns,
   expireLinks,
   salvageAbandonedUploads,
@@ -56,6 +57,15 @@ export async function POST(req: NextRequest) {
     uploads = { error: error instanceof Error ? error.message : String(error) };
   }
   const runs = await closeExpiredRuns(now, BATCH);
+  // Teil attempts left between modules past their link's last day (after the runs, so a module whose clock just ran
+  // out counts as handed in). Best effort, like the solutions below: a failure here stops nothing else.
+  let teil;
+  try {
+    teil = await closeAbandonedTeilAttempts(now, BATCH);
+  } catch (error) {
+    console.error("[close-expired] abandoned Teil attempts sweep failed", error);
+    teil = { error: error instanceof Error ? error.message : String(error) };
+  }
   const links = await expireLinks(now);
   // Solutions with their own timed parts close them here (hiring stage runs).
   const solutions: Record<string, unknown> = {};
@@ -69,5 +79,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return Response.json({ at: now.toISOString(), runs, links, uploads, solutions });
+  return Response.json({ at: now.toISOString(), runs, teil, links, uploads, solutions });
 }

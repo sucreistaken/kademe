@@ -1,7 +1,8 @@
-import { and, asc, eq, isNotNull, isNull, like, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, like, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assessmentLinks, itemResponses, mediaAssets, sectionRuns } from "@/db/schema";
-import { closeSectionRun } from "@/lib/exam-flow";
+import { assessmentLinks, attempts, examAssessments, itemResponses, mediaAssets, sectionRuns } from "@/db/schema";
+import { resolvedTeil, type TeilConfig } from "@/lib/exam/teil/config";
+import { closeSectionRun, finishAttempt } from "@/lib/exam-flow";
 import { reopenGradingForMedia } from "@/lib/exam-results";
 import { enqueueTranscription } from "@/lib/queue";
 import { getStorage } from "@/lib/storage";
@@ -35,6 +36,87 @@ export async function closeExpiredRuns(now: Date = new Date(), limit = 50): Prom
       closed += 1;
     } catch (error) {
       console.error(`[close-expired] could not close ${r.id}`, error);
+    }
+  }
+  return { scanned: rows.length, closed };
+}
+
+/** A Teil attempt left between modules ends this long after its last hand-in, once its link's last day is past. */
+export const ABANDONED_TEIL_AFTER_MS = 60 * 60_000;
+
+/** What decides whether a started Teil attempt was abandoned: its snapshot's `teil`, its dates and its section runs. */
+export type TeilAttemptCandidate = {
+  teil: unknown;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  terminatedAt: Date | null;
+  expiresAt: Date;
+  runs: ReadonlyArray<{ startedAt: Date | null; submittedAt: Date | null }>;
+};
+
+/**
+ * A Teil exam (a resolved `teil` in its snapshot) that started, is neither finished nor ended by a rule, whose link's
+ * last day is past, with no module running and nothing handed in for `ABANDONED_TEIL_AFTER_MS`: the student is not
+ * coming back for the modules not started (plan P1.7, D13). Every other attempt is left alone.
+ */
+export function isAbandonedTeilAttempt(a: TeilAttemptCandidate, now: Date): boolean {
+  if (!resolvedTeil({ teil: a.teil as TeilConfig | null })) return false;
+  if (!a.startedAt || a.completedAt || a.terminatedAt) return false;
+  if (a.expiresAt.getTime() >= now.getTime()) return false;
+  if (a.runs.some((r) => r.startedAt && !r.submittedAt)) return false;
+  const last = Math.max(a.startedAt.getTime(), ...a.runs.map((r) => r.submittedAt?.getTime() ?? 0));
+  return now.getTime() - last >= ABANDONED_TEIL_AFTER_MS;
+}
+
+/**
+ * Ends Teil attempts abandoned between modules (`isAbandonedTeilAttempt`), most overdue link first: the modules not
+ * started stay not sat and the result opens for the teacher (an open result, never a FAIL). Without this an attempt
+ * left before its second sitting would read "in exam" forever, since only NOT_STARTED links expire. Old-engine
+ * attempts never match: the query and the check both need a resolved `teil`. Run after `closeExpiredRuns`, so a
+ * module whose clock ran out is closed first and counts as handed in now.
+ */
+export async function closeAbandonedTeilAttempts(now: Date = new Date(), limit = 50): Promise<CloseResult> {
+  const quietSince = new Date(now.getTime() - ABANDONED_TEIL_AFTER_MS).toISOString();
+  const rows = await db
+    .select({
+      id: attempts.id,
+      startedAt: attempts.startedAt,
+      completedAt: attempts.completedAt,
+      terminatedAt: attempts.terminatedAt,
+      expiresAt: assessmentLinks.expiresAt,
+      teil: sql<unknown>`${examAssessments.blueprintSnapshot} -> 'teil'`,
+    })
+    .from(attempts)
+    .innerJoin(examAssessments, eq(examAssessments.assessmentId, attempts.assessmentId))
+    .innerJoin(assessmentLinks, eq(assessmentLinks.assessmentId, attempts.assessmentId))
+    .where(
+      and(
+        eq(attempts.solution, "LANGUAGE_EXAM"),
+        isNotNull(attempts.startedAt),
+        isNull(attempts.completedAt),
+        isNull(attempts.terminatedAt),
+        lt(assessmentLinks.expiresAt, now),
+        sql`${examAssessments.blueprintSnapshot} #>> '{teil,level}' is not null`,
+        sql`not exists (select 1 from ${sectionRuns} where ${sectionRuns.attemptId} = ${attempts.id} and ${sectionRuns.startedAt} is not null and ${sectionRuns.submittedAt} is null)`,
+        sql`coalesce((select max(${sectionRuns.submittedAt}) from ${sectionRuns} where ${sectionRuns.attemptId} = ${attempts.id}), ${attempts.startedAt}) < ${quietSince}::timestamptz`,
+      ),
+    )
+    .orderBy(asc(assessmentLinks.expiresAt))
+    .limit(limit);
+  if (rows.length === 0) return { scanned: 0, closed: 0 };
+  const runs = await db
+    .select({ attemptId: sectionRuns.attemptId, startedAt: sectionRuns.startedAt, submittedAt: sectionRuns.submittedAt })
+    .from(sectionRuns)
+    .where(inArray(sectionRuns.attemptId, rows.map((r) => r.id)));
+  let closed = 0;
+  for (const r of rows) {
+    const teil = typeof r.teil === "string" ? (JSON.parse(r.teil) as unknown) : r.teil;
+    if (!isAbandonedTeilAttempt({ ...r, teil, runs: runs.filter((x) => x.attemptId === r.id) }, now)) continue;
+    try {
+      await finishAttempt(r.id);
+      closed += 1;
+    } catch (error) {
+      console.error(`[close-expired] could not close abandoned Teil attempt ${r.id}`, error);
     }
   }
   return { scanned: rows.length, closed };
