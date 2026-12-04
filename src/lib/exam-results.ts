@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import type { FinalSkill } from "@/db/schema/exam";
 import { callJson } from "@/lib/ai-runs";
-import { enabledSections } from "@/lib/exam/blueprint";
+import { enabledSections, type BlueprintConfig } from "@/lib/exam/blueprint";
 import { medianLevel } from "@/lib/exam/cefr";
 import { gradeAnswer, gradeCourseAnswer, gradeTeilAnswer, RULE_MODEL, type GradingJob } from "@/lib/exam/grade-answer";
 import { ruleProposal } from "@/lib/exam/grading-rules";
@@ -26,9 +26,11 @@ import { effectiveCourseOutcome } from "@/lib/exam/course/decisions";
 import { courseRubricSchema, courseRuleProposal, type CourseRubricJob } from "@/lib/exam/course/rubric-grading";
 import { blockerErrorCode, finalizeBlockers } from "@/lib/exam/finalize-blockers";
 import { hasAnswer } from "@/lib/exam/item-scoring";
-import { autoFinalizes, computeResult, type Decider, type SectionEvidence } from "@/lib/exam/result";
+import { autoFinalizes, computeResult, type ComputedResult, type Decider, type SectionEvidence } from "@/lib/exam/result";
 import { buildTeilComputed } from "@/lib/exam/teil/computed";
 import { resolvedTeil, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
+import { resolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { capPlacementAtC1 } from "@/lib/exam/teil/placement-estimate";
 import { dialogExchange, type DialogExchangeTurn } from "@/lib/exam/teil/dialog";
 import { isTeilProductiveScoring } from "@/lib/exam/teil/rubric";
 import { teilEmptyProposal, teilRubricSchema, type TeilRubricJob } from "@/lib/exam/teil/rubric-grading";
@@ -381,7 +383,7 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
   if (snap.content.kind === "WRITING") {
     job = {
       section: "WRITING",
-      task: snap.prompt,
+      task: gradingTaskText(snap),
       contentPoints: rubric.contentPoints,
       register: rubric.register,
       taskLevel,
@@ -396,7 +398,7 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
     if (!spoken) return { status: "SKIPPED", reason: "transcript not ready" };
     job = {
       section: "SPEAKING",
-      task: snap.prompt,
+      task: gradingTaskText(snap),
       contentPoints: rubric.contentPoints,
       register: rubric.register,
       taskLevel,
@@ -440,6 +442,16 @@ export async function runGrading(gradingId: string): Promise<GradingOutcome> {
     .where(and(eq(responseGradings.id, gradingId), eq(responseGradings.status, "PENDING")));
   await recomputeResult(row.attempt.id);
   return { status: "PROPOSED", level };
+}
+
+/**
+ * The task text the CEFR grader reads (plan 2026-12-04-teil-placement, P1.6, conflict 5): the prompt, then each
+ * sub-question of a speaking task on its own line, so a Teil speaking set with steps is judged against all of them.
+ * Without steps it is the prompt, exactly as before.
+ */
+export function gradingTaskText(snap: Pick<ItemSnapshot, "prompt" | "content">): string {
+  const steps = snap.content.kind === "SPEAKING" ? (snap.content.steps ?? []) : [];
+  return steps.length ? [snap.prompt, ...steps.map((st) => st.text)].join("\n") : snap.prompt;
 }
 
 /**
@@ -843,13 +855,17 @@ export async function recomputeResult(attemptId: string, options: { dryRun?: boo
       Object.entries(existing?.skillOverrides ?? {}).map(([k, v]) => [k, v.level as ResultLevel]),
     ) as Partial<Record<Section, ResultLevel>>,
   };
-  const computed = computeResult({
-    mode: row.exam.mode,
-    claimed: row.exam.claimedLevel,
-    sections: evidence,
-    rules: cfg.passRules,
-    overrides,
-  });
+  const computed = cappedForTeilPlacement(
+    cfg,
+    computeResult({
+      mode: row.exam.mode,
+      claimed: row.exam.claimedLevel,
+      sections: evidence,
+      rules: cfg.passRules,
+      overrides,
+    }),
+    existing,
+  );
 
   let status: "IN_PROGRESS" | "AWAITING_GRADING" | "AWAITING_REVIEW" | "FINAL";
   if (existing?.status === "FINAL") status = "FINAL";
@@ -873,6 +889,16 @@ export async function recomputeResult(attemptId: string, options: { dryRun?: boo
     await finalizeResult(attemptId, null, null);
   }
   return { computed, status };
+}
+
+/**
+ * A Teil placement measures nothing above C1 (plan 2026-12-04-teil-placement, P1.5, T8): the engine's and the AI's
+ * levels above C1 read C1 (`capPlacementAtC1`); a teacher's skill or overall level stands. Every other exam's result
+ * is returned as it is.
+ */
+function cappedForTeilPlacement(cfg: BlueprintConfig, computed: ComputedResult, existing: { overallOverride: ResultLevel | null } | undefined): ComputedResult {
+  if (!resolvedTeilPlacement(cfg)) return computed;
+  return capPlacementAtC1(computed, { overallOverridden: !!existing?.overallOverride });
 }
 
 /**

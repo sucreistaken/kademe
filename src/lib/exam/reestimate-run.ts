@@ -1,9 +1,34 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { attempts, examAssessments, itemResponses, sectionRuns } from "@/db/schema";
-import { eap, observationOf, replay, replayResponseOf, type Observation } from "@/lib/exam/adaptive";
-import { adaptiveConfigFor, weighsTexts } from "@/lib/exam/blueprint";
-import { isObjectiveSection } from "@/lib/exam/types";
+import { eap, observationOf, replay, replayResponseOf, type Observation, type Posterior } from "@/lib/exam/adaptive";
+import { adaptiveConfigFor, weighsTexts, type SectionConfig } from "@/lib/exam/blueprint";
+import { resolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { teilPlacementObservation, teilPlacementPosterior } from "@/lib/exam/teil/placement-estimate";
+import { isObjectiveSection, type ItemSnapshot } from "@/lib/exam/types";
+
+/**
+ * A Teil placement section's estimate from its stored scores (plan 2026-12-04-teil-placement, P1.3, T6): the posterior
+ * `teilPlacementPosterior` gives from the placement prior (`adaptiveConfigFor` of a PLACEMENT: B1 centre, sd 1.5), and
+ * the running estimate after each scored item in sequence order (the teacher's trajectory chart) from the same
+ * observations, so its last point is the posterior. `closeSectionRun` and `reestimateRun` both write this. Pure.
+ */
+export function teilPlacementRunEstimate(
+  rows: ReadonlyArray<{ id: string; sequence: number; itemSnapshot: ItemSnapshot; score: number | null }>,
+  s: SectionConfig,
+): { posterior: Posterior; trajectory: Array<{ id: string; mean: number; sd: number }> } {
+  const acfg = adaptiveConfigFor(s, "PLACEMENT", null);
+  const prior = { mean: acfg.priorMean, sd: acfg.priorSd };
+  const observations: Observation[] = [];
+  const trajectory: Array<{ id: string; mean: number; sd: number }> = [];
+  for (const r of [...rows].sort((a, b) => a.sequence - b.sequence)) {
+    if (r.score === null) continue;
+    observations.push(teilPlacementObservation(r.itemSnapshot, r.score));
+    const post = eap(observations, prior);
+    trajectory.push({ id: r.id, mean: post.mean, sd: post.sd });
+  }
+  return { posterior: teilPlacementPosterior(rows, prior), trajectory };
+}
 
 /**
  * Re-derives a closed objective section's ability estimate from the scores now
@@ -12,7 +37,8 @@ import { isObjectiveSection } from "@/lib/exam/types";
  * posterior, the INSUFFICIENT adjustment, the per-item trajectory of a
  * navigable section) so the same scores always give the same level. Keep the
  * two in step if that block changes. Nothing else on the run is touched, and
- * `stopReason` stays as the engine set it.
+ * `stopReason` stays as the engine set it. A Teil placement's section is
+ * estimated by `teilPlacementRunEstimate`, as at its close.
  */
 export async function reestimateRun(runId: string): Promise<void> {
   const [run] = await db.select().from(sectionRuns).where(eq(sectionRuns.id, runId));
@@ -26,6 +52,7 @@ export async function reestimateRun(runId: string): Promise<void> {
   if (!ctx || !s) return;
 
   const all = await db.select().from(itemResponses).where(eq(itemResponses.sectionRunId, runId));
+  if (resolvedTeilPlacement(ctx.exam.blueprintSnapshot)) return reestimatePlacementRun(runId, run.navigable, all, s);
   const w = weighsTexts(s);
   const acfg = adaptiveConfigFor(s, ctx.exam.mode, ctx.exam.claimedLevel);
   const prior = { mean: acfg.priorMean, sd: acfg.priorSd };
@@ -56,4 +83,16 @@ export async function reestimateRun(runId: string): Promise<void> {
       await db.update(itemResponses).set({ thetaAfter: post.mean, seAfter: post.sd }).where(eq(itemResponses.id, r.id));
     }
   }
+}
+
+/** A Teil placement section re-estimated after a teacher's change: the posterior and the trajectory of its close. */
+async function reestimatePlacementRun(
+  runId: string,
+  navigable: boolean,
+  rows: ReadonlyArray<{ id: string; sequence: number; itemSnapshot: ItemSnapshot; score: number | null }>,
+  s: SectionConfig,
+): Promise<void> {
+  const { posterior, trajectory } = teilPlacementRunEstimate(rows, s);
+  await db.update(sectionRuns).set({ thetaMean: posterior.mean, thetaSd: posterior.sd }).where(eq(sectionRuns.id, runId));
+  if (navigable) for (const t of trajectory) await db.update(itemResponses).set({ thetaAfter: t.mean, seAfter: t.sd }).where(eq(itemResponses.id, t.id));
 }

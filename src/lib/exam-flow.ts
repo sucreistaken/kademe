@@ -39,7 +39,9 @@ import { singleInviteForm } from "@/lib/exam/course/forms";
 import { coursePlanOf, type CoursePlanRow } from "@/lib/exam/course/plan";
 import { courseFormKey, type CourseForm, type CourseKey } from "@/lib/exam/course/types";
 import { studentCourseResult, type StudentCourseResult } from "@/lib/exam/course/student-view";
-import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilPurpose } from "@/lib/exam/teil/config";
+import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, type ResolvedTeilConfig, type TeilFrozenPart, type TeilPurpose } from "@/lib/exam/teil/config";
+import { resolvedTeilPlacement, teilPlacementMinutes, teilPlacementStage, withPlacementLabels, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
+import { teilPlacementRunEstimate } from "@/lib/exam/reestimate-run";
 import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
@@ -311,25 +313,53 @@ export async function progressSummary(ctx: ExamCandidateContext) {
   return { done: runs.filter((r) => r.submittedAt).length, total };
 }
 
+/**
+ * A Teil placement section's clock and amount as the candidate is told them (plan 2026-12-04-teil-placement, P1.4):
+ * a started section its run's own minutes, a section not started yet the minutes and units (writing, speaking: tasks)
+ * of the route the pooled estimate of the finished objective sections gives it now. A section's config duration is the
+ * longest route, so it is never shown. The amount of a started section is its route at the estimate it started from
+ * (every part stocked); nothing reads it once the section runs, the screens count the served items then.
+ */
+async function placementSectionViews(
+  assessmentId: string,
+  tp: ResolvedTeilPlacement,
+  sections: readonly SectionConfig[],
+): Promise<Map<Section, { minutes: number; itemsLabel: string }>> {
+  const [attempt] = await db.select().from(attempts).where(eq(attempts.assessmentId, assessmentId)).limit(1);
+  const runs = attempt ? await runsOf(attempt.id) : [];
+  const views = new Map<Section, { minutes: number; itemsLabel: string }>();
+  for (const s of sections) {
+    const run = runs.find((r) => r.section === s.section && r.startedAt);
+    const before = run ? runs.filter((r) => r.orderIndex < run.orderIndex) : runs;
+    const stage = teilPlacementStage(tp, s.section, pooledOf(before)?.mean ?? null);
+    const minutes = run?.startedAt && run.deadlineAt ? Math.round((run.deadlineAt.getTime() - run.startedAt.getTime()) / 60_000) : stage.minutes;
+    views.set(s.section, { minutes, itemsLabel: String(isObjectiveSection(s.section) ? stage.units : stage.parts.length) });
+  }
+  return views;
+}
+
 export async function loadState(ctx: ExamCandidateContext): Promise<CandidateState> {
   const cfg = ctx.assessment.config;
   const sections = enabledSections(cfg);
   const teil = resolvedTeil(cfg);
+  const placement = teil ? null : resolvedTeilPlacement(cfg);
+  const placed = placement ? await placementSectionViews(ctx.assessment.id, placement, sections) : null;
   const base: CandidateState = {
     step: "CONSENT",
     examName: candidateExamName(ctx.assessment.examName, ctx.locale),
     orgName: ctx.orgName,
     mode: ctx.assessment.mode,
     claimedLevel: ctx.assessment.claimedLevel,
-    estimatedMinutes: estimatedMinutes(cfg),
+    // A Teil placement's length depends on the route: the overview names the longest (conflict 10, "up to").
+    estimatedMinutes: placement ? teilPlacementMinutes(placement).max : estimatedMinutes(cfg),
     expiresAt: ctx.link.expiresAt.toISOString(),
     sections: sections.map((s, i) => {
       const textOnly = isTextOnly(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset);
       return {
         section: s.section,
         position: i + 1,
-        minutes: s.durationMinutes,
-        itemsLabel: itemsLabel(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset, cfg.course?.key, teil),
+        minutes: placed?.get(s.section)?.minutes ?? s.durationMinutes,
+        itemsLabel: placed?.get(s.section)?.itemsLabel ?? itemsLabel(s, ctx.assessment.mode, ctx.assessment.claimedLevel, cfg.difficultyOffset, cfg.course?.key, teil),
         navigable: isNavigableConfig(s),
         textOnly,
         textKinds: textKindsOf(s, ctx.assessment.mode, ctx.assessment.claimedLevel),
@@ -719,14 +749,23 @@ async function courseFormOf(ctx: ExamCandidateContext): Promise<{ key: CourseKey
   return { key: course.key, form: current?.snapshot.course?.form ?? chosen };
 }
 
-/** Provisional level from the finished objective sections, for placing writing and speaking tasks. */
-async function provisionalLevel(attemptId: string): Promise<Cefr> {
-  const runs = await runsOf(attemptId);
-  const pooled = poolPosteriors(
+/** The pooled posterior of the runs with an estimate (the finished objective sections), or null before any. */
+function pooledOf(runs: ReadonlyArray<{ thetaMean: number | null; thetaSd: number | null }>): Posterior | null {
+  return poolPosteriors(
     runs
       .filter((r) => r.thetaMean !== null && r.thetaSd !== null)
       .map((r) => ({ mean: r.thetaMean as number, sd: r.thetaSd as number })),
   );
+}
+
+/** The pooled estimate of the finished objective sections (plan 2026-12-04-teil-placement, P1.1), or null before any. */
+async function provisionalPosterior(attemptId: string): Promise<Posterior | null> {
+  return pooledOf(await runsOf(attemptId));
+}
+
+/** Provisional level from the finished objective sections, for placing writing and speaking tasks. */
+async function provisionalLevel(attemptId: string): Promise<Cefr> {
+  const pooled = await provisionalPosterior(attemptId);
   return pooled ? levelFromTheta(pooled.mean).level : "B1";
 }
 
@@ -830,6 +869,37 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
 }
 
 /**
+ * A Teil placement section (plan 2026-12-04-teil-placement, P1.1, T4 and T9): the route of `teilPlacementStage` from the
+ * pooled estimate of the finished objective sections (grammar: A1 then B1, whatever the estimate), over the parts with
+ * a servable set for every component; one set per part, unseen by this student first (`drawTeilSets`), in route order
+ * (easy level first). Writing and speaking tasks are asked at the routed level. The clock is the routed parts' template
+ * minutes; a speaking section's is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`). Nothing
+ * servable plans nothing, and the section is skipped as an empty bank is.
+ */
+async function planTeilPlacementSection(ctx: ExamCandidateContext, attemptId: string, s: SectionConfig, tp: ResolvedTeilPlacement): Promise<SectionPlan> {
+  const skill = skillOfSection(s.section);
+  const sectionParts = tp.parts.filter((p) => p.skill === skill && !p.deferred);
+  const { sets, rows } = await loadServableSets(ctx.assessment.orgId, sectionParts);
+  const stocked = (level: TeilLevel, partId: string) => {
+    const part = sectionParts.find((p) => p.level === level && p.id === partId);
+    return !!part && part.components.every((c) => sets.some((x) => x.level === level && x.part === partId && x.format === c.format));
+  };
+  const posterior = await provisionalPosterior(attemptId);
+  const stage = teilPlacementStage(tp, s.section, posterior?.mean ?? null, stocked);
+  if (stage.parts.length === 0) return { itemPlan: [], taskLevels: null, poolEmpty: false };
+  const seen = await teilSetsSeenBy(ctx.assessment.orgId, ctx.candidate.email, ctx.assessment.id);
+  const draws = drawTeilSets({ parts: stage.parts, sets, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
+  const itemPlan = teilItemPlan(draws, rows);
+  // Writing and speaking serve one level (T4), so every task is asked at it.
+  const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => stage.levels[0]);
+  if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false, minutes: stage.minutes };
+  // The placement's speaking parts are monologues (T3): each task's think and answer time, no dialogue turns.
+  const tasks = await db.select({ content: items.content }).from(items).where(inArray(items.id, itemPlan));
+  const timers = tasks.flatMap((t) => (t.content.kind === "SPEAKING" ? [{ thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds }] : []));
+  return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(stage.minutes, timers) };
+}
+
+/**
  * A two-sitting Teil exam whose second sitting has not begun and whose link's last day is past: the modules not
  * started stay not sat, so the attempt ends (plan D13). False for every other exam and while the link is open.
  */
@@ -857,11 +927,14 @@ export async function startSection(ctx: ExamCandidateContext, position: number):
 
   const s = current.config;
   const teil = resolvedTeil(ctx.assessment.config);
+  const placement = teil ? null : resolvedTeilPlacement(ctx.assessment.config);
   const { itemPlan, taskLevels, poolEmpty, minutes } = teil
     ? await planTeilSection(ctx, s, teil)
-    : ctx.assessment.mode === "COURSE_TEST"
-      ? await planCourseSection(ctx, s)
-      : await planDrawnSection(ctx, current.attempt.id, s);
+    : placement
+      ? await planTeilPlacementSection(ctx, current.attempt.id, s, placement)
+      : ctx.assessment.mode === "COURSE_TEST"
+        ? await planCourseSection(ctx, s)
+        : await planDrawnSection(ctx, current.attempt.id, s);
   if ((itemPlan && itemPlan.length === 0) || poolEmpty) {
     // The bank lost these items after the invitation (retired, rejected).
     // Skip the section rather than trap the student in front of it; the
@@ -917,9 +990,10 @@ export async function startSection(ctx: ExamCandidateContext, position: number):
  * In a Teil exam (`teil` given, plan P1.4) an item of a Teil set also carries its set (`ItemSnapshot.teil`); its text's
  * kind is read from the text itself (D18: audio or speakers make it a recording, anything else is read, whatever
  * section the import wrote), and a recording without its own play limit gets the frozen part's plays. A text's
- * pictures travel with it in every exam. Without `teil` the snapshot is exactly what it always was.
+ * pictures travel with it in every exam. Without `teil` the snapshot is exactly what it always was. A Teil placement
+ * passes its frozen parts the same way (`servedTeilOf`).
  */
-export async function buildSnapshot(itemId: string, x: Executor = db, teil: ResolvedTeilConfig | null = null): Promise<ItemSnapshot> {
+export async function buildSnapshot(itemId: string, x: Executor = db, teil: TeilPartsOf | null = null): Promise<ItemSnapshot> {
   const [row] = await x
     .select({
       item: items,
@@ -993,11 +1067,39 @@ function applyOverrides(snapshot: ItemSnapshot, s: SectionConfig): ItemSnapshot 
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function serve(tx: Tx, runId: string, itemIds: string[], startSequence: number, s: SectionConfig, teil: ResolvedTeilConfig | null) {
+/** The frozen parts `buildSnapshot` tags a Teil set's item from: a Teil exam's, or a Teil placement's. */
+type TeilPartsOf = { parts: readonly TeilFrozenPart[] };
+
+/** What `serve` tags with: a Teil exam's parts, or a Teil placement's (`placement`: its parts read "Teil 1", "Teil 2"). */
+type ServedTeil = TeilPartsOf & { placement?: true };
+
+/** The frozen parts a snapshot's items are tagged from (plan 2026-12-04-teil-placement, P1.2), or null for an old exam. */
+function servedTeilOf(cfg: BlueprintConfig): ServedTeil | null {
+  const teil = resolvedTeil(cfg);
+  if (teil) return teil;
+  const tp = resolvedTeilPlacement(cfg);
+  return tp ? { parts: tp.parts, placement: true } : null;
+}
+
+/**
+ * A Teil placement item with the label its part shows the candidate (T4, conflict 7): "Teil n" by the order the run's
+ * sets were first served in, counting the items served before (`earlier`, in sequence order). `earlier` grows by it.
+ */
+function placementLabelled(snapshot: ItemSnapshot, earlier: ItemSnapshot[]): ItemSnapshot {
+  const labelled = withPlacementLabels([...earlier, snapshot]).at(-1)!;
+  earlier.push(labelled);
+  return labelled;
+}
+
+async function serve(tx: Tx, runId: string, itemIds: string[], startSequence: number, s: SectionConfig, teil: ServedTeil | null) {
   const rng = mulberry32(Math.floor(Math.random() * 2 ** 31));
   let sequence = startSequence;
+  const earlier = teil?.placement
+    ? (await tx.select({ snapshot: itemResponses.itemSnapshot }).from(itemResponses).where(eq(itemResponses.sectionRunId, runId)).orderBy(asc(itemResponses.sequence))).map((r) => r.snapshot)
+    : null;
   for (const itemId of itemIds) {
-    const snapshot = applyOverrides(await buildSnapshot(itemId, tx, teil), s);
+    const built = applyOverrides(await buildSnapshot(itemId, tx, teil), s);
+    const snapshot = earlier ? placementLabelled(built, earlier) : built;
     await tx
       .insert(itemResponses)
       .values({
@@ -1040,7 +1142,7 @@ export async function ensureCurrentItem(ctx: ExamCandidateContext, runId: string
     if (run.itemPlan) {
       const next = run.itemPlan[responses.length];
       if (!next) return null;
-      await serve(tx, runId, [next], nextSequence, s, resolvedTeil(ctx.assessment.config));
+      await serve(tx, runId, [next], nextSequence, s, servedTeilOf(ctx.assessment.config));
     } else {
       const cfg = adaptiveConfigFor(s, ctx.assessment.mode, ctx.assessment.claimedLevel);
       const state = replay(
@@ -1080,7 +1182,7 @@ async function serveWholePlan(ctx: ExamCandidateContext, runId: string) {
     const served = await tx.select({ itemId: itemResponses.itemId }).from(itemResponses).where(eq(itemResponses.sectionRunId, runId));
     if (served.length >= run.itemPlan.length) return;
     const have = new Set(served.map((r) => r.itemId));
-    await serve(tx, runId, run.itemPlan.filter((id) => !have.has(id)), served.length + 1, sectionConfigFor(ctx, run.section), resolvedTeil(ctx.assessment.config));
+    await serve(tx, runId, run.itemPlan.filter((id) => !have.has(id)), served.length + 1, sectionConfigFor(ctx, run.section), servedTeilOf(ctx.assessment.config));
   });
 }
 
@@ -1448,7 +1550,7 @@ export async function closeSectionRun(runId: string, reason: "DONE" | "SUBMIT" |
     const objective = isObjectiveSection(run.section);
     let sequence = responses.length + 1;
     for (const itemId of run.itemPlan.filter((id) => !served.has(id))) {
-      const snapshot = await buildSnapshot(itemId, db, resolvedTeil(cfg));
+      const snapshot = await buildSnapshot(itemId, db, servedTeilOf(cfg));
       await db
         .insert(itemResponses)
         .values({
@@ -1469,7 +1571,10 @@ export async function closeSectionRun(runId: string, reason: "DONE" | "SUBMIT" |
   let thetaMean: number | null = null;
   let thetaSd: number | null = null;
   let stopReason = run.stopReason;
-  if (isObjectiveSection(run.section)) {
+  if (isObjectiveSection(run.section) && resolvedTeilPlacement(cfg)) {
+    // A Teil placement section: one observation per Teil item, by its units and its format's guessing floor (T6).
+    ({ mean: thetaMean, sd: thetaSd } = await writePlacementEstimate(all, s, run.navigable));
+  } else if (isObjectiveSection(run.section)) {
     const acfg = adaptiveConfigFor(s, mode, claimedLevel);
     const state = replay(
       acfg,
@@ -1534,6 +1639,17 @@ async function writeTrajectory(rows: ItemResponse[], prior: Posterior, weighText
     const post = eap(observations, prior);
     await db.update(itemResponses).set({ thetaAfter: post.mean, seAfter: post.sd }).where(eq(itemResponses.id, r.id));
   }
+}
+
+/**
+ * A Teil placement section's estimate (plan 2026-12-04-teil-placement, P1.3): `teilPlacementRunEstimate` over its
+ * scored items, the same rule `reestimateRun` applies after a teacher's change; a navigable section also gets the
+ * teacher's trajectory chart from the same observations. Returns the section's posterior.
+ */
+async function writePlacementEstimate(rows: ItemResponse[], s: SectionConfig, navigable: boolean): Promise<Posterior> {
+  const { posterior, trajectory } = teilPlacementRunEstimate(rows, s);
+  if (navigable) for (const t of trajectory) await db.update(itemResponses).set({ thetaAfter: t.mean, seAfter: t.sd }).where(eq(itemResponses.id, t.id));
+  return posterior;
 }
 
 export async function finishAttempt(attemptId: string) {
