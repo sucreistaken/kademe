@@ -1,7 +1,7 @@
-import { and, count, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { inBankPool, stimulusInBankPool } from "@/db/bank-pool";
 import { db } from "@/db";
-import { auditLogs, items, stimuli } from "@/db/schema";
+import { auditLogs, items, stimuli, teilSets } from "@/db/schema";
 import { readFile } from "node:fs/promises";
 import { SEED_BANK } from "@/db/seed-bank";
 import { courseSeed, type CourseSeedItem } from "@/db/seed-bank/course-seed";
@@ -10,7 +10,8 @@ import type { SeedCourseForm } from "@/db/seed-bank/course-tests/types";
 import { seedImageFilesUsedBy } from "@/db/seed-bank/image";
 import { seedItemKey } from "@/db/seed-bank/seed-key";
 import type { SeedItem, SeedStimulus } from "@/db/seed-bank/types";
-import type { ItemContent } from "@/lib/exam/types";
+import type { DialogVoice, ItemContent } from "@/lib/exam/types";
+import { missingDialogLines, withDialogLineAudio, type MissingDialogLine } from "@/lib/exam/teil/dialog-review";
 import { thetaForLevel } from "@/lib/exam/cefr";
 import { getStorage } from "@/lib/storage";
 import { synthesize, ttsAvailable } from "@/lib/tts";
@@ -430,6 +431,61 @@ export async function courseSeedCounts(orgId: string) {
   ]);
   return { items: i.n, approved: a.n, stimuli: s.n };
 }
+
+// ---------------------------------------------------------------- dialogue partner audio (plan 2026-12-04 step 6, P5.2)
+// The second pass of `pnpm bank:tts`. Dialogue partner lines live in an item's DIALOG key, not in a stimulus, so
+// they are never in `clipsWithoutAudio`; this block reads and writes only those keys.
+
+/** A dialogue script with partner lines still without audio. `missing[].turn` is the script index (from 0). */
+export type DialogLinesWithoutAudio = {
+  itemId: string;
+  orgId: string;
+  setKey: string | null;
+  partner: string;
+  voice: DialogVoice;
+  missing: MissingDialogLine[];
+};
+
+/**
+ * Every dialogue item (an item whose key is a DIALOG script) that is not retired and has a default or alternative
+ * line without audio, in every organisation, with its set's key for the log and the partner's name and voice.
+ */
+export async function dialogLinesWithoutAudio(x: Pick<typeof db, "select"> = db): Promise<DialogLinesWithoutAudio[]> {
+  const rows = await x
+    .select({ itemId: items.id, orgId: items.orgId, setKey: teilSets.key, content: items.content, key: items.answerKey })
+    .from(items)
+    .leftJoin(teilSets, eq(teilSets.id, items.teilSetId))
+    .where(and(sql`${items.answerKey}->>'kind' = 'DIALOG'`, ne(items.status, "RETIRED")));
+  return rows.flatMap((r) => {
+    const missing = missingDialogLines(r.key);
+    if (r.key.kind !== "DIALOG" || missing.length === 0) return [];
+    const partner = (r.content.kind === "SPEAKING" ? r.content.dialog?.partner : undefined)?.trim() || "Partner";
+    return [{ itemId: r.itemId, orgId: r.orgId, setKey: r.setKey ?? null, partner, voice: r.key.voice, missing }];
+  });
+}
+
+/**
+ * Writes the audio of one partner line into the item's DIALOG key (`audioKey`, and `audioMs` when the length is
+ * known) inside a transaction holding the item's row lock, leaving every other field as it was. A line that already
+ * has audio keeps it: returns false and writes nothing, as for a missing item, turn or alternative.
+ */
+export async function writeDialogLineAudio(
+  itemId: string,
+  turn: number,
+  which: "DEFAULT" | "ALT",
+  audio: { key: string; durationMs: number | null },
+  x: Pick<typeof db, "transaction"> = db,
+): Promise<boolean> {
+  return x.transaction(async (tx) => {
+    const [row] = await tx.select({ key: items.answerKey }).from(items).where(eq(items.id, itemId)).for("update");
+    const next = withDialogLineAudio(row?.key ?? null, turn, which, audio);
+    if (!next) return false;
+    await tx.update(items).set({ answerKey: next, updatedAt: new Date() }).where(eq(items.id, itemId));
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------- end of the dialogue partner audio block
 
 /** A bank text keeps its key as the seed key; a course text is stored under its form's prefixed key and course form. */
 function stimulusRow(orgId: string, s: SeedStimulus, seedKey: string = s.key, courseForm: string | null = null) {
