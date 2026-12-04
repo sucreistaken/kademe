@@ -26,10 +26,16 @@
  *
  * Run with (local working database only; it refuses the shared `kademe`):
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_platform pnpm verify:exam
+ *
+ * `--teil [levels]` runs only the Teil exam scenario (plan 2026-12-04, P1.8), per level (default all five; a list
+ * such as `--teil B1,B2` picks levels), with the modules the database has stock for (or `--modules L,H`). Only on a
+ * throw-away copy whose name ends in `_teil` or `_check`:
+ *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_p1_check pnpm verify:exam --teil B2
  */
 import "dotenv/config";
 import { refuseUnlessWorkingDb } from "../src/db/working-db-guard";
 import type { CandidateState } from "../src/lib/exam-flow";
+import type { TeilLevel, TeilSkill } from "../src/lib/exam/teil/types";
 
 const RED = "\x1b[31m";
 const GREEN = "\x1b[32m";
@@ -49,6 +55,22 @@ async function main() {
   if (refusal) {
     console.error(`Refusing: ${refusal}`);
     process.exit(2);
+    return;
+  }
+  const teilAt = process.argv.indexOf("--teil");
+  if (teilAt !== -1) {
+    const name = new URL(process.env.DATABASE_URL!).pathname;
+    if (!name.endsWith("_teil") && !name.endsWith("_check")) {
+      console.error(`Refusing: --teil runs only on a copy whose name ends in _teil or _check (${name}).`);
+      process.exit(2);
+      return;
+    }
+    const levelArg = process.argv[teilAt + 1] && !process.argv[teilAt + 1].startsWith("--") ? process.argv[teilAt + 1] : "A1,A2,B1,B2,C1";
+    const modulesAt = process.argv.indexOf("--modules");
+    const modules = modulesAt !== -1 ? (process.argv[modulesAt + 1] ?? "").split(",").filter(Boolean) : null;
+    await verifyTeil(levelArg.split(",").filter(Boolean) as TeilLevel[], modules as TeilSkill[] | null);
+    console.log(failed === 0 ? `\n${GREEN}All Teil checks passed.${OFF}` : `\n${RED}${failed} Teil check(s) failed.${OFF}`);
+    process.exit(failed === 0 ? 0 : 1);
     return;
   }
   const { and, eq, isNull } = await import("drizzle-orm");
@@ -573,6 +595,278 @@ async function main() {
 
   console.log(failed === 0 ? `\n${GREEN}All checks passed.${OFF}` : `\n${RED}${failed} check(s) failed.${OFF}`);
   process.exit(failed === 0 ? 0 : 1);
+}
+
+/** Thrown from `onState` to stop a scripted student on a given screen. */
+class StopAt extends Error {
+  constructor(readonly state: CandidateState) {
+    super("stopped");
+  }
+}
+
+/**
+ * The Teil exam end to end (plan 2026-12-04, P1.8), per level: a published exam whose config is the Teil snapshot of
+ * the level and the stocked modules (`teilSnapshot(freezeTeil(...))`, the shape an invitation freezes), an invitation
+ * through `createInvitation`, a scripted student through every module, then the checks. A two-sitting exam stops at
+ * the second device check and passes it through the real route (an old reference photo refused, a new one accepted).
+ * A second invitation for the same student checks the draw around seen sets and the closing of an abandoned attempt.
+ * Prints counts and part ids only, never set content or keys.
+ */
+async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
+  const { and, eq } = await import("drizzle-orm");
+  const { db } = await import("../src/db");
+  const s = await import("../src/db/schema");
+  const { createInvitation } = await import("../src/server/invite");
+  const { simulateStudent } = await import("../src/server/simulate");
+  const flow = await import("../src/lib/exam-flow");
+  const { candidateSafe } = await import("../src/lib/candidate-safe");
+  const { BAND_CENTER } = await import("../src/lib/exam/cefr");
+  const { mulberry32 } = await import("../src/lib/exam/adaptive");
+  const { defaultBlueprint } = await import("../src/lib/exam/blueprint");
+  const { freezeTeil, teilModuleMinutes, teilSnapshot, teilSpeakingMinutes, TEIL_MODULE_ORDER } = await import("../src/lib/exam/teil/config");
+  const { TEIL_LEVELS, TEIL_SECTION } = await import("../src/lib/exam/teil/types");
+  const { teilStockCounts } = await import("../src/server/teil-sets");
+  const { teilSetsSeenBy } = await import("../src/server/exam-exposure");
+  const { closeAbandonedTeilAttempts } = await import("../src/lib/close-expired");
+  const { isProctored } = await import("../src/lib/proctor/policy");
+  const { NextRequest } = await import("next/server");
+  const deviceCheckRoute = await import("../src/app/api/c/[token]/device-check/route");
+
+  const [org] = await db.select().from(s.organizations).limit(1);
+  if (!org) throw new Error("no organisation in this database");
+  const [published] = await db
+    .select()
+    .from(s.examBlueprints)
+    .where(and(eq(s.examBlueprints.orgId, org.id), eq(s.examBlueprints.mode, "LEVEL_VERIFICATION"), eq(s.examBlueprints.status, "PUBLISHED")))
+    .limit(1);
+  const base = published?.config ?? defaultBlueprint("LEVEL_VERIFICATION");
+  const proctored = isProctored(base.proctoring);
+  const stock = await teilStockCounts(org.id);
+  const forbiddenNames = ["answerKey", "answer_key", "\"key\"", "rubric", "contentPoints", "difficulty", "skillTag", "explanation", "itemSnapshot", "audioKey", "thetaAfter", "isCorrect", "storageKey", "bank/images/", "bank/audio/", "setKey", "accepted"];
+
+  const postDeviceCheck = async (rawToken: string) => {
+    const res = await deviceCheckRoute.POST(new NextRequest(`http://localhost:3100/api/c/${rawToken}/device-check`, { method: "POST", headers: { "x-forwarded-for": "10.9.9.8" } }), {
+      params: Promise.resolve({ token: rawToken }),
+    });
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+  const invite = async (level: TeilLevel, blueprintId: string, email: string) => {
+    const made = await createInvitation({ orgId: org.id, blueprintId, fullName: `Verify Teil ${level}`, email, claimedLevel: level, locale: "de", invitedBy: null });
+    if (!made.ok) throw new Error(made.code);
+    return made;
+  };
+  const student = (level: TeilLevel, onState: (st: CandidateState) => void, stopAfterSections?: number) => ({
+    theta: BAND_CENTER[level],
+    rng: mulberry32(level.charCodeAt(0) * 31 + level.charCodeAt(1)),
+    writing: () => "Ich wohne in Izmir und lerne seit zwei Jahren Deutsch, weil ich in Deutschland studieren möchte.",
+    speaking: () => "ich heiße test und ich wohne in izmir ich arbeite als lehrerin",
+    onState,
+    stopAfterSections,
+  });
+  /** Runs the student until `stop` says so (returns that state) or the end (returns the last state). */
+  const runUntil = async (rawToken: string, level: TeilLevel, onState: (st: CandidateState) => void, stop: (st: CandidateState) => boolean) => {
+    try {
+      return await simulateStudent(rawToken, student(level, (st) => {
+        onState(st);
+        if (stop(st)) throw new StopAt(st);
+      }));
+    } catch (e) {
+      if (e instanceof StopAt) return e.state;
+      throw e;
+    }
+  };
+
+  for (const level of levels) {
+    if (!TEIL_LEVELS.includes(level)) {
+      bad(`unknown Teil level ${level}`);
+      continue;
+    }
+    console.log(`\nTeil ${level}`);
+    const servable = (part: string, format: string) => stock.some((x) => x.level === level && x.part === part && x.format === format && x.sets > 0);
+    const stocked = TEIL_MODULE_ORDER.filter((m) =>
+      freezeTeil("VERIFICATION", level, [m])
+        .parts.filter((p) => !p.deferred)
+        .every((p) => p.components.every((c) => servable(p.id, c.format))),
+    );
+    const modules = forced ?? stocked;
+    console.log(`       stocked modules: ${stocked.join(", ") || "none"}; sitting: ${modules.join(", ") || "none"}`);
+    if (modules.length === 0) {
+      console.log("       no module has stock at this level: nothing to run");
+      continue;
+    }
+    const teil = freezeTeil("VERIFICATION", level, modules);
+    const config = teilSnapshot(base, teil);
+    const [bp] = await db
+      .insert(s.examBlueprints)
+      .values({ orgId: org.id, name: `Verify Teil ${level}`, mode: "LEVEL_VERIFICATION", status: "PUBLISHED", publishedAt: new Date(), config })
+      .returning();
+    const email = `teil-${level.toLowerCase()}-${Date.now()}@example.com`;
+    const first = await invite(level, bp.id, email);
+    const states: CandidateState[] = [];
+    const record = (st: CandidateState) => states.push(candidateSafe(st) as CandidateState);
+    const secondCheck = teil.sittings === 2 && proctored;
+
+    let final = await runUntil(first.rawToken, level, record, (st) => secondCheck && st.step === "CHECK" && st.teil?.sitting === 2);
+    if (secondCheck) {
+      if (final.step === "CHECK" && final.teil?.sitting === 2) ok(`after the first sitting (${final.sections.filter((x) => x.done).map((x) => x.section).join(", ")}) the exam asks for the second device check`);
+      else bad(`expected the second-sitting check, got ${final.step} sitting ${final.teil?.sitting}`);
+      const [att] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, first.assessmentId));
+      const blocked = await flow.resolveExamToken(first.rawToken);
+      if (blocked.ok) {
+        const position = final.sections.findIndex((x) => !x.done) + 1;
+        const refused = await flow.startSection(blocked.ctx, position);
+        if (!refused.ok && refused.code === "NOT_READY") ok("a second-sitting module refuses to start before that check (NOT_READY)");
+        else bad(`second-sitting start before the check: ${JSON.stringify(refused)}`);
+      }
+      await db.insert(s.proctorSessions).values({ attemptId: att.id, clientSessionId: `verify-teil-${Date.now()}`, env: {}, lastSeenAt: new Date() });
+      const evidence = (capturedAt: Date) => ({ orgId: org.id, attemptId: att.id, kind: "WEBCAM_FRAME" as const, trigger: "REFERENCE" as const, capturedAt, storageKey: "verify/teil/none.jpg", mime: "image/jpeg" });
+      await db.insert(s.proctorEvidence).values(evidence(att.deviceCheckedAt ?? new Date(Date.now() - 86_400_000)));
+      const old = await postDeviceCheck(first.rawToken);
+      if (old.status === 409 && old.body.error === "EVIDENCE_INVALID") ok("the route refuses the second check with only the first sitting's reference photo (EVIDENCE_INVALID)");
+      else bad(`second check with an old photo: ${old.status} ${JSON.stringify(old.body).slice(0, 200)}`);
+      await db.insert(s.proctorEvidence).values(evidence(new Date()));
+      const fresh = await postDeviceCheck(first.rawToken);
+      const [checked] = await db.select().from(s.attempts).where(eq(s.attempts.id, att.id));
+      if (fresh.status === 200 && fresh.body.step === "SECTION_INTRO" && checked.secondSittingCheckedAt) ok(`a new reference photo passes it; the second sitting opens (${(fresh.body.current as { section?: string } | undefined)?.section})`);
+      else bad(`second check with a new photo: ${fresh.status} ${String(fresh.body.step)} checked ${checked.secondSittingCheckedAt}`);
+      await postDeviceCheck(first.rawToken);
+      const [again] = await db.select().from(s.attempts).where(eq(s.attempts.id, att.id));
+      if (again.secondSittingCheckedAt?.getTime() === checked.secondSittingCheckedAt?.getTime()) ok("a repeated check leaves the recorded second check as it was");
+      else bad("the second check moved on a repeated call");
+      final = await runUntil(first.rawToken, level, record, () => false);
+    }
+    if (final.step === "DONE") ok(`reached the end over ${states.length} states`);
+    else bad(`ended on ${final.step}`);
+
+    const expectedSections = TEIL_MODULE_ORDER.filter((m) => modules.includes(m)).map((m) => TEIL_SECTION[m]);
+    const shown = states[0]?.sections.map((x) => x.section) ?? [];
+    if (JSON.stringify(shown) === JSON.stringify(expectedSections)) ok(`modules in order: ${shown.join(", ")}`);
+    else bad(`module order ${shown.join(", ")} (expected ${expectedSections.join(", ")})`);
+    if (states.every((st) => st.teil?.level === level && st.teil.sittings === teil.sittings)) ok(`every state names the Teil exam (${level}, ${teil.sittings} sitting(s))`);
+    else bad("a state without its Teil fields");
+    const sawSecondCheck = states.some((st) => st.step === "CHECK" && st.teil?.sitting === 2);
+    if (sawSecondCheck === secondCheck) ok(secondCheck ? "the second-sitting check came exactly where expected" : "no second-sitting check (one sitting or not proctored)");
+    else bad(`second-sitting check seen ${sawSecondCheck}, expected ${secondCheck}`);
+
+    const [attempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, first.assessmentId));
+    const runs = await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, attempt.id));
+    const responses = (
+      await db
+        .select({ runId: s.itemResponses.sectionRunId, sequence: s.itemResponses.sequence, snapshot: s.itemResponses.itemSnapshot })
+        .from(s.itemResponses)
+        .innerJoin(s.sectionRuns, eq(s.sectionRuns.id, s.itemResponses.sectionRunId))
+        .where(eq(s.sectionRuns.attemptId, attempt.id))
+    ).sort((a, b) => a.sequence - b.sequence);
+    for (const m of TEIL_MODULE_ORDER.filter((x) => modules.includes(x))) {
+      const section = TEIL_SECTION[m];
+      const run = runs.find((r) => r.section === section);
+      if (!run) {
+        bad(`${section}: no run`);
+        continue;
+      }
+      if (run.completion === "SKIPPED") {
+        bad(`${section}: skipped (${run.stopReason}) although stocked`);
+        continue;
+      }
+      const snaps = responses.filter((r) => r.runId === run.id).map((r) => r.snapshot);
+      const template = teilModuleMinutes(teil, m);
+      const tasks = snaps.flatMap((x) => (x.content.kind === "SPEAKING" ? [{ thinkSeconds: x.content.thinkSeconds, answerSeconds: x.content.answerSeconds }] : []));
+      const expected = section === "SPEAKING" ? teilSpeakingMinutes(template, tasks) : template;
+      const minutes = (run.deadlineAt!.getTime() - run.startedAt!.getTime()) / 60_000;
+      const parts = [...new Set(snaps.map((x) => x.teil?.part ?? "?"))];
+      const wanted = teil.parts.filter((p) => p.skill === m && !p.deferred).map((p) => p.id);
+      const line = `${section}: ${snaps.length} items over ${parts.join(" ")}; clock ${minutes} min (template ${template}${section === "SPEAKING" ? `, tasks need ${expected}` : ""})`;
+      if (minutes === expected && JSON.stringify(parts) === JSON.stringify(wanted) && snaps.every((x) => !!x.teil)) ok(line);
+      else bad(`${line}; expected parts ${wanted.join(" ")} and ${expected} min, every item tagged ${snaps.every((x) => !!x.teil)}`);
+    }
+    const spoken = responses.map((r) => r.snapshot).filter((x) => x.stimulus?.section === "LISTENING");
+    const silent = spoken.filter((x) => !x.stimulus?.audioKey);
+    if (silent.length === 0) ok(`${spoken.length} items with a recording, every one with its audio`);
+    else bad(`${silent.length} items served as a recording without audio`);
+    const hoeren = responses.map((r) => r.snapshot).filter((x) => x.teil && teil.parts.find((p) => p.id === x.teil!.part)?.skill === "H");
+    // A clip without its own limit gets its part's plays (B2 / C1: one), never the exam default by omission.
+    const playsMissing = hoeren.filter((x) => (x.stimulus?.maxPlays ?? null) === null && teil.parts.find((p) => p.id === x.teil!.part)?.plays !== null);
+    if (playsMissing.length === 0) ok(`every Hören clip carries a play limit (part:plays ${[...new Set(hoeren.map((x) => `${x.teil!.part}:${x.stimulus?.maxPlays}`))].join(" ") || "none served"})`);
+    else bad(`${playsMissing.length} Hören clips without a play limit`);
+
+    const bodies = states.map((st) => JSON.stringify(st)).join("\n");
+    const hits = forbiddenNames.filter((n) => bodies.includes(n));
+    if (hits.length === 0) ok(`no key, internal field, storage key or set key in ${states.length} states`);
+    else bad(`internal names found: ${hits.join(", ")}`);
+    const transcripts = spoken.map((x) => x.stimulus!.body.split("\n")[0].trim().slice(-40)).filter((t) => t.length >= 20);
+    const leaked = transcripts.filter((t) => bodies.includes(t));
+    if (leaked.length === 0) ok(`no transcript text of ${transcripts.length} recordings`);
+    else bad(`${leaked.length} transcript(s) reached the student`);
+
+    const [result] = await db.select().from(s.examResults).where(eq(s.examResults.attemptId, attempt.id));
+    if (result?.computed?.teil) ok(`result row ${result.status} with computed.teil (total ${result.computed.teil.total}, outcome ${result.computed.teil.outcome})`);
+    else bad(`result row ${result ? result.status : "missing"} without computed.teil (the Teil result is computed by P2)`);
+    const resolved = await flow.resolveExamToken(first.rawToken);
+    const again = await flow.workingAttempt(first.assessmentId);
+    if (!resolved.ok && resolved.problem === "COMPLETED" && again.attempt.id === attempt.id && again.finished) ok("the finished link is dead and there is exactly one attempt");
+    else bad("finished link or attempt count wrong");
+
+    const servedKeys = new Set(responses.map((r) => r.snapshot.teil?.setKey).filter(Boolean));
+    const seen = await teilSetsSeenBy(org.id, email.toUpperCase(), "00000000-0000-0000-0000-000000000000");
+    if ([...servedKeys].every((k) => seen.has(k!)) && seen.size === servedKeys.size) ok(`teilSetsSeenBy finds the ${servedKeys.size} sets served (e-mail in another case)`);
+    else bad(`teilSetsSeenBy found ${seen.size} of ${servedKeys.size} served sets`);
+
+    // The same student again: the first module draws around what was met, and walking away ends the attempt.
+    const second = await invite(level, bp.id, email);
+    const firstModule = TEIL_SECTION[TEIL_MODULE_ORDER.filter((m) => modules.includes(m))[0]];
+    await runUntil(second.rawToken, level, () => undefined, (st) => st.step === "ITEM" && st.current?.section === firstModule);
+    const [att2] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, second.assessmentId));
+    const run2 = (await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, att2.id))).find((r) => r.section === firstModule);
+    const served2 = run2 ? await db.select({ snapshot: s.itemResponses.itemSnapshot }).from(s.itemResponses).where(eq(s.itemResponses.sectionRunId, run2.id)) : [];
+    const byPart = new Map<string, Set<string>>();
+    for (const r of served2) if (r.snapshot.teil) byPart.set(`${r.snapshot.teil.part}|${r.snapshot.teil.format}`, (byPart.get(`${r.snapshot.teil.part}|${r.snapshot.teil.format}`) ?? new Set()).add(r.snapshot.teil.setKey));
+    let avoidable = 0;
+    let repeated = 0;
+    for (const [partFormat, keys] of byPart) {
+      const [part, format] = partFormat.split("|");
+      const sets = stock.find((x) => x.level === level && x.part === part && x.format === format)?.sets ?? 0;
+      const metBefore = responses.filter((r) => r.snapshot.teil?.part === part && r.snapshot.teil.format === format).map((r) => r.snapshot.teil!.setKey);
+      if (sets > new Set(metBefore).size) {
+        avoidable += 1;
+        if ([...keys].some((k) => metBefore.includes(k))) repeated += 1;
+      }
+    }
+    if (repeated === 0) ok(`the second exam draws ${avoidable} component(s) with spare sets around the sets met in the first`);
+    else bad(`${repeated} of ${avoidable} components served a set met before although others were unseen`);
+
+    if (modules.length < 2) {
+      console.log("       one module only: the abandoned-attempt check needs two");
+      continue;
+    }
+    if (run2) await flow.closeSectionRun(run2.id, "SUBMIT");
+    const longAgo = new Date(Date.now() - 2 * 60 * 60_000);
+    await db.update(s.sectionRuns).set({ startedAt: new Date(longAgo.getTime() - 60 * 60_000), submittedAt: longAgo }).where(eq(s.sectionRuns.attemptId, att2.id));
+    await db.update(s.attempts).set({ startedAt: new Date(longAgo.getTime() - 60 * 60_000) }).where(eq(s.attempts.id, att2.id));
+    await db.update(s.assessmentLinks).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(s.assessmentLinks.assessmentId, second.assessmentId));
+    const swept = await closeAbandonedTeilAttempts(new Date());
+    const [closed] = await db.select().from(s.attempts).where(eq(s.attempts.id, att2.id));
+    const [link2] = await db.select().from(s.assessmentLinks).where(eq(s.assessmentLinks.assessmentId, second.assessmentId));
+    if (closed.completedAt && link2.status === "COMPLETED" && swept.closed >= 1) ok(`an attempt left after its first module past the link's last day is closed by the sweep (${swept.closed} of ${swept.scanned} closed)`);
+    else bad(`abandoned attempt: completed ${closed.completedAt}, link ${link2.status}, sweep ${JSON.stringify(swept)}`);
+
+    if (teil.sittings !== 2) continue;
+    // A student who comes back for the second sitting after the link's last day: the attempt ends at the boundary.
+    const late = await invite(level, bp.id, `late-${email}`);
+    // Stopped in front of the second sitting: its check (proctored) or its first module's introduction.
+    const boundary = await runUntil(late.rawToken, level, () => undefined, (st) => (st.step === "CHECK" || st.step === "SECTION_INTRO") && st.teil?.sitting === 2);
+    const lateFirst = TEIL_MODULE_ORDER.filter((m) => modules.includes(m) && (m === "W" || m === "S")).map((m) => TEIL_SECTION[m])[0];
+    let lateState: CandidateState | null = null;
+    if (boundary.teil?.sitting === 2 && boundary.step !== "DONE") {
+      await db.update(s.assessmentLinks).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(s.assessmentLinks.assessmentId, late.assessmentId));
+      const lateCtx = await flow.resolveExamToken(late.rawToken);
+      if (lateCtx.ctx) lateState = await flow.loadState(lateCtx.ctx);
+    }
+    const [lateAttempt] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, late.assessmentId));
+    const lateRuns = await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, lateAttempt.id));
+    if (lateState?.step === "DONE" && lateAttempt.completedAt && !lateRuns.some((r) => r.section === lateFirst))
+      ok(`a return after the link's last day ends the attempt at the sitting boundary (${lateFirst} not sat)`);
+    else bad(`late return: step ${lateState?.step}, completed ${lateAttempt.completedAt}, runs ${lateRuns.map((r) => r.section).join(",")}`);
+  }
 }
 
 main().catch((e) => {

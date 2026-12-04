@@ -13,6 +13,7 @@ import {
   loadState,
   recordConsent,
   recordDeviceCheck,
+  recordSecondSittingCheck,
   resolveExamToken,
   startSection,
   workingAttempt,
@@ -90,6 +91,11 @@ export async function simulateStudent(rawToken: string, student: SimulatedStuden
     const state = await loadState(ctx);
     student.onState?.(state);
     if (state.step === "DONE") return state;
+    if (state.step === "CHECK" && state.teil?.sitting === 2 && student.skipDeviceCheckGate !== false) {
+      // A two-sitting Teil exam asks for the device check again before its second sitting (no browser here).
+      await recordSecondSittingCheck(attempt.id);
+      continue;
+    }
     if (state.step === "SECTION_INTRO") {
       if (lastSection !== null) sectionsDone++;
       if (student.stopAfterSections !== undefined && sectionsDone >= student.stopAfterSections) return state;
