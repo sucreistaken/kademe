@@ -152,6 +152,37 @@ describe("teilItemPlan", () => {
     ]);
   });
 
+  it("serves a module's parts in template order, dialogues and monologues mixed, whatever the set ids, keys or rows sort to", () => {
+    // C1 Sprechen: S1 DIALOG, S2 AUDIO, S3 AUDIO, S4 DIALOG, S5 AUDIO. Keys and ids sort against the template (S5 first,
+    // S1 last), the sets arrive in key order and the rows in reverse.
+    const parts = partsOf("C1", "S");
+    const prefix: Record<string, string> = { S1: "e", S2: "d", S3: "c", S4: "b", S5: "a" };
+    const sets = parts
+      .map((p) => set(`${prefix[p.id]}/c1/${p.id.toLowerCase()}`, "C1", p.id, p.components[0].format, { id: `${prefix[p.id]}-set` }))
+      .sort((a, b) => (a.key < b.key ? -1 : 1));
+    const rows = sets.map((x) => row(`${x.id}-item`, x.id, 1)).reverse();
+    for (const r of [0, 0.5, 0.999]) {
+      const draws = drawTeilSets({ parts, sets, seen: new Map(), rng: fixed(r) });
+      expect(draws.map((d) => [d.part, d.format])).toEqual([
+        ["S1", "DIALOG"],
+        ["S2", "AUDIO"],
+        ["S3", "AUDIO"],
+        ["S4", "DIALOG"],
+        ["S5", "AUDIO"],
+      ]);
+      expect(teilItemPlan(draws, rows)).toEqual(["e-set-item", "d-set-item", "c-set-item", "b-set-item", "a-set-item"]);
+    }
+    // B2 (S1 S3 S4 dialogues around the S2 monologue) and B1 (S4 follows S2) keep the template order as well.
+    for (const [level, want] of [
+      ["B2", ["S1", "S2", "S3", "S4"]],
+      ["B1", ["S1", "S2", "S3", "S4"]],
+    ] as const) {
+      const lp = partsOf(level, "S");
+      const ls = lp.map((p, i) => set(`${9 - i}/${p.id}`, level, p.id, p.components[0].format, { id: `${9 - i}` })).reverse();
+      expect(drawTeilSets({ parts: lp, sets: ls, seen: new Map(), rng: fixed(0) }).map((d) => d.setId && d.part)).toEqual(want);
+    }
+  });
+
   it("follows the draw order across parts, not the rows' order", () => {
     const rows = [row("a", "SA", 1), row("b", "SB", 1)];
     expect(teilItemPlan([draw("L1", "SB"), draw("L2", "SA")], rows)).toEqual(["b", "a"]);

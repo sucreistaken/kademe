@@ -646,7 +646,7 @@ class StopAt extends Error {
  * Prints counts and part ids only, never set content or keys.
  */
 async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
-  const { and, eq, inArray, sql } = await import("drizzle-orm");
+  const { and, asc, eq, inArray, sql } = await import("drizzle-orm");
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { createInvitation } = await import("../src/server/invite");
@@ -1636,7 +1636,9 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null) {
         .select({ id: s.itemResponses.id, snapshot: s.itemResponses.itemSnapshot, answer: s.itemResponses.answer })
         .from(s.itemResponses)
         .innerJoin(s.sectionRuns, eq(s.sectionRuns.id, s.itemResponses.sectionRunId))
-        .where(eq(s.sectionRuns.attemptId, attempt.id));
+        .where(eq(s.sectionRuns.attemptId, attempt.id))
+        // Served order: without it the rows come back in heap order, which an update to a response reshuffles.
+        .orderBy(asc(s.sectionRuns.orderIndex), asc(s.itemResponses.sequence));
       const dialogues = rows.filter((r) => r.snapshot.content.kind === "SPEAKING" && !!r.snapshot.content.dialog && r.snapshot.key.kind === "DIALOG");
       const servedParts = [...new Set(dialogues.map((r) => r.snapshot.teil?.part ?? "?"))];
       if (JSON.stringify(servedParts) === JSON.stringify(dialogParts)) ok(`the speaking module serves its dialogue part(s) ${dialogParts.join(" ")}`);
