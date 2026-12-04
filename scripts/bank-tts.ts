@@ -122,9 +122,19 @@ async function storedAudioMs(key: string): Promise<number | null> {
   }
 }
 
+/** `pnpm bank:tts --dialog-only`: the partner lines alone, no clip is voiced. */
+async function dialogOnly() {
+  const { ttsAvailable } = await import("../src/lib/tts");
+  if (!ttsAvailable()) {
+    console.log("NOT VERIFIED: GOOGLE_AI_API_KEY is not set, no audio was made.");
+    process.exit(2);
+  }
+  process.exit((await voicePartnerLines()) > 0 ? 1 : 0);
+}
+
 // ---------------------------------------------------------------- end of the dialogue partner lines
 
-main().catch((e) => {
+(process.argv.includes("--dialog-only") ? dialogOnly() : main()).catch((e) => {
   console.error(e);
   process.exit(1);
 });
