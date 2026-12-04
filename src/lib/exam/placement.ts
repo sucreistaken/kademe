@@ -30,6 +30,11 @@ export type Placement = {
   reasons: PlacementReason[];
   /** The lower candidate level while borderline, null otherwise; A0 next to the A0/A1 cut. */
   recommended: ResultLevel | null;
+  /**
+   * A placement on Teil sets read a level above C1 as C1 (teil/placement-estimate.ts `capPlacementAtC1`): nothing is
+   * measured above C1 there. Absent on every other placement.
+   */
+  cappedAtC1?: true;
 };
 
 /**

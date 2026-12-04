@@ -6,6 +6,7 @@ import { courseBlueprint } from "./course/config";
 import { courseCoverage } from "./course/coverage";
 import { courseConfigSchema } from "./course/types";
 import { teilConfigSchema } from "./teil/config";
+import { teilPlacementConfigSchema } from "./teil/placement";
 import {
   CEFR_LEVELS,
   isObjectiveSection,
@@ -139,8 +140,15 @@ export const blueprintConfigSchema = z
      * without it runs the old engine.
      */
     teil: teilConfigSchema.optional(),
+    /**
+     * A placement on Teil sets (plan 2026-12-04-teil-placement, T1): the frozen short parts every route may reach
+     * (null on the published exam, see `resolvedTeilPlacement`). Optional so stored configs stay valid; a snapshot
+     * without it runs today's placement. Never together with `teil`: the placement keeps its CEFR result.
+     */
+    teilPlacement: teilPlacementConfigSchema.optional(),
   })
   .superRefine((cfg, ctx) => {
+    if (cfg.teil && cfg.teilPlacement) ctx.addIssue({ code: "custom", message: "teil and teilPlacement cannot both be set" });
     const seen = new Set<Section>();
     for (const s of cfg.sections) {
       if (seen.has(s.section)) ctx.addIssue({ code: "custom", message: `section ${s.section} repeats` });
@@ -778,7 +786,8 @@ export type BankCount = {
  * refused while it fails, so nobody meets an empty section mid-exam. A course
  * test is covered by its own two forms, not by the bank (courseCoverage), and
  * the other modes never count a course form's rows. A Teil exam's stock is
- * checked per invitation by its sets (teilRoute), never by these counts.
+ * checked per invitation by its sets (teilRoute), never by these counts, and so is
+ * a Teil placement's (teilPlacementRoute).
  */
 export function bankCoverage(
   counts: BankCount[],
@@ -786,7 +795,7 @@ export function bankCoverage(
   mode: ExamMode,
   claimed: Cefr | null,
 ): { ok: boolean; rows: CoverageRow[] } {
-  if (cfg.teil) return { ok: true, rows: [] };
+  if (cfg.teil || cfg.teilPlacement) return { ok: true, rows: [] };
   if (mode === "COURSE_TEST") return courseCoverage(counts, cfg);
   const rows: CoverageRow[] = [];
   const get = (section: Section, level: Cefr) => {

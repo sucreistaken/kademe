@@ -80,7 +80,11 @@ export function teilSittings(level: TeilLevel, modules: readonly TeilSkill[]): 1
 /** The modules once each, in TEIL_MODULE_ORDER. */
 const orderedModules = (modules: readonly TeilSkill[]): TeilSkill[] => TEIL_MODULE_ORDER.filter((m) => modules.includes(m));
 
-const freezePart = (p: TeilPart, defer: readonly string[]): TeilFrozenPart => ({
+/**
+ * A template part as an invitation freezes it: a copy of the fields the engine reads, `deferred` when its format is
+ * not built or its id is in `defer`. Exported for the Teil placement's freeze (placement.ts).
+ */
+export const freezePart = (p: TeilPart, defer: readonly string[] = []): TeilFrozenPart => ({
   level: p.level,
   id: p.id,
   skill: p.skill,

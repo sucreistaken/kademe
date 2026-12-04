@@ -88,6 +88,8 @@ export type TeilItemTag = {
   title: string;
   instruction: string;
   order: number | null;
+  /** The label a placement candidate sees instead of the part's name ("Teil 1", plan 2026-12-04 placement T4). */
+  candidateLabel?: string;
 };
 
 /** A set the draw may pick: APPROVED, served by its part and complete (`loadServableSets`, src/server/teil-sets.ts). */

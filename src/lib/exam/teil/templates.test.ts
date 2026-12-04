@@ -3,14 +3,18 @@ import { bankCoverage, blueprintConfigSchema, estimatedMinutes } from "../bluepr
 import { courseExamTemplate } from "../course/templates";
 import { examTemplateByKey, readyTemplateByKey, EXAM_TEMPLATES } from "../templates";
 import { freezeTeil, resolvedTeil, teilSections, TEIL_MODULE_ORDER, TEIL_PURPOSES } from "./config";
+import { resolvedTeilPlacement, teilPlacementSections } from "./placement";
 import {
   isTeilTemplateKey,
   teilExamTemplate,
   teilFinalGermanName,
   teilInvitationName,
   teilNameLocale,
+  teilPlacementTemplate,
   teilPurposeOfTemplate,
+  teilTemplateByKey,
   TEIL_FINAL_TEMPLATE_KEY,
+  TEIL_PLACEMENT_TEMPLATE_KEY,
   TEIL_VERIFICATION_TEMPLATE_KEY,
 } from "./templates";
 import { TEIL_LEVELS, TEIL_SECTION } from "./types";
@@ -80,6 +84,47 @@ describe("readyTemplateByKey and the template list", () => {
     expect(teilPurposeOfTemplate("teil-final")).toBe("FINAL");
     expect(teilPurposeOfTemplate("teil-verification")).toBe("VERIFICATION");
     expect(teilPurposeOfTemplate("course-b1")).toBeNull();
+  });
+});
+
+describe("teilPlacementTemplate", () => {
+  it("is the placement test by name and rules, on the placement sections, with no parts frozen yet", () => {
+    const t = teilPlacementTemplate();
+    const placement = examTemplateByKey("placement")!;
+    expect(t.key).toBe(TEIL_PLACEMENT_TEMPLATE_KEY);
+    expect(t.mode).toBe("PLACEMENT");
+    expect(t.name).toEqual(placement.name);
+    expect(t.config.passRules).toEqual(placement.config.passRules);
+    expect(t.config).toMatchObject({ resultVisibility: "OVERALL", autoRelease: false, difficultyOffset: 0, listening: { maxPlays: 2 } });
+    expect(t.config.proctoring.preset).toBe("STRICT");
+    expect(t.config.sections).toEqual(teilPlacementSections());
+    expect(t.config.teilPlacement).toEqual({ version: 1, parts: null });
+    expect(t.config.teil).toBeUndefined();
+    expect(() => blueprintConfigSchema.parse(t.config)).not.toThrow();
+    expect(resolvedTeilPlacement(t.config)).toBeNull();
+    expect(resolvedTeil(t.config)).toBeNull();
+    expect(t.summary.en).toContain("76-108 minutes");
+    expect(t.summary.tr).toContain("76-108 dakika");
+    expect(JSON.stringify([t.name, t.summary])).not.toContain("—");
+  });
+
+  it("passes the coverage of publishing, is found by its key and never listed or invited by it", () => {
+    const t = teilPlacementTemplate();
+    expect(bankCoverage([], t.config, t.mode, null)).toEqual({ ok: true, rows: [] });
+    expect(teilTemplateByKey(TEIL_PLACEMENT_TEMPLATE_KEY)).toEqual(t);
+    expect(readyTemplateByKey(TEIL_PLACEMENT_TEMPLATE_KEY)?.mode).toBe("PLACEMENT");
+    expect(isTeilTemplateKey(TEIL_PLACEMENT_TEMPLATE_KEY)).toBe(true);
+    expect(teilPurposeOfTemplate(TEIL_PLACEMENT_TEMPLATE_KEY)).toBeNull();
+    expect(EXAM_TEMPLATES.map((x) => x.key)).not.toContain(TEIL_PLACEMENT_TEMPLATE_KEY);
+    expect(examTemplateByKey(TEIL_PLACEMENT_TEMPLATE_KEY)).toBeNull();
+  });
+
+  it("is a copy", () => {
+    const a = teilPlacementTemplate();
+    a.config.sections[0].durationMinutes = 1;
+    a.name.tr = "x";
+    expect(teilPlacementTemplate().config.sections[0].durationMinutes).toBe(23);
+    expect(teilPlacementTemplate().name.tr).toBe("Yerleştirme sınavı");
   });
 });
 

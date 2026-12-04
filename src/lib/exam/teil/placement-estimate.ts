@@ -1,0 +1,70 @@
+import { eap, itemWeight, type Observation, type Posterior } from "../adaptive";
+import { medianLevel } from "../cefr";
+import { chanceUnitsOf } from "../chance";
+import type { ComputedResult, SkillResult } from "../result";
+import { isTextGap, type ItemSnapshot, type ResultLevel, type Section } from "../types";
+import { teilUnits } from "./format";
+
+/*
+ * The estimate and the C1 cap of a placement on Teil sets (plan 2026-12-04-teil-placement, FOUNDATION F2, T6 and T8).
+ * Pure; the engine (closeSectionRun, reestimateRun, recomputeResult) and the simulation (placement-simulation.ts) read
+ * the same rule.
+ */
+
+/**
+ * The observation one scored Teil item adds to a placement section's estimate (T6): `b` the item's difficulty (the
+ * import writes its set level's band centre); weight its units (a 10-row matching item counts 10, a statement block its
+ * statements), but a gap text max(1, gaps / 4) as `itemWeight` gives it; the guessing floor the per-unit chance the
+ * chance rule uses (`chanceUnitsOf`: one over the options, a half or a third per statement, one over the targets of a
+ * matching row, a gap text's `guessOf`, nothing for a typed answer).
+ */
+export function teilPlacementObservation(snapshot: Pick<ItemSnapshot, "difficulty" | "type" | "skillTag" | "content" | "key">, score: number): Observation {
+  const units = chanceUnitsOf(snapshot, score);
+  const guess = units && units.answered > 0 ? units.expected / units.answered : 0;
+  const weight = isTextGap(snapshot) ? itemWeight(snapshot, true) : Math.max(1, teilUnits(snapshot));
+  return { b: snapshot.difficulty, score, weight, ...(guess > 0 ? { guess } : {}) };
+}
+
+/** A placement section's posterior: `eap` over the rows with a score, from `prior` (B1 centre, sd 1.5 for PLACEMENT). */
+export function teilPlacementPosterior(rows: ReadonlyArray<{ itemSnapshot: ItemSnapshot; score: number | null }>, prior: Posterior): Posterior {
+  const observations = rows.flatMap((r) => (r.score === null ? [] : [teilPlacementObservation(r.itemSnapshot, r.score)]));
+  return eap(observations, prior);
+}
+
+const capped = (level: ResultLevel | null): ResultLevel | null => (level === "C2" ? "C1" : level);
+
+/**
+ * Nothing is measured above C1 on Teil sets (T8): every engine or AI level above C1 reads C1, the overall level (the
+ * lower median of the skills as computeResult takes it, unless a teacher set it) is taken again from the capped skills,
+ * so it stays C2 only where teachers' C2 skills carry the median, and the sublevel "C2" reads "C1.2"; the placement is
+ * marked `cappedAtC1`. A teacher's skill level and a teacher's overall level are never capped. A result with nothing
+ * above C1 is returned as it is.
+ */
+export function capPlacementAtC1(computed: ComputedResult, kept: { overallOverridden: boolean }): ComputedResult {
+  let changed = false;
+  const skills: Partial<Record<Section, SkillResult>> = {};
+  for (const [section, s] of Object.entries(computed.skills) as Array<[Section, SkillResult | undefined]>) {
+    if (!s) continue;
+    if (s.decider !== "TEACHER" && s.level === "C2") {
+      skills[section] = { ...s, level: "C1" };
+      changed = true;
+    } else {
+      skills[section] = s;
+    }
+  }
+  let overall = computed.overall;
+  if (!kept.overallOverridden && overall !== null && (changed || overall === "C2")) {
+    const levels = Object.values(skills).flatMap((s) => (s?.level ? [s.level] : []));
+    overall = medianLevel(levels) ?? capped(overall);
+    if (overall !== computed.overall) changed = true;
+  }
+  let placement = computed.placement;
+  if (placement) {
+    const sublevel = placement.sublevel === "C2" ? "C1.2" : placement.sublevel;
+    const recommended = capped(placement.recommended);
+    if (sublevel !== placement.sublevel || recommended !== placement.recommended) changed = true;
+    placement = { ...placement, sublevel, recommended };
+  }
+  if (!changed) return computed;
+  return { ...computed, skills, overall, ...(placement ? { placement: { ...placement, cappedAtC1: true as const } } : {}) };
+}

@@ -1,8 +1,9 @@
 import type { PanelLocale } from "@/i18n/locale";
 import { PRESETS } from "@/lib/proctor/policy";
-import type { BlueprintConfig, SectionConfig } from "../blueprint";
+import type { BlueprintConfig, PassRules, SectionConfig } from "../blueprint";
 import type { ReadyExamTemplate } from "../templates";
 import { freezeTeil, teilSections, TEIL_MODULE_ORDER, type TeilPurpose } from "./config";
+import { teilPlacementMinutes, teilPlacementSections } from "./placement";
 import { TEIL_LEVELS, type TeilLevel } from "./types";
 
 /*
@@ -17,10 +18,14 @@ import { TEIL_LEVELS, type TeilLevel } from "./types";
 
 export const TEIL_VERIFICATION_TEMPLATE_KEY = "teil-verification";
 export const TEIL_FINAL_TEMPLATE_KEY = "teil-final";
+/** The placement on Teil sets (plan 2026-12-04-teil-placement, F3): reached only through `teilPlacementRoute`. */
+export const TEIL_PLACEMENT_TEMPLATE_KEY = "teil-placement";
 
 const KEY_OF: Record<TeilPurpose, string> = { VERIFICATION: TEIL_VERIFICATION_TEMPLATE_KEY, FINAL: TEIL_FINAL_TEMPLATE_KEY };
 
-export const isTeilTemplateKey = (key: string): boolean => key === TEIL_VERIFICATION_TEMPLATE_KEY || key === TEIL_FINAL_TEMPLATE_KEY;
+/** A Teil template key: never invited by its key, only through the level check, the Kurs sonu card or the placement route. */
+export const isTeilTemplateKey = (key: string): boolean =>
+  key === TEIL_VERIFICATION_TEMPLATE_KEY || key === TEIL_FINAL_TEMPLATE_KEY || key === TEIL_PLACEMENT_TEMPLATE_KEY;
 
 /** The purpose a Teil template key stands for, or null for any other key. */
 export function teilPurposeOfTemplate(key: string): TeilPurpose | null {
@@ -91,8 +96,51 @@ export function teilExamTemplate(purpose: TeilPurpose): ReadyExamTemplate {
   };
 }
 
+/**
+ * The placement template's name (templates.ts "placement"), kept here as text because templates.ts imports this file;
+ * teil/templates.test.ts pins the two equal. A Teil placement is the placement test to everyone who sees it.
+ */
+const PLACEMENT_NAME: Text = { tr: "Yerleştirme sınavı", en: "Placement test" };
+
+/** The placement's pass rules (templates.ts `placementRules`, pinned equal by the test); they only matter if the mode changes. */
+const PLACEMENT_RULES: PassRules = { overallAtLeastClaimed: true, minSkillOffset: -1, requiredSkills: [], minHoldProbability: 0.5 };
+
+function placementSummary(): Text {
+  const { min, max } = teilPlacementMinutes();
+  return {
+    tr: `Teil setlerinin kısa bölümleriyle dört beceri, seviyeye göre ${min}-${max} dakika. Dilbilgisinden sonra her bölüm, o ana kadarki tahminin çevresindeki iki seviyeden sunulur. Sonuç CEFR seviyesi ve önerilen sınıftır (en fazla C1); öğretmen onaylar.`,
+    en: `Four skills on short parts of Teil sets, ${min}-${max} minutes by level. After grammar every section is served at the two levels around the estimate so far. The result is a CEFR level and a recommended class (up to C1); a teacher confirms it.`,
+  };
+}
+
+/**
+ * The published placement on Teil sets (F3): mode PLACEMENT, the placement's name, strict proctoring, the overall level
+ * shown, never released by itself, the placement's pass rules, the five placement sections at their longest routes and
+ * `teilPlacement` without parts. An invitation freezes the parts (`freezeTeilPlacement` + `teilPlacementSnapshot`).
+ */
+export function teilPlacementTemplate(): ReadyExamTemplate {
+  return {
+    key: TEIL_PLACEMENT_TEMPLATE_KEY,
+    mode: "PLACEMENT",
+    name: { ...PLACEMENT_NAME },
+    summary: placementSummary(),
+    config: {
+      version: 1,
+      sections: teilPlacementSections(),
+      difficultyOffset: 0,
+      resultVisibility: "OVERALL",
+      autoRelease: false,
+      passRules: structuredClone(PLACEMENT_RULES),
+      proctoring: structuredClone(PRESETS.STRICT),
+      listening: { maxPlays: 2 },
+      teilPlacement: { version: 1, parts: null },
+    },
+  };
+}
+
 /** The Teil template a ready-exam key names, or null. */
 export function teilTemplateByKey(key: string): ReadyExamTemplate | null {
+  if (key === TEIL_PLACEMENT_TEMPLATE_KEY) return teilPlacementTemplate();
   const purpose = teilPurposeOfTemplate(key);
   return purpose ? teilExamTemplate(purpose) : null;
 }
