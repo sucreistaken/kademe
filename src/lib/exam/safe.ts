@@ -3,6 +3,7 @@ import { playsAllowed } from "./listening-plays";
 import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
 import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
 import { writingLengthFields } from "./writing-length";
+import { candidateStimulusTitle } from "./teil/display-title";
 
 /**
  * The only way an item reaches the student's browser.
@@ -232,7 +233,8 @@ const partOf = (snapshot: ItemSnapshot): { part: CandidatePart } | Record<string
   const teil = snapshot.teil;
   if (!teil) return {};
   if (teil.candidateLabel) return { part: { id: teil.candidateLabel, label: teil.candidateLabel, title: "", instruction: teil.instruction } };
-  return { part: { id: teil.part, label: teilPartLabelOf(teil.part), title: teil.title, instruction: teil.instruction } };
+  // The set's title names the source book's part ("Lesen Teil 3: ..."), so it stays out of the payload like the placement view.
+  return { part: { id: teil.part, label: teilPartLabelOf(teil.part), title: "", instruction: teil.instruction } };
 };
 
 /** The student's view of a picture: the slot instead of the key. Nothing else of the reference is copied. */
@@ -360,15 +362,17 @@ export function toCandidateItem(
       break;
   }
 
+  // A Teil item shows its text's title without the source book's own part label (the exam names the part itself).
+  const stimulusTitle = snapshot.stimulus ? (snapshot.teil ? candidateStimulusTitle(snapshot.stimulus.title) : snapshot.stimulus.title) : "";
   let stimulus: CandidateStimulus | null = null;
   if (snapshot.stimulus?.section === "READING") {
-    stimulus = { kind: "READING", title: snapshot.stimulus.title, text: snapshot.stimulus.body, ...stimulusImages(snapshot.stimulus.images) };
+    stimulus = { kind: "READING", title: stimulusTitle, text: snapshot.stimulus.body, ...stimulusImages(snapshot.stimulus.images) };
   } else if (snapshot.stimulus?.section === "LISTENING") {
     // maxPlays 0 marks a practice item with no play limit to show; keep it 0.
     const allowed = extras.maxPlays <= 0 ? 0 : playsAllowed(extras.maxPlays, snapshot.stimulus.maxPlays);
     stimulus = {
       kind: "LISTENING",
-      title: snapshot.stimulus.title,
+      title: stimulusTitle,
       durationMs: snapshot.stimulus.audioDurationMs,
       playsLeft: Math.max(0, allowed - (extras.playsUsed ?? 0)),
       maxPlays: allowed,

@@ -48,10 +48,12 @@ export function ListeningPlayerCard({
   return (
     <div className="rounded-[14px] border border-line bg-surface p-5">
       {/* German upper case: under the Turkish page language "i" would become "İ". */}
-      <div lang="de" className={TITLE}>
-        {title}
-      </div>
-      <div className="mt-3 flex items-center gap-4">
+      {title ? (
+        <div lang="de" className={TITLE}>
+          {title}
+        </div>
+      ) : null}
+      <div className={cn("flex items-center gap-4", title && "mt-3")}>
         <button
           ref={buttonRef}
           type="button"
@@ -83,10 +85,12 @@ export function ListeningGateCard({ title, playsLeft, onStart, press = false }: 
   const t = useT("exam");
   return (
     <div className="rounded-[14px] border border-line bg-surface p-5">
-      <div lang="de" className={TITLE}>
-        {title}
-      </div>
-      <p className="mt-3 text-[15px] leading-[1.6] text-ink-2">{t("listenGate", { plays: playsLeft })}</p>
+      {title ? (
+        <div lang="de" className={TITLE}>
+          {title}
+        </div>
+      ) : null}
+      <p className={cn("text-[15px] leading-[1.6] text-ink-2", title && "mt-3")}>{t("listenGate", { plays: playsLeft })}</p>
       <button type="button" data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-4 h-12 w-full")}>
         {t("listenStart")}
       </button>

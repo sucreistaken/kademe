@@ -65,9 +65,9 @@ function fromExample(item: { type: string; skillTag: string; prompt: string; con
 }
 
 describe("a Teil item's part", () => {
-  it("carries the part id, its German label, the set's title and instruction, and nothing of the set's identity", () => {
+  it("carries the part id, its German label and the set's instruction, and nothing of the set's identity (not its title)", () => {
     const item = toCandidateItem(reading(), {}, null, 1, { maxPlays: 2 });
-    expect(item.part).toEqual({ id: "L1", label: "Lesen 1", title: "Lesen 1: Schilder", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
+    expect(item.part).toEqual({ id: "L1", label: "Lesen 1", title: "", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
     const json = JSON.stringify(candidateSafe(item));
     for (const secret of ["set-secret-id", "secret-set-key", "PUBLISHER", "item-secret-id", "stim-secret-id", "reading.detail", "bank/images"]) {
       expect(json).not.toContain(secret);
@@ -117,7 +117,35 @@ describe("a Teil placement item's part (candidateLabel)", () => {
 
   it("without candidateLabel (a Teil verification exam) the part is unchanged", () => {
     const item = toCandidateItem(reading(), {}, null, 1, { maxPlays: 2 });
-    expect(item.part).toEqual({ id: "L1", label: "Lesen 1", title: "Lesen 1: Schilder", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
+    expect(item.part).toEqual({ id: "L1", label: "Lesen 1", title: "", instruction: "Lesen Sie die Schilder. Richtig oder falsch?" });
+  });
+});
+
+describe("a Teil item's stimulus title", () => {
+  const withTitle = (title: string, listening = false): ItemSnapshot => {
+    const snap = reading();
+    snap.stimulus = { ...snap.stimulus!, title, ...(listening ? { section: "LISTENING" as const, audioKey: "bank/org/audio/x.mp3", audioDurationMs: 9000 } : {}) };
+    return snap;
+  };
+
+  it("drops the source book's part label from a reading title", () => {
+    const item = toCandidateItem(withTitle("Leseverstehen Teil 3: Anzeigen a–l"), {}, null, 1, { maxPlays: 2 });
+    expect(item.stimulus?.title).toBe("Anzeigen a–l");
+  });
+
+  it("drops it from a listening title, and leaves an empty title when only the label was there", () => {
+    expect(toCandidateItem(withTitle("Aufgabe 11: Wetterbericht", true), {}, null, 1, { maxPlays: 2 }).stimulus?.title).toBe("Wetterbericht");
+    expect(toCandidateItem(withTitle("Aufgabe 12", true), {}, null, 1, { maxPlays: 2 }).stimulus?.title).toBe("");
+  });
+
+  it("leaves a real title alone", () => {
+    expect(toCandidateItem(withTitle("Ein Tag auf dem Markt"), {}, null, 1, { maxPlays: 2 }).stimulus?.title).toBe("Ein Tag auf dem Markt");
+  });
+
+  it("does not touch the title of an item that is not a Teil item", () => {
+    const snap = withTitle("Leseverstehen Teil 3: Anzeigen a–l");
+    delete snap.teil;
+    expect(toCandidateItem(snap, {}, null, 1, { maxPlays: 2 }).stimulus?.title).toBe("Leseverstehen Teil 3: Anzeigen a–l");
   });
 });
 

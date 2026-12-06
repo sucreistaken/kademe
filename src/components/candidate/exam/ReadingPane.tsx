@@ -39,7 +39,7 @@ export function ReadingPane({
           <NotesToolbar controller={notes} pen />
         </div>
       ) : null}
-      <div lang="de" className="text-title-lg text-ink">{title}</div>
+      {title ? <div lang="de" className="text-title-lg text-ink">{title}</div> : null}
       {sequence !== undefined ? <StimulusImages sequence={sequence} images={images} className="mt-3" /> : null}
       <NotesLayer controller={notes} pen>
         <PassageBody text={text} title={title} match={match} />
