@@ -186,6 +186,24 @@ describe("matching target letters", () => {
     ]);
   });
 
+  it("keeps a publisher's lowercase letters as printed, in letter order, with its 'x: keine Lösung' last", () => {
+    // Prüfungstraining A2 Lesen 4: the adverts are a to f, one of them unused, and "X" or "x" says none fits.
+    const out = letteredTargets(list("Anzeige d", "Anzeige a", "X: keine Lösung", "Anzeige b", "Anzeige f"));
+    expect(out?.map((t) => [t.id, t.badge, t.label])).toEqual([
+      ["r2", "a", "Anzeige a"],
+      ["r4", "b", "Anzeige b"],
+      ["r1", "d", "Anzeige d"],
+      ["r5", "f", "Anzeige f"],
+      ["r3", "X", "keine Lösung"],
+    ]);
+    expect(letteredTargets(list("Anzeige b", "Anzeige a", "x: keine Lösung"))?.map((t) => [t.badge, t.label])).toEqual([
+      ["a", "Anzeige a"],
+      ["b", "Anzeige b"],
+      ["x", "keine Lösung"],
+    ]);
+    expect(letteredTargets(list("Anzeige c", "Anzeige b", "Keine Anzeige passt"))?.map((t) => t.badge)).toEqual(["b", "c", "0"]);
+  });
+
   it("reads a letter prefix and shows the rest", () => {
     const out = letteredTargets(list("A: Miriam Kessler", "B: Tobias Hahn", "keine der Personen"));
     expect(out?.map((t) => [t.badge, t.label])).toEqual([

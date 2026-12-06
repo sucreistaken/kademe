@@ -132,6 +132,19 @@ function ownPictureNumber(x: { text: string; image?: unknown }): { letter: strin
   return m ? { letter: m[1], label: t } : null;
 }
 
+/**
+ * A lowercase letter as the publisher books print their adverts ("Anzeige a", a lone "a", "x: keine Lösung"), kept as
+ * printed so it matches the card in the text. Only for the order and badges of a matching column; the bank's picture
+ * rule (`targetLetter`) still asks for a capital.
+ */
+function ownLowerLetter(text: string): { letter: string; label: string } | null {
+  const t = text.trim();
+  const prefixed = t.match(/^([a-z])\s*:\s+(\S[\s\S]*)$/u);
+  if (prefixed) return { letter: prefixed[1], label: prefixed[2] };
+  const suffixed = t.match(/^(?:\p{L}+\s+)?([a-z])$/u);
+  return suffixed ? { letter: suffixed[1], label: t } : null;
+}
+
 export type LetteredTarget<T> = T & { badge: string; label: string };
 
 /**
@@ -146,7 +159,7 @@ export type LetteredTarget<T> = T & { badge: string; label: string };
  * format.
  */
 export function letteredTargets<T extends { text: string; image?: unknown }>(xs: T[]): Array<LetteredTarget<T>> | null {
-  const own = xs.map((x) => ownLetter(x.text) ?? ownPictureNumber(x));
+  const own = xs.map((x) => ownLetter(x.text) ?? ownLowerLetter(x.text) ?? ownPictureNumber(x));
   const letters = own.flatMap((o) => (o ? [o.letter] : []));
   if (letters.length < 2 || xs.length - letters.length > 1 || new Set(letters).size !== letters.length) return null;
   const withLetter = xs

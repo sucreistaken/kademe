@@ -47,14 +47,23 @@ export function withMatch(matches: Record<string, string> | undefined, rowId: st
   return next;
 }
 
-/** "Anzeige A" and "Abschnitt C" only repeat the letter: the title lives on the card in the text. */
-const isBare = (r: { badge: string; label: string }) => r.badge === "0" || /^(?:\p{L}+\s+)?[A-Z]$/u.test(r.label.trim());
+/**
+ * The "fits nobody" target, however a book writes it: "Keine Anzeige passt" (badge 0), "X: keine Lösung",
+ * "I: kein passender Text", "in keinem der Texte".
+ */
+const isNone = (r: { badge: string; label: string }) => r.badge === "0" || /^(?:kein|in keinem\b)/iu.test(r.label.trim());
 
-/** The title of each lettered card of a passage ("A  Computerkurs" gives A: Computerkurs). */
+/**
+ * "Anzeige A", "Abschnitt C" and the publishers' "Anzeige a" only repeat the letter: the title lives on the card in the
+ * text. The "fits nobody" target goes with them.
+ */
+const isBare = (r: { badge: string; label: string }) => isNone(r) || /^(?:\p{L}+\s+)?[A-Za-z]$/u.test(r.label.trim());
+
+/** The title of each lettered card of a passage ("A  Computerkurs" gives A: Computerkurs; "a Holger" gives a: Holger). */
 export function cardTitles(text: string, title: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const b of passageBlocks(text, title)) {
-    if (b.kind === "card" && b.marker && b.title && /^[A-Z]$/.test(b.marker)) out.set(b.marker, b.title);
+    if (b.kind === "card" && b.marker && b.title && /^[A-Za-z]$/.test(b.marker)) out.set(b.marker, b.title);
   }
   return out;
 }
@@ -67,8 +76,9 @@ export function targetViews(right: ReadonlyArray<{ id: string; text: string; ima
   const bare = targets.every(isBare);
   return targets.map((r, i) => {
     const caption = r.image ? (repeatsNumber(r) ? null : pictureCaption(r.text)) : null;
-    const label = r.image ? (caption ?? r.image.alt) : bare && r.badge !== "0" ? (titles.get(r.badge) ?? r.label) : r.label;
-    const disc = !r.image && bare && r.badge !== "0" ? AD_TONE_CLASSES[adTone(r.badge, i)].disc : null;
+    const lettered = bare && !isNone(r);
+    const label = r.image ? (caption ?? r.image.alt) : lettered ? (titles.get(r.badge) ?? r.label) : r.label;
+    const disc = !r.image && lettered ? AD_TONE_CLASSES[adTone(r.badge, i)].disc : null;
     return { id: r.id, badge: r.badge, label, image: r.image, caption, disc };
   });
 }
