@@ -1394,7 +1394,8 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null, paths
         return at[at.length - 1] - at[0] !== at.length - 1;
       });
       const line = `${level} ${part}: ${keys.join(" + ")} served as one part, ${own.length} + ${riders.length} questions in the order ${rows.map((r) => r.snapshot.teil!.format).join(" ")}`;
-      if (keys.length === 2 && riders.length > 0 && scattered.length === 0) ok(line);
+      // A part with more components also serves its other sets (C1 H3: SHORT + MC3), so the pair is two of the keys.
+      if (keys.length >= 2 && riders.length > 0 && scattered.length === 0) ok(line);
       else bad(`${line}; ${scattered.length} clip(s) with questions apart`);
 
       const page = found.states.find((st) => st.step === "ITEM" && st.current?.item?.part?.id === part && (st.current.blocks?.length ?? 0) > 0)?.current;
