@@ -41,7 +41,7 @@ import { ErrorLine } from "@/components/candidate/exam/ErrorLine";
 import { ExamTopBar } from "@/components/candidate/exam/ExamTopBar";
 import { TutorialReplay } from "@/components/candidate/exam/tutorial/TutorialReplay";
 import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
-import { ReadingPane, ReadingTexts, type ReadingText } from "@/components/candidate/exam/ReadingPane";
+import { ReadingPane, ReadingTexts, type ReadingText, type ReadingTextsHandle } from "@/components/candidate/exam/ReadingPane";
 import { MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
@@ -126,6 +126,8 @@ export function ExamRunner({
   /** The recordings of the page that are loading or playing, by their first question; only one may play at a time. */
   const activeClips = useRef(new Set<number>());
   const [playingClip, setPlayingClip] = useState<number | null>(null);
+  /** The pane of a reading part page with several texts: brings a question's text into view (ReadingTexts). */
+  const readingRef = useRef<ReadingTextsHandle>(null);
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
   const busyRef = useRef(false);
@@ -313,6 +315,12 @@ export function ExamRunner({
     if (scrollTarget !== null) document.getElementById(`item-${scrollTarget}`)?.scrollIntoView({ block: "start" });
     else window.scrollTo({ top: 0 });
   }, [view, scrollTarget]);
+  // A reading part page with several texts: the question asked for (a jump from the strip) brings its text into view
+  // on the left. Any other page has no such pane and nothing moves.
+  const followSequence = group && item && !nav?.review ? item.sequence : null;
+  useEffect(() => {
+    if (followSequence !== null) readingRef.current?.showFor(followSequence);
+  }, [view, followSequence]);
   // The leave question belongs to the screen it was asked on.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -754,7 +762,13 @@ export function ExamRunner({
   const groupQuestion = (g: CandidateItem, separated: boolean) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
     return (
-      <section key={g.sequence} id={`item-${g.sequence}`} aria-labelledby={`item-${g.sequence}-label`} className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}>
+      <section
+        key={g.sequence}
+        id={`item-${g.sequence}`}
+        data-question={g.sequence}
+        aria-labelledby={`item-${g.sequence}-label`}
+        className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}
+      >
         <ItemHeading
           variant="group"
           id={`item-${g.sequence}-label`}
@@ -775,6 +789,13 @@ export function ExamRunner({
         />
       </section>
     );
+  };
+
+  /** A focus or a click inside a question of a reading part page: the pane brings that question's text into view. */
+  const followQuestion = (e: { target: EventTarget }) => {
+    const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-question]") : null;
+    const sequence = at ? Number(at.dataset.question) : Number.NaN;
+    if (Number.isInteger(sequence)) readingRef.current?.showFor(sequence);
   };
 
   /** "Question 4", "Questions 4-6" or "Questions 1, 6" over a text of a part page. */
@@ -799,6 +820,7 @@ export function ExamRunner({
               text: first.stimulus.text,
               images: first.stimulus.images,
               sequence: first.sequence,
+              sequences: its.map((g) => g.sequence),
               caption: captionOf(its.map((g) => g.sequence)),
               match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
             },
@@ -960,9 +982,10 @@ export function ExamRunner({
                   match={readingTexts[0].match}
                 />
               ) : readingTexts.length > 1 ? (
-                <ReadingTexts texts={readingTexts} token={token} sectionPosition={cur.position} />
+                <ReadingTexts ref={readingRef} texts={readingTexts} token={token} sectionPosition={cur.position} />
               ) : null}
-              <div className="flex flex-col gap-8">
+              {/* Moving into a question (focus inside it, a click in it) brings its text into view on the left. */}
+              <div className="flex flex-col gap-8" onFocus={followQuestion} onClick={followQuestion}>
                 {groupHeader("-mb-3")}
                 {group.map((g, idx) => groupQuestion(g, idx > 0))}
               </div>

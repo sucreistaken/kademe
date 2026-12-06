@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from "react";
 import { PassageBody, type PassageMatch } from "@/components/candidate/exam/PassageBody";
 import { NotesLayer } from "@/components/candidate/exam/notes/NotesLayer";
 import { NotesToolbar } from "@/components/candidate/exam/notes/NotesToolbar";
 import { useNotes, type NotesController } from "@/components/candidate/exam/notes/use-notes";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { cn } from "@/lib/cn";
+import { blockInView, readingBlockOf, scrollTopFor } from "./reading-follow";
 import { StimulusImages } from "./StimulusImages";
 
 /** The pane beside the questions: stays in view while the questions scroll, its own text scrolls inside it. */
@@ -15,7 +17,7 @@ const PANE =
 /** The note tools on top of the pane. lg:-top-6: inside the scrolling article a sticky child sticks within its padding, so top-0 would sit 24px low, over the title. */
 function PaneToolbar({ notes }: { notes: NotesController }) {
   return notes.supported ? (
-    <div className="sticky top-0 z-10 -mx-6 -mt-6 lg:-top-6 mb-3 border-b border-line bg-surface px-5 py-2">
+    <div data-role="pane-toolbar" className="sticky top-0 z-10 -mx-6 -mt-6 lg:-top-6 mb-3 border-b border-line bg-surface px-5 py-2">
       <NotesToolbar controller={notes} pen />
     </div>
   ) : null;
@@ -59,7 +61,8 @@ export function ReadingPane({
 
 /**
  * One text of a Teil part page: its own small title, the questions it belongs to (`caption`, in the interface
- * language), its pictures (`sequence`: the first question under it, for the image route) and its matching item.
+ * language; `sequences`, the questions themselves), its pictures (`sequence`: the first question under it, for the
+ * image route) and its matching item.
  */
 export type ReadingText = {
   key: string;
@@ -68,28 +71,97 @@ export type ReadingText = {
   caption?: string;
   images?: CandidateImage[];
   sequence: number;
+  sequences: number[];
   match?: PassageMatch;
 };
+
+/** What the page asks of the pane: bring the text of the question at `sequence` into view. */
+export type ReadingTextsHandle = { showFor: (sequence: number) => void };
+
+/** The candidate is selecting text in the pane: a selection that starts or ends inside it. */
+function selectingIn(pane: HTMLElement): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return false;
+  return (!!sel.anchorNode && pane.contains(sel.anchorNode)) || (!!sel.focusNode && pane.contains(sel.focusNode));
+}
+
+/**
+ * Brings a question's text to the top of the pane (lead 2026-12-07): smoothly, and only when the pane scrolls on its
+ * own (side by side; stacked on a phone the page scrolls and is never moved), when that text is not already in view
+ * (`blockInView`) and while the candidate is not working in the pane (a pointer held down in it: selecting, marking,
+ * drawing or erasing; or a text selection in it).
+ */
+function useFollow(
+  ref: Ref<ReadingTextsHandle> | undefined,
+  texts: readonly ReadingText[],
+  paneRef: RefObject<HTMLElement | null>,
+  pointerDown: RefObject<boolean>,
+) {
+  useEffect(() => {
+    const up = () => {
+      pointerDown.current = false;
+    };
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+    return () => {
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+    };
+  }, [pointerDown]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      showFor(sequence: number) {
+        const pane = paneRef.current;
+        const key = readingBlockOf(texts, sequence);
+        if (!pane || key === null || pointerDown.current || selectingIn(pane)) return;
+        const overflow = window.getComputedStyle(pane).overflowY;
+        if ((overflow !== "auto" && overflow !== "scroll") || pane.scrollHeight <= pane.clientHeight + 1) return;
+        const block = [...pane.querySelectorAll<HTMLElement>("[data-reading-block]")].find((el) => el.dataset.readingBlock === key);
+        if (!block) return;
+        const box = pane.getBoundingClientRect();
+        const tools = pane.querySelector<HTMLElement>('[data-role="pane-toolbar"]')?.offsetHeight ?? 0;
+        const view = { top: box.top + tools, bottom: box.bottom };
+        const at = block.getBoundingClientRect();
+        if (blockInView({ top: at.top, bottom: at.bottom }, view)) return;
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        pane.scrollTo({ top: scrollTopFor(pane.scrollTop, { top: at.top, bottom: at.bottom }, view), behavior: still ? "auto" : "smooth" });
+      },
+    }),
+    [texts, paneRef, pointerDown],
+  );
+}
 
 /**
  * Every text of a Teil part page in one pane, in order, each under its own small title (owner 2026-12-07: a part is
  * one context with its questions). One set of note tools covers all of them: the marks and strokes of the page are
  * kept under one key made from all its texts. The headings (caption, title, pictures) are left out of the text the
- * marks count in (`data-notes-skip`), so a mark never shifts with them.
+ * marks count in (`data-notes-skip`), so a mark never shifts with them. `ref`: the page asks the pane to bring a
+ * question's text into view when the candidate moves into that question (`useFollow`).
  */
-export function ReadingTexts({ texts, token, sectionPosition }: { texts: ReadingText[]; token: string; sectionPosition: number }) {
+export function ReadingTexts({ texts, token, sectionPosition, ref }: { texts: ReadingText[]; token: string; sectionPosition: number; ref?: Ref<ReadingTextsHandle> }) {
   const notes = useNotes(
     token,
     sectionPosition,
     texts.map((x) => x.title).join("\n"),
     texts.map((x) => x.text).join("\n\n"),
   );
+  const paneRef = useRef<HTMLElement>(null);
+  const pointerDown = useRef(false);
+  useFollow(ref, texts, paneRef, pointerDown);
   return (
-    <article className={PANE} data-role="reading-texts">
+    <article
+      ref={paneRef}
+      onPointerDown={() => {
+        pointerDown.current = true;
+      }}
+      className={PANE}
+      data-role="reading-texts"
+    >
       <PaneToolbar notes={notes} />
       <NotesLayer controller={notes} pen>
         {texts.map((x, i) => (
-          <section key={x.key} className={cn(i > 0 && "mt-8 border-t border-line pt-6")}>
+          <section key={x.key} data-reading-block={x.key} className={cn(i > 0 && "mt-8 border-t border-line pt-6")}>
             <div data-notes-skip="">
               {x.caption ? <p className="text-overline uppercase text-muted">{x.caption}</p> : null}
               {x.title ? (
