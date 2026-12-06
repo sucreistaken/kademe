@@ -977,6 +977,12 @@ When two providers feed one part with different formats, the part takes one form
 
 An unserved set is not stored with a flag: it is unserved because its format is not a component of its part in the template (`isServedTeilSet`, `src/lib/exam/teil/served.ts`). If a later template correction adds that format to the part, the set is served from then on. The import prints it as `CREATE <key> v1 (unserved: ...)`, and `pnpm teil:report` lists it under "Unserved sets", never as coverage of a part.
 
+### One task split in two (partners)
+
+Some official tasks ask two questions per text or clip in two formats (Goethe / ÖSD B1 Hören 1 and Goethe B2 Hören 1: per text one true/false and one a/b/c question; the DSH Hörverstehen: notes and true/false on one lecture). Such a task is imported as two sets of one level and part whose keys differ only in a trailing `-<format>` segment (`.../hoeren-1-tf` and `.../hoeren-1-mc3`, same clips). The half whose format the part serves is drawn as usual; the other half is its partner (`src/lib/exam/teil/partner.ts`) and is served with it in the same part, on the same page, each clip once, the two questions of a clip one after the other in the book's numbering (`source_ref.part`, "Aufgaben 1, 3, 5" before "Aufgaben 2, 4, 6"). A partner is never drawn on its own, needs every clip voiced like any served set, and counts as seen by its key. Scoring: the partner's units count like the drawn half's, but never lift the part above the template's maximum (`countedUnits` in `computed.ts`): B2 Hören 2 (template 10) with a 5-question half and its 5-question partner counts all 10; B1 Hören 1 (template 5) with 5 + 5 counts 5 for the 10 questions, each worth half a point.
+
+A served set whose instruction promises more tasks per text than any of its texts holds ("Zu jedem Text lösen Sie zwei Aufgaben" with one question per clip) and that has no partner is drawn only when no other set of its component is left. `pnpm teil:audit` lists the pairs and these sets at the end of its summary.
+
 ## Commands
 
 ```

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CourseRunView } from "../course/computed";
 import { FORM_SKILL_TAG, type ItemAnswer, type ItemSnapshot, type Section } from "../types";
-import { buildTeilComputed, teilUnmatchedAnswers, type TeilComputedInput, type TeilGradingRow, type TeilResponseView } from "./computed";
+import { buildTeilComputed, countedUnits, teilUnmatchedAnswers, type TeilComputedInput, type TeilGradingRow, type TeilResponseView } from "./computed";
 import { freezeTeil } from "./config";
 import { teilCloseEntry, teilShortsCheckedEntry, TEIL_CLOSE_KEY, TEIL_SHORT_CHECKED_KEY } from "./overrides";
 import type { TeilProductiveScoring, TeilRubricProposal } from "./rubric";
@@ -183,6 +183,82 @@ describe("objective parts", () => {
     // Objective modules need no teacher entry.
     expect(computed.skills).toEqual({});
     expect(computed.status).toBe("READY");
+  });
+});
+
+describe("a drawn set served with its partner (a split official task, partner.ts)", () => {
+  /** One clip's true/false statement, as B1 Hören 1 asks it. */
+  const statement = (part: string, right: "R" | "F") =>
+    ({
+      ...base,
+      section: "LISTENING",
+      type: "TRUE_FALSE_NG",
+      prompt: "Richtig oder falsch?",
+      content: { kind: "TFNG", twoWay: true, statements: [{ id: "s", text: "Aussage" }] },
+      key: { kind: "TFNG", answers: { s: right } },
+      teil: tag(part, "TF"),
+    }) as ItemSnapshot;
+  const at = (level: "B1" | "B2" | "C1", responses: TeilResponseView[]) =>
+    buildTeilComputed({ teil: freezeTeil("VERIFICATION", level, ["H"]), runs: [run("H")], responses, gradings: [], acceptances: {}, skillOverrides: null, ended: true });
+  /** Five clips, each with a true/false statement and a choice question; `rightTf` and `rightMc` of them answered right. */
+  const fiveClips = (part: string, rightTf: number, rightMc: number) => [
+    ...[0, 1, 2, 3, 4].map((i) => response(`tf${i}`, "H", statement(part, "R"), { tfng: { s: i < rightTf ? "R" : "F" } }, i < rightTf ? 1 : 0)),
+    ...[0, 1, 2, 3, 4].map((i) => response(`mc${i}`, "H", mc3(part), { choiceIds: [i < rightMc ? "a" : "b"] }, i < rightMc ? 1 : 0)),
+  ];
+
+  it("keeps the template's maximum when the pair holds more: B1 Hören 1 (5 true/false) with its 5 choice questions is worth 5, each unit half a point", () => {
+    const computed = at("B1", fiveClips("H1", 4, 3));
+    expect(partOf(computed, "H1")).toMatchObject({ served: true, right: 7, wrong: 3, blank: 0, units: 10, points: 3.5, max: 5, pct: 70 });
+    expect(skillOf(computed, "H")).toMatchObject({ raw: 3.5, rawMax: 5 });
+    // The same half alone: what it was before.
+    const alone = at("B1", fiveClips("H1", 4, 3).slice(0, 5));
+    expect(partOf(alone, "H1")).toMatchObject({ units: 5, right: 4, points: 4, max: 5 });
+  });
+
+  it("counts the partner in full when the pair is what the template asks: B2 Hören 2 (10 choice questions) is the 5 choice and 5 true/false questions", () => {
+    // Here the choice half is drawn (the part's format) and the true/false half rides along.
+    const responses = [
+      ...[0, 1, 2, 3, 4].map((i) => response(`mc${i}`, "H", mc3("H2"), { choiceIds: [i < 4 ? "a" : "b"] }, i < 4 ? 1 : 0)),
+      ...[0, 1, 2, 3, 4].map((i) => response(`tf${i}`, "H", statement("H2", "R"), { tfng: { s: i < 2 ? "R" : "F" } }, i < 2 ? 1 : 0)),
+    ];
+    const computed = at("B2", responses);
+    expect(partOf(computed, "H2")).toMatchObject({ units: 10, right: 6, points: 6, max: 10 });
+    // Without the partner the choice half alone stands at its own 5 (D7).
+    expect(partOf(at("B2", responses.slice(0, 5)), "H2")).toMatchObject({ units: 5, right: 4, points: 4, max: 5 });
+  });
+
+  it("weighs the listed short answers at the scaled unit when it decides whether they matter", () => {
+    // C1 Hören 3 (template 16: 10 short answers + 6 choice): a set of 10 short answers and its true/false partner of
+    // 10 statements count 16 for 20 units, 0.8 a unit. Ten wrong typed answers, 3 or 4 statements right.
+    const shortRows = (n: number) => Array.from({ length: n }, (_, i) => response(`sh${i}`, "H", short("H3"), { text: "falsch" }, 0));
+    const tfRows = (right: number) => [
+      response("t1", "H", tf("H3"), { tfng: { s1: right >= 1 ? "R" : "F", s2: right >= 2 ? "F" : "R", s3: right >= 3 ? "R" : "F", s4: right >= 4 ? "F" : "R", s5: "F" } }, null),
+      response("t2", "H", tf("H3"), null, 0),
+    ];
+    const three = at("C1", [...shortRows(10), ...tfRows(3)]);
+    expect(partOf(three, "H3")).toMatchObject({ units: 20, right: 3, max: 16, unmatchedShort: 10 });
+    expect(partOf(three, "H3").points).toBeCloseTo(2.4, 9);
+    // 13 of 20 right would be 10.4 of 16: 26 of 40, still below the 28 the total needs. A full point per answer would
+    // have said 12.4 (31 of 40) and kept finalize waiting for nothing.
+    expect(three.teil).toMatchObject({ outcome: "FAIL", shortCheck: { unmatched: 10, decisive: false } });
+    const four = at("C1", [...shortRows(10), ...tfRows(4)]);
+    // 14 of 20 right is 11.2 of 16: exactly 28 of 40, a pass.
+    expect(four.teil).toMatchObject({ outcome: "FAIL", shortCheck: { unmatched: 10, decisive: true } });
+  });
+});
+
+describe("countedUnits", () => {
+  it("is the served units without a partner, above or below the template (D7)", () => {
+    expect(countedUnits(5, 0, 5)).toBe(5);
+    expect(countedUnits(6, 0, 5)).toBe(6);
+    expect(countedUnits(3, 0, 5)).toBe(3);
+  });
+
+  it("lets a partner fill the part up to the template, never beyond it", () => {
+    expect(countedUnits(10, 5, 5)).toBe(5);
+    expect(countedUnits(10, 5, 10)).toBe(10);
+    expect(countedUnits(10, 5, 8)).toBe(8);
+    expect(countedUnits(12, 6, 5)).toBe(6);
   });
 });
 

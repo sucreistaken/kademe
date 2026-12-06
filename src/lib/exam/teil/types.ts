@@ -102,11 +102,22 @@ export type TeilItemTag = {
   candidateLabel?: string;
 };
 
-/** A set the draw may pick: APPROVED, served by its part and complete (`loadServableSets`, src/server/teil-sets.ts). */
-export type DrawableSet = { id: string; key: string; level: TeilLevel; part: string; format: TeilFormat; source: TeilSetSource };
+/**
+ * A set the draw may pick: APPROVED, served by its part and complete (`loadServableSets`, src/server/teil-sets.ts).
+ * `lastResort`: its instruction promises more tasks per text than it holds and no partner holds the rest
+ * (`promiseShortfall`, partner.ts); drawn only when no other set of its component is left. A partner (the unserved
+ * half of a split official task, partner.ts) has the same shape; it is never drawn on its own.
+ */
+export type DrawableSet = { id: string; key: string; level: TeilLevel; part: string; format: TeilFormat; source: TeilSetSource; lastResort?: boolean };
 
-/** One item of a drawable set, for the section plan: its set and its order in the set and in its stimulus. */
-export type TeilPlanRow = { id: string; setId: string; teilOrder: number | null; orderInStimulus: number };
+/**
+ * One item of a drawable set, for the section plan: its set and its order in the set and in its stimulus.
+ * `stimulusKey`: what its text or recording is, so a partner's questions can follow the drawn set's question on the
+ * same clip (`teilItemPlan`); the audio key and the text, whitespace aside. Absent for an item without a text.
+ * `firstTask`: the first task number the source prints for the row's set ("Aufgaben 1, 3, 5": 1), so the half the book
+ * asks first on a clip comes first. Both only on a set in a pair.
+ */
+export type TeilPlanRow = { id: string; setId: string; teilOrder: number | null; orderInStimulus: number; stimulusKey?: string; firstTask?: number };
 
 /** Servable sets per level, part and format, with how many of them come from each source (the stock rule, P6). */
 export type TeilStockCount = {

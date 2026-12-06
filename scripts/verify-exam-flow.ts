@@ -1334,6 +1334,95 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null, paths
   };
 
   /**
+   * A split official task (lead 2026-12-07, src/lib/exam/teil/partner.ts): per part of the level whose bank holds a set
+   * with a partner, the same student is invited to the part's module until the draw serves such a set (unseen sets
+   * come first, so at most once per set). Then: the partner's questions follow the drawn set's question on the same
+   * clip, the part page shows each shared clip once, both keys count as seen, and the part's maximum and points are
+   * what `countedUnits` gives.
+   */
+  const { teilPromiseAudit } = await import("../src/server/teil-sets");
+  const { countedUnits } = await import("../src/lib/exam/teil/computed");
+  const partnerRun = async (level: TeilLevel, modules: TeilSkill[]) => {
+    const { pairs } = await teilPromiseAudit(org.id);
+    const frozen = freezeTeil("VERIFICATION", level, TEIL_MODULE_ORDER);
+    for (const part of [...new Set(pairs.filter((p) => p.level === level).map((p) => p.part))]) {
+      const fp = frozen.parts.find((p) => p.id === part);
+      if (!fp || !modules.includes(fp.skill)) continue;
+      const drawnKeys = new Set(pairs.filter((p) => p.level === level && p.part === part).map((p) => p.key));
+      const email = `teil-partner-${level.toLowerCase()}-${part.toLowerCase()}-${Date.now()}@example.com`;
+      const sets = stock.filter((x) => x.level === level && x.part === part).reduce((n, x) => Math.max(n, x.sets), 0);
+      let found: { inv: Awaited<ReturnType<typeof p6Invite>>; states: CandidateState[] } | null = null;
+      let tries = 0;
+      for (; tries <= sets && !found; tries++) {
+        const inv = await p6Invite("VERIFICATION", level, [fp.skill], email, `Verify Partner ${level}`);
+        const states: CandidateState[] = [];
+        const record = (st: CandidateState) => states.push(candidateSafe(st) as CandidateState);
+        // Up to the part's page: its items are served then, so the next draw counts them as seen.
+        const at = await runUntil(inv.rawToken, level, record, (st) => st.step === "DONE" || (st.step === "ITEM" && st.current?.item?.part?.id === part));
+        if (at.step !== "ITEM") continue;
+        const [att] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, inv.assessmentId));
+        const run = (await db.select().from(s.sectionRuns).where(eq(s.sectionRuns.attemptId, att.id))).find((r) => r.section === TEIL_SECTION[fp.skill]);
+        const plan = run?.itemPlan ?? [];
+        const planned = plan.length ? await db.select({ key: s.teilSets.key }).from(s.items).innerJoin(s.teilSets, eq(s.teilSets.id, s.items.teilSetId)).where(inArray(s.items.id, plan)) : [];
+        if (!planned.some((r) => drawnKeys.has(r.key))) continue;
+        await runUntil(inv.rawToken, level, record, () => false);
+        found = { inv, states };
+      }
+      if (!found) {
+        bad(`${level} ${part}: no set with a partner drawn over ${tries} invitations of one student`);
+        continue;
+      }
+      const [att] = await db.select().from(s.attempts).where(eq(s.attempts.assessmentId, found.inv.assessmentId));
+      const rows = (
+        await db
+          .select({ sequence: s.itemResponses.sequence, snapshot: s.itemResponses.itemSnapshot })
+          .from(s.itemResponses)
+          .innerJoin(s.sectionRuns, eq(s.sectionRuns.id, s.itemResponses.sectionRunId))
+          .where(eq(s.sectionRuns.attemptId, att.id))
+      )
+        .filter((r) => r.snapshot.teil?.part === part)
+        .sort((a, b) => a.sequence - b.sequence);
+      const formats = fp.components.map((c) => c.format as string);
+      const own = rows.filter((r) => formats.includes(r.snapshot.teil!.format));
+      const riders = rows.filter((r) => !formats.includes(r.snapshot.teil!.format));
+      const keys = [...new Set(rows.map((r) => r.snapshot.teil!.setKey))];
+      const clip = (r: (typeof rows)[number]) => `${r.snapshot.stimulus?.audioKey ?? ""}|${r.snapshot.stimulus?.body.replace(/\s+/gu, " ").trim() ?? ""}`;
+      // The two halves' questions on one clip sit together, one after the other (in the book's order, printed here).
+      const order = rows.map(clip);
+      const scattered = [...new Set(order)].filter((c) => {
+        const at = order.flatMap((x, i) => (x === c ? [i] : []));
+        return at[at.length - 1] - at[0] !== at.length - 1;
+      });
+      const line = `${level} ${part}: ${keys.join(" + ")} served as one part, ${own.length} + ${riders.length} questions in the order ${rows.map((r) => r.snapshot.teil!.format).join(" ")}`;
+      if (keys.length === 2 && riders.length > 0 && scattered.length === 0) ok(line);
+      else bad(`${line}; ${scattered.length} clip(s) with questions apart`);
+
+      const page = found.states.find((st) => st.step === "ITEM" && st.current?.item?.part?.id === part && (st.current.blocks?.length ?? 0) > 0)?.current;
+      const clips = new Set(rows.filter((r) => r.snapshot.stimulus).map(clip));
+      const blockSizes = page?.blocks?.map((b) => b.sequences.length) ?? [];
+      if (page && blockSizes.length === clips.size && blockSizes.reduce((n, x) => n + x, 0) === rows.length)
+        ok(`${level} ${part}: the part page shows each of its ${clips.size} clip(s) once, with ${blockSizes.join("/")} question(s) under them`);
+      else bad(`${level} ${part}: part page blocks ${blockSizes.join("/") || "none"} for ${clips.size} clip(s) and ${rows.length} questions`);
+
+      const seen = await teilSetsSeenBy(org.id, email, "00000000-0000-0000-0000-000000000000");
+      if (keys.every((k) => seen.has(k))) ok(`${level} ${part}: both halves count as seen by key`);
+      else bad(`${level} ${part}: seen ${keys.filter((k) => seen.has(k)).length} of ${keys.length} halves`);
+
+      const result = await resultOf(att.id);
+      const tally = result?.computed?.teil?.parts.find((p) => p.part === part);
+      const units = rows.reduce((n, r) => n + teilUnits(r.snapshot), 0);
+      const partnerUnits = riders.reduce((n, r) => n + teilUnits(r.snapshot), 0);
+      const templateUnits = fp.components.reduce((n, c) => n + c.units, 0);
+      const ppu = fp.pointsPerUnit ?? 1;
+      const max = countedUnits(units, partnerUnits, templateUnits) * ppu;
+      const points = tally ? (tally.right * max) / units : null;
+      const scoreLine = `${level} ${part}: ${tally?.right ?? "-"} of ${tally?.units ?? "-"} right = ${tally?.points ?? "-"} of ${tally?.max ?? "-"} points (template ${templateUnits}, drawn half ${units - partnerUnits}, partner ${partnerUnits})`;
+      if (tally && tally.units === units && tally.max === max && tally.points !== null && points !== null && Math.abs(tally.points - points) < 1e-9) ok(scoreLine);
+      else bad(`${scoreLine}; expected ${points} of ${max}`);
+    }
+  };
+
+  /**
    * A dialogue the way the browser drives it (step 6): an invitation to Sprechen alone as the wizard makes it, then
    * every turn through the candidate routes in process: the turn route serves each line, recordings go through media
    * init (with the turn and an audio mime), part and complete, one turn is typed after a failed take, one is closed
@@ -1999,6 +2088,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null, paths
 
     await teacherRun(level, modules);
     await pictureRun(level, modules);
+    await partnerRun(level, modules);
     if (modules.includes("S")) await dialogueRun(level, deferred);
 
     if (modules.length < 2) {

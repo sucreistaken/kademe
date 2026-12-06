@@ -874,7 +874,8 @@ async function planCourseSection(ctx: ExamCandidateContext, s: SectionConfig): P
 
 /**
  * A Teil module (plan 2026-12-04, P1.3, decisions D5 and D6): per non-deferred part of the module, per component, one
- * servable set, unseen by this student first (`drawTeilSets`); the plan is the drawn sets' items in template order.
+ * servable set, unseen by this student first (`drawTeilSets`); the plan is the drawn sets' items in template order,
+ * a drawn set's partner (the other half of a split official task, partner.ts) right after it in its part.
  * A part without a servable set is left out (the result reports it missing); a module with nothing servable plans
  * nothing and is skipped as an empty bank is. Every writing or speaking task is asked at the exam's level. The
  * speaking module's clock is never shorter than its drawn tasks' own timers (`teilSpeakingMinutes`); a dialogue's
@@ -882,10 +883,10 @@ async function planCourseSection(ctx: ExamCandidateContext, s: SectionConfig): P
  */
 async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil: ResolvedTeilConfig): Promise<SectionPlan> {
   const parts = teilModuleParts(teil, s.section);
-  const { sets, rows } = await loadServableSets(ctx.assessment.orgId, parts);
+  const { sets, partners, rows } = await loadServableSets(ctx.assessment.orgId, parts);
   if (sets.length === 0) return { itemPlan: [], taskLevels: null, poolEmpty: false };
   const seen = await teilSetsSeenBy(ctx.assessment.orgId, ctx.candidate.email, ctx.assessment.id);
-  const draws = drawTeilSets({ parts, sets, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
+  const draws = drawTeilSets({ parts, sets, partners, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
   const itemPlan = teilItemPlan(draws, rows);
   const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => teil.level);
   if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false };
@@ -910,7 +911,7 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
 async function planTeilPlacementSection(ctx: ExamCandidateContext, attemptId: string, s: SectionConfig, tp: ResolvedTeilPlacement): Promise<SectionPlan> {
   const skill = skillOfSection(s.section);
   const sectionParts = tp.parts.filter((p) => p.skill === skill && !p.deferred);
-  const { sets, rows } = await loadServableSets(ctx.assessment.orgId, sectionParts);
+  const { sets, partners, rows } = await loadServableSets(ctx.assessment.orgId, sectionParts);
   const stocked = (level: TeilLevel, partId: string) => {
     const part = sectionParts.find((p) => p.level === level && p.id === partId);
     return !!part && part.components.every((c) => sets.some((x) => x.level === level && x.part === partId && x.format === c.format));
@@ -924,7 +925,7 @@ async function planTeilPlacementSection(ctx: ExamCandidateContext, attemptId: st
   const timers = s.section === "SPEAKING" ? await placementTaskTimers(rows.filter((r) => routed.has(r.setId))) : null;
   const drawable = timers ? preferFittingSets(stage.parts, sets, (setId) => timers.bySet.get(setId) ?? []) : sets;
   const seen = await teilSetsSeenBy(ctx.assessment.orgId, ctx.candidate.email, ctx.assessment.id);
-  const draws = drawTeilSets({ parts: stage.parts, sets: drawable, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
+  const draws = drawTeilSets({ parts: stage.parts, sets: drawable, partners, seen, rng: mulberry32(Math.floor(Math.random() * 2 ** 31)) });
   const itemPlan = teilItemPlan(draws, rows);
   // Writing and speaking serve one level (T4), so every task is asked at it.
   const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => stage.levels[0]);

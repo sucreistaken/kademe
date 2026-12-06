@@ -6,7 +6,9 @@
  *   DATABASE_URL=postgresql://kademe:kademe@localhost:5434/kademe_teil pnpm teil:audit [--out <dir>] [--apply]
  *
  * Writes `teil-audit.tsv` (one row per item) and `teil-audit-summary.txt` to --out (default: a new folder in the
- * OS temp dir; a folder inside the repository is refused, the list does not belong in git). Prints the summary.
+ * OS temp dir; a folder inside the repository is refused, the list does not belong in git). Prints the summary. The
+ * summary ends with two lists over every imported set: the split official tasks the draw serves whole (a set and its
+ * partner) and the served sets drawn last because their instruction promises more tasks per text than they hold.
  *
  * --apply writes the proposed sets, one transaction per set: a teil_sets row (source SCHOOL) and teil_set_id /
  * teil_order on its stimuli and items, nothing else. Idempotent: a set already written with the same rows is
@@ -71,6 +73,8 @@ async function main() {
   const { planAudit } = await import("../src/lib/exam/teil/audit");
   const { auditSummary, auditTsv } = await import("../src/lib/exam/teil/audit-report");
   const { applyAuditPlan, loadAuditInput, loadOtherCoverage, poolSnapshot, samePool } = await import("../src/server/teil-audit");
+  const { teilPromiseAudit } = await import("../src/server/teil-sets");
+  const { promiseShortfallReport } = await import("../src/lib/exam/teil/partner");
 
   const orgs = await db.select({ id: organizations.id, name: organizations.name }).from(organizations);
   const matching = orgArg ? orgs.filter((o) => o.id === orgArg || o.name === orgArg) : orgs;
@@ -82,10 +86,14 @@ async function main() {
 
   const input = await loadAuditInput(org.id);
   const plan = planAudit(input);
-  const summary = auditSummary(plan, input, {
-    title: `Teil audit of the school bank: ${org.name}, database ${dbName}, ${new Date().toISOString().slice(0, 10)}`,
-    coverageBefore: await loadOtherCoverage(org.id),
-  });
+  // Every imported set, not only the school's: split official tasks served whole, and the sets drawn last because
+  // their instruction promises more tasks per text than they hold (src/lib/exam/teil/partner.ts).
+  const promise = await teilPromiseAudit(org.id);
+  const summary =
+    auditSummary(plan, input, {
+      title: `Teil audit of the school bank: ${org.name}, database ${dbName}, ${new Date().toISOString().slice(0, 10)}`,
+      coverageBefore: await loadOtherCoverage(org.id),
+    }) + promiseShortfallReport(promise.shortfalls, promise.pairs);
   fs.mkdirSync(outDir, { recursive: true });
   const tsvPath = path.join(outDir, "teil-audit.tsv");
   const summaryPath = path.join(outDir, "teil-audit-summary.txt");

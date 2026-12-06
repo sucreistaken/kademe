@@ -23,7 +23,9 @@ beforeEach(() => {
   fake.calls = [];
 });
 
-const set = (over: Partial<{ id: string; key: string; version: number; level: string; part: string; format: string; source: "OFFICIAL" | "PUBLISHER" | "SCHOOL" | "AI"; status: string }> = {}) => ({
+const set = (
+  over: Partial<{ id: string; key: string; version: number; level: string; part: string; format: string; source: "OFFICIAL" | "PUBLISHER" | "SCHOOL" | "AI"; status: string; instruction: string }> = {},
+) => ({
   id: "s1",
   key: "official/a/lesen-1",
   version: 1,
@@ -32,6 +34,7 @@ const set = (over: Partial<{ id: string; key: string; version: number; level: st
   format: "MATCH",
   source: "OFFICIAL" as const,
   status: "APPROVED",
+  instruction: "",
   ...over,
 });
 const approved = [{ status: "APPROVED" }];
@@ -152,7 +155,7 @@ describe("teilSetServability", () => {
 
 describe("loadServableSets", () => {
   it("asks for nothing without parts", async () => {
-    expect(await loadServableSets("org-1", [], x)).toEqual({ sets: [], rows: [] });
+    expect(await loadServableSets("org-1", [], x)).toEqual({ sets: [], partners: [], rows: [] });
     expect(fake.calls).toEqual([]);
   });
 
@@ -178,14 +181,14 @@ describe("loadServableSets", () => {
       [{ id: "i1", setId: "d1", teilOrder: 0, orderInStimulus: 0, status: "APPROVED", key: unvoiced }],
       [],
     ];
-    expect(await loadServableSets("org-1", [{ level: "A2", id: "S3" }], x)).toEqual({ sets: [], rows: [] });
+    expect(await loadServableSets("org-1", [{ level: "A2", id: "S3" }], x)).toEqual({ sets: [], partners: [], rows: [] });
     const itemSelect = fake.calls.filter(([op]) => op === "select")[1][1][0] as Record<string, unknown>;
     expect(Object.keys(itemSelect)).toContain("key");
   });
 
   it("stops after the sets query when there is none", async () => {
     fake.results = [[]];
-    expect(await loadServableSets("org-1", [{ level: "B1", id: "L1" }], x)).toEqual({ sets: [], rows: [] });
+    expect(await loadServableSets("org-1", [{ level: "B1", id: "L1" }], x)).toEqual({ sets: [], partners: [], rows: [] });
     expect(wheres()).toHaveLength(1);
   });
 
@@ -228,6 +231,72 @@ describe("loadServableSets", () => {
     const r = await loadServableSets("org-1", [{ level: "B1", id: "L1" }], x);
     expect(r.sets.map((s) => s.id)).toEqual(["v2"]);
     expect(r.rows.map((row) => row.id)).toEqual(["i2"]);
+  });
+
+  describe("split official tasks (B1 Hören 1 serves true/false; its choice half is a partner)", () => {
+    const TWO = "Sie hören nun fünf kurze Texte. Zu jedem Text lösen Sie zwei Aufgaben.";
+    const tfItem = (id: string, setId: string, stimulusId: string, order: number) => ({ id, setId, stimulusId, teilOrder: order, orderInStimulus: 0, status: "APPROVED" });
+    const clip = (id: string, setId: string, audioKey: string, textHash: string) => ({ id, setId, audioKey, speakers: null, textHash });
+    const statement = { type: "TRUE_FALSE_NG", content: { kind: "TFNG", twoWay: true, statements: [{ id: "s1", text: "Text" }] }, key: { kind: "TFNG", answers: { s1: "R" } } };
+
+    it("loads the unserved half as a partner, marks a pair's rows with their clip, and draws a short set last", async () => {
+      fake.results = [
+        [
+          { ...set({ id: "xTf", key: "publisher/x/hoeren-1-tf", part: "H1", format: "TF", source: "PUBLISHER", instruction: TWO }), sourceRef: { part: "Hören Teil 1 (Aufgaben 1, 3, 5, 7, 9)" } },
+          { ...set({ id: "xMc", key: "publisher/x/hoeren-1-mc3", part: "H1", format: "MC3", source: "PUBLISHER", instruction: TWO }), sourceRef: { part: "Hören Teil 1 (Aufgaben 2, 4, 6, 8, 10)" } },
+          set({ id: "yTf", key: "publisher/y/hoeren-1-tf", part: "H1", format: "TF", source: "PUBLISHER", instruction: TWO }),
+          set({ id: "zTf", key: "publisher/z/hoeren-1", part: "H1", format: "TF", source: "PUBLISHER", instruction: "Sie hören fünf Texte." }),
+          // A choice set with no served half to ride with, and one without audio: neither is a partner.
+          set({ id: "wMc", key: "publisher/w/hoeren-1-mc3", part: "H1", format: "MC3", source: "PUBLISHER" }),
+          set({ id: "vMc", key: "publisher/z/hoeren-1-mc3", part: "H1", format: "MC3", source: "PUBLISHER" }),
+        ],
+        [
+          tfItem("x1", "xTf", "cx1", 0),
+          tfItem("x2", "xTf", "cx2", 1),
+          tfItem("m1", "xMc", "cm1", 0),
+          tfItem("m2", "xMc", "cm2", 1),
+          tfItem("y1", "yTf", "cy1", 0),
+          tfItem("z1", "zTf", "cz1", 0),
+          tfItem("w1", "wMc", "cw1", 0),
+          tfItem("v1", "vMc", "cv1", 0),
+        ],
+        [
+          clip("cx1", "xTf", "a1", "h1"),
+          clip("cx2", "xTf", "a2", "h2"),
+          clip("cm1", "xMc", "a1", "h1"),
+          clip("cm2", "xMc", "a2", "h2"),
+          clip("cy1", "yTf", "a3", "h3"),
+          clip("cz1", "zTf", "a4", "h4"),
+          clip("cw1", "wMc", "a5", "h5"),
+          { id: "cv1", setId: "vMc", audioKey: null, speakers: null, textHash: "h6" },
+        ],
+        // The items of the one set that promises more than it holds (its units per text).
+        [{ setId: "yTf", stimulusId: "cy1", ...statement }],
+      ];
+      const r = await loadServableSets("org-1", [{ level: "B1", id: "H1" }], x);
+      expect(r.sets.map((s) => [s.id, s.lastResort ?? false])).toEqual([
+        ["xTf", false],
+        ["yTf", true],
+        ["zTf", false],
+      ]);
+      expect(r.partners.map((s) => s.id)).toEqual(["wMc", "xMc"]);
+      expect(r.rows.filter((row) => row.stimulusKey !== undefined)).toEqual([
+        { id: "x1", setId: "xTf", teilOrder: 0, orderInStimulus: 0, stimulusKey: "a1|h1", firstTask: 1 },
+        { id: "x2", setId: "xTf", teilOrder: 1, orderInStimulus: 0, stimulusKey: "a2|h2", firstTask: 1 },
+        { id: "m1", setId: "xMc", teilOrder: 0, orderInStimulus: 0, stimulusKey: "a1|h1", firstTask: 2 },
+        { id: "m2", setId: "xMc", teilOrder: 1, orderInStimulus: 0, stimulusKey: "a2|h2", firstTask: 2 },
+      ]);
+      const [, , stimuliWhere, suspects] = wheres();
+      expect(stimuliWhere.sql).toContain('"stimuli"."teil_set_id" in');
+      expect(suspects.params).toEqual(["yTf"]);
+    });
+
+    it("asks for no item contents when no set promises more than it may hold", async () => {
+      fake.results = [[set({ id: "zTf", key: "publisher/z/hoeren-1", part: "H1", format: "TF", source: "PUBLISHER" })], [tfItem("z1", "zTf", "cz1", 0)], [clip("cz1", "zTf", "a4", "h4")]];
+      const r = await loadServableSets("org-1", [{ level: "B1", id: "H1" }], x);
+      expect(r.sets.map((s) => s.id)).toEqual(["zTf"]);
+      expect(wheres()).toHaveLength(3);
+    });
   });
 });
 

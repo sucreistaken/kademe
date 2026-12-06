@@ -188,3 +188,85 @@ describe("teilItemPlan", () => {
     expect(teilItemPlan([draw("L1", "SB"), draw("L2", "SA")], rows)).toEqual(["b", "a"]);
   });
 });
+
+describe("split official tasks and sets drawn last", () => {
+  const h1 = () => partsOf("B1", "H").filter((p) => p.id === "H1");
+  const row = (id: string, setId: string, teilOrder: number, stimulusKey?: string): TeilPlanRow => ({ id, setId, teilOrder, orderInStimulus: 0, ...(stimulusKey ? { stimulusKey } : {}) });
+
+  it("takes a drawn set's unserved half along, and never draws a partner on its own", () => {
+    const tf = set("publisher/x/hoeren-1-tf", "B1", "H1", "TF");
+    const mc3 = set("publisher/x/hoeren-1-mc3", "B1", "H1", "MC3");
+    const other = set("publisher/y/hoeren-1-tf", "B1", "H1", "TF");
+    expect(drawTeilSets({ parts: h1(), sets: [tf], partners: [mc3], seen: new Map(), rng: fixed(0) })).toEqual([
+      { part: "H1", level: "B1", format: "TF", setId: tf.id, reused: false, partners: [mc3.id] },
+    ]);
+    // Another task drawn: its own partner only (none), never a stray half.
+    expect(drawTeilSets({ parts: h1(), sets: [other], partners: [mc3], seen: new Map(), rng: fixed(0) })[0]).toEqual({
+      part: "H1",
+      level: "B1",
+      format: "TF",
+      setId: other.id,
+      reused: false,
+    });
+    // Without a servable half nothing is drawn, partners or not.
+    expect(drawTeilSets({ parts: h1(), sets: [], partners: [mc3], seen: new Map(), rng: fixed(0) })[0].setId).toBeNull();
+  });
+
+  it("keeps a half the part serves for its own component (a part made of both formats)", () => {
+    // B1 Lesen 3 serves true/false and choice: each half is drawn by its component, nothing rides along.
+    const l3 = partsOf("B1", "L").filter((p) => p.id === "L3");
+    const tf = set("publisher/x/lesen-3-tf", "B1", "L3", "TF");
+    const mc3 = set("publisher/x/lesen-3-mc3", "B1", "L3", "MC3");
+    const draws = drawTeilSets({ parts: l3, sets: [tf, mc3], partners: [mc3], seen: new Map(), rng: fixed(0) });
+    expect(draws.map((d) => [d.format, d.setId, d.partners])).toEqual([
+      ["TF", tf.id, undefined],
+      ["MC3", mc3.id, undefined],
+    ]);
+  });
+
+  it("draws a set that falls short of its instruction only when no other set is left, seen or not", () => {
+    const short = set("publisher/c/hoeren-1-tf", "B1", "H1", "TF", { lastResort: true });
+    const full = set("publisher/d/hoeren-1", "B1", "H1", "TF");
+    const seen = new Map([[full.key, at("2026-11-01T10:00:00Z")]]);
+    for (const r of [0, 0.5, 0.999]) {
+      expect(drawTeilSets({ parts: h1(), sets: [short, full], seen, rng: fixed(r) })[0]).toMatchObject({ setId: full.id, reused: true });
+    }
+    expect(drawTeilSets({ parts: h1(), sets: [short], seen, rng: fixed(0) })[0]).toMatchObject({ setId: short.id, reused: false });
+  });
+
+  it("plans each partner question right after the drawn set's question on the same clip, as the official task numbers them", () => {
+    const draws: TeilDraw[] = [
+      { part: "H1", level: "B1", format: "TF", setId: "T", reused: false, partners: ["M"] },
+      { part: "H2", level: "B1", format: "MATCH", setId: "N", reused: false },
+    ];
+    const rows = [
+      row("t1", "T", 0, "clip1"),
+      row("t2", "T", 1, "clip2"),
+      row("t3", "T", 2, "clip3"),
+      row("m3", "M", 2, "clip3"),
+      row("m1", "M", 0, "clip1"),
+      row("m2", "M", 1, "clip2"),
+      // A partner question on no shared clip goes to the end of the pair.
+      row("m9", "M", 9),
+      row("n1", "N", 0),
+    ];
+    expect(teilItemPlan(draws, rows)).toEqual(["t1", "m1", "t2", "m2", "t3", "m3", "m9", "n1"]);
+  });
+
+  it("asks the partner's question first on a clip when the book numbers it first (B2 Hören 2 draws the choice half)", () => {
+    // Goethe B2 Hören 1: true/false is task 1, 3, 5, ...; choice 2, 4, 6, ... The part serves choice, so the
+    // true/false half rides along, yet asks first on each clip.
+    const numbered = (id: string, setId: string, teilOrder: number, clip: string, firstTask: number): TeilPlanRow => ({ ...row(id, setId, teilOrder, clip), firstTask });
+    const draws: TeilDraw[] = [{ part: "H2", level: "B2", format: "MC3", setId: "M", reused: false, partners: ["T"] }];
+    const rows = [numbered("m1", "M", 0, "clip1", 2), numbered("m2", "M", 1, "clip2", 2), numbered("t1", "T", 0, "clip1", 1), numbered("t2", "T", 1, "clip2", 1)];
+    expect(teilItemPlan(draws, rows)).toEqual(["t1", "m1", "t2", "m2"]);
+    // A clip with two questions of each half keeps each half's own order.
+    const two = [
+      numbered("m1", "M", 0, "clip1", 2),
+      numbered("m2", "M", 1, "clip1", 2),
+      numbered("t1", "T", 0, "clip1", 1),
+      numbered("t2", "T", 1, "clip1", 1),
+    ];
+    expect(teilItemPlan(draws, two)).toEqual(["t1", "t2", "m1", "m2"]);
+  });
+});
