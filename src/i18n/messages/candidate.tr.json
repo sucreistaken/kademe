@@ -374,6 +374,8 @@
     "listenOtherPlaying": "Bu sayfadaki başka bir kayıt çalıyor. Bitmesini bekleyin.",
     "listenHeading": "Dinleme metni {index} / {total}",
     "listenHeadingPlain": "Dinleme metni",
+    "partClipOf": "Metin {n} / {total}",
+    "readingTextChip": "Metin {n}",
     "listenGate": "Önce soruları ve şıkları okuyun. Hazır olduğunuzda dinlemeye başlayın. Kayıt {plays} kez çalınabilir.",
     "listenStart": "Soruları okudum, dinlemeye başla",
     "listenPlaying": "Çalıyor",

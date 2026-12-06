@@ -374,6 +374,8 @@
     "listenOtherPlaying": "Another recording on this page is playing. Wait until it ends.",
     "listenHeading": "Listening text {index} of {total}",
     "listenHeadingPlain": "Listening text",
+    "partClipOf": "Text {n} of {total}",
+    "readingTextChip": "Text {n}",
     "listenGate": "{plays, plural, one {First read the questions and the answer options. Start listening when you are ready. The recording can be played # time.} other {First read the questions and the answer options. Start listening when you are ready. The recording can be played # times.}}",
     "listenStart": "I have read the questions, start listening",
     "listenPlaying": "Playing",

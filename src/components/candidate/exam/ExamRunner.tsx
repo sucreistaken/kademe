@@ -24,7 +24,9 @@ import { finishSummaryParts } from "@/components/candidate/exam/finish-summary";
 import { entersByTyping } from "@/components/candidate/exam/typed-input";
 import { gateKey } from "@/components/candidate/exam/listening-gate";
 import { clearPending, readPending, sessionStore, writePending, type PendingAnswer } from "@/components/candidate/exam/pending-answer";
-import { leavesGroup, memberRange, memberSequences, nextAfterGroup, partInstructions, prevBeforeGroup, questionsCaption } from "@/components/candidate/exam/groups";
+import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption, textRuns } from "@/components/candidate/exam/groups";
+import { Instruction } from "@/components/candidate/exam/item-parts";
+import { partInstructionShown } from "@/components/candidate/exam/part-instruction";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { StepFooter } from "@/components/visual/step-footer";
 import { useStepFocus } from "@/hooks/use-step-focus";
@@ -754,13 +756,53 @@ export function ExamRunner({
   const clipBlocks = group && listeningPage && blocks && blocks.length > 1 ? blocks : null;
   /** The questions in the order the page shows them: by recording on a page of several recordings, else in sequence. */
   const pageOrder = clipBlocks ? clipBlocks.flatMap(blockItems) : (group ?? []);
-  /** A Teil part page says the part's name and each of its sets' instructions once, above all its questions. */
-  const groupHeader = (className: string) =>
-    group?.[0]?.part ? <PartHeader part={group[0].part} prompt={group[0].prompt} instructions={partInstructions(pageOrder)} className={className} /> : null;
+  /** "Question 4", "Questions 4-6" or "Questions 1, 6" over a text of a part page. */
+  const captionOf = (sequences: readonly number[]): string | undefined => {
+    const c = questionsCaption(sequences.map(numberOf));
+    return !c ? undefined : c.kind === "one" ? t("question", { n: c.n }) : c.kind === "range" ? t("questionRange", { from: c.from, to: c.to }) : t("questionList", { list: c.list });
+  };
 
-  /** One question of a group page: its heading (number, progress, mark) and the question itself. */
+  // A Teil reading part page: every text of the part (a text two sets share once), each named by its number within the
+  // part ("Text 2") and its questions.
+  const readingTexts: ReadingText[] =
+    group && !listeningPage
+      ? (blocks ?? [])
+          .flatMap((b) => {
+            const its = blockItems(b);
+            const first = its[0];
+            return first?.stimulus?.kind === "READING" ? [{ its, first, stimulus: first.stimulus }] : [];
+          })
+          .map(({ its, first, stimulus }, i) => {
+            // A text-insertion item draws its gaps in the text, as on its own page.
+            const m = its.find((g) => g.content.kind === "MATCHING");
+            const questions = captionOf(its.map((g) => g.sequence));
+            return {
+              key: String(first.sequence),
+              title: stimulus.title,
+              text: stimulus.text,
+              images: stimulus.images,
+              sequence: first.sequence,
+              sequences: its.map((g) => g.sequence),
+              caption: [t("readingTextChip", { n: i + 1 }), questions].filter(Boolean).join(" · "),
+              match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
+            };
+          })
+      : [];
+  /** Over each run of questions sharing a text of a reading part page with several texts: that text's number (`textRuns`). */
+  const textChips = readingTexts.length > 1 ? textRuns(pageOrder.map((g) => g.sequence), readingTexts) : new Map<number, number>();
+  /** Each set's instruction, said once directly above the set's first question (`instructionsAbove`). */
+  const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
+
+  /** A Teil part page names the part once at the top; each set's instruction stands above its own first question. */
+  const groupHeader = (className: string) =>
+    group?.[0]?.part ? <PartHeader part={group[0].part} prompt={group[0].prompt} instructions={blocks ? [] : undefined} className={className} /> : null;
+
+  /** One question of a group page: its set's instruction when it opens the set, its text's chip, its heading and the question. */
   const groupQuestion = (g: CandidateItem, separated: boolean) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
+    const opens = setInstructions.get(g.sequence);
+    const textN = textChips.get(g.sequence);
+    const text = textN !== undefined ? readingTexts[textN - 1] : undefined;
     return (
       <section
         key={g.sequence}
@@ -769,6 +811,35 @@ export function ExamRunner({
         aria-labelledby={`item-${g.sequence}-label`}
         className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}
       >
+        {opens && partInstructionShown(opens, opens.prompt) ? (
+          <div lang="de" className="mb-5" data-role="set-instruction">
+            <Instruction text={opens.instruction} />
+          </div>
+        ) : null}
+        {text && textN !== undefined ? (
+          <button
+            type="button"
+            data-role="text-chip"
+            onClick={(e) => {
+              // Asked for: the text comes to the top even when part of it shows.
+              e.stopPropagation();
+              readingRef.current?.showFor(g.sequence, true);
+            }}
+            className="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-[13px] font-semibold text-ink-2 transition-colors hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="shrink-0">{t("readingTextChip", { n: textN })}</span>
+            {text.title ? (
+              <>
+                <span aria-hidden className="text-ink-3">
+                  ·
+                </span>
+                <span lang="de" className="min-w-0 truncate font-normal">
+                  {text.title}
+                </span>
+              </>
+            ) : null}
+          </button>
+        ) : null}
         <ItemHeading
           variant="group"
           id={`item-${g.sequence}-label`}
@@ -797,36 +868,6 @@ export function ExamRunner({
     const sequence = at ? Number(at.dataset.question) : Number.NaN;
     if (Number.isInteger(sequence)) readingRef.current?.showFor(sequence);
   };
-
-  /** "Question 4", "Questions 4-6" or "Questions 1, 6" over a text of a part page. */
-  const captionOf = (sequences: readonly number[]): string | undefined => {
-    const c = questionsCaption(sequences.map(numberOf));
-    return !c ? undefined : c.kind === "one" ? t("question", { n: c.n }) : c.kind === "range" ? t("questionRange", { from: c.from, to: c.to }) : t("questionList", { list: c.list });
-  };
-
-  // A Teil reading part page: every text of the part (a text two sets share once), each named by its questions.
-  const readingTexts: ReadingText[] =
-    group && !listeningPage
-      ? (blocks ?? []).flatMap((b) => {
-          const its = blockItems(b);
-          const first = its[0];
-          if (first?.stimulus?.kind !== "READING") return [];
-          // A text-insertion item draws its gaps in the text, as on its own page.
-          const m = its.find((g) => g.content.kind === "MATCHING");
-          return [
-            {
-              key: String(first.sequence),
-              title: first.stimulus.title,
-              text: first.stimulus.text,
-              images: first.stimulus.images,
-              sequence: first.sequence,
-              sequences: its.map((g) => g.sequence),
-              caption: captionOf(its.map((g) => g.sequence)),
-              match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
-            },
-          ];
-        })
-      : [];
 
   return (
     <ImageSrcContext.Provider value={{ token, position: cur.position }}>
@@ -916,7 +957,8 @@ export function ExamRunner({
                             sequence={first.sequence}
                             stimulus={clip}
                             engine={engine}
-                            heading={b.listening ? t("listenHeading", b.listening) : t("listenHeadingPlain")}
+                            // Counted within the part (the section-wide count says nothing on one part's page).
+                            heading={t("partClipOf", { n: bi + 1, total: clipBlocks.length })}
                             gateKey={gateKey(token, cur.position, first.sequence)}
                             held={playingClip !== null && playingClip !== first.sequence}
                             onActiveChange={(active) => clipActive(first.sequence, active)}
@@ -950,7 +992,8 @@ export function ExamRunner({
                       stimulus={clip}
                       engine={engine}
                       note={t("listenGroupNote")}
-                      heading={listeningHeading}
+                      // A Teil part page of one recording: no section-wide count.
+                      heading={blocks ? t("listenHeadingPlain") : listeningHeading}
                       gateKey={gateKey(token, cur.position, members[0])}
                       onActiveChange={(active) => clipActive(members[0], active)}
                     />

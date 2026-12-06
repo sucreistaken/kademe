@@ -21,8 +21,8 @@ export function PartHeader({
   part: CandidatePart;
   prompt?: string;
   /**
-   * A Teil part page: every distinct instruction of its sets, each with the prompt of its first question (groups.ts
-   * `partInstructions`), shown once in order instead of `part.instruction` alone.
+   * The instructions to show instead of `part.instruction`, each with the prompt drawn under it. A Teil part page
+   * passes none: each set's instruction stands above its own first question there (groups.ts `instructionsAbove`).
    */
   instructions?: ReadonlyArray<{ instruction: string; prompt: string }>;
   className?: string;

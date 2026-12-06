@@ -75,8 +75,11 @@ export type ReadingText = {
   match?: PassageMatch;
 };
 
-/** What the page asks of the pane: bring the text of the question at `sequence` into view. */
-export type ReadingTextsHandle = { showFor: (sequence: number) => void };
+/**
+ * What the page asks of the pane: bring the text of the question at `sequence` into view. `asked`: the candidate asked
+ * for that text (its chip): it comes to the top even when part of it shows, and on a phone the page scrolls to it.
+ */
+export type ReadingTextsHandle = { showFor: (sequence: number, asked?: boolean) => void };
 
 /** The candidate is selecting text in the pane: a selection that starts or ends inside it. */
 function selectingIn(pane: HTMLElement): boolean {
@@ -111,21 +114,25 @@ function useFollow(
   useImperativeHandle(
     ref,
     () => ({
-      showFor(sequence: number) {
+      showFor(sequence: number, asked = false) {
         const pane = paneRef.current;
         const key = readingBlockOf(texts, sequence);
-        if (!pane || key === null || pointerDown.current || selectingIn(pane)) return;
-        const overflow = window.getComputedStyle(pane).overflowY;
-        if ((overflow !== "auto" && overflow !== "scroll") || pane.scrollHeight <= pane.clientHeight + 1) return;
+        if (!pane || key === null || (!asked && (pointerDown.current || selectingIn(pane)))) return;
         const block = [...pane.querySelectorAll<HTMLElement>("[data-reading-block]")].find((el) => el.dataset.readingBlock === key);
         if (!block) return;
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        const overflow = window.getComputedStyle(pane).overflowY;
+        if ((overflow !== "auto" && overflow !== "scroll") || pane.scrollHeight <= pane.clientHeight + 1) {
+          // Stacked (a phone): the page scrolls, and only when the candidate asked for the text.
+          if (asked) block.scrollIntoView({ block: "start", behavior });
+          return;
+        }
         const box = pane.getBoundingClientRect();
         const tools = pane.querySelector<HTMLElement>('[data-role="pane-toolbar"]')?.offsetHeight ?? 0;
         const view = { top: box.top + tools, bottom: box.bottom };
         const at = block.getBoundingClientRect();
-        if (blockInView({ top: at.top, bottom: at.bottom }, view)) return;
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        pane.scrollTo({ top: scrollTopFor(pane.scrollTop, { top: at.top, bottom: at.bottom }, view), behavior: still ? "auto" : "smooth" });
+        if (!asked && blockInView({ top: at.top, bottom: at.bottom }, view)) return;
+        pane.scrollTo({ top: scrollTopFor(pane.scrollTop, { top: at.top, bottom: at.bottom }, view), behavior });
       },
     }),
     [texts, paneRef, pointerDown],

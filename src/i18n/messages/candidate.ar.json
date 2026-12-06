@@ -374,6 +374,8 @@
     "listenOtherPlaying": "يُشغَّل الآن تسجيل آخر في هذه الصفحة. انتظر حتى ينتهي.",
     "listenHeading": "نص الاستماع {index} من {total}",
     "listenHeadingPlain": "نص الاستماع",
+    "partClipOf": "النص {n} من {total}",
+    "readingTextChip": "النص {n}",
     "listenGate": "يُرجى قراءة الأسئلة وخيارات الإجابة أولًا، ثم بدء الاستماع عند الاستعداد. يمكن تشغيل التسجيل {plays, plural, zero {{plays} مرة} one {مرة واحدة} two {مرتين} few {{plays} مرات} many {{plays} مرة} other {{plays} مرة}}.",
     "listenStart": "قرأت الأسئلة، بدء الاستماع",
     "listenPlaying": "قيد التشغيل",

@@ -374,6 +374,8 @@
     "listenOtherPlaying": "Se está reproduciendo otra grabación de esta página. Espere a que termine.",
     "listenHeading": "Texto de comprensión auditiva {index} de {total}",
     "listenHeadingPlain": "Texto de comprensión auditiva",
+    "partClipOf": "Texto {n} de {total}",
+    "readingTextChip": "Texto {n}",
     "listenGate": "{plays, plural, one {Primero lea las preguntas y las opciones de respuesta. Empiece a escuchar cuando esté listo/a. La grabación se puede reproducir # vez.} other {Primero lea las preguntas y las opciones de respuesta. Empiece a escuchar cuando esté listo/a. La grabación se puede reproducir # veces.}}",
     "listenStart": "He leído las preguntas, empezar a escuchar",
     "listenPlaying": "Reproduciendo",

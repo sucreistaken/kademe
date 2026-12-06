@@ -123,17 +123,35 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html.indexOf("Am Bahnhof")).toBeLessThan(html.indexOf("An der Post"));
     expect(html.indexOf("An der Post")).toBeLessThan(html.indexOf("Annas Tag"));
     expect(count(html, "Anna arbeitet viel.")).toBe(1);
-    expect(html).toContain(">Question 1<");
-    expect(html).toContain(">Question 2<");
-    expect(html).toContain(">Questions 3-4<");
+    // Each text numbered within the part, with the questions it belongs to.
+    expect(html).toContain(">Text 1 · Question 1<");
+    expect(html).toContain(">Text 2 · Question 2<");
+    expect(html).toContain(">Text 3 · Questions 3-4<");
     expect(html).toContain('<h3 lang="de" class="text-title text-ink mt-1">Am Bahnhof</h3>');
   });
 
-  it("names the part once and says each set's instruction once, above all four questions", () => {
+  it("names the part once at the top and says each set's instruction once, above that set's first question", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
+    expect(html.split('data-role="part-header"')[1].split("</div>")[0]).not.toContain(tfInstr);
     expect(count(html, tfInstr)).toBe(1);
     expect(count(html, mcInstr)).toBe(1);
     for (const n of [1, 2, 3, 4]) expect(html).toContain(`id="item-${n}"`);
+    // True/false over question 1; the choice set's own instruction between question 2 and question 3.
+    expect(html.indexOf(tfInstr)).toBeGreaterThan(html.indexOf('id="item-1"'));
+    expect(html.indexOf(tfInstr)).toBeLessThan(html.indexOf(">Question 1<", html.indexOf('id="item-1"')));
+    expect(html.indexOf(mcInstr)).toBeGreaterThan(html.indexOf('id="item-3"'));
+    expect(html.indexOf(mcInstr)).toBeLessThan(html.indexOf('id="item-4"'));
+  });
+
+  it("names the text of each run of questions in a chip that brings it into view", () => {
+    // Questions 1, 2 and 3-4 sit on texts 1, 2 and 3: three chips, the 4th question shares the 3rd's.
+    expect(count(html, 'data-role="text-chip"')).toBe(3);
+    const chip = (n: number) => html.split(`id="item-${n}"`)[1].split("</button>")[0];
+    expect(chip(1)).toContain("Text 1");
+    expect(chip(1)).toContain("Am Bahnhof");
+    expect(chip(3)).toContain("Text 3");
+    expect(chip(3)).toContain("Annas Tag");
+    expect(html.split('id="item-4"')[1].split('id="item-')[0]).not.toContain('data-role="text-chip"');
   });
 
   it("counts the page's questions in the top bar, numbered as in the section", () => {
@@ -151,15 +169,19 @@ describe("a Teil listening part with several recordings", () => {
   ];
   const html = render(
     state("LISTENING", items, 1, items, [
-      { sequences: [1], listening: { index: 1, total: 2 } },
-      { sequences: [2, 3], listening: { index: 2, total: 2 } },
+      // Recordings 3 and 4 of the section's 9: the page counts them within the part.
+      { sequences: [1], listening: { index: 3, total: 9 } },
+      { sequences: [2, 3], listening: { index: 4, total: 9 } },
     ]),
   );
 
   it("draws one block per recording, its own gate before it, its questions beside it", () => {
     expect(count(html, 'data-role="clip-block"')).toBe(2);
-    expect(html).toContain("Listening text 1 of 2");
-    expect(html).toContain("Listening text 2 of 2");
+    // Counted within the part, never the section-wide "Listening text 1 of 9".
+    expect(html).toContain(">Text 1 of 2<");
+    expect(html).toContain(">Text 2 of 2<");
+    expect(html).not.toContain("Listening text");
+    expect(html).not.toContain(" of 9");
     // Each recording keeps its own read-first gate (and so its own plays).
     expect(count(html, "I have read the questions, start listening")).toBe(2);
     const second = html.split('data-role="clip-block"')[2];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leavesGroup, memberRange, memberSequences, nextAfterGroup, partInstructions, prevBeforeGroup, questionsCaption } from "./groups";
+import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption, textRuns } from "./groups";
 
 describe("a Teil part page (one page per part)", () => {
   // B1 Lesen 3: a true/false set (questions 11-13) and a choice set (14-18) on one page.
@@ -30,22 +30,46 @@ describe("questionsCaption", () => {
   });
 });
 
-describe("partInstructions", () => {
-  const q = (prompt: string, instruction?: string) => ({ prompt, ...(instruction !== undefined ? { part: { instruction } } : {}) });
+describe("instructionsAbove", () => {
+  const q = (sequence: number, prompt: string, instruction?: string) => ({ sequence, prompt, ...(instruction !== undefined ? { part: { instruction } } : {}) });
 
-  it("gives one set's instruction once, with the prompt of its first question", () => {
-    expect(partInstructions([q("Richtig?", "Lesen Sie."), q("Richtig?", "Lesen Sie.")])).toEqual([{ instruction: "Lesen Sie.", prompt: "Richtig?" }]);
+  it("puts one set's instruction once, above its first question", () => {
+    expect([...instructionsAbove([q(3, "Richtig?", "Lesen Sie."), q(4, "Richtig?", "Lesen Sie.")])]).toEqual([[3, { instruction: "Lesen Sie.", prompt: "Richtig?" }]]);
   });
 
-  it("gives each set's own instruction once, in page order, when a part has two sets", () => {
-    expect(partInstructions([q("a", "Richtig oder falsch?"), q("b", "Wählen Sie a, b oder c."), q("c", "Richtig oder falsch?")])).toEqual([
-      { instruction: "Richtig oder falsch?", prompt: "a" },
-      { instruction: "Wählen Sie a, b oder c.", prompt: "b" },
+  it("puts each set's own instruction above that set's first question, in page order", () => {
+    // B1 Lesen 3 as served: a true/false set (questions 7-9), then a choice set (10-12).
+    const items = [q(7, "a", "Aufgaben 7 bis 9: Richtig oder falsch?"), q(8, "a", "Aufgaben 7 bis 9: Richtig oder falsch?"), q(10, "b", "Wählen Sie a, b oder c.")];
+    expect([...instructionsAbove(items)]).toEqual([
+      [7, { instruction: "Aufgaben 7 bis 9: Richtig oder falsch?", prompt: "a" }],
+      [10, { instruction: "Wählen Sie a, b oder c.", prompt: "b" }],
     ]);
   });
 
-  it("gives an empty instruction for questions without a part (the header leaves it out)", () => {
-    expect(partInstructions([q("x")])).toEqual([{ instruction: "", prompt: "x" }]);
+  it("says the instruction two halves of one task share once, and nothing for a question without one", () => {
+    const shared = "Zu jedem Text lösen Sie zwei Aufgaben.";
+    expect([...instructionsAbove([q(1, "R/F", shared), q(2, "abc", shared), q(3, "R/F", shared)]).keys()]).toEqual([1]);
+    expect(instructionsAbove([q(1, "x"), q(2, "y", "  ")]).size).toBe(0);
+  });
+});
+
+describe("textRuns", () => {
+  const texts = [{ sequences: [3] }, { sequences: [4, 5, 6] }, { sequences: [7, 9] }];
+  it("numbers the text over each run of questions sharing it, in page order", () => {
+    expect([...textRuns([3, 4, 5, 6, 7, 9], texts)]).toEqual([
+      [3, 1],
+      [4, 2],
+      [7, 3],
+    ]);
+  });
+
+  it("starts a new run when the page comes back to a text, and none for a question under no text", () => {
+    expect([...textRuns([4, 7, 5, 8, 9], texts)]).toEqual([
+      [4, 2],
+      [7, 3],
+      [5, 2],
+      [9, 3],
+    ]);
   });
 });
 

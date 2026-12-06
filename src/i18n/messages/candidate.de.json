@@ -374,6 +374,8 @@
     "listenOtherPlaying": "Eine andere Aufnahme auf dieser Seite läuft gerade. Warten Sie, bis sie zu Ende ist.",
     "listenHeading": "Hörtext {index} von {total}",
     "listenHeadingPlain": "Hörtext",
+    "partClipOf": "Text {n} von {total}",
+    "readingTextChip": "Text {n}",
     "listenGate": "{plays, plural, one {Lesen Sie zuerst die Fragen und die Antwortmöglichkeiten. Beginnen Sie mit dem Hören, wenn Sie bereit sind. Die Aufnahme kann # Mal abgespielt werden.} other {Lesen Sie zuerst die Fragen und die Antwortmöglichkeiten. Beginnen Sie mit dem Hören, wenn Sie bereit sind. Die Aufnahme kann # Mal abgespielt werden.}}",
     "listenStart": "Ich habe die Fragen gelesen, Hören starten",
     "listenPlaying": "Wiedergabe läuft",

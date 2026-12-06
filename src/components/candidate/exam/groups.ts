@@ -55,15 +55,38 @@ export function questionsCaption(numbers: readonly number[]): QuestionsCaption |
 }
 
 /**
- * The instructions a Teil part page shows once under the part's name: each distinct one, in page order, with the
- * prompt of the first question it stands over (so PartHeader can leave out one the prompt already says). One set: one
- * instruction; a part of two sets with different instructions: both.
+ * Where a Teil part page says each of its sets' instructions (lead 2026-12-07): directly above the first question
+ * that carries it, in page order, said once (two halves of one task share theirs). Keyed by that question's
+ * sequence, with its prompt (so the page can leave out an instruction the prompt already says). A question without an
+ * instruction gets none.
  */
-export function partInstructions<T extends { prompt: string; part?: { instruction: string } }>(items: readonly T[]): Array<{ instruction: string; prompt: string }> {
-  const out: Array<{ instruction: string; prompt: string }> = [];
+export function instructionsAbove<T extends { sequence: number; prompt: string; part?: { instruction: string } }>(
+  items: readonly T[],
+): Map<number, { instruction: string; prompt: string }> {
+  const out = new Map<number, { instruction: string; prompt: string }>();
+  const said = new Set<string>();
   for (const it of items) {
     const instruction = it.part?.instruction ?? "";
-    if (!out.some((o) => o.instruction === instruction)) out.push({ instruction, prompt: it.prompt });
+    if (!instruction.trim() || said.has(instruction)) continue;
+    said.add(instruction);
+    out.set(it.sequence, { instruction, prompt: it.prompt });
+  }
+  return out;
+}
+
+/**
+ * The text chips of a Teil reading part page (lead 2026-12-07): over each run of questions, in page order, that share
+ * one text, the number of that text within the part (1, 2, 3 as the pane shows them). Keyed by the run's first
+ * question. A question under no text starts no run.
+ */
+export function textRuns(order: readonly number[], texts: ReadonlyArray<{ sequences: readonly number[] }>): Map<number, number> {
+  const out = new Map<number, number>();
+  let previous: number | null = null;
+  for (const sequence of order) {
+    const index = texts.findIndex((x) => x.sequences.includes(sequence));
+    const n = index === -1 ? null : index + 1;
+    if (n !== null && n !== previous) out.set(sequence, n);
+    previous = n;
   }
   return out;
 }
