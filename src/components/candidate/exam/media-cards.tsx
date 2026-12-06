@@ -80,8 +80,23 @@ export function ListeningPlayerCard({
   );
 }
 
-/** Listening: "read the questions first", and the button that starts the recording. */
-export function ListeningGateCard({ title, playsLeft, onStart, press = false }: { title: string; playsLeft: number; onStart?: () => void; press?: boolean }) {
+/**
+ * Listening: "read the questions first", and the button that starts the recording. `held`: another recording on the
+ * same page is playing, so this one cannot start yet; the card says why.
+ */
+export function ListeningGateCard({
+  title,
+  playsLeft,
+  onStart,
+  press = false,
+  held = null,
+}: {
+  title: string;
+  playsLeft: number;
+  onStart?: () => void;
+  press?: boolean;
+  held?: string | null;
+}) {
   const t = useT("exam");
   return (
     <div className="rounded-[14px] border border-line bg-surface p-5">
@@ -91,9 +106,17 @@ export function ListeningGateCard({ title, playsLeft, onStart, press = false }: 
         </div>
       ) : null}
       <p className={cn("text-[15px] leading-[1.6] text-ink-2", title && "mt-3")}>{t("listenGate", { plays: playsLeft })}</p>
-      <button type="button" data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-4 h-12 w-full")}>
+      <button
+        type="button"
+        data-demo-press={press ? "" : undefined}
+        onClick={held ? undefined : onStart}
+        disabled={!!held}
+        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-4 h-12 w-full")}
+      >
+
         {t("listenStart")}
       </button>
+      {held ? <p className="mt-3 text-[13px] leading-[1.5] text-muted">{held}</p> : null}
     </div>
   );
 }

@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { introNeedsMixedPlaysRule, playsAllowed } from "./listening-plays";
+import { countPlay, introNeedsMixedPlaysRule, playsAllowed } from "./listening-plays";
+
+describe("countPlay", () => {
+  it("counts one play of a recording of its own, refusing past the limit", () => {
+    expect(countPlay({}, ["c1"], 2)).toEqual({ used: 1, plays: { c1: 1 } });
+    expect(countPlay({ c1: 1, x: 3 }, ["c1"], 2)).toEqual({ used: 2, plays: { c1: 2, x: 3 } });
+    expect(countPlay({ c1: 2 }, ["c1"], 2)).toBeNull();
+  });
+
+  it("counts a shared recording on every twin, from its most played one", () => {
+    expect(countPlay({}, ["m1", "t1"], 2)).toEqual({ used: 1, plays: { m1: 1, t1: 1 } });
+    // Played once through one twin before the page shared it: the next play is the second, on both.
+    expect(countPlay({ t1: 1 }, ["m1", "t1"], 2)).toEqual({ used: 2, plays: { m1: 2, t1: 2 } });
+    expect(countPlay({ m1: 0, t1: 2 }, ["m1", "t1"], 2)).toBeNull();
+    expect(countPlay({}, ["m1", "m1"], 1)).toEqual({ used: 1, plays: { m1: 1 } });
+  });
+});
 
 describe("playsAllowed", () => {
   it("uses the exam setting when the clip has no limit", () => {

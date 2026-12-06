@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { candidateJson } from "@/lib/candidate-safe";
-import { checkWrite, recordPlay } from "@/lib/exam-flow";
+import { checkWrite, recordPlay, twinRecordingsOf } from "@/lib/exam-flow";
 import { getStorage } from "@/lib/storage";
 import { conflict, readJson } from "@/lib/candidate-api";
 import { withExamCandidate } from "@/lib/exam-candidate-api";
@@ -19,7 +19,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     if (!check.ok) return conflict(ctx, check.code);
     const stimulus = check.response.itemSnapshot.stimulus;
     if (!stimulus || stimulus.section !== "LISTENING" || !stimulus.audioKey) return conflict(ctx, "NOT_LISTENING");
-    const played = await recordPlay(ctx, check.run, stimulus.id, stimulus.maxPlays);
+    // A recording a Teil part page shows once for two sets counts the play on each of them.
+    const twins = await twinRecordingsOf(check.run, check.response.sequence);
+    const played = await recordPlay(ctx, check.run, stimulus.id, stimulus.maxPlays, twins);
     if (!played.ok) return conflict(ctx, "PLAYS_EXHAUSTED");
     const url = await getStorage().getSignedUrl(stimulus.audioKey, 120);
     return candidateJson({

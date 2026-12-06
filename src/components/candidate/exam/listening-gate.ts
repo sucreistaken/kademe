@@ -36,12 +36,19 @@ export function markRevealed(storage: StorageLike | null, key: string): void {
 }
 
 /**
- * The player's play button: truly disabled ("off") only when no play is left.
+ * The player's play button: truly disabled ("off") when no play is left, or
+ * while another recording on the same page plays (`held`, one at a time).
  * While a clip loads or plays it is "busy": still focusable (aria-disabled, a
  * click does nothing), so the focus moved onto it from the gate's button, which
  * goes away on the click, is not dropped to the page.
  */
-export function playButtonMode(s: { state: "IDLE" | "LOADING" | "PLAYING" | "FAILED"; freeRetry: boolean; playsLeft: number }): "ready" | "busy" | "off" {
+export function playButtonMode(s: {
+  state: "IDLE" | "LOADING" | "PLAYING" | "FAILED";
+  freeRetry: boolean;
+  playsLeft: number;
+  held?: boolean;
+}): "ready" | "busy" | "off" {
   if (s.state === "LOADING" || s.state === "PLAYING") return "busy";
+  if (s.held) return "off";
   return !s.freeRetry && s.playsLeft <= 0 ? "off" : "ready";
 }

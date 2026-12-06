@@ -60,6 +60,7 @@ export function ListeningPlayer({
   note,
   heading,
   gateKey,
+  held = false,
 }: {
   token: string;
   sectionPosition: number;
@@ -75,6 +76,11 @@ export function ListeningPlayer({
   heading?: string;
   /** Turns on the read-first gate; the flag of this recording is kept under this key. */
   gateKey?: string;
+  /**
+   * Another recording on the same page is loading or playing (a Teil part page with several clips): this one cannot
+   * start, so only one recording plays at a time. It never stops a play already under way.
+   */
+  held?: boolean;
 }) {
   const t = useT("exam");
   const ti = useT("examItems");
@@ -231,7 +237,8 @@ export function ListeningPlayer({
   }
 
   const free = state === "FAILED" && canReuse;
-  const playMode = playButtonMode({ state, freeRetry: free, playsLeft });
+  const playMode = playButtonMode({ state, freeRetry: free, playsLeft, held });
+  const heldNote = held && !active ? t("listenOtherPlaying") : null;
   const label =
     state === "LOADING"
       ? ti("listenLoading")
@@ -263,11 +270,11 @@ export function ListeningPlayer({
       progress={progress}
       playsLeft={playsLeft}
       failure={state === "FAILED" && failure ? `${failureText}${free ? ` ${midway ? ti("listenFreeResume") : ti("listenFreeRetry")}` : ""}` : null}
-      note={note}
+      note={heldNote ?? note}
     />
   );
 
-  const gateCard = <ListeningGateCard title={stimulus.title} playsLeft={playsLeft} onStart={startListening} />;
+  const gateCard = <ListeningGateCard title={stimulus.title} playsLeft={playsLeft} onStart={startListening} held={heldNote} />;
 
   return (
     <div className={className}>

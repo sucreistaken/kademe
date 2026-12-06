@@ -24,7 +24,7 @@ import { finishSummaryParts } from "@/components/candidate/exam/finish-summary";
 import { entersByTyping } from "@/components/candidate/exam/typed-input";
 import { gateKey } from "@/components/candidate/exam/listening-gate";
 import { clearPending, readPending, sessionStore, writePending, type PendingAnswer } from "@/components/candidate/exam/pending-answer";
-import { leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup } from "@/components/candidate/exam/groups";
+import { leavesGroup, memberRange, memberSequences, nextAfterGroup, partInstructions, prevBeforeGroup, questionsCaption } from "@/components/candidate/exam/groups";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { StepFooter } from "@/components/visual/step-footer";
 import { useStepFocus } from "@/hooks/use-step-focus";
@@ -41,7 +41,7 @@ import { ErrorLine } from "@/components/candidate/exam/ErrorLine";
 import { ExamTopBar } from "@/components/candidate/exam/ExamTopBar";
 import { TutorialReplay } from "@/components/candidate/exam/tutorial/TutorialReplay";
 import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
-import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
+import { ReadingPane, ReadingTexts, type ReadingText } from "@/components/candidate/exam/ReadingPane";
 import { MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
@@ -87,6 +87,11 @@ function answersOf(c: CandidateState["current"]): Record<number, ItemAnswer> {
   return Object.fromEntries(shownItems(c).map((it) => [it.sequence, it.answer ?? {}]));
 }
 
+type ListeningStimulus = Extract<NonNullable<CandidateItem["stimulus"]>, { kind: "LISTENING" }>;
+
+/** The recording a question is asked under, or null. */
+const listeningOf = (it: CandidateItem | undefined | null): ListeningStimulus | null => (it?.stimulus?.kind === "LISTENING" ? it.stimulus : null);
+
 export function ExamRunner({
   token,
   initial,
@@ -118,6 +123,9 @@ export function ExamRunner({
   /** A move waiting for "leave anyway" while a recording still plays. */
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
   const audioActiveRef = useRef(false);
+  /** The recordings of the page that are loading or playing, by their first question; only one may play at a time. */
+  const activeClips = useRef(new Set<number>());
+  const [playingClip, setPlayingClip] = useState<number | null>(null);
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
   const busyRef = useRef(false);
@@ -268,8 +276,12 @@ export function ExamRunner({
     return () => engine?.suppressWarnings("warmup", false);
   }, [engine, inPractice]);
   const item = cur?.item ?? null;
-  /** More than one question under one recording: the group page (listening). */
+  /** Several questions on one page: a listening recording's, or a Teil part's (page-group.ts). */
   const group = cur?.group && item ? cur.group : null;
+  /** A Teil part page: its texts or recordings, each with its questions. Null on any other page. */
+  const blocks = group && cur?.blocks?.length ? cur.blocks : null;
+  /** The group page plays recordings (a listening testlet or a Hören part); else it reads texts (a Lesen part). */
+  const listeningPage = !!group && group.some((g) => listeningOf(g) !== null);
   const shown = shownItems(cur);
   const members = memberSequences(group, item?.sequence ?? 0);
   const listeningHeading = cur?.listening ? t("listenHeading", cur.listening) : t("listenHeadingPlain");
@@ -332,6 +344,18 @@ export function ExamRunner({
       pendingRef.current = null;
       clearPending(sessionStore(), token, p);
     }
+  }
+
+  /**
+   * A recording of the group page started or stopped (`clip`: its first question). The leave question asks while any
+   * one plays; the others cannot start meanwhile (`held`).
+   */
+  function clipActive(clip: number, active: boolean) {
+    if (active) activeClips.current.add(clip);
+    else activeClips.current.delete(clip);
+    audioActiveRef.current = activeClips.current.size > 0;
+    setPlayingClip(activeClips.current.size > 0 ? [...activeClips.current][0] : null);
+    if (!audioActiveRef.current) setLeave(null);
   }
 
   /** Runs `go`, or first asks (in the bottom bar, never a browser dialog) when a recording is still playing. */
@@ -713,6 +737,75 @@ export function ExamRunner({
               ? t("questionOf", { n: cur.answered + 1, total: cur.itemTotal })
               : t("question", { n: cur.answered + 1 });
 
+  /** The number a question of the group page is shown with: its place in the section (navigable) or after the answered ones. */
+  const numberOf = (sequence: number) => (nav ? sequence : cur.answered + Math.max(0, (group ?? []).findIndex((g) => g.sequence === sequence)) + 1);
+
+  /** A group page's questions under one text or recording, in order. */
+  const blockItems = (b: { sequences: number[] }) => (group ?? []).filter((g) => b.sequences.includes(g.sequence));
+  /** The page with several recordings: one block per recording, each with its player beside its questions. */
+  const clipBlocks = group && listeningPage && blocks && blocks.length > 1 ? blocks : null;
+  /** The questions in the order the page shows them: by recording on a page of several recordings, else in sequence. */
+  const pageOrder = clipBlocks ? clipBlocks.flatMap(blockItems) : (group ?? []);
+  /** A Teil part page says the part's name and each of its sets' instructions once, above all its questions. */
+  const groupHeader = (className: string) =>
+    group?.[0]?.part ? <PartHeader part={group[0].part} prompt={group[0].prompt} instructions={partInstructions(pageOrder)} className={className} /> : null;
+
+  /** One question of a group page: its heading (number, progress, mark) and the question itself. */
+  const groupQuestion = (g: CandidateItem, separated: boolean) => {
+    const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
+    return (
+      <section key={g.sequence} id={`item-${g.sequence}`} aria-labelledby={`item-${g.sequence}-label`} className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}>
+        <ItemHeading
+          variant="group"
+          id={`item-${g.sequence}-label`}
+          label={t("question", { n: numberOf(g.sequence) })}
+          progress={progressOf.get(g.sequence)}
+          headingRef={g.sequence === item?.sequence ? headingRef : undefined}
+          flagged={flaggedAt(g.sequence)}
+          flagBusy={busy}
+          onToggleFlag={nav ? () => void toggleFlag(g.sequence) : undefined}
+        />
+        <ItemView
+          key={g.sequence}
+          item={g}
+          answer={answers[g.sequence] ?? {}}
+          onChange={(a) => change(a, g.sequence)}
+          disabled={inputsOff}
+          hidePrompt={at > 0 && pageOrder[at - 1].prompt === g.prompt}
+        />
+      </section>
+    );
+  };
+
+  /** "Question 4", "Questions 4-6" or "Questions 1, 6" over a text of a part page. */
+  const captionOf = (sequences: readonly number[]): string | undefined => {
+    const c = questionsCaption(sequences.map(numberOf));
+    return !c ? undefined : c.kind === "one" ? t("question", { n: c.n }) : c.kind === "range" ? t("questionRange", { from: c.from, to: c.to }) : t("questionList", { list: c.list });
+  };
+
+  // A Teil reading part page: every text of the part (a text two sets share once), each named by its questions.
+  const readingTexts: ReadingText[] =
+    group && !listeningPage
+      ? (blocks ?? []).flatMap((b) => {
+          const its = blockItems(b);
+          const first = its[0];
+          if (first?.stimulus?.kind !== "READING") return [];
+          // A text-insertion item draws its gaps in the text, as on its own page.
+          const m = its.find((g) => g.content.kind === "MATCHING");
+          return [
+            {
+              key: String(first.sequence),
+              title: first.stimulus.title,
+              text: first.stimulus.text,
+              images: first.stimulus.images,
+              sequence: first.sequence,
+              caption: captionOf(its.map((g) => g.sequence)),
+              match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
+            },
+          ];
+        })
+      : [];
+
   return (
     <ImageSrcContext.Provider value={{ token, position: cur.position }}>
     <div className="relative">
@@ -776,60 +869,104 @@ export function ExamRunner({
           />
         ) : nav?.review ? (
           <ReviewScreen entries={entries} disabled={busy} onJump={(s) => goTo(s)} headingRef={headingRef} />
-        ) : group && item?.stimulus?.kind === "LISTENING" ? (
-          // One page per recording: the player stays in view on the left, all its questions are on the right.
+        ) : clipBlocks && item ? (
+          // A Teil listening part with several recordings: one block per recording, its player beside its questions (a
+          // recording two sets share once, with both sets' questions). Every player keeps its own plays and gate; only
+          // one plays at a time (`held`).
           <div className="mx-auto max-w-[1200px] px-7 pb-10 pt-8">
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-              <div className="lg:sticky lg:top-24">
-                <ListeningPlayer
-                  key={`group-${members[0]}`}
+            {groupHeader("max-w-[760px]")}
+            <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
+              {clipBlocks.map((b, bi) => {
+                const its = blockItems(b);
+                const first = its[0];
+                const clip = listeningOf(first);
+                if (!first) return null;
+                return (
+                  <div key={first.sequence} className={cn("grid gap-8 lg:grid-cols-2", bi > 0 && "mt-10 border-t border-line pt-10")} data-role="clip-block">
+                    {/* The player's own words (plays left, failures) are not part of the text the stem marks count in. */}
+                    <div data-notes-skip="" className="lg:sticky lg:top-24 lg:self-start">
+                      {clip ? (
+                        <>
+                          <ListeningPlayer
+                            key={`clip-${first.sequence}`}
+                            token={token}
+                            sectionPosition={cur.position}
+                            sequence={first.sequence}
+                            stimulus={clip}
+                            engine={engine}
+                            heading={b.listening ? t("listenHeading", b.listening) : t("listenHeadingPlain")}
+                            gateKey={gateKey(token, cur.position, first.sequence)}
+                            held={playingClip !== null && playingClip !== first.sequence}
+                            onActiveChange={(active) => clipActive(first.sequence, active)}
+                          />
+                          <StimulusImages sequence={first.sequence} images={clip.images} className="mt-4" />
+                        </>
+                      ) : null}
+                      <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}-${first.sequence}`} collapsible defaultOpen={false} />
+                    </div>
+                    <div className="flex flex-col gap-8">{its.map((g, i) => groupQuestion(g, i > 0))}</div>
+                  </div>
+                );
+              })}
+            </StemNotes>
+          </div>
+        ) : group && item && listeningPage ? (
+          // One page per recording: the player stays in view on the left, all its questions are on the right.
+          (() => {
+            // The group's copy of the question: on a Teil part page its plays left already count a shared recording's twins.
+            const holder = group.find((g) => g.sequence === item.sequence && listeningOf(g)) ?? group.find((g) => listeningOf(g)) ?? item;
+            const clip = listeningOf(holder)!;
+            return (
+              <div className="mx-auto max-w-[1200px] px-7 pb-10 pt-8">
+                <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+                  <div className="lg:sticky lg:top-24">
+                    <ListeningPlayer
+                      key={`group-${members[0]}`}
+                      token={token}
+                      sectionPosition={cur.position}
+                      sequence={holder.sequence}
+                      stimulus={clip}
+                      engine={engine}
+                      note={t("listenGroupNote")}
+                      heading={listeningHeading}
+                      gateKey={gateKey(token, cur.position, members[0])}
+                      onActiveChange={(active) => clipActive(members[0], active)}
+                    />
+                    <StimulusImages sequence={holder.sequence} images={clip.images} className="mt-4" />
+                    <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}`} />
+                  </div>
+                  <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
+                    <div className="flex flex-col gap-8">
+                      {groupHeader("-mb-3")}
+                      {group.map((g, idx) => groupQuestion(g, idx > 0))}
+                    </div>
+                  </StemNotes>
+                </div>
+              </div>
+            );
+          })()
+        ) : group && item ? (
+          // A Teil reading part: its text(s) stay in view on the left, the part's header once and all its questions on the right.
+          <div className={cn("mx-auto px-7 pb-10 pt-8", readingTexts.length > 0 ? "max-w-[1200px]" : "max-w-[760px]")}>
+            <MatchUiScope scope={members[0]} className={cn(readingTexts.length > 0 && "grid gap-8 lg:grid-cols-2")}>
+              {readingTexts.length === 1 ? (
+                <ReadingPane
+                  title={readingTexts[0].title}
+                  text={readingTexts[0].text}
+                  images={readingTexts[0].images}
+                  sequence={readingTexts[0].sequence}
                   token={token}
                   sectionPosition={cur.position}
-                  sequence={item.sequence}
-                  stimulus={item.stimulus}
-                  engine={engine}
-                  note={t("listenGroupNote")}
-                  heading={listeningHeading}
-                  gateKey={gateKey(token, cur.position, members[0])}
-                  onActiveChange={(active) => {
-                    audioActiveRef.current = active;
-                    if (!active) setLeave(null);
-                  }}
+                  match={readingTexts[0].match}
                 />
-                <StimulusImages sequence={item.sequence} images={item.stimulus.images} className="mt-4" />
-                <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}`} />
-              </div>
-              <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
+              ) : readingTexts.length > 1 ? (
+                <ReadingTexts texts={readingTexts} token={token} sectionPosition={cur.position} />
+              ) : null}
               <div className="flex flex-col gap-8">
-                {group[0].part ? <PartHeader part={group[0].part} prompt={group[0].prompt} className="-mb-3" /> : null}
-                {group.map((g, idx) => {
-                  const flagged = flaggedAt(g.sequence);
-                  return (
-                    <section key={g.sequence} id={`item-${g.sequence}`} aria-labelledby={`item-${g.sequence}-label`} className={cn("scroll-mt-24", idx > 0 && "border-t border-line pt-8")}>
-                      <ItemHeading
-                        variant="group"
-                        id={`item-${g.sequence}-label`}
-                        label={t("question", { n: nav ? g.sequence : cur.answered + idx + 1 })}
-                        progress={progressOf.get(g.sequence)}
-                        headingRef={g.sequence === item.sequence ? headingRef : undefined}
-                        flagged={flagged}
-                        flagBusy={busy}
-                        onToggleFlag={nav ? () => void toggleFlag(g.sequence) : undefined}
-                      />
-                      <ItemView
-                        key={g.sequence}
-                        item={g}
-                        answer={answers[g.sequence] ?? {}}
-                        onChange={(a) => change(a, g.sequence)}
-                        disabled={inputsOff}
-                        hidePrompt={idx > 0 && group[idx - 1].prompt === g.prompt}
-                      />
-                    </section>
-                  );
-                })}
+                {groupHeader("-mb-3")}
+                {group.map((g, idx) => groupQuestion(g, idx > 0))}
               </div>
-              </StemNotes>
-            </div>
+            </MatchUiScope>
           </div>
         ) : item ? (
           <div

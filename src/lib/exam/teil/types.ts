@@ -88,6 +88,11 @@ export type TeilItemTag = {
   setId: string;
   setKey: string;
   source: TeilSetSource;
+  /**
+   * The set's level, which names the part with `part` (a placement section serves one part id at two levels). Absent on
+   * snapshots served before it was written; the item's own level stands in then.
+   */
+  level?: TeilLevel;
   part: string;
   format: TeilFormat;
   title: string;

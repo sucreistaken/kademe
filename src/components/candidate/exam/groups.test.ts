@@ -1,5 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup } from "./groups";
+import { leavesGroup, memberRange, memberSequences, nextAfterGroup, partInstructions, prevBeforeGroup, questionsCaption } from "./groups";
+
+describe("a Teil part page (one page per part)", () => {
+  // B1 Lesen 3: a true/false set (questions 11-13) and a choice set (14-18) on one page.
+  const part = [11, 12, 13, 14, 15, 16, 17, 18];
+  const section = [...Array(18).keys()].map((i) => i + 1);
+
+  it("moves over the whole part: Back before its first question, Next after its last", () => {
+    expect(prevBeforeGroup(section, part)).toBe(10);
+    expect(nextAfterGroup(section, part)).toBeNull();
+    expect(nextAfterGroup([...section, 19], part)).toBe(19);
+    expect(memberRange(part)).toEqual({ from: 11, to: 18 });
+  });
+
+  it("stays on the page for a jump to any of its questions, and leaves it for another part or the review", () => {
+    expect(leavesGroup(part, 14)).toBe(false);
+    expect(leavesGroup(part, 10)).toBe(true);
+    expect(leavesGroup(part, "REVIEW")).toBe(true);
+  });
+});
+
+describe("questionsCaption", () => {
+  it("names one question, a run of questions, or a list when two sets share a text", () => {
+    expect(questionsCaption([6])).toEqual({ kind: "one", n: 6 });
+    expect(questionsCaption([5, 3, 4])).toEqual({ kind: "range", from: 3, to: 5 });
+    expect(questionsCaption([6, 1])).toEqual({ kind: "list", list: "1, 6" });
+    expect(questionsCaption([2, 2])).toEqual({ kind: "one", n: 2 });
+    expect(questionsCaption([])).toBeNull();
+  });
+});
+
+describe("partInstructions", () => {
+  const q = (prompt: string, instruction?: string) => ({ prompt, ...(instruction !== undefined ? { part: { instruction } } : {}) });
+
+  it("gives one set's instruction once, with the prompt of its first question", () => {
+    expect(partInstructions([q("Richtig?", "Lesen Sie."), q("Richtig?", "Lesen Sie.")])).toEqual([{ instruction: "Lesen Sie.", prompt: "Richtig?" }]);
+  });
+
+  it("gives each set's own instruction once, in page order, when a part has two sets", () => {
+    expect(partInstructions([q("a", "Richtig oder falsch?"), q("b", "Wählen Sie a, b oder c."), q("c", "Richtig oder falsch?")])).toEqual([
+      { instruction: "Richtig oder falsch?", prompt: "a" },
+      { instruction: "Wählen Sie a, b oder c.", prompt: "b" },
+    ]);
+  });
+
+  it("gives an empty instruction for questions without a part (the header leaves it out)", () => {
+    expect(partInstructions([q("x")])).toEqual([{ instruction: "", prompt: "x" }]);
+  });
+});
 
 const seqs = [1, 2, 3, 4, 5, 6, 7, 8];
 

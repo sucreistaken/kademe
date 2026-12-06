@@ -47,7 +47,7 @@ import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
 import type { TeilItemTag, TeilLevel, TeilPlanRow } from "@/lib/exam/teil/types";
-import { playsAllowed } from "@/lib/exam/listening-plays";
+import { countPlay, playsAllowed } from "@/lib/exam/listening-plays";
 import { drawFormatOf } from "@/lib/exam/item-format";
 import { hasAnswer, scoreItem } from "@/lib/exam/item-scoring";
 import { examDateOf, studentSheetDate } from "@/lib/exam/sheet-date";
@@ -68,6 +68,7 @@ import {
   type NavEntry,
   type NavTarget,
 } from "@/lib/exam/navigation";
+import { pageBlocks, pageGroupOf, recordingRows, sharesPage, twinStimulusIds, type PageBlock } from "@/lib/exam/page-group";
 import { poolPosteriors, studentWaitingFor } from "@/lib/exam/result";
 import { makePresentation, toCandidateItem, unalias, type CandidateItem } from "@/lib/exam/safe";
 import {
@@ -267,11 +268,16 @@ export type CandidateState = {
     /** Null on the review step of a navigable section. */
     item: CandidateItem | null;
     /**
-     * A listening recording is shown with all its questions at once: every item
-     * of that recording in this section, in order, `item` among them. Null for
-     * any other item. One-way sections list only the testlet's open items.
+     * The questions shown on one page with `item`, in order, `item` among them (page-group.ts): every question of a
+     * Teil exam's reading or listening part (all its drawn sets), else every question of one listening recording. Null
+     * for any other item. One-way sections list only the page's open items.
      */
     group: CandidateItem[] | null;
+    /**
+     * A Teil part page: its texts or recordings in order (one two sets share once), each with the sequences of its
+     * questions (and a recording's place among the section's recordings). Absent or null on every other page.
+     */
+    blocks?: PageBlock[] | null;
     /**
      * Which recording of the section the listening page shows ("text 2 of 3").
      * Null off a listening page, and in one-way sections, where the number of
@@ -452,6 +458,7 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
             itemTotal: null,
             item: null,
             group: null,
+            blocks: null,
             listening: null,
             nav: null,
           },
@@ -482,6 +489,7 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
             itemTotal: view.entries.length,
             item: view.item,
             group: view.group,
+            blocks: view.blocks,
             listening: view.listening,
             nav: { entries: view.entries, review: view.review },
           },
@@ -498,6 +506,7 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
     }
     [run] = await db.select().from(sectionRuns).where(eq(sectionRuns.id, run.id));
     const answered = await countAnswered(run.id);
+    const page = await pageGroup(ctx, run.id, item.sequence, true);
     return inSitting(
       {
         ...base,
@@ -512,7 +521,8 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
           answered,
           itemTotal: run.itemPlan ? run.itemPlan.length : null,
           item,
-          group: await listeningGroup(ctx, run.id, item.sequence, true),
+          group: page.group,
+          blocks: page.blocks,
           listening: null,
           nav: null,
         },
@@ -1047,6 +1057,7 @@ export async function buildSnapshot(itemId: string, x: Executor = db, teil: Teil
           setId: item.teilSetId,
           setKey: set.key,
           source: set.source,
+          level: set.level as TeilLevel,
           part: set.part,
           format: set.format as TeilItemTag["format"],
           title: set.title,
@@ -1233,6 +1244,7 @@ async function navigableView(
   entries: NavEntry[];
   item: CandidateItem | null;
   group: CandidateItem[] | null;
+  blocks: PageBlock[] | null;
   listening: ListeningPosition | null;
   review: boolean;
 } | null> {
@@ -1250,35 +1262,67 @@ async function navigableView(
     rows.map((r) => ({ sequence: r.sequence, content: r.snapshot.content, answer: r.answer ?? null, flagged: r.flagged, part: r.snapshot.teil?.candidateLabel ?? r.snapshot.teil?.part })),
   );
   const item = run.navReview ? null : await candidateItemFor(ctx, rows.find((r) => r.sequence === sequence)!.id);
-  const group = item ? await listeningGroup(ctx, runId, item.sequence, false) : null;
-  const anchor = rows.find((r) => r.sequence === sequence)?.snapshot;
-  const listening =
-    group && anchor
-      ? listeningPosition(
-          rows.map((r) => ({ sequence: r.sequence, stimulusId: r.snapshot.stimulusId, listening: r.snapshot.stimulus?.section === "LISTENING" })),
-          anchor.stimulusId,
-        )
-      : null;
-  return { entries, item, group, listening, review: run.navReview };
+  const page = item ? await pageGroup(ctx, runId, item.sequence, false) : { group: null, blocks: null };
+  const listening = page.group ? recordingPosition(rows, sequence) : null;
+  return { entries, item, group: page.group, blocks: page.blocks, listening, review: run.navReview };
 }
 
-/**
- * The questions that share the listening recording of the item at `sequence`
- * (itself included), in order, for the one-page-per-recording screen. Null when
- * that item has no listening stimulus. `openOnly` (one-way sections) leaves out
- * items already closed. Every item goes through `candidateItemFor`.
- */
-async function listeningGroup(ctx: ExamCandidateContext, runId: string, sequence: number, openOnly: boolean): Promise<CandidateItem[] | null> {
+/** Where the recording of the item at `sequence` sits among the run's recordings (a twin of a part page counts once). */
+function recordingPosition(rows: ReadonlyArray<{ sequence: number; snapshot: ItemSnapshot }>, sequence: number): ListeningPosition | null {
+  const recordings = recordingRows(rows);
+  return listeningPosition(recordings, recordings.find((r) => r.sequence === sequence)?.stimulusId ?? null);
+}
+
+/** A run's served items as the page grouping reads them (page-group.ts). */
+async function pageRows(runId: string) {
   const rows = await db
     .select({ id: itemResponses.id, sequence: itemResponses.sequence, snapshot: itemResponses.itemSnapshot, answeredAt: itemResponses.answeredAt, notReached: itemResponses.notReached })
     .from(itemResponses)
     .where(eq(itemResponses.sectionRunId, runId))
     .orderBy(asc(itemResponses.sequence));
-  const anchor = rows.find((r) => r.sequence === sequence);
-  const stimulusId = anchor?.snapshot.stimulusId;
-  if (!anchor || !stimulusId || anchor.snapshot.stimulus?.section !== "LISTENING") return null;
-  const members = rows.filter((r) => r.snapshot.stimulusId === stimulusId && (!openOnly || (!r.answeredAt && !r.notReached)));
-  return Promise.all(members.map((r) => candidateItemFor(ctx, r.id)));
+  return rows.map((r) => ({ ...r, open: !r.answeredAt && !r.notReached }));
+}
+
+/**
+ * The questions on one page with the item at `sequence` (itself included), in order (page-group.ts): a Teil exam's
+ * reading or listening part (every set drawn for it), else one listening recording. `group` is null when the item has
+ * a page of its own. `blocks` splits a Teil part page by its texts or recordings, a text or recording two sets share
+ * (twins) once; a recording's place among the section's recordings is given only where the whole plan is served (not
+ * `openOnly`). A shared recording shows the plays left of its most played twin (a play counts on every twin,
+ * `recordPlay`). `openOnly` (one-way sections) leaves out items already closed. Every item goes through
+ * `candidateItemFor`.
+ */
+async function pageGroup(
+  ctx: ExamCandidateContext,
+  runId: string,
+  sequence: number,
+  openOnly: boolean,
+): Promise<{ group: CandidateItem[] | null; blocks: PageBlock[] | null }> {
+  const rows = await pageRows(runId);
+  const page = pageGroupOf(rows, sequence, openOnly);
+  if (!page) return { group: null, blocks: null };
+  const group = await Promise.all(page.members.map((r) => candidateItemFor(ctx, r.id)));
+  if (!page.teilPart) return { group, blocks: null };
+  const parts = pageBlocks(page.members);
+  for (const b of parts) {
+    if (b.stimulusIds.length < 2) continue;
+    const shared = group.filter((g) => b.members.some((m) => m.sequence === g.sequence));
+    const left = Math.min(...shared.map((g) => (g.stimulus?.kind === "LISTENING" ? g.stimulus.playsLeft : Infinity)));
+    for (const g of shared) if (g.stimulus?.kind === "LISTENING" && Number.isFinite(left)) g.stimulus = { ...g.stimulus, playsLeft: left };
+  }
+  const blocks = parts.map((b) => ({
+    sequences: b.members.map((m) => m.sequence),
+    listening: !openOnly && b.members[0].snapshot.stimulus?.section === "LISTENING" ? recordingPosition(rows, b.members[0].sequence) : null,
+  }));
+  return { group, blocks };
+}
+
+/**
+ * The other ids of the recording a play of the item at `sequence` is for, when its Teil part page shows that recording
+ * once for two sets (page-group.ts, twins); empty for any other item.
+ */
+export async function twinRecordingsOf(run: SectionRun, sequence: number): Promise<string[]> {
+  return twinStimulusIds(await pageRows(run.id), sequence, !run.navigable);
 }
 
 export async function candidateItemFor(ctx: ExamCandidateContext, responseId: string): Promise<CandidateItem> {
@@ -1358,9 +1402,8 @@ export async function checkItem(run: SectionRun, sequence: unknown): Promise<Wri
       .orderBy(asc(itemResponses.sequence))
       .limit(1);
     firstOpen = row?.sequence ?? null;
-    // A listening testlet is answered together: its other open items share the first one's turn.
-    const recording = row?.snapshot.stimulusId;
-    sharesTestlet = !!recording && row.snapshot.stimulus?.section === "LISTENING" && response?.itemSnapshot.stimulusId === recording;
+    // A page is answered together (a listening testlet, a Teil set): its other open items share the first one's turn.
+    sharesTestlet = !!row && !!response && sharesPage(row.snapshot, response.itemSnapshot);
   }
   if (!response || !canWrite({ navigable: run.navigable, target: navTarget(response), firstOpen, sharesTestlet })) return { ok: false, code: "ITEM_MISMATCH" };
   return { ok: true, run, response };
@@ -1731,22 +1774,24 @@ export async function recordSecondSittingCheck(attemptId: string) {
     .where(and(eq(attempts.id, attemptId), isNull(attempts.secondSittingCheckedAt)));
 }
 
-/** Records one more play of a listening clip, refusing past the limit. */
+/**
+ * Records one more play of a listening clip, refusing past the limit. `twins`: the other ids of the same recording
+ * when a Teil part page plays it once for two sets (`twinRecordingsOf`): the clip counts as played as often as its
+ * most played twin, and the play counts on every one of them.
+ */
 export async function recordPlay(
   ctx: ExamCandidateContext,
   run: typeof sectionRuns.$inferSelect,
   stimulusId: string,
   clipMax?: number | null,
+  twins: readonly string[] = [],
 ): Promise<{ ok: true; playsUsed: number; playsAllowed: number } | { ok: false }> {
   const max = playsAllowed(ctx.assessment.config.listening.maxPlays, clipMax);
   return db.transaction(async (tx) => {
     const [locked] = await tx.select().from(sectionRuns).where(eq(sectionRuns.id, run.id)).for("update");
-    const used = locked.stimulusPlays[stimulusId] ?? 0;
-    if (used >= max) return { ok: false as const };
-    await tx
-      .update(sectionRuns)
-      .set({ stimulusPlays: { ...locked.stimulusPlays, [stimulusId]: used + 1 } })
-      .where(eq(sectionRuns.id, run.id));
-    return { ok: true as const, playsUsed: used + 1, playsAllowed: max };
+    const play = countPlay(locked.stimulusPlays, [stimulusId, ...twins], max);
+    if (!play) return { ok: false as const };
+    await tx.update(sectionRuns).set({ stimulusPlays: play.plays }).where(eq(sectionRuns.id, run.id));
+    return { ok: true as const, playsUsed: play.used, playsAllowed: max };
   });
 }

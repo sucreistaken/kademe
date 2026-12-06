@@ -273,13 +273,14 @@ describe("buildSnapshot", () => {
   });
   const b2 = () => freezeTeil("VERIFICATION", "B2", ALL);
 
-  it("tags a Teil item with its set and gives a B2 H1 clip without its own limit the part's one play", async () => {
+  it("tags a Teil item with its set (and the set's level, which names its part) and gives a B2 H1 clip without its own limit the part's one play", async () => {
     fake.results = [[{ item: item(), stimulus: stimulus(), set: teilSet() }]];
     const snap = await buildSnapshot("i1", undefined, b2());
     expect(snap.teil).toEqual({
       setId: "set1",
       setKey: "publisher/example/b2-h1",
       source: "PUBLISHER",
+      level: "B2",
       part: "H1",
       format: "MC3",
       title: "Hören, Teil 1",

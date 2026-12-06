@@ -1,0 +1,201 @@
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, refresh: () => undefined }) }));
+
+import { CandidateIntl } from "@/components/candidate/Intl";
+import type { CandidateState } from "@/lib/exam-flow";
+import { mulberry32 } from "@/lib/exam/adaptive";
+import { navEntries } from "@/lib/exam/navigation";
+import { makePresentation, toCandidateItem, type CandidateItem } from "@/lib/exam/safe";
+import type { TeilItemTag } from "@/lib/exam/teil/types";
+import type { ItemContent, ItemKey, ItemSnapshot, Section, StimulusSnapshot } from "@/lib/exam/types";
+import { PRESETS } from "@/lib/proctor/policy";
+import { ExamRunner } from "./ExamRunner";
+
+/*
+ * One page per Teil part (owner 2026-12-07), rendered with the real dictionaries through the exam screen itself. Every
+ * text is invented.
+ */
+
+const TF: ItemContent = { kind: "TFNG", twoWay: true, statements: [{ id: "s1", text: "Die Aussage stimmt." }] };
+const MC: ItemContent = { kind: "CHOICE", options: [{ id: "a", text: "eins" }, { id: "b", text: "zwei" }, { id: "c", text: "drei" }] };
+
+const tag = (setId: string, part: string, instruction: string): TeilItemTag => ({
+  setId,
+  setKey: `k/${setId}`,
+  source: "SCHOOL",
+  level: "B1",
+  part,
+  format: "TF",
+  title: "",
+  instruction,
+  order: 0,
+});
+
+const stimulus = (id: string, section: "READING" | "LISTENING", title: string, body: string): StimulusSnapshot => ({
+  id,
+  section,
+  level: "B1",
+  title,
+  body,
+  audioKey: section === "LISTENING" ? `audio/${id}.mp3` : null,
+  audioDurationMs: 30_000,
+});
+
+function item(sequence: number, section: Section, o: { content: ItemContent; prompt: string; stimulus: StimulusSnapshot | null; teil?: TeilItemTag }): CandidateItem {
+  const snap: ItemSnapshot = {
+    id: `i${sequence}`,
+    section,
+    level: "B1",
+    difficulty: 0,
+    type: o.content.kind === "TFNG" ? "TRUE_FALSE_NG" : "SINGLE_CHOICE",
+    skillTag: "x",
+    stimulusId: o.stimulus?.id ?? null,
+    orderInStimulus: 0,
+    prompt: o.prompt,
+    content: o.content,
+    key: (o.content.kind === "TFNG" ? { kind: "TFNG", answers: { s1: "R" } } : { kind: "CHOICE", correct: ["a"] }) as ItemKey,
+    rubric: null,
+    points: 1,
+    stimulus: o.stimulus,
+    ...(o.teil ? { teil: o.teil } : {}),
+  };
+  return toCandidateItem(snap, makePresentation(snap, mulberry32(3)), null, sequence, { maxPlays: 2 });
+}
+
+function state(section: Section, items: CandidateItem[], anchor: number, group: CandidateItem[] | null, blocks: CandidateState["current"] extends infer C ? (C extends { blocks?: infer B } ? B : never) : never): CandidateState {
+  return {
+    step: "ITEM",
+    examName: "Teil",
+    orgName: "Schule",
+    mode: "LEVEL_VERIFICATION",
+    claimedLevel: "B1",
+    estimatedMinutes: 60,
+    expiresAt: "2026-12-31T00:00:00.000Z",
+    sections: [{ section, position: 1, minutes: 30, itemsLabel: "3", navigable: true, textOnly: false, textKinds: [], done: false }],
+    proctoring: { ...PRESETS.OFF },
+    maxPlays: 2,
+    current: {
+      section,
+      position: 1,
+      total: 1,
+      serverNow: "2026-12-07T10:00:00.000Z",
+      deadlineAt: null,
+      remainingMs: null,
+      answered: 0,
+      itemTotal: items.length,
+      item: items.find((i) => i.sequence === anchor)!,
+      group,
+      blocks,
+      listening: null,
+      nav: { entries: navEntries(items.map((i) => ({ sequence: i.sequence, content: i.content, answer: null, flagged: false, part: "L3" }))), review: false },
+    },
+  };
+}
+
+const render = (s: CandidateState) =>
+  renderToStaticMarkup(createElement(CandidateIntl, { locale: "en", timeZone: "UTC" } as ComponentProps<typeof CandidateIntl>, createElement(ExamRunner, { token: "tok", initial: s })));
+
+const count = (html: string, needle: string) => html.split(needle).length - 1;
+
+describe("a Teil reading part of two sets on one page", () => {
+  // B1 Lesen 3: a true/false set over two short texts, then a choice set over one text.
+  const tfInstr = "Lesen Sie die Texte. Richtig oder falsch?";
+  const mcInstr = "Lesen Sie den Text. Wählen Sie a, b oder c.";
+  const items = [
+    item(1, "READING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("t1", "READING", "Am Bahnhof", "Rauchen ist verboten."), teil: tag("S1", "L3", tfInstr) }),
+    item(2, "READING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("t2", "READING", "An der Post", "Geöffnet bis 18 Uhr."), teil: tag("S1", "L3", tfInstr) }),
+    item(3, "READING", { content: MC, prompt: "Was macht Anna?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel."), teil: tag("S2", "L3", mcInstr) }),
+    item(4, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel."), teil: tag("S2", "L3", mcInstr) }),
+  ];
+  const html = render(
+    state("READING", items, 3, items, [
+      { sequences: [1], listening: null },
+      { sequences: [2], listening: null },
+      { sequences: [3, 4], listening: null },
+    ]),
+  );
+
+  it("shows every text once, in order, each under its small title and the questions it belongs to", () => {
+    expect(count(html, 'data-role="reading-texts"')).toBe(1);
+    expect(html.indexOf("Am Bahnhof")).toBeLessThan(html.indexOf("An der Post"));
+    expect(html.indexOf("An der Post")).toBeLessThan(html.indexOf("Annas Tag"));
+    expect(count(html, "Anna arbeitet viel.")).toBe(1);
+    expect(html).toContain(">Question 1<");
+    expect(html).toContain(">Question 2<");
+    expect(html).toContain(">Questions 3-4<");
+    expect(html).toContain('<h3 lang="de" class="text-title text-ink mt-1">Am Bahnhof</h3>');
+  });
+
+  it("names the part once and says each set's instruction once, above all four questions", () => {
+    expect(count(html, 'data-role="part-header"')).toBe(1);
+    expect(count(html, tfInstr)).toBe(1);
+    expect(count(html, mcInstr)).toBe(1);
+    for (const n of [1, 2, 3, 4]) expect(html).toContain(`id="item-${n}"`);
+  });
+
+  it("counts the page's questions in the top bar, numbered as in the section", () => {
+    expect(html).toContain("Questions 1-4 of 4");
+    expect(html).toContain(">Question 4<");
+  });
+});
+
+describe("a Teil listening part with several recordings", () => {
+  const instr = "Sie hören fünf kurze Texte. Richtig oder falsch?";
+  const items = [
+    item(1, "LISTENING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo."), teil: tag("H", "H1", instr) }),
+    item(2, "LISTENING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("c2", "LISTENING", "Text 2", "B: Tschüss."), teil: tag("H", "H1", instr) }),
+    item(3, "LISTENING", { content: MC, prompt: "Wohin fährt er?", stimulus: stimulus("c2", "LISTENING", "Text 2", "B: Tschüss."), teil: tag("H", "H1", instr) }),
+  ];
+  const html = render(
+    state("LISTENING", items, 1, items, [
+      { sequences: [1], listening: { index: 1, total: 2 } },
+      { sequences: [2, 3], listening: { index: 2, total: 2 } },
+    ]),
+  );
+
+  it("draws one block per recording, its own gate before it, its questions beside it", () => {
+    expect(count(html, 'data-role="clip-block"')).toBe(2);
+    expect(html).toContain("Listening text 1 of 2");
+    expect(html).toContain("Listening text 2 of 2");
+    // Each recording keeps its own read-first gate (and so its own plays).
+    expect(count(html, "I have read the questions, start listening")).toBe(2);
+    const second = html.split('data-role="clip-block"')[2];
+    expect(second).toContain('id="item-2"');
+    expect(second).toContain('id="item-3"');
+    expect(second).not.toContain('id="item-1"');
+  });
+
+  it("names the part once with its instruction", () => {
+    expect(count(html, 'data-role="part-header"')).toBe(1);
+    expect(count(html, instr)).toBe(1);
+    expect(html).toContain("Questions 1-3 of 3");
+  });
+});
+
+describe("pages outside a Teil part stay as they were", () => {
+  it("a reading question of an exam without parts is its own page with its text beside it", () => {
+    const items = [
+      item(1, "READING", { content: MC, prompt: "Was macht Anna?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
+      item(2, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
+    ];
+    const html = render(state("READING", items, 2, null, null));
+    expect(html).toContain("Question 2 of 2");
+    expect(html).not.toContain('data-role="reading-texts"');
+    expect(html).not.toContain('id="item-1"');
+    expect(html).toContain("Annas Tag");
+  });
+
+  it("a recording with its questions keeps the one-recording page (one player on the left)", () => {
+    const items = [
+      item(1, "LISTENING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),
+      item(2, "LISTENING", { content: MC, prompt: "Wohin?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),
+    ];
+    const html = render(state("LISTENING", items, 1, items, null));
+    expect(count(html, "I have read the questions, start listening")).toBe(1);
+    expect(html).not.toContain('data-role="clip-block"');
+    expect(html).toContain("Questions 1-2 of 2");
+  });
+});

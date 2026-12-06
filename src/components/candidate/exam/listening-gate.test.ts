@@ -73,4 +73,11 @@ describe("playButtonMode", () => {
     expect(playButtonMode({ state: "FAILED", freeRetry: true, playsLeft: 0 })).toBe("ready");
     expect(playButtonMode({ state: "IDLE", freeRetry: false, playsLeft: 2 })).toBe("ready");
   });
+
+  it("is off while another recording of the page plays, even with plays or a free retry left; its own play stays busy", () => {
+    expect(playButtonMode({ state: "IDLE", freeRetry: false, playsLeft: 2, held: true })).toBe("off");
+    expect(playButtonMode({ state: "FAILED", freeRetry: true, playsLeft: 0, held: true })).toBe("off");
+    expect(playButtonMode({ state: "PLAYING", freeRetry: false, playsLeft: 1, held: true })).toBe("busy");
+    expect(playButtonMode({ state: "IDLE", freeRetry: false, playsLeft: 2, held: false })).toBe("ready");
+  });
 });

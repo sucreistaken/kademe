@@ -14,6 +14,18 @@ export function playsAllowed(examMax: number, clipMax: number | null | undefined
 }
 
 /**
+ * One more play of a recording, counted on each of its ids: the recording itself and its twins (a Teil part page plays
+ * a recording two sets share once, page-group.ts). It has been played as often as its most played id; past `max` the
+ * play is refused (null). Returns the play's number and the section run's new counts.
+ */
+export function countPlay(plays: Readonly<Record<string, number>>, ids: readonly string[], max: number): { used: number; plays: Record<string, number> } | null {
+  const own = [...new Set(ids)];
+  const before = Math.max(0, ...own.map((id) => plays[id] ?? 0));
+  if (before >= max) return null;
+  return { used: before + 1, plays: { ...plays, ...Object.fromEntries(own.map((id) => [id, before + 1])) } };
+}
+
+/**
  * Whether the listening section intro must stop promising the exam-wide number
  * for every recording. Only clips of B2 and above can play once (A1-B1 clips
  * never do), so the hint is shown when the exam setting is above 1 and the
