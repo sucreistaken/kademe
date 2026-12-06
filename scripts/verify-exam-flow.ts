@@ -1883,7 +1883,7 @@ async function verifyTeil(levels: TeilLevel[], forced: TeilSkill[] | null, paths
     for (const item of shownItems) {
       const snap = snapAt.get(`${item.section}#${item.sequence}`);
       if (!snap?.teil) continue;
-      if (item.part?.id !== snap.teil.part || !item.part.label || item.part.title !== snap.teil.title) payloadFaults.push(`part of ${item.section} ${item.sequence}`);
+      if (item.part?.id !== snap.teil.part || !item.part.label || item.part.title !== "") payloadFaults.push(`part of ${item.section} ${item.sequence}`);
       if (snap.skillTag === FORM_SKILL_TAG) {
         seenKinds.add("form");
         if (!(item.content.kind === "GAP" && item.content.layout === "FORM")) payloadFaults.push(`form layout ${item.sequence}`);
