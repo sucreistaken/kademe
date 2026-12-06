@@ -110,6 +110,36 @@ describe("passageBlocks", () => {
   });
 });
 
+describe("passageBlocks with lowercase labels (publisher books)", () => {
+  const cardMarkers = (body: string, title = "T") =>
+    passageBlocks(body, title).map((b) => (b.kind === "card" ? b.marker : "text"));
+
+  it("splits 'Anzeige a' ... 'Anzeige e' and keeps the example block as text", () => {
+    const body = "Beispiel\n0 Ben mag Sport. Anzeige: e\n\nAnzeige a\nSchmuck-AG\nEins.\n\nAnzeige b\nYoga-AG\nZwei.\n\nAnzeige c\nChor\nDrei.";
+    expect(cardMarkers(body)).toEqual(["text", "a", "b", "c"]);
+    const cards = passageBlocks(body, "T");
+    expect(cards[1]).toEqual({ kind: "card", heading: "Anzeige a", lines: ["Schmuck-AG", "Eins."], marker: "a", title: null });
+  });
+
+  it("splits a lone letter and a letter with its title on the same line", () => {
+    expect(cardMarkers("a\nEins.\n\nb\nZwei.\n\nc\nDrei.")).toEqual(["a", "b", "c"]);
+    const named = passageBlocks("Intro:\n\na Holger\nEins.\n\nb Karin, Berlin\nZwei.\n\nc Jan\nDrei.", "T");
+    expect(named.map((b) => (b.kind === "card" ? `${b.marker}:${b.title}` : "text"))).toEqual(["text", "a:Holger", "b:Karin, Berlin", "c:Jan"]);
+  });
+
+  it("does not split fewer than three parts, a broken sequence or ordinary prose", () => {
+    expect(cardMarkers("Anzeige a\nEins.\n\nAnzeige b\nZwei.")).toEqual(["text", "text"]);
+    expect(cardMarkers("a\nEins.\n\nc\nZwei.\n\nd\nDrei.")).toEqual(["text", "text", "text"]);
+    expect(cardMarkers("b\nEins.\n\nc\nZwei.\n\nd\nDrei.")).toEqual(["text", "text", "text"]);
+    expect(cardMarkers("a Haus ist gross.\n\nWir gehen.\n\nb Dann kommt es.")).toEqual(["text", "text", "text"]);
+    expect(cardMarkers("Das Wetter ist schoen.\n\nAm Abend regnet es.\n\nMorgen scheint die Sonne.")).toEqual(["text", "text", "text"]);
+  });
+
+  it("leaves a text that already splits on capital labels alone", () => {
+    expect(cardMarkers("Anzeige A\nEins.\n\nAnzeige B\nZwei.\n\nAnzeige C\nDrei.")).toEqual(["A", "B", "C"]);
+  });
+});
+
 describe("passageBlocks over the seed bank", () => {
   const reading = SEED_BANK.stimuli.filter((s) => s.section === "READING");
 

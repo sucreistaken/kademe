@@ -54,6 +54,36 @@ function dropTitleLine(blocks: string[][], title: string | undefined): string[][
   return remaining.length > 0 ? [remaining, ...rest] : rest;
 }
 
+/**
+ * Lowercase labels, as the publisher books print them: "Anzeige a" alone on its line, a lone "a", or "a Holger" with
+ * the title on the same line. A lowercase letter is a weak signal in prose, so these only count as a whole list: at
+ * least three parts, headed a, b, c ... in that order with nothing in between (no other block opens with a label).
+ */
+const LOWER_KEYWORD = new RegExp(`^${PART_KEYWORDS}\\s*([a-z])(?:\\s*[:.)-]\\s*(.*))?$`);
+const LOWER_LONE = /^([a-z])[).]?$/;
+const LOWER_WITH_TITLE = /^([a-z])\s+(\S.{0,80})$/;
+
+function lowerHeading(line: string): { marker: string; title: string | null } | null {
+  const kw = LOWER_KEYWORD.exec(line);
+  if (kw) return { marker: kw[1], title: kw[2]?.trim() || null };
+  const lone = LOWER_LONE.exec(line);
+  if (lone) return { marker: lone[1], title: null };
+  const lt = LOWER_WITH_TITLE.exec(line);
+  return lt ? { marker: lt[1], title: lt[2].trim() } : null;
+}
+
+/** The lowercase-labelled blocks as cards, or null when the blocks are not a clean a, b, c ... list. */
+function lowercaseCards(blocks: string[][]): PassageBlock[] | null {
+  const heads = blocks.map((lines) => lowerHeading(lines[0]));
+  const found = heads.filter((h) => h !== null);
+  if (found.length < 3) return null;
+  if (!found.every((h, i) => h.marker === String.fromCharCode(97 + i))) return null;
+  return blocks.map((lines, i): PassageBlock => {
+    const h = heads[i];
+    return h ? { kind: "card", heading: lines[0], lines: lines.slice(1), marker: h.marker, title: h.title } : { kind: "text", lines };
+  });
+}
+
 export function passageBlocks(body: string, title?: string): PassageBlock[] {
   const raw = body
     .replace(/\r\n?/g, "\n")
@@ -64,6 +94,10 @@ export function passageBlocks(body: string, title?: string): PassageBlock[] {
   const blocks = dropTitleLine(raw, title);
   const qualifying = blocks.filter((lines) => isCardHeading(lines[0])).length;
   const asCards = qualifying >= 2;
+  if (!asCards) {
+    const lower = lowercaseCards(blocks);
+    if (lower) return lower;
+  }
 
   return blocks.map((lines): PassageBlock =>
     asCards && isCardHeading(lines[0])

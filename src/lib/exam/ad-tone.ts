@@ -8,7 +8,7 @@ export type AdTone = (typeof AD_TONES)[number];
 
 export function adTone(marker: string | null, index: number): AdTone {
   let position = index;
-  if (marker && /^[A-Z]$/.test(marker)) position = marker.charCodeAt(0) - 65;
+  if (marker && /^[A-Za-z]$/.test(marker)) position = marker.toUpperCase().charCodeAt(0) - 65;
   else if (marker && /^[0-9]{1,2}$/.test(marker) && Number(marker) >= 1) position = Number(marker) - 1;
   const n = AD_TONES.length;
   return AD_TONES[((position % n) + n) % n];
