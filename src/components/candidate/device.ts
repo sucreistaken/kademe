@@ -56,10 +56,15 @@ export function isMobileSignals(s: BrowserSignals): boolean {
  * as on a computer; the screen is not shared (a tablet browser cannot) and
  * fullscreen is not asked (iPhone has no Fullscreen API, iPadOS a partial one
  * with an overlay button and a swipe that leaves it), so neither blocks nor
- * flags a tablet student for something they could not do.
+ * flags a tablet student for something they could not do. Any browser is
+ * accepted: on an iPad every browser, Chrome included, runs Apple's engine
+ * and never counts as Chromium, so STRICT's CHROMIUM_ONLY told a student who
+ * had installed Chrome to "open it in Chrome" (2026-12-07, real iPad).
  */
-export function policyForDevice<P extends Pick<ProctoringPolicy, "fullscreen" | "screenShare">>(policy: P, kind: DeviceKind): P {
-  return kind === "tablet" && (policy.fullscreen || policy.screenShare) ? { ...policy, fullscreen: false, screenShare: false } : policy;
+export function policyForDevice<P extends Pick<ProctoringPolicy, "fullscreen" | "screenShare" | "browserPolicy">>(policy: P, kind: DeviceKind): P {
+  if (kind !== "tablet") return policy;
+  if (!policy.fullscreen && !policy.screenShare && policy.browserPolicy === "ANY_DESKTOP") return policy;
+  return { ...policy, fullscreen: false, screenShare: false, browserPolicy: "ANY_DESKTOP" };
 }
 
 /** The browser's own reading of the device; a computer outside the browser. */

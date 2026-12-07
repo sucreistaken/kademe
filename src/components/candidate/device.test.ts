@@ -7,6 +7,7 @@ import en from "@/i18n/messages/candidate.en.json";
 import { DesktopOnlyGate } from "./DesktopOnlyGate";
 import { deviceKind, examPageView, isMobileSignals, mobileMoment, policyForDevice, serverDeviceHint, type MobileMoment } from "./device";
 import { policyFromPreset } from "@/lib/proctor/policy";
+import { evaluateEnvironment } from "@/lib/proctor/environment";
 import type { SectionSummary } from "@/lib/exam-flow";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -39,7 +40,8 @@ describe("deviceKind and isMobileSignals (the exam's own rule: no phone, 2026-12
 
   it("a tablet runs without screen sharing and fullscreen; camera, microphone and the rest stay", () => {
     const strict = policyFromPreset("STRICT");
-    expect(policyForDevice(strict, "tablet")).toEqual({ ...strict, screenShare: false, fullscreen: false });
+    // Any browser: Chrome on an iPad runs Apple's engine and is never Chromium.
+    expect(policyForDevice(strict, "tablet")).toEqual({ ...strict, screenShare: false, fullscreen: false, browserPolicy: "ANY_DESKTOP" });
     expect(policyForDevice(strict, "desktop")).toBe(strict);
     expect(policyForDevice(policyFromPreset("STANDARD"), "tablet")).toMatchObject({ camera: true, microphone: true, fullscreen: false });
     const off = policyFromPreset("OFF");
@@ -122,5 +124,17 @@ describe("DesktopOnlyGate on the exam page", () => {
     expect(out).not.toContain(tr.visual.mobileStepQuiet);
     // The markup escapes the apostrophe in "section's".
     expect(gate("mobile", "running", en as typeof tr)).toContain(en.examDevice.leadRunningAny.replace(/'/g, "&#x27;"));
+  });
+});
+
+describe("a tablet passes the browser check of every preset (2026-12-07: iPad Safari and iPad Chrome were told to open Chrome)", () => {
+  // What iPad Safari and iPad Chrome report: no Chromium brand, no screen sharing, no Window Management, MediaRecorder and WebAssembly present.
+  const ipad = { mobile: false, getDisplayMedia: false, isExtendedSupported: false, isExtended: null, fullscreenEnabled: false, mediaRecorder: true, wasm: true, chromium: false };
+  it.each(["OFF", "STANDARD", "STRICT"] as const)("%s", (preset) => {
+    const verdict = evaluateEnvironment(ipad, policyForDevice(policyFromPreset(preset), "tablet"));
+    expect(verdict.blockers).toEqual([]);
+  });
+  it("the same browser on a computer under STRICT is still sent to Chrome", () => {
+    expect(evaluateEnvironment({ ...ipad, getDisplayMedia: true, fullscreenEnabled: true }, policyFromPreset("STRICT")).blockers).toContain("BROWSER_NOT_SUPPORTED");
   });
 });
