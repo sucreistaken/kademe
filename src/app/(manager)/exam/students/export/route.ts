@@ -12,6 +12,7 @@ import { loadStudentExtras } from "./extras";
 import { integrityCells } from "./integrity-columns";
 import { filterStudents, parseTab } from "./filter";
 import { levelLabel } from "@/lib/exam/level-label";
+import { shownStudentName } from "@/lib/student-name";
 import { teilResultText } from "@/components/panel/students/teil-row";
 import { teilScoreText } from "@/components/panel/teil/numbers";
 import { TEIL_WEIGHTS } from "@/lib/exam/teil/scoring";
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
   const t = managerT(locale);
 
   const [all, extras, briefs] = await Promise.all([listStudents(user.orgId), loadStudentExtras(user.orgId), loadIntegrityBriefs(user.orgId)]);
-  const rows = filterStudents(all, tab, q, locale);
+  const rows = filterStudents(all, tab, q, locale, t("linkInvite.nameless"));
 
   const headers = [
     "colName",
@@ -97,7 +98,8 @@ export async function GET(req: NextRequest) {
     const skill = (s: "GRAMMAR" | "READING" | "LISTENING" | "WRITING" | "SPEAKING") =>
       tl ? teilSkill(s) : c ? "" : verifying ? (x?.verification?.[s] ? shown[x.verification[s]!] : "") : level(x?.skills[s]);
     return [
-      r.name,
+      // A nameless link that nobody opened yet reads as on the list ("İsimsiz (link)"), never as an empty name.
+      shownStudentName(r.name, t("linkInvite.nameless")),
       r.email,
       r.examName,
       t(`status.${r.status}`),

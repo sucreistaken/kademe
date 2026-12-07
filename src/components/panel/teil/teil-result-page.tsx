@@ -35,6 +35,7 @@ import { teilChecklistTasks, teilHistory, teilModuleName, teilModuleNames, teilR
 import { teilPointsText } from "./numbers";
 import { TeilDecisionCard, TeilModulesCard, TeilOpenCard, TeilPartsCard, TeilShortAnswersCard } from "./result-cards";
 import { TeilTaskBlock, gradedPartOf, type TeilPanelGrading } from "./task-block";
+import { shownStudentName } from "@/lib/student-name";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadResultView>>>;
 
@@ -177,7 +178,7 @@ export async function TeilResultPage({
       {/* Decision line */}
       <div className="mt-3 flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
         <div>
-          <h1 className="text-headline text-ink">{candidate.fullName}</h1>
+          <h1 className="text-headline text-ink">{shownStudentName(candidate.fullName, t("linkInvite.nameless"))}</h1>
           <p className="mt-1 text-[13.5px] text-muted">
             {assessment.blueprintName} · <span lang="de">{teilModuleNames(tv.modules)}</span> · {shortDateTime(attempt?.completedAt ?? null, locale)}
           </p>

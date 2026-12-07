@@ -51,6 +51,10 @@ describe("reminder message", () => {
     );
   });
 
+  it("greets nobody by name on a nameless link", () => {
+    expect(fillMessage({ name: "", school: "Dil Okulu", link: "https://x.test/e/abc", deadline: "20 Ekim 2026", minutes: 45 })).toMatch(/^Merhaba, Dil Okulu için/);
+  });
+
   it("greets the first name, or the whole single name", () => {
     expect(firstName("  Ayşe   Nur ")).toBe("Ayşe");
     expect(firstName("Madonna")).toBe("Madonna");

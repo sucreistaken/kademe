@@ -13,6 +13,7 @@ import { Disclosure } from "@/components/visual/disclosure";
 import { IconTile } from "@/components/visual/icon-tile";
 import { extendLink } from "@/app/(manager)/actions";
 import { can } from "@/lib/authorize";
+import { shownStudentName } from "@/lib/student-name";
 import { attentionRows, daysWaiting, inviteEmphasis, pickNextTask, splitQueue, todaySummary } from "@/lib/today";
 import { expiringLinks } from "@/server/links";
 import { requireUser } from "@/server/session";
@@ -261,7 +262,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 expiring.map((e) => (
                   <div key={e.link.id} className="flex items-center justify-between gap-4 px-4 py-3">
                     <span>
-                      <span className="block text-[14px] font-medium text-ink">{e.name}</span>
+                      <span className="block text-[14px] font-medium text-ink">{shownStudentName(e.name, t("linkInvite.nameless"))}</span>
                       <span className="text-[12.5px] text-muted">{shortDateTime(e.link.expiresAt, locale)}</span>
                     </span>
                     {canExtend ? (

@@ -50,7 +50,8 @@ export type StudentStatus =
 
 export type StudentRow = {
   assessmentId: string;
-  name: string;
+  /** Null on a nameless link until its student types a name; the panel shows the link's label (shownStudentName). */
+  name: string | null;
   email: string;
   examName: string;
   mode: ExamMode;
@@ -135,7 +136,7 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
         : null;
     return {
       assessmentId: assessment.id,
-      name: candidate.fullName ?? "",
+      name: candidate.fullName?.trim() ? candidate.fullName : null,
       email: candidate.email ?? "",
       examName: exam.blueprintName,
       mode: exam.mode,

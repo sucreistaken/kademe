@@ -26,8 +26,10 @@ export function formatDeadline(date: Date, timeZone = "Europe/Istanbul"): string
   return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
 }
 
+/** A nameless link's student has no name yet: the message greets with "Merhaba," alone. */
 export function fillMessage(p: MessageParts): string {
-  return `Merhaba ${firstName(p.name)}, ${p.school} için Almanca seviye sınavınız hazır. Sınava bu linkten girebilirsiniz: ${p.link} . Son giriş tarihi: ${p.deadline}. Sınavı bilgisayardan (Chrome veya Edge) yapmanız gerekiyor, yaklaşık ${p.minutes} dakika sürer. Sorunuz olursa bu mesaja yanıt verebilirsiniz.`;
+  const name = firstName(p.name);
+  return `Merhaba${name ? ` ${name}` : ""}, ${p.school} için Almanca seviye sınavınız hazır. Sınava bu linkten girebilirsiniz: ${p.link} . Son giriş tarihi: ${p.deadline}. Sınavı bilgisayardan (Chrome veya Edge) yapmanız gerekiyor, yaklaşık ${p.minutes} dakika sürer. Sorunuz olursa bu mesaja yanıt verebilirsiniz.`;
 }
 
 /** A row invited within the last day gets "Davet mesajını kopyala", an older one "Hatırlatma mesajı". */

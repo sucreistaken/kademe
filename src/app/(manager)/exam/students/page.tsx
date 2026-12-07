@@ -17,6 +17,7 @@ import { requireUser } from "@/server/session";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
+import { shownStudentName } from "@/lib/student-name";
 import { loadStudentExtras, schoolName } from "./export/extras";
 import { filterStudents, inTab, parseTab, TABS, type Tab } from "./export/filter";
 
@@ -36,7 +37,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const [extras, school] = canInvite && all.some((r) => r.status === "NOT_STARTED") ? await Promise.all([loadStudentExtras(user.orgId), schoolName(user.orgId)]) : [null, ""];
   const now = new Date();
   const q = (sp.q ?? "").trim();
-  const rows = filterStudents(all, tab, q, locale);
+  const nameless = t("linkInvite.nameless");
+  const rows = filterStudents(all, tab, q, locale, nameless);
   const exportHref = `/exam/students/export?tab=${tab}${q ? `&q=${encodeURIComponent(sp.q ?? "")}` : ""}`;
   const tabLabel: Record<Tab, string> = {
     all: t("students.tabAll"),
@@ -141,7 +143,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 <tr key={r.assessmentId} className="hover:bg-canvas">
                   <td className="px-5 py-3">
                     <Link href={`/exam/students/${r.assessmentId}`} className="block">
-                      <span className="block text-[14px] font-semibold text-ink">{r.name}</span>
+                      {/* A nameless link reads "İsimsiz (link)" until its student types a name on the first page. */}
+                      <span className={cn("block text-[14px] font-semibold", r.name ? "text-ink" : "text-muted")}>{shownStudentName(r.name, nameless)}</span>
                       <span className="text-[12.5px] text-muted">{r.email}</span>
                     </Link>
                   </td>
@@ -178,12 +181,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     <Dot tone={STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Dot>
                     {/* The link is never in this page's markup: the button asks for it on the click. */}
                     {canInvite && (r.status === "NOT_STARTED" || r.status === "IN_EXAM") && r.expiresAt && r.expiresAt > now ? (
-                      <StudentLinkButton assessmentId={r.assessmentId} name={r.name} />
+                      <StudentLinkButton assessmentId={r.assessmentId} name={shownStudentName(r.name, nameless)} />
                     ) : null}
                     {canInvite && r.status === "NOT_STARTED" && r.expiresAt && r.expiresAt > now ? (
                       <StudentMessageButton
                         assessmentId={r.assessmentId}
-                        name={r.name}
+                        name={r.name ?? ""}
+                        shownName={shownStudentName(r.name, nameless)}
                         school={school}
                         deadline={formatDeadline(r.expiresAt)}
                         minutes={extras?.get(r.assessmentId)?.minutes ?? 0}

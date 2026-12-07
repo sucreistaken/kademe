@@ -3,6 +3,7 @@ import { examModeLabel, teilResultText } from "@/components/panel/students/teil-
 import type { Locale } from "@/i18n/locale";
 import { managerT } from "@/i18n/manager";
 import { problemWindowStart } from "@/lib/exam/problem-reports";
+import { shownStudentName } from "@/lib/student-name";
 import { listStudents } from "@/server/panel";
 import { recentProblemReports } from "@/server/problem-reports";
 import type { TodayItem } from "@/solutions/types";
@@ -18,7 +19,7 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
       solution: "language-exam",
       lane: "review",
       waitingOn: r.status === "AWAITING_GRADING" ? "ai" : "you",
-      title: r.name,
+      title: shownStudentName(r.name, t("linkInvite.nameless")),
       subtitle: shortDateTime(r.completedAt, locale),
       href: `/exam/students/${r.assessmentId}`,
       sortAt: r.completedAt,
@@ -54,7 +55,7 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
       id: r.assessmentId,
       solution: "language-exam",
       lane: "running",
-      title: r.name,
+      title: shownStudentName(r.name, t("linkInvite.nameless")),
       subtitle: null,
       href: `/exam/students/${r.assessmentId}`,
       sortAt: null,
@@ -77,7 +78,7 @@ export async function examToday(orgId: string, _userId: string, locale: Locale):
           lane: "attention",
           attention: "problems",
           title: t("today.problemsTitle", { count: reports.length }),
-          subtitle: newest.name,
+          subtitle: shownStudentName(newest.name, t("linkInvite.nameless")),
           actionLabel: t("today.problemsOpen"),
           href: `/exam/students/${newest.assessmentId}#problems`,
           sortAt: reports[reports.length - 1].createdAt,

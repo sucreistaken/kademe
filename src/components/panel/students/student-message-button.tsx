@@ -15,13 +15,17 @@ import { fillMessage } from "./message";
 export function StudentMessageButton({
   assessmentId,
   name,
+  shownName = name,
   school,
   deadline,
   minutes,
   fresh,
 }: {
   assessmentId: string;
+  /** The name the message greets; empty for a nameless link ("Merhaba, ..."). */
   name: string;
+  /** The row's name for a screen reader: a nameless link's label where `name` is empty. */
+  shownName?: string;
   school: string;
   deadline: string;
   minutes: number;
@@ -69,7 +73,7 @@ export function StudentMessageButton({
         type="button"
         onClick={copy}
         disabled={pending}
-        aria-label={`${label}: ${name}`}
+        aria-label={`${label}: ${shownName}`}
         className="inline-flex min-h-8 items-center gap-1 text-[12.5px] font-medium text-ink underline decoration-underline underline-offset-4 hover:decoration-ink disabled:text-muted"
       >
         <MessageSquareText className="size-3.5" strokeWidth={1.75} aria-hidden />
@@ -81,7 +85,7 @@ export function StudentMessageButton({
           readOnly
           rows={5}
           value={state.text}
-          aria-label={t("messageFor", { name })}
+          aria-label={t("messageFor", { name: shownName })}
           onFocus={(e) => e.currentTarget.select()}
           className="block w-[280px] rounded-[8px] border border-line bg-paper px-2 py-1 text-[12px] text-ink"
         />

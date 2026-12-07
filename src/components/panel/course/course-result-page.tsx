@@ -35,6 +35,7 @@ import { courseOutcomeOverrideOf, effectiveCourseOutcome } from "./outcome";
 import { courseBlockers, courseChecklist, courseHistory, courseThresholds, percentText, sheetRows, taskTotals, type SheetRow } from "./model";
 import { isDecidedStatus, type CourseGradingStatus } from "./grading-model";
 import type { PanelGrading } from "./grading-panel";
+import { shownStudentName } from "@/lib/student-name";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadResultView>>>;
 
@@ -195,7 +196,7 @@ export async function CourseResultPage({
       {/* Decision line */}
       <div className="mt-3 flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
         <div>
-          <h1 className="text-headline text-ink">{candidate.fullName}</h1>
+          <h1 className="text-headline text-ink">{shownStudentName(candidate.fullName, t("linkInvite.nameless"))}</h1>
           <p className="mt-1 text-[13.5px] text-muted">
             {courseName}
             {form ? ` · ${t("courseStudents.form", { form })}` : ""} · {shortDateTime(attempt?.completedAt ?? null, locale)}

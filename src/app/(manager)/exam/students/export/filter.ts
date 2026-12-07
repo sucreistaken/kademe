@@ -1,5 +1,6 @@
 import { courseSearchText } from "@/components/panel/students/course-row";
 import { teilSearchText } from "@/components/panel/students/teil-row";
+import { shownStudentName } from "@/lib/student-name";
 import type { StudentRow } from "@/server/panel";
 
 /**
@@ -22,12 +23,17 @@ export const inTab = (r: Pick<StudentRow, "status">, tab: Tab) =>
 
 export const parseTab = (value: string | null | undefined): Tab => ((TABS as readonly string[]).includes(value ?? "") ? (value as Tab) : "all");
 
+/**
+ * `nameless`: the label a nameless link shows until its student types a name ("İsimsiz (link)"), so searching for it
+ * finds those rows, and a missing name never reads as the word "null".
+ */
 export function filterStudents<T extends Pick<StudentRow, "status" | "name" | "email"> & { course?: StudentRow["course"]; teil?: StudentRow["teil"] }>(
   all: readonly T[],
   tab: Tab,
   query: string,
   locale: string,
+  nameless = "",
 ): T[] {
   const q = query.trim().toLocaleLowerCase(locale);
-  return all.filter((r) => inTab(r, tab) && (!q || `${r.name} ${r.email} ${courseSearchText(r.course)} ${teilSearchText(r.teil)}`.toLocaleLowerCase(locale).includes(q)));
+  return all.filter((r) => inTab(r, tab) && (!q || `${shownStudentName(r.name, nameless)} ${r.email} ${courseSearchText(r.course)} ${teilSearchText(r.teil)}`.toLocaleLowerCase(locale).includes(q)));
 }

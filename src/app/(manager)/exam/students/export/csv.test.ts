@@ -60,4 +60,11 @@ describe("list filter shared with the page", () => {
     expect(filterStudents(all, "review", "", "tr").map((r) => r.name)).toEqual(["Can"]);
     expect(filterStudents(all, "all", "@x.de", "tr")).toHaveLength(3);
   });
+
+  it("finds a nameless link by its label, and a missing name never reads as the word null", () => {
+    const rows = [...all, { status: "NOT_STARTED", name: null, email: "" }] as const;
+    expect(filterStudents(rows, "all", "isimsiz", "tr", "İsimsiz (link)").map((r) => r.name)).toEqual([null]);
+    expect(filterStudents(rows, "all", "null", "tr", "İsimsiz (link)")).toEqual([]);
+    expect(filterStudents(rows, "running", "", "tr", "İsimsiz (link)").map((r) => r.name)).toEqual(["Ali Veli", null]);
+  });
 });
