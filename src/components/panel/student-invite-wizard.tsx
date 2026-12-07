@@ -438,6 +438,8 @@ export function StudentInviteWizard({
           ) : null}
           {students.length ? (
             <>
+              {/* One link needs no bulk actions: its own row copies the link and the message. */}
+              {students.length > 1 ? (
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="primary" onClick={() => copy("all", studentsTsv(students, [t("csvName"), t("csvEmail"), t("csvLink")]))}>
                   <Copy className="size-4" strokeWidth={1.75} aria-hidden />
@@ -452,6 +454,7 @@ export function StudentInviteWizard({
                   {t("downloadCsv")}
                 </Button>
               </div>
+              ) : null}
               <p className="tnum text-[13px] text-muted">
                 {t("inviteDoneExam", { exam: done.examName, date: students[0].expires })}
                 {opensAt ? ` · ${w("opensOn", { date: messageDateTime(opensAt, uiLocale, timeZone) })}` : ""}
