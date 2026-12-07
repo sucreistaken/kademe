@@ -335,7 +335,6 @@
     "consentShowTurkish": "Türkçe metni göster",
     "consentShowEnglish": "İngilizce metni göster",
     "needTitle": "İhtiyacınız olanlar",
-    "needComputer": "Bilgisayar (güncel Chrome veya Edge)",
     "needCamera": "Kamera ve mikrofon",
     "needQuiet": "Sessiz bir oda",
     "needTime": "Yaklaşık {n} dakika kesintisiz zaman",
@@ -1184,16 +1183,7 @@
     "sectionNumber": "{n}. bölüm",
     "needTitle": "Başlamadan önce",
     "consentHint": "Kutuyu işaretleyince başlama düğmesi açılır.",
-    "mobileTitle": "Bu sınavı bilgisayarda açın",
-    "mobileLead": "Bu sınav yalnızca bilgisayarda yapılıyor; telefon ya da tablette başlatılamıyor. Henüz hiçbir şey başlamadı, süreniz işlemiyor.",
-    "mobileWhyTitle": "Neden bilgisayar?",
-    "mobileWhyScreens": "Sınav ekranları bilgisayar ekranı için hazırlandı.",
-    "mobileWhyWriting": "Yazma bölümünde cevabınızı klavyeyle yazacaksınız.",
-    "mobileWhyShare": "Ekranınızın tamamı paylaşılacak; telefon ve tablet tarayıcıları ekran paylaşamıyor.",
     "mobileStepsTitle": "Şimdi ne yapmalı?",
-    "mobileStepOpen": "Bu linki bilgisayarınızda açın. E-postanızdaki davet linki de aynı.",
-    "mobileStepBrowser": "Güncel Chrome veya Edge kullanın.",
-    "mobileStepCamera": "Bilgisayarınızda kamera ve mikrofon olsun.",
     "mobileStepQuiet": "Sessiz bir yerde, acele etmeden başlayın.",
     "finishedTitle": "Tebrikler, sınavı tamamladınız!",
     "finishedBody": "Cevaplarınız kaydedildi. Emeğiniz için teşekkürler, artık biraz dinlenebilirsiniz.",
@@ -1221,8 +1211,6 @@
     "mobileStepCameraAny": "Cihazınızda kamera ve mikrofon olsun."
   },
   "examDevice": {
-    "leadBetween": "Bu sınav yalnızca bilgisayarda yapılıyor. Bitirdiğiniz bölümler kayıtlı; sıradaki bölümün süresi, siz onu bilgisayarda başlatana kadar işlemez.",
-    "leadRunning": "Bu sınav yalnızca bilgisayarda yapılıyor. Bu bölümün süresi işliyor: linki hemen bilgisayarınızda açın, kaydedilen cevaplarınızla kaldığınız yerden devam edin.",
     "leadBetweenAny": "Bu sınav telefondan yapılamıyor. Bitirdiğiniz bölümler kaydedildi; sıradaki bölümün süresi, siz onu bilgisayarda ya da tablette başlatana kadar işlemez.",
     "leadRunningAny": "Bu sınav telefondan yapılamıyor. Bu bölümün süresi işliyor: linki şimdi bilgisayarda ya da tablette açın, kayıtlı cevaplarınızla kaldığınız yerden devam edin."
   },

@@ -18,10 +18,9 @@ export function isMobileDevice(): boolean {
 export type MobileNeeds = { camera?: boolean; screenShare?: boolean; writing?: boolean };
 
 /**
- * A phone, or a tablet when the exam shares the screen (user decisions
- * 2026-10-14 and 2026-12-07). Not a dead end: the student learns the real
- * reasons for this exam (a screen-sharing exam needs a computer; any other
- * one a computer or a tablet), where
+ * A phone (user decisions 2026-10-14 and 2026-12-07: a computer or a tablet
+ * takes the exam). Not a dead end: the student learns why (the screens need
+ * more room than a phone has), where
  * they stand (`moment`: nothing has started, finished sections are kept, or
  * a section's clock is running), and what to do next, with the link on the
  * clipboard.
@@ -40,29 +39,19 @@ export function MobileBlock({ token, need = {}, moment = "start" }: { token: str
       setCopied(false);
     }
   }
-  // A screen-sharing exam needs a computer; any other one runs on a tablet too (2026-12-07), so a phone hears "computer or tablet".
-  const computerOnly = !!need.screenShare;
-  const reasons = computerOnly
-    ? [v("mobileWhyScreens"), ...(need.writing ? [v("mobileWhyWriting")] : []), v("mobileWhyShare")]
-    : [v("mobileWhyScreensAny")];
+  // Every exam runs on a computer or a tablet (a tablet without screen sharing, 2026-12-07).
+  const reasons = [v("mobileWhyScreensAny")];
   // A running clock is no time to say "without hurrying".
-  const steps = [
-    computerOnly ? v("mobileStepOpen") : v("mobileStepOpenAny"),
-    computerOnly ? v("mobileStepBrowser") : v("mobileStepBrowserAny"),
-    ...(need.camera ? [computerOnly ? v("mobileStepCamera") : v("mobileStepCameraAny")] : []),
-    ...(moment === "running" ? [] : [v("mobileStepQuiet")]),
-  ];
-  const lead = computerOnly
-    ? moment === "running" ? d("leadRunning") : moment === "between" ? d("leadBetween") : v("mobileLead")
-    : moment === "running" ? d("leadRunningAny") : moment === "between" ? d("leadBetweenAny") : v("mobileLeadAny");
+  const steps = [v("mobileStepOpenAny"), v("mobileStepBrowserAny"), ...(need.camera ? [v("mobileStepCameraAny")] : []), ...(moment === "running" ? [] : [v("mobileStepQuiet")])];
+  const lead = moment === "running" ? d("leadRunningAny") : moment === "between" ? d("leadBetweenAny") : v("mobileLeadAny");
   return (
     <CandidateColumn width={520} padding="px-5 pt-8 pb-12">
       <Illustration name="desktopOnly" size="phone" className="mx-auto" />
-      <h1 className="mt-6 text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em] text-ink">{computerOnly ? v("mobileTitle") : v("mobileTitleAny")}</h1>
+      <h1 className="mt-6 text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em] text-ink">{v("mobileTitleAny")}</h1>
       <p className="mt-3 text-[15px] leading-[1.65] text-ink-2">{lead}</p>
 
       <div className="mt-6 rounded-xl border border-line bg-surface p-5 shadow-card">
-        <h2 className="text-[15px] font-bold text-ink">{computerOnly ? v("mobileWhyTitle") : v("mobileWhyTitleAny")}</h2>
+        <h2 className="text-[15px] font-bold text-ink">{v("mobileWhyTitleAny")}</h2>
         <ul className="mt-3 flex flex-col gap-2.5">
           {reasons.map((reason) => (
             <li key={reason} className="flex gap-2.5 text-[14px] leading-[1.55] text-ink-2">

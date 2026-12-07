@@ -882,7 +882,7 @@ export function ExamRunner({
         locales={locales}
         proctored={proctored}
         recLabel={recLabel}
-        screenShare={policy.screenShare}
+        screenShare={(snap?.policy ?? policy).screenShare}
         remainingMs={clock.remainingMs}
         sectionMs={(state.sections.find((x) => x.position === cur.position)?.minutes ?? 0) * 60_000}
         token={token}

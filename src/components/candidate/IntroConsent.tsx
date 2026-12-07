@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Camera, Check, ChevronDown, Clock, Laptop, ShieldCheck, VolumeX, type LucideIcon } from "lucide-react";
 import { CandidateColumn } from "@/components/candidate/Shell";
 import { MobileBlock } from "@/components/candidate/MobileBlock";
-import { currentDeviceKind, deviceBlocked, type DeviceKind } from "@/components/candidate/device";
+import { currentDeviceKind, policyForDevice, type DeviceKind } from "@/components/candidate/device";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
@@ -32,7 +32,7 @@ import { sittingSummary } from "@/components/candidate/exam/teil-screens";
  *
  * The exam runs on a computer or a tablet (user decisions 2026-10-14 and
  * 2026-12-07): a phone gets the MobileBlock instead, whatever the proctoring,
- * and so does a tablet when the exam shares the screen, with the real reasons.
+ * with the real reasons for this exam.
  *
  * A Teil exam (`state.teil`) is named by its purpose and level (a Teil Abschlusstest is a COURSE_TEST, but not the
  * course test), counts parts instead of questions, and at B2 and C1 says the minutes of each of its two sittings.
@@ -83,7 +83,8 @@ export function IntroConsent({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<DeviceKind>("desktop");
-  const p = state.proctoring;
+  // A tablet runs without screen sharing and fullscreen (policyForDevice); the lists below say what this device does.
+  const p = policyForDevice(state.proctoring, kind);
   const proctored = p.preset !== "OFF";
 
   useEffect(() => {
@@ -91,9 +92,7 @@ export function IntroConsent({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setKind(currentDeviceKind());
   }, []);
-  // A phone never; a tablet unless the exam shares the screen (2026-12-07).
-  const computerOnly = proctored && p.screenShare;
-  const mobile = deviceBlocked(kind, { screenShare: computerOnly });
+  const mobile = kind === "phone";
 
   const readingTurkish = showTurkish && consent.turkishBody !== null;
   const consentBody = readingTurkish ? consent.turkishBody : consent.body;
@@ -141,9 +140,9 @@ export function IntroConsent({
   const sittings = teil?.sittings === 2 ? sittingSummary(state.sections, 2) : [];
   const unbroken = sittings.length > 1 ? Math.max(...sittings.map((s) => s.minutes)) : state.estimatedMinutes;
 
-  // What to bring: a computer (or a tablet unless the screen is shared), a camera when the exam watches.
+  // What to bring: a computer or a tablet (2026-12-07), a camera when the exam watches.
   const needs: Array<{ icon: LucideIcon; text: string }> = [
-    { icon: Laptop, text: computerOnly ? t("needComputer") : t("needComputerOrTablet") },
+    { icon: Laptop, text: t("needComputerOrTablet") },
     ...(proctored && p.camera ? [{ icon: Camera, text: t("needCamera") }] : []),
     { icon: VolumeX, text: t("needQuiet") },
     { icon: Clock, text: t("needTime", { n: unbroken }) },
@@ -228,8 +227,7 @@ export function IntroConsent({
               {[
                 ...(p.camera ? [t("proctoredCamera")] : []),
                 ...(p.screenShare ? [t("proctoredScreen")] : []),
-                // A tablet runs without fullscreen (policyForDevice).
-                ...(p.fullscreen && kind !== "tablet" ? [t("proctoredFullscreen")] : []),
+                ...(p.fullscreen ? [t("proctoredFullscreen")] : []),
                 ...(p.camera || p.screenShare ? [t("proctoredNoCalls")] : []),
                 t("proctoredAi"),
                 t("proctoredRetention", { days: mediaRetentionDays }),

@@ -1,7 +1,7 @@
 /**
  * The language exam runs on a computer or a tablet, never on a phone (user
  * decisions 2026-10-14 "desktop only", widened 2026-12-07 "tablette de
- * açabilsinler"). These are the pure halves of that rule, shared by the
+ * açabilsinler"; a tablet runs without screen sharing, policyForDevice). These are the pure halves of that rule, shared by the
  * browser check (isMobileDevice in MobileBlock.tsx) and the exam page's gate
  * (DesktopOnlyGate). "Mobile" in this code means a phone.
  */
@@ -51,16 +51,15 @@ export function isMobileSignals(s: BrowserSignals): boolean {
 }
 
 /**
- * The proctoring a tablet actually runs. Fullscreen is dropped: iPhone has no
- * Fullscreen API, iPadOS has a partial one (an overlay button, a swipe that
- * leaves it, element fullscreen broken in some 18.x releases), so asking for
- * it would block or flag a tablet student for nothing they did. Leaving the
- * page is still seen (blur, visibility). Screen sharing is not touched: a
- * tablet cannot share its screen, so an exam that needs it stays blocked by
- * the system check (NO_SCREEN_SHARE).
+ * The proctoring a tablet actually runs (user 2026-12-07: "tablette ekran
+ * paylaşmasın"): the camera, the microphone and leaving the page are watched
+ * as on a computer; the screen is not shared (a tablet browser cannot) and
+ * fullscreen is not asked (iPhone has no Fullscreen API, iPadOS a partial one
+ * with an overlay button and a swipe that leaves it), so neither blocks nor
+ * flags a tablet student for something they could not do.
  */
-export function policyForDevice<P extends Pick<ProctoringPolicy, "fullscreen">>(policy: P, kind: DeviceKind): P {
-  return kind === "tablet" && policy.fullscreen ? { ...policy, fullscreen: false } : policy;
+export function policyForDevice<P extends Pick<ProctoringPolicy, "fullscreen" | "screenShare">>(policy: P, kind: DeviceKind): P {
+  return kind === "tablet" && (policy.fullscreen || policy.screenShare) ? { ...policy, fullscreen: false, screenShare: false } : policy;
 }
 
 /** The browser's own reading of the device; a computer outside the browser. */
@@ -75,15 +74,6 @@ export function currentDeviceKind(): DeviceKind {
     maxTouchPoints: navigator.maxTouchPoints ?? 0,
     screenShortSide: Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0),
   });
-}
-
-/**
- * Whether this device gets the "open it elsewhere" screen instead of the
- * exam: a phone always, a tablet only when the exam shares the screen (a
- * tablet browser cannot).
- */
-export function deviceBlocked(kind: DeviceKind, need: { screenShare?: boolean }): boolean {
-  return kind === "phone" || (kind === "tablet" && !!need.screenShare);
 }
 
 /**

@@ -335,7 +335,6 @@
     "consentShowTurkish": "Türkischen Text anzeigen",
     "consentShowEnglish": "Englischen Text anzeigen",
     "needTitle": "Was Sie brauchen",
-    "needComputer": "Einen Computer (aktueller Chrome oder Edge)",
     "needCamera": "Kamera und Mikrofon",
     "needQuiet": "Einen ruhigen Raum",
     "needTime": "Etwa {n} Minuten ohne Unterbrechung",
@@ -1184,16 +1183,7 @@
     "sectionNumber": "Abschnitt {n}",
     "needTitle": "Bevor Sie beginnen",
     "consentHint": "Setzen Sie den Haken, dann wird die Start-Schaltfläche freigegeben.",
-    "mobileTitle": "Öffnen Sie diese Prüfung an einem Computer",
-    "mobileLead": "Diese Prüfung wird nur an einem Computer abgelegt; auf einem Smartphone oder Tablet kann sie nicht starten. Es hat noch nichts begonnen, und es läuft keine Zeit.",
-    "mobileWhyTitle": "Warum ein Computer?",
-    "mobileWhyScreens": "Die Prüfungsbildschirme sind für einen Computerbildschirm gemacht.",
-    "mobileWhyWriting": "Im Abschnitt Schreiben tippen Sie Ihre Antwort auf einer Tastatur.",
-    "mobileWhyShare": "Ihr gesamter Bildschirm wird geteilt, und Browser auf Smartphones und Tablets können keinen Bildschirm teilen.",
     "mobileStepsTitle": "Was Sie jetzt tun",
-    "mobileStepOpen": "Öffnen Sie diesen Link an Ihrem Computer. Der Link in Ihrer Einladungs-E-Mail ist derselbe.",
-    "mobileStepBrowser": "Verwenden Sie einen aktuellen Chrome oder Edge.",
-    "mobileStepCamera": "Achten Sie darauf, dass der Computer eine Kamera und ein Mikrofon hat.",
     "mobileStepQuiet": "Beginnen Sie an einem ruhigen Ort, ohne Eile.",
     "finishedTitle": "Gut gemacht, Sie haben die Prüfung abgeschlossen!",
     "finishedBody": "Ihre Antworten sind gespeichert. Vielen Dank für Ihren Einsatz; Zeit für eine Pause.",
@@ -1221,8 +1211,6 @@
     "mobileStepCameraAny": "Das Gerät braucht eine Kamera und ein Mikrofon."
   },
   "examDevice": {
-    "leadBetween": "Diese Prüfung wird nur an einem Computer abgelegt. Die Abschnitte, die Sie abgeschlossen haben, sind gespeichert; die Zeit des nächsten Abschnitts läuft erst, wenn Sie ihn an einem Computer starten.",
-    "leadRunning": "Diese Prüfung wird nur an einem Computer abgelegt. Die Zeit dieses Abschnitts läuft: Öffnen Sie jetzt den Link an Ihrem Computer und machen Sie dort mit Ihren gespeicherten Antworten weiter.",
     "leadBetweenAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Ihre abgeschlossenen Teile sind gespeichert; die Zeit des nächsten Teils läuft erst, wenn Sie ihn auf einem Computer oder Tablet starten.",
     "leadRunningAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Die Zeit dieses Teils läuft: Öffnen Sie den Link jetzt auf einem Computer oder Tablet und machen Sie mit Ihren gespeicherten Antworten weiter."
   },

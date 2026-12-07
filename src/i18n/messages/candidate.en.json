@@ -335,7 +335,6 @@
     "consentShowTurkish": "Show the Turkish text",
     "consentShowEnglish": "Show the English text",
     "needTitle": "What you need",
-    "needComputer": "A computer (current Chrome or Edge)",
     "needCamera": "Camera and microphone",
     "needQuiet": "A quiet room",
     "needTime": "About {n} minutes without interruption",
@@ -1184,16 +1183,7 @@
     "sectionNumber": "Section {n}",
     "needTitle": "Before you start",
     "consentHint": "Tick the box and the start button opens.",
-    "mobileTitle": "Open this exam on a computer",
-    "mobileLead": "This exam is taken on a computer only; it cannot start on a phone or tablet. Nothing has started yet and no time is running.",
-    "mobileWhyTitle": "Why a computer?",
-    "mobileWhyScreens": "The exam screens are made for a computer screen.",
-    "mobileWhyWriting": "In the writing section you type your answer on a keyboard.",
-    "mobileWhyShare": "Your whole screen will be shared, and phone and tablet browsers cannot share a screen.",
     "mobileStepsTitle": "What to do now",
-    "mobileStepOpen": "Open this link on your computer. The link in your invitation email is the same.",
-    "mobileStepBrowser": "Use a current Chrome or Edge.",
-    "mobileStepCamera": "Make sure the computer has a camera and a microphone.",
     "mobileStepQuiet": "Start somewhere quiet, without hurrying.",
     "finishedTitle": "Well done, you finished the exam!",
     "finishedBody": "Your answers are saved. Thank you for your effort; time for a break.",
@@ -1221,8 +1211,6 @@
     "mobileStepCameraAny": "Make sure the device has a camera and a microphone."
   },
   "examDevice": {
-    "leadBetween": "This exam is taken on a computer only. The sections you finished are saved; the next section's time does not run until you start it on a computer.",
-    "leadRunning": "This exam is taken on a computer only. This section's time is running: open the link on your computer now and continue where you left off, with your saved answers.",
     "leadBetweenAny": "This exam cannot be taken on a phone. The sections you finished are saved; the next section's time does not run until you start it on a computer or a tablet.",
     "leadRunningAny": "This exam cannot be taken on a phone. This section's time is running: open the link on a computer or a tablet now and continue where you left off, with your saved answers."
   },

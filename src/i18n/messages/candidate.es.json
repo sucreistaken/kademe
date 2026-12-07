@@ -335,7 +335,6 @@
     "consentShowTurkish": "Mostrar el texto en turco",
     "consentShowEnglish": "Mostrar el texto en inglés",
     "needTitle": "Qué necesita",
-    "needComputer": "Un ordenador (Chrome o Edge actualizado)",
     "needCamera": "Cámara y micrófono",
     "needQuiet": "Una sala tranquila",
     "needTime": "Unos {n} minutos sin interrupciones",
@@ -1184,16 +1183,7 @@
     "sectionNumber": "Sección {n}",
     "needTitle": "Antes de empezar",
     "consentHint": "Marque la casilla y se activará el botón de empezar.",
-    "mobileTitle": "Abra este examen en un ordenador",
-    "mobileLead": "Este examen se realiza solo en un ordenador; no puede empezar en un móvil ni en una tableta. Aún no ha empezado nada y no corre ningún tiempo.",
-    "mobileWhyTitle": "¿Por qué un ordenador?",
-    "mobileWhyScreens": "Las pantallas del examen están hechas para la pantalla de un ordenador.",
-    "mobileWhyWriting": "En la sección de expresión escrita escribe su respuesta con un teclado.",
-    "mobileWhyShare": "Se compartirá toda su pantalla, y los navegadores de móviles y tabletas no pueden compartirla.",
     "mobileStepsTitle": "Qué hacer ahora",
-    "mobileStepOpen": "Abra este enlace en su ordenador. El enlace de su correo de invitación es el mismo.",
-    "mobileStepBrowser": "Use una versión actual de Chrome o Edge.",
-    "mobileStepCamera": "Compruebe que el ordenador tenga cámara y micrófono.",
     "mobileStepQuiet": "Empiece en un lugar tranquilo, sin prisas.",
     "finishedTitle": "¡Bien hecho, terminó el examen!",
     "finishedBody": "Sus respuestas están guardadas. Gracias por su esfuerzo; es hora de descansar.",
@@ -1221,8 +1211,6 @@
     "mobileStepCameraAny": "Compruebe que el dispositivo tiene cámara y micrófono."
   },
   "examDevice": {
-    "leadBetween": "Este examen se realiza solo en un ordenador. Las secciones que terminó están guardadas; el tiempo de la siguiente sección no corre hasta que la empiece en un ordenador.",
-    "leadRunning": "Este examen se realiza solo en un ordenador. El tiempo de esta sección está corriendo: abra el enlace ahora en su ordenador y continúe donde lo dejó, con sus respuestas guardadas.",
     "leadBetweenAny": "Este examen no se puede hacer en un móvil. Las secciones que terminó están guardadas; el tiempo de la siguiente no corre hasta que la empiece en un ordenador o una tableta.",
     "leadRunningAny": "Este examen no se puede hacer en un móvil. El tiempo de esta sección está corriendo: abra ahora el enlace en un ordenador o una tableta y continúe donde lo dejó, con sus respuestas guardadas."
   },

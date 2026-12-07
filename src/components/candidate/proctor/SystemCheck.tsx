@@ -53,7 +53,7 @@ export function SystemCheck({
   const cw = useT("cheatWarning");
   const { engine, snap } = useProctor();
   const [kind, setKind] = useState<DeviceKind>("desktop");
-  // A tablet runs without fullscreen (policyForDevice, 2026-12-07); the engine applies the same rule.
+  // A tablet runs without screen sharing and fullscreen (policyForDevice, 2026-12-07); the engine applies the same rule.
   const policy = useMemo(() => policyForDevice(serverPolicy, kind), [serverPolicy, kind]);
   const [bandwidth, setBandwidth] = useState<{ state: "measuring" | "ok" | "low" | "unknown"; mbps?: string }>({ state: "measuring" });
   const [quiet, setQuiet] = useState<"idle" | "working" | "done">("idle");
@@ -227,8 +227,7 @@ export function SystemCheck({
     }
   }
 
-  // A phone when anything is watched; a tablet when the screen is shared (it cannot share one).
-  if ((kind === "phone" && (policy.screenShare || policy.camera)) || (kind === "tablet" && policy.screenShare)) return <MobileBlock token={token} need={{ camera: policy.camera, screenShare: policy.screenShare }} />;
+  if (kind === "phone" && (policy.screenShare || policy.camera)) return <MobileBlock token={token} need={{ camera: policy.camera, screenShare: policy.screenShare }} />;
 
   const isIssue = result.issue !== null || result.step === "blocked";
   const enabled = primaryEnabled(result) && !busy;

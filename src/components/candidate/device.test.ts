@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import tr from "@/i18n/messages/candidate.tr.json";
 import en from "@/i18n/messages/candidate.en.json";
 import { DesktopOnlyGate } from "./DesktopOnlyGate";
-import { deviceBlocked, deviceKind, examPageView, isMobileSignals, mobileMoment, policyForDevice, serverDeviceHint, type MobileMoment } from "./device";
+import { deviceKind, examPageView, isMobileSignals, mobileMoment, policyForDevice, serverDeviceHint, type MobileMoment } from "./device";
 import { policyFromPreset } from "@/lib/proctor/policy";
 import type { SectionSummary } from "@/lib/exam-flow";
 
@@ -37,18 +37,13 @@ describe("deviceKind and isMobileSignals (the exam's own rule: no phone, 2026-12
     expect(deviceKind({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD })).toBe("tablet");
   });
 
-  it("a phone never gets the exam; a tablet only without screen sharing", () => {
-    expect(deviceBlocked("phone", {})).toBe(true);
-    expect(deviceBlocked("tablet", {})).toBe(false);
-    expect(deviceBlocked("tablet", { screenShare: true })).toBe(true);
-    expect(deviceBlocked("desktop", { screenShare: true })).toBe(false);
-  });
-
-  it("a tablet runs without fullscreen; nothing else changes", () => {
-    const standard = policyFromPreset("STANDARD");
-    expect(policyForDevice(standard, "tablet")).toEqual({ ...standard, fullscreen: false });
-    expect(policyForDevice(standard, "desktop")).toBe(standard);
-    expect(policyForDevice(policyFromPreset("STRICT"), "tablet").screenShare).toBe(true);
+  it("a tablet runs without screen sharing and fullscreen; camera, microphone and the rest stay", () => {
+    const strict = policyFromPreset("STRICT");
+    expect(policyForDevice(strict, "tablet")).toEqual({ ...strict, screenShare: false, fullscreen: false });
+    expect(policyForDevice(strict, "desktop")).toBe(strict);
+    expect(policyForDevice(policyFromPreset("STANDARD"), "tablet")).toMatchObject({ camera: true, microphone: true, fullscreen: false });
+    const off = policyFromPreset("OFF");
+    expect(policyForDevice(off, "tablet")).toBe(off);
   });
 
   it("a computer is a desktop, a touch screen laptop included", () => {
