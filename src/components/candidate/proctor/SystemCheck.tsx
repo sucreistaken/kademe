@@ -264,7 +264,9 @@ export function SystemCheck({
           : result.primary === "start"
             ? busy
               ? t("starting")
-              : t("cta")
+              : policy.fullscreen
+                ? t("cta")
+                : t("ctaPlain")
             : t("devicesAction");
 
   // The last screen carries the checklist card: a wider, tighter column so it fits a 1366x650 window with the button.

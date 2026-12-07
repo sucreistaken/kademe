@@ -1327,7 +1327,8 @@
     "blockedSecondScreenTitle": "İkinci ekranı çıkarın",
     "blockedSecondScreen": "İkinci bir ekran bağlı. Çıkarın ya da kapatın; bu sayfa kendiliğinden yenilenir.",
     "reportProblem": "Sorun bildir",
-    "problemSent": "Bildiriminiz okulunuza iletildi."
+    "problemSent": "Bildiriminiz okulunuza iletildi.",
+    "ctaPlain": "Sınavı başlat"
   },
   "examWindow": {
     "notYetTitle": "Sınavınız {when} açılacak",

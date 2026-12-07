@@ -1327,7 +1327,8 @@
     "blockedSecondScreenTitle": "يُرجى إزالة الشاشة الثانية",
     "blockedSecondScreen": "هناك شاشة ثانية متصلة. يُرجى فصلها أو إطفاؤها؛ تتحدّث هذه الصفحة تلقائيًا.",
     "reportProblem": "الإبلاغ عن مشكلة",
-    "problemSent": "أُرسل بلاغك إلى مدرستك."
+    "problemSent": "أُرسل بلاغك إلى مدرستك.",
+    "ctaPlain": "ابدأ الامتحان"
   },
   "examWindow": {
     "notYetTitle": "يُفتح امتحانك في {when}",

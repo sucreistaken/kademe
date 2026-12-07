@@ -1327,7 +1327,8 @@
     "blockedSecondScreenTitle": "Quite la segunda pantalla",
     "blockedSecondScreen": "Hay una segunda pantalla conectada. Desconéctela o apáguela; esta página se actualiza sola.",
     "reportProblem": "Informar de un problema",
-    "problemSent": "Su informe se envió a su escuela."
+    "problemSent": "Su informe se envió a su escuela.",
+    "ctaPlain": "Empezar el examen"
   },
   "examWindow": {
     "notYetTitle": "Su examen se abre el {when}",

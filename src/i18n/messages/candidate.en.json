@@ -1327,7 +1327,8 @@
     "blockedSecondScreenTitle": "Remove the second screen",
     "blockedSecondScreen": "A second screen is connected. Unplug or turn it off; this page updates by itself.",
     "reportProblem": "Report a problem",
-    "problemSent": "Your report was sent to your school."
+    "problemSent": "Your report was sent to your school.",
+    "ctaPlain": "Start the exam"
   },
   "examWindow": {
     "notYetTitle": "Your exam opens on {when}",

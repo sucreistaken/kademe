@@ -1327,7 +1327,8 @@
     "blockedSecondScreenTitle": "Entfernen Sie den zweiten Bildschirm",
     "blockedSecondScreen": "Ein zweiter Bildschirm ist angeschlossen. Trennen Sie ihn oder schalten Sie ihn aus; diese Seite aktualisiert sich von selbst.",
     "reportProblem": "Problem melden",
-    "problemSent": "Ihre Meldung wurde an Ihre Schule gesendet."
+    "problemSent": "Ihre Meldung wurde an Ihre Schule gesendet.",
+    "ctaPlain": "Prüfung starten"
   },
   "examWindow": {
     "notYetTitle": "Ihre Prüfung öffnet am {when}",
