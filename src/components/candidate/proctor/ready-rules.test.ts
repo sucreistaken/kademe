@@ -108,7 +108,9 @@ describe("the start button on the last screen", () => {
     for (const [name, policy] of Object.entries(policies)) {
       const html = render(policy);
       expect(html, name).toContain(tr.readyCardTitle);
-      expect(html, name).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*aria-describedby="ready-why"[^>]*>${tr.cta}</button>`));
+      // Without fullscreen (OFF, a tablet) the button does not promise it.
+      const label = policy.fullscreen ? tr.cta : tr.ctaPlain;
+      expect(html, name).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*aria-describedby="ready-why"[^>]*>${label}</button>`));
       expect(html, name).toMatch(new RegExp(`<p id="ready-why" class="[^"]*">${tr.readyConfirmHint}</p>`));
     }
   });
