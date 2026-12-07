@@ -1,0 +1,22 @@
+{
+  "linkInvite": {
+    "modeLinks": "Link oluştur",
+    "modeLinksHint": "İsim yazmadan. Öğrenci adını sınavda kendisi yazar.",
+    "modeList": "İsimle davet et",
+    "modeListHint": "Ad ve e-posta listesiyle",
+    "countLabel": "Kaç link?",
+    "countHint": "Her öğrenciye ayrı link: bir link tek kişiliktir ve bir kez kullanılır. En fazla {max}.",
+    "countLess": "Bir link azalt",
+    "countMore": "Bir link artır",
+    "waitCount": "1 ile {max} arasında bir sayı yaz.",
+    "summary": "{count, plural, one {# isimsiz link} other {# isimsiz link}}",
+    "summaryDetail": "Öğrenci adını sınavın başında yazar.",
+    "create": "{count, plural, one {Linki oluştur} other {# linki oluştur}}",
+    "doneTitle": "{count, plural, =0 {Link oluşturulamadı} one {Link hazır} other {# link hazır}}",
+    "doneBody": "Her linki bir öğrenciye gönder; öğrenci adını sınavın başında kendisi yazar. Linkleri sonra Öğrenciler listesinden de kopyalayabilirsin.",
+    "rowTitle": "Link {n}",
+    "csvName": "İsimsiz link {n}",
+    "failedRow": "Link {n}:",
+    "nameless": "İsimsiz (link)"
+  }
+}

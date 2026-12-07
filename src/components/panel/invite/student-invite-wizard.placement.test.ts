@@ -69,6 +69,8 @@ function wizard(locale: Locale, step: "exam" | "review", route: TeilPlacementRou
       nowIso: NOW,
       school: "Okul",
       initialChoice: examChoiceValue({ kind: "template", key: choice }),
+      // The named list (the snapshots were written for it); nameless links have their own test (student-invite-wizard.links.test.ts).
+      initialListMode: "list",
     }),
   );
 }

@@ -4,6 +4,9 @@ import { courseKeyOfTemplate, courseTemplateKey } from "@/lib/exam/course/templa
 import { COURSE_KEYS, type CourseForm, type CourseKey, type CourseTestKind } from "@/lib/exam/course/types";
 import { examChoiceValue, parseExamChoice } from "@/lib/exam/exam-choice";
 import type { Cefr, ExamMode } from "@/lib/exam/types";
+import { cleanStudentName, isEmail, MAX_NAME_LENGTH, tidyStudentName } from "@/lib/student-name";
+
+export { cleanStudentName, isEmail, MAX_NAME_LENGTH, tidyStudentName };
 
 /**
  * Inviting many students at once, pure: the pasted or uploaded list, and the
@@ -14,14 +17,11 @@ import type { Cefr, ExamMode } from "@/lib/exam/types";
 
 /** One batch. A course cohort fits; a whole school year is several batches. */
 export const MAX_STUDENT_ROWS = 100;
-export const MAX_NAME_LENGTH = 120;
-const MAX_EMAIL_LENGTH = 254;
 /** The longest list text the server reads: every allowed row with room to spare. */
 export const MAX_LIST_TEXT = MAX_STUDENT_ROWS * 512;
 /** A CSV larger than this is not a class list. */
 export const MAX_CSV_BYTES = 256 * 1024;
 
-const EMAIL_RE = /^[^@\s<>",;]+@[^@\s<>",;.]+(\.[^@\s<>",;.]+)+$/;
 const ANGLE_EMAIL_RE = /<\s*([^<>\s,;]*@[^<>\s,;]*)\s*>/;
 const LINE_BREAK_RE = /\r\n|[\r\n\u2028\u2029]/;
 const LEVEL_RE = /^(a1|a2|b1|b2|c1|c2)$/i;
@@ -47,18 +47,6 @@ export type ParsedStudents = {
   /** The first line was column titles and was skipped. */
   header: boolean;
 };
-
-export const isEmail = (value: string): boolean => {
-  const v = value.trim();
-  return v.length <= MAX_EMAIL_LENGTH && EMAIL_RE.test(v);
-};
-
-/** Spaces collapsed, 2 to MAX_NAME_LENGTH characters (an emoji is one), no angle brackets and no "@". The cleaned name, or null. */
-export function cleanStudentName(value: string): string | null {
-  const name = value.replace(/\s+/g, " ").trim();
-  const length = Array.from(name).length;
-  return length >= 2 && length <= MAX_NAME_LENGTH && !/[<>@]/.test(name) ? name : null;
-}
 
 /** One line split on comma, semicolon or tab outside double quotes; a quoted cell loses its quotes ("" inside is one quote). */
 function splitCells(line: string): string[] {
@@ -86,18 +74,6 @@ const isHeader = (line: string): boolean => {
   const cells = splitCells(line);
   return cells.length > 0 && cells.some((c) => HEADER_RE.test(c));
 };
-
-/**
- * A name typed all in lower case ("kadir ay") is written the usual way
- * ("Kadir Ay"), each word and each part after a hyphen starting with a
- * capital. A name with any capital letter is kept exactly as typed: the
- * teacher chose it (van der Berg, McDonald, KADİR AY). `locale` decides the
- * dotted i: "ilker" is "İlker" in Turkish and "Ilker" in English.
- */
-export function tidyStudentName(name: string, locale: "tr" | "en"): string {
-  if (name !== name.toLocaleLowerCase(locale)) return name;
-  return name.replace(/(^|[\s-])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toLocaleUpperCase(locale));
-}
 
 /**
  * One student per line: a name and an e-mail separated by a comma, semicolon
@@ -173,6 +149,28 @@ export function listWait(parsed: ParsedStudents): "EMPTY" | "PROBLEMS" | "TOO_MA
   if (parsed.rows.length === 0) return "EMPTY";
   if (parsed.rows.some((r) => r.problem)) return "PROBLEMS";
   return null;
+}
+
+/**
+ * "Link oluştur" (owner request 2026-12-07): the first step's other way, links without anyone's name. Each link is one
+ * single-use personal invitation whose student types their own name on the first page; the manager only picks how many,
+ * up to the list's own ceiling. The rest of the wizard reads them as list rows without a name, e-mail or claim of their
+ * own, so the exam, the batch claim and the Teil routing work exactly as for a list.
+ */
+export const INVITE_LIST_MODES = ["links", "list"] as const;
+export type InviteListMode = (typeof INVITE_LIST_MODES)[number];
+export const MAX_LINKS = MAX_STUDENT_ROWS;
+
+/** The number of nameless links asked for: a whole number from 1 to MAX_LINKS (a numeric string too, as a field gives it), else null. */
+export function linkCount(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= MAX_LINKS ? n : null;
+}
+
+/** N nameless links as list rows, numbered 1 to N like a list's lines. */
+export function namelessRows(n: number): StudentRow[] {
+  const count = Number.isFinite(n) ? Math.max(0, Math.min(MAX_LINKS, Math.trunc(n))) : 0;
+  return Array.from({ length: count }, (_, i) => ({ line: i + 1, fullName: "", email: "", claimed: null, problem: null }));
 }
 
 /**
@@ -296,8 +294,9 @@ export { courseTotals };
 
 /** Rows whose e-mail already has an open invitation: a new one is a second exam, so the last look names them. */
 export function alreadyInvited(rows: readonly Pick<StudentRow, "email">[], openEmails: readonly string[]): string[] {
-  const open = new Set(openEmails.map((e) => e.trim().toLowerCase()));
-  return rows.map((r) => r.email.trim()).filter((e) => open.has(e.toLowerCase()));
+  const open = new Set(openEmails.map((e) => e.trim().toLowerCase()).filter(Boolean));
+  // A nameless link has no e-mail: it is never "already invited".
+  return rows.map((r) => r.email.trim()).filter((e) => e !== "" && open.has(e.toLowerCase()));
 }
 
 /** The downloaded file's name: the exam and the day, in plain ASCII. */

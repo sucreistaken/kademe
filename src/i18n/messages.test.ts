@@ -37,6 +37,9 @@ import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
 import teilBankTr from "@/i18n/messages/teil-bank.tr.json";
 import teilBankEn from "@/i18n/messages/teil-bank.en.json";
 import teilBankDe from "@/i18n/messages/teil-bank.de.json";
+import linkInviteTr from "@/i18n/messages/link-invite.tr.json";
+import linkInviteEn from "@/i18n/messages/link-invite.en.json";
+import linkInviteDe from "@/i18n/messages/link-invite.de.json";
 import teilExamTr from "@/i18n/messages/candidate-teil-exam.tr.json";
 import teilExamEn from "@/i18n/messages/candidate-teil-exam.en.json";
 import teilExamDe from "@/i18n/messages/candidate-teil-exam.de.json";
@@ -277,7 +280,8 @@ describe("panel German dictionaries", () => {
 /**
  * The Teil exam's own files (plan 2026-12-04, F9), filled by the packages that own them. Each follows its Turkish
  * file key for key in every language of its side (manager tr/en/de, candidate tr/en/de/es/ar), keeps its ICU
- * placeholders and tags, has no empty string and no em dash, and its namespace is used by no other file.
+ * placeholders and tags, has no empty string and no em dash, and its namespace is used by no other file. The invite
+ * wizard's nameless links (link-invite, 2026-12-07) keep the same rules.
  */
 describe("Teil message files", () => {
   const FILES: Array<[string, unknown, Array<[string, unknown]>]> = [
@@ -285,6 +289,7 @@ describe("Teil message files", () => {
     ["teil-report", teilReportTr, [["en", teilReportEn], ["de", teilReportDe]]],
     ["teil-invite", teilInviteTr, [["en", teilInviteEn], ["de", teilInviteDe]]],
     ["teil-bank", teilBankTr, [["en", teilBankEn], ["de", teilBankDe]]],
+    ["link-invite", linkInviteTr, [["en", linkInviteEn], ["de", linkInviteDe]]],
     ["candidate-teil-exam", teilExamTr, [["en", teilExamEn], ["de", teilExamDe], ["es", teilExamEs], ["ar", teilExamAr]]],
     ["candidate-teil-result", teilResultTr, [["en", teilResultEn], ["de", teilResultDe], ["es", teilResultEs], ["ar", teilResultAr]]],
   ];
@@ -317,7 +322,7 @@ describe("Teil message files", () => {
   });
 
   it("namespaces stay unique across the manager files and across the candidate files", () => {
-    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr, teilBankTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
+    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr, teilBankTr, linkInviteTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(manager).size).toBe(manager.length);
     const candidate = [candidateTr, teilExamTr, teilResultTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(candidate).size).toBe(candidate.length);

@@ -672,3 +672,110 @@ describe("inviteStudentsAction: the placement on Teil sets (plan 2026-12-04-teil
     });
   });
 });
+
+describe("inviteStudentsAction: nameless links (owner request 2026-12-07)", () => {
+  const expires = "2026-10-28T10:00:00.000Z";
+
+  it("makes N single-use invitations without a name or e-mail and hands every link back by its number", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: true };
+    const r = await inviteStudentsAction(input({ text: "", links: 3 }));
+    expect(state.invited).toHaveLength(3);
+    for (const i of state.invited) expect(i).toMatchObject({ orgId: "o1", blueprintId: "bp-placement", fullName: null, email: null, claimedLevel: null, locale: "tr", invitedBy: "u1" });
+    expect(r).toEqual({
+      ok: true,
+      examName: "Placement test",
+      created: [1, 2, 3].map((line) => ({ line, fullName: "", email: "", url: `http://localhost:3100/a/tok-${line}`, expiresAt: expires, notBefore: null, nameless: true })),
+      failed: [],
+      mailed: false,
+    });
+    expect(state.revalidated).toEqual(["/exam/students"]);
+  });
+
+  it("ignores the list text when links are asked for", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    const r = await inviteStudentsAction(input({ links: 1 }));
+    expect(state.invited).toHaveLength(1);
+    expect(state.invited[0]).toMatchObject({ fullName: null, email: null });
+    expect(r).toMatchObject({ ok: true, created: [{ line: 1, nameless: true }] });
+  });
+
+  it("takes 1 to 100 links, a field's numeric string too", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    await inviteStudentsAction(input({ links: 100 }));
+    expect(state.invited).toHaveLength(100);
+    state.invited = [];
+    await inviteStudentsAction(input({ links: "2" as never }));
+    expect(state.invited).toHaveLength(2);
+  });
+
+  it("refuses a count out of range or not whole, and invites and publishes nothing", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: true };
+    for (const links of [0, -1, 101, 2.5, Number.NaN, "abc", "3x", true, {}]) {
+      expect(await inviteStudentsAction(input({ links: links as never }))).toEqual({ ok: false, code: "LIST" });
+    }
+    expect(state.ensured).toEqual([]);
+    expect(state.invited).toEqual([]);
+  });
+
+  it("without links (omitted or null) the list is invited exactly as before", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    const r = await inviteStudentsAction(input({ links: null }));
+    expect(state.invited.map((i) => i.fullName)).toEqual(["Ayşe Yılmaz", "Can Demir", "Deniz Kaya"]);
+    expect(state.invited.map((i) => i.email)).toEqual(["ayse@ornek.com", "can@ornek.com", "deniz@ornek.com"]);
+    if (!r.ok) throw new Error("invite failed");
+    expect(r.created.every((c) => !("nameless" in c))).toBe(true);
+  });
+
+  it("a verification: every link carries the batch claim; without one nothing is published", async () => {
+    state.ensureResult = { ok: true, blueprint: published("level-check"), created: false };
+    expect(await inviteStudentsAction(input({ exam: "template:level-check", links: 2 }))).toEqual({ ok: false, code: "CLAIM_REQUIRED" });
+    expect(state.ensured).toEqual([]);
+    expect(state.invited).toEqual([]);
+    await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B2", links: 2 }));
+    expect(state.invited.map((i) => i.claimedLevel)).toEqual(["B2", "B2"]);
+    expect(state.coverageClaims).toEqual(["B2"]);
+  });
+
+  it("a course test: A, B, A down the links, nobody looked up by e-mail", async () => {
+    const t = courseExamTemplate("B1.1");
+    state.ensureResult = { ok: true, blueprint: { id: "bp-course", orgId: "o1", mode: t.mode, status: "PUBLISHED", config: t.config, name: t.name.en }, created: false };
+    state.invite = (i) => ({ ok: true, url: "http://localhost:3100/a/x", expiresAt: new Date(expires), courseForm: i.courseForm });
+    const r = await inviteStudentsAction(input({ exam: "template:course-b1-1", links: 3 }));
+    expect(state.invited.map((i) => i.courseForm)).toEqual(["A", "B", "A"]);
+    expect(state.seenAsked).toEqual([]);
+    expect(r).toMatchObject({ ok: true, created: [{ form: "A", nameless: true }, { form: "B", nameless: true }, { form: "A", nameless: true }] });
+  });
+
+  it("a Teil verification: the Teil exam for every link, still without a name", async () => {
+    const teil = teilExamTemplate("VERIFICATION");
+    state.ensureByKey = {
+      "level-check": { ok: true, blueprint: published("level-check"), created: false },
+      "teil-verification": { ok: true, blueprint: { id: "bp-teil-verification", orgId: "o1", mode: teil.mode, status: "PUBLISHED", config: teil.config, name: teil.name.en }, created: false },
+    };
+    const parts: Array<[string, TeilFormat]> = [
+      ["L1", "MATCH"],
+      ["L2", "MATCH"],
+      ["L3", "TF"],
+      ["L3", "MC3"],
+      ["SB1", "CLOZE_MC3"],
+      ["SB2", "WORDBANK"],
+    ];
+    state.teilStock = parts.map(([part, format]) => ({ level: "B1", part, format, sets: 1, bySource: { OFFICIAL: 1 } }));
+    state.invite = () => ({ ok: true, url: "http://localhost:3100/a/x", expiresAt: new Date(expires) });
+    const r = await inviteStudentsAction(input({ exam: "template:level-check", claimed: "B1", links: 2, teil: { modules: ["L", "SB"], preferOld: false } }));
+    expect(state.invited).toHaveLength(2);
+    for (const i of state.invited) expect(i).toMatchObject({ blueprintId: "bp-teil-verification", fullName: null, email: null, claimedLevel: "B1", teil: freezeTeil("VERIFICATION", "B1", ["L", "SB"]) });
+    expect(r).toMatchObject({ ok: true, created: [{ line: 1, nameless: true }, { line: 2, nameless: true }], failed: [] });
+  });
+
+  it("a link that fails is reported by its number; the others stand", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    state.invite = () => (state.invited.length === 2 ? { ok: false, code: "NOT_PUBLISHED" } : { ok: true, url: `http://localhost:3100/a/ok-${state.invited.length}`, expiresAt: new Date(expires) });
+    const r = await inviteStudentsAction(input({ links: 3 }));
+    expect(r).toMatchObject({
+      ok: true,
+      created: [{ line: 1, nameless: true }, { line: 3, nameless: true }],
+      failed: [{ line: 2, fullName: "", email: "", code: "NOT_PUBLISHED", nameless: true }],
+    });
+  });
+});

@@ -28,12 +28,18 @@ import { requireUser } from "@/server/session";
 import { teilStockCounts } from "@/server/teil-sets";
 import { ensureTemplateBlueprint } from "@/server/template-blueprint";
 import { PLACEMENT_TEMPLATE_KEY } from "./placement-plan";
-import { claimFor, listWait, MAX_LIST_TEXT, parseStudentRows, type StudentRow } from "./rows";
+import { claimFor, linkCount, listWait, MAX_LIST_TEXT, namelessRows, parseStudentRows, type StudentRow } from "./rows";
 import { cleanTeilRequest, teilLevelPlans, teilRowLevel, teilTargetOf, type TeilInviteRequest, type TeilTarget } from "./teil-plan";
 
 export type InviteStudentsInput = {
-  /** The pasted or uploaded list, as the manager sees it; the server parses it again. */
+  /** The pasted or uploaded list, as the manager sees it; the server parses it again. Ignored when `links` is given. */
   text: string;
+  /**
+   * "Link oluştur" (owner request 2026-12-07): this many nameless links, 1 to MAX_LINKS, in place of the list. Each is
+   * one single-use invitation without a name or e-mail; its student types the name on the first page. Omitted or null:
+   * the list in `text`.
+   */
+  links?: number | null;
   /** An exam-choice value (src/lib/exam/exam-choice). */
   exam: string;
   /** Verification exams: the claim for every row that does not name its own. */
@@ -67,9 +73,12 @@ export type InviteStudentsResult =
   | {
       ok: true;
       examName: string;
-      /** `form`: a course test only, the form this student was given. `minutes`: a Teil exam only, its length for this student. */
-      created: Array<{ line: number; fullName: string; email: string; url: string; expiresAt: string; notBefore: string | null; form?: CourseForm; minutes?: number }>;
-      failed: Array<{ line: number; fullName: string; email: string; code: InviteFailure }>;
+      /**
+       * `form`: a course test only, the form this student was given. `minutes`: a Teil exam only, its length for this
+       * student. `nameless`: a nameless link (`line` is its number, the name and e-mail are empty).
+       */
+      created: Array<{ line: number; fullName: string; email: string; url: string; expiresAt: string; notBefore: string | null; form?: CourseForm; minutes?: number; nameless?: true }>;
+      failed: Array<{ line: number; fullName: string; email: string; code: InviteFailure; nameless?: true }>;
       /** The invitations also go out by e-mail (the server has SMTP settings, src/server/mail.ts). */
       mailed: boolean;
     }
@@ -79,10 +88,12 @@ export type InviteStudentsResult =
 /**
  * The form of every row of a course test list, in list order: the forced one,
  * else A, B, A, B around what each student (same e-mail) already sat in this
- * school (course/forms.ts). Nothing is looked up when a form is forced.
+ * school (course/forms.ts). Nothing is looked up when a form is forced, nor
+ * for nameless links: without an e-mail nobody can be recognised.
  */
 async function courseFormsFor(orgId: string, key: CourseKey, rows: ReadonlyArray<{ email: string }>, forced: CourseForm | null): Promise<CourseForm[]> {
-  const seen = forced ? new Map<string, Set<CourseForm>>() : await courseFormsSeenBy(orgId, rows.map((r) => r.email), key);
+  const emails = rows.map((r) => r.email).filter((e) => e.trim() !== "");
+  const seen = forced || emails.length === 0 ? new Map<string, Set<CourseForm>>() : await courseFormsSeenBy(orgId, emails, key);
   return assignCourseForms(rows.map((r) => seen.get(r.email.trim().toLowerCase()) ?? new Set<CourseForm>()), forced);
 }
 
@@ -96,6 +107,28 @@ async function teilPlacementFor(orgId: string, preferOld: unknown): Promise<Reso
   const route = teilPlacementRoute({ counts: await teilStockCounts(orgId), preferOld: preferOld === true });
   return route.engine === "TEIL" ? freezeTeilPlacement() : null;
 }
+
+/**
+ * The rows to invite: N nameless links when `links` is given (a whole number 1 to MAX_LINKS, anything else invites
+ * nobody), else the list parsed again with the wizard's rules (the manager's language decides the capitals of a
+ * lower-case name, as in the wizard's preview). Null when nothing can be invited; the wizard showed the same reason.
+ */
+async function inviteRows(input: InviteStudentsInput): Promise<StudentRow[] | null> {
+  if (input?.links !== undefined && input?.links !== null) {
+    const n = linkCount(input.links);
+    return n ? namelessRows(n) : null;
+  }
+  const text = typeof input?.text === "string" ? input.text.slice(0, MAX_LIST_TEXT) : "";
+  const parsed = parseStudentRows(text, contentLocale(await managerLocale()));
+  return listWait(parsed) ? null : parsed.rows;
+}
+
+/** A nameless link's row: a list row always has an e-mail. Its invitation stores no name and no e-mail (null, not ""). */
+const isNamelessRow = (row: Pick<StudentRow, "email">) => row.email.trim() === "";
+const nameOf = (row: StudentRow) => row.fullName.replace(/\s+/g, " ").trim();
+const nameless = (row: StudentRow) => (isNamelessRow(row) ? { nameless: true as const } : {});
+/** What createInvitation stores for a row: its name and e-mail, or nothing for a nameless link. */
+const person = (row: StudentRow) => (isNamelessRow(row) ? { fullName: null, email: null } : { fullName: nameOf(row), email: row.email });
 
 /** The posted window with only strings in it (a server action's input is not typed at runtime). */
 function cleanWindow(w: unknown): WindowInput {
@@ -127,10 +160,8 @@ function cleanWindow(w: unknown): WindowInput {
  */
 export async function inviteStudentsAction(input: InviteStudentsInput): Promise<InviteStudentsResult> {
   const user = await requireUser("student:invite");
-  const text = typeof input?.text === "string" ? input.text.slice(0, MAX_LIST_TEXT) : "";
-  // The manager's language decides the capitals of a lower-case name, as in the wizard's preview.
-  const parsed = parseStudentRows(text, contentLocale(await managerLocale()));
-  if (listWait(parsed)) return { ok: false, code: "LIST" };
+  const rows = await inviteRows(input);
+  if (!rows) return { ok: false, code: "LIST" };
   const choice = parseExamChoice(typeof input.exam === "string" ? input.exam : "");
   if (!choice) return { ok: false, code: "EXAM" };
   const batch: Cefr | null = isCefr(input.claimed) ? input.claimed : null;
@@ -142,7 +173,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   if (choice.kind === "template") {
     const teil = cleanTeilRequest(input.teil);
     const target = teil ? teilTargetOf(choice.key, teil) : null;
-    if (target && teil) return inviteTeil({ user, rows: parsed.rows, target, teil, batch, locale, window, shift: input.shift, courseForm: input.courseForm });
+    if (target && teil) return inviteTeil({ user, rows, target, teil, batch, locale, window, shift: input.shift, courseForm: input.courseForm });
     // The Teil exams are reached only through a Teil request.
     if (isTeilTemplateKey(choice.key)) return { ok: false, code: "EXAM" };
   }
@@ -153,7 +184,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
     const template = teilPlacement ? teilPlacementTemplate() : readyTemplateByKey(choice.key);
     if (!template) return { ok: false, code: "EXAM" };
     // Asked before anything is published, so a missing claim publishes nothing.
-    if (template.mode === "LEVEL_VERIFICATION" && parsed.rows.some((r) => !claimFor(r, template.mode, batch))) return { ok: false, code: "CLAIM_REQUIRED" };
+    if (template.mode === "LEVEL_VERIFICATION" && rows.some((r) => !claimFor(r, template.mode, batch))) return { ok: false, code: "CLAIM_REQUIRED" };
     const ensured = await ensureTemplateBlueprint(user.orgId, user.id, template, contentLocale(await managerLocale()));
     if (!ensured.ok) return { ok: false, code: ensured.code };
     bp = ensured.blueprint;
@@ -162,7 +193,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
     if (!bp || bp.orgId !== user.orgId || bp.status !== "PUBLISHED") return { ok: false, code: "EXAM" };
   }
   const exam = bp;
-  const claims = parsed.rows.map((r) => claimFor(r, exam.mode, batch));
+  const claims = rows.map((r) => claimFor(r, exam.mode, batch));
   if (exam.mode === "LEVEL_VERIFICATION" && claims.some((c) => !c)) return { ok: false, code: "CLAIM_REQUIRED" };
   // The difficulty the manager chose for this list; only verification exams take one.
   const shift = exam.mode === "LEVEL_VERIFICATION" && (input.shift === -1 || input.shift === 0 || input.shift === 1) ? input.shift : undefined;
@@ -174,22 +205,22 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   // A course test gives each student a form: forced for all, else alternating down the list around what they sat before.
   const courseKey = exam.mode === "COURSE_TEST" ? exam.config.course?.key : undefined;
   if (exam.mode === "COURSE_TEST" && !courseKey) return { ok: false, code: "EXAM" };
-  const forms = courseKey ? await courseFormsFor(user.orgId, courseKey, parsed.rows, isCourseForm(input.courseForm) ? input.courseForm : null) : null;
+  const forms = courseKey ? await courseFormsFor(user.orgId, courseKey, rows, isCourseForm(input.courseForm) ? input.courseForm : null) : null;
   // A Teil placement's length depends on the student's level; the message names the longest route, as the consent screen does.
   const placementMinutes = teilPlacement ? teilPlacementMinutes().max : null;
 
   const created: Extract<InviteStudentsResult, { ok: true }>["created"] = [];
   const failed: Extract<InviteStudentsResult, { ok: true }>["failed"] = [];
   const mail: OutboxSend[] = [];
-  for (const [i, row] of parsed.rows.entries()) {
-    const fullName = row.fullName.replace(/\s+/g, " ").trim();
+  for (const [i, row] of rows.entries()) {
+    const fullName = nameOf(row);
     try {
-      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, fullName, email: row.email, claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(forms ? { courseForm: forms[i] } : {}), ...(teilPlacement ? { teilPlacement } : {}) });
-      if (r.ok) mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
-      if (r.ok) created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(placementMinutes ? { minutes: placementMinutes } : {}) });
-      else failed.push({ line: row.line, fullName, email: row.email, code: r.code });
+      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, ...person(row), claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(forms ? { courseForm: forms[i] } : {}), ...(teilPlacement ? { teilPlacement } : {}) });
+      if (r.ok && r.outboxId) mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
+      if (r.ok) created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(placementMinutes ? { minutes: placementMinutes } : {}), ...nameless(row) });
+      else failed.push({ line: row.line, fullName, email: row.email, code: r.code, ...nameless(row) });
     } catch {
-      failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC" });
+      failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC", ...nameless(row) });
     }
   }
   if (created.length) revalidatePath("/exam/students");
@@ -261,11 +292,11 @@ async function inviteTeil(a: {
   const mail: OutboxSend[] = [];
   const common = { orgId: user.orgId, locale: a.locale, invitedBy: user.id, notBefore: a.window.notBefore, expiresAt: a.window.expiresAt };
   for (const [i, row] of rows.entries()) {
-    const fullName = row.fullName.replace(/\s+/g, " ").trim();
+    const fullName = nameOf(row);
     const route = routeOf(i);
     const level = levels[i]!;
     if (route.engine === "NONE") {
-      failed.push({ line: row.line, fullName, email: row.email, code: "TEIL_STOCK" });
+      failed.push({ line: row.line, fullName, email: row.email, code: "TEIL_STOCK", ...nameless(row) });
       continue;
     }
     try {
@@ -273,17 +304,17 @@ async function inviteTeil(a: {
       const form = old?.forms.get(i);
       const r =
         teil && teilBp
-          ? await createInvitation({ ...common, blueprintId: teilBp.id, fullName, email: row.email, claimedLevel: target.purpose === "VERIFICATION" ? level : null, teil })
-          : await createInvitation({ ...common, blueprintId: old!.bp.id, fullName, email: row.email, claimedLevel: claimFor(row, old!.bp.mode, a.batch), difficultyOffset: old!.shift, ...(form ? { courseForm: form } : {}) });
+          ? await createInvitation({ ...common, blueprintId: teilBp.id, ...person(row), claimedLevel: target.purpose === "VERIFICATION" ? level : null, teil })
+          : await createInvitation({ ...common, blueprintId: old!.bp.id, ...person(row), claimedLevel: claimFor(row, old!.bp.mode, a.batch), difficultyOffset: old!.shift, ...(form ? { courseForm: form } : {}) });
       if (!r.ok) {
-        failed.push({ line: row.line, fullName, email: row.email, code: r.code });
+        failed.push({ line: row.line, fullName, email: row.email, code: r.code, ...nameless(row) });
         continue;
       }
-      mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
+      if (r.outboxId) mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
       const minutes = teil ? (plans.get(level)?.minutes ?? undefined) : undefined;
-      created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(minutes ? { minutes } : {}) });
+      created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(minutes ? { minutes } : {}), ...nameless(row) });
     } catch {
-      failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC" });
+      failed.push({ line: row.line, fullName, email: row.email, code: "GENERIC", ...nameless(row) });
     }
   }
   if (created.length) revalidatePath("/exam/students");

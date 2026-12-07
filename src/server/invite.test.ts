@@ -112,6 +112,24 @@ describe("createInvitation", () => {
     expect(state.inserts.map((i) => i.table)).toEqual(["candidates", "assessments", "examAssessments", "assessmentLinks", "messageOutbox", "auditLogs"]);
   });
 
+  it("a nameless link stores no name and no e-mail, writes no outbox row and says so in the audit", async () => {
+    state.selects = [[blueprint]];
+    const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: null, email: null, claimedLevel: null, locale: "tr", invitedBy: "u1" });
+    expect(r).toMatchObject({ ok: true, outboxId: null });
+    expect(state.inserts.map((i) => i.table)).toEqual(["candidates", "assessments", "examAssessments", "assessmentLinks", "auditLogs"]);
+    expect(state.inserts[0].values).toMatchObject({ fullName: null, email: null });
+    expect(state.inserts.find((i) => i.table === "auditLogs")!.values.meta).toMatchObject({ nameless: true });
+  });
+
+  it("a named invitation keeps its outbox row and no nameless mark", async () => {
+    state.selects = [[blueprint]];
+    const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: " Ayşe Yılmaz ", email: " ayse@ornek.com ", claimedLevel: null, locale: "tr", invitedBy: "u1" });
+    if (!r.ok) throw new Error("invite failed");
+    expect(r.outboxId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(state.inserts[0].values).toMatchObject({ fullName: "Ayşe Yılmaz", email: "ayse@ornek.com" });
+    expect(state.inserts.find((i) => i.table === "auditLogs")!.values.meta).not.toHaveProperty("nameless");
+  });
+
   it("writes the outbox message with the invitation's placeholder where the link goes", async () => {
     state.selects = [[blueprint]];
     const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" });

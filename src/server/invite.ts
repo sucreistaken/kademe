@@ -37,8 +37,12 @@ export const LINK_TTL_DAYS = 14;
 export type InviteInput = {
   orgId: string;
   blueprintId: string;
-  fullName: string;
-  email: string;
+  /**
+   * Null on a nameless link (the invite wizard's "Link oluştur", 2026-12-07): the student types the name on the first
+   * page (src/lib/student-name.ts, readSelfName). Such an invitation has no e-mail either, so no outbox row.
+   */
+  fullName: string | null;
+  email: string | null;
   claimedLevel: Cefr | null;
   locale: CandidateLocale;
   invitedBy: string | null;
@@ -70,7 +74,8 @@ export type InviteInput = {
 };
 
 export type InviteResult =
-  | { ok: true; assessmentId: string; candidateId: string; rawToken: string; url: string; expiresAt: Date; notBefore: Date | null; courseForm?: CourseForm; outboxId: string }
+  /** `outboxId`: null for an invitation without an e-mail address (a nameless link), which has nothing to send. */
+  | { ok: true; assessmentId: string; candidateId: string; rawToken: string; url: string; expiresAt: Date; notBefore: Date | null; courseForm?: CourseForm; outboxId: string | null }
   | { ok: false; code: "BLUEPRINT_NOT_FOUND" | "NOT_PUBLISHED" | "CLAIM_REQUIRED" };
 
 /**
@@ -100,7 +105,7 @@ export const examLinkUrl = (raw: string, baseUrl?: string) => `${origin(baseUrl)
 
 /** The outbox message, with `link` where the student's link goes. The exam needs a computer (desktop only, 2026-10-14). */
 function inviteBody(input: Pick<InviteInput, "fullName" | "locale">, examName: string, link: string): string {
-  const name = input.fullName.trim();
+  const name = input.fullName?.trim() ?? "";
   switch (input.locale) {
     case "en":
       return [name ? `Hello ${name},` : "Hello,", `Your German exam "${examName}" is ready. To start: ${link}`, "Please open the link on a computer; the exam does not run on a phone or tablet."].join("\n\n");
@@ -135,7 +140,7 @@ function inviteSubject(locale: CandidateLocale, examName: string): string {
 async function courseFormFor(input: InviteInput, key: CourseKey): Promise<CourseForm> {
   if (isCourseForm(input.courseForm)) return input.courseForm;
   const seen = await courseFormsSeenBy(input.orgId, [input.email], key);
-  return singleInviteForm(seen.get(input.email.trim().toLowerCase()) ?? new Set());
+  return singleInviteForm(seen.get(input.email?.trim().toLowerCase() ?? "") ?? new Set());
 }
 
 export async function createInvitation(input: InviteInput): Promise<InviteResult> {
@@ -225,12 +230,15 @@ async function writeInvitation(
   const expiresAt = input.expiresAt ?? new Date(Date.now() + (input.ttlDays ?? LINK_TTL_DAYS) * 86_400_000);
   const notBefore = input.notBefore ?? null;
   const url = examLinkUrl(raw, input.baseUrl);
-  const outboxId = randomUUID();
+  // A nameless link has no address: nothing to write to the outbox, nothing to send.
+  const fullName = input.fullName?.trim() || null;
+  const email = input.email?.trim() || null;
+  const outboxId = email ? randomUUID() : null;
 
   const result = await db.transaction(async (tx) => {
     const [candidate] = await tx
       .insert(candidates)
-      .values({ orgId: input.orgId, fullName: input.fullName, email: input.email })
+      .values({ orgId: input.orgId, fullName, email })
       .returning();
     const [assessment] = await tx
       .insert(assessments)
@@ -259,21 +267,23 @@ async function writeInvitation(
       notBefore,
       attemptsAllowed: 1,
     });
-    await tx.insert(messageOutbox).values({
-      id: outboxId,
-      orgId: input.orgId,
-      kind: "INVITE",
-      toEmail: input.email,
-      subject: inviteSubject(input.locale, shownName),
-      body: inviteBody(input, shownName, outboxLinkPlaceholder(assessment.id)),
-    });
+    if (outboxId && email) {
+      await tx.insert(messageOutbox).values({
+        id: outboxId,
+        orgId: input.orgId,
+        kind: "INVITE",
+        toEmail: email,
+        subject: inviteSubject(input.locale, shownName),
+        body: inviteBody(input, shownName, outboxLinkPlaceholder(assessment.id)),
+      });
+    }
     await tx.insert(auditLogs).values({
       orgId: input.orgId,
       actorId: input.invitedBy,
       action: "student.invite",
       subjectType: "assessment",
       subjectId: assessment.id,
-      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...w.auditExtra },
+      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...(fullName ? {} : { nameless: true }), ...w.auditExtra },
     });
     return { assessmentId: assessment.id, candidateId: candidate.id };
   });

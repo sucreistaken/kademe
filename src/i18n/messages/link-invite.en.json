@@ -1,0 +1,22 @@
+{
+  "linkInvite": {
+    "modeLinks": "Create links",
+    "modeLinksHint": "No names needed. Each student types their own name in the exam.",
+    "modeList": "Invite by name",
+    "modeListHint": "With a list of names and e-mails",
+    "countLabel": "How many links?",
+    "countHint": "One link per student: a link is for one person and works once. At most {max}.",
+    "countLess": "One link fewer",
+    "countMore": "One link more",
+    "waitCount": "Enter a number from 1 to {max}.",
+    "summary": "{count, plural, one {# unnamed link} other {# unnamed links}}",
+    "summaryDetail": "Students type their name when the exam starts.",
+    "create": "{count, plural, one {Create the link} other {Create # links}}",
+    "doneTitle": "{count, plural, =0 {No link was created} one {The link is ready} other {# links are ready}}",
+    "doneBody": "Send each link to one student; they type their own name when the exam starts. You can also copy the links later from the student list.",
+    "rowTitle": "Link {n}",
+    "csvName": "Unnamed link {n}",
+    "failedRow": "Link {n}:",
+    "nameless": "Unnamed (link)"
+  }
+}

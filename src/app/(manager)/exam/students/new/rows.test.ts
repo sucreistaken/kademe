@@ -14,8 +14,11 @@ import {
   decodeCsv,
   examWait,
   inviteFirstInvalid,
+  linkCount,
   listWait,
+  MAX_LINKS,
   MAX_STUDENT_ROWS,
+  namelessRows,
   parseStudentRows,
   readyStudents,
   studentsCsv,
@@ -223,6 +226,35 @@ describe("the wizard's steps", () => {
   it("names the rows that already have an open invitation, in any letter case", () => {
     expect(alreadyInvited([{ email: "Ayse@Ornek.com" }, { email: "can@ornek.com" }], ["ayse@ornek.com"])).toEqual(["Ayse@Ornek.com"]);
     expect(alreadyInvited([{ email: "can@ornek.com" }], [])).toEqual([]);
+  });
+
+  it("never names a nameless link as already invited, even beside an empty open e-mail", () => {
+    expect(alreadyInvited(namelessRows(3), ["", "ayse@ornek.com"])).toEqual([]);
+  });
+});
+
+describe("nameless links (owner request 2026-12-07)", () => {
+  it("a count is a whole number from 1 to 100, a field's string too", () => {
+    expect(MAX_LINKS).toBe(MAX_STUDENT_ROWS);
+    expect([1, 7, 100, "5", " 12 "].map(linkCount)).toEqual([1, 7, 100, 5, 12]);
+    expect([0, -3, 101, 2.5, Number.NaN, Infinity, "", "1e2", "4x", null, undefined, true, {}].map(linkCount)).toEqual(Array(13).fill(null));
+  });
+
+  it("N links are N rows numbered from 1, without a name, an e-mail, a claim or a problem", () => {
+    expect(namelessRows(2)).toEqual([
+      { line: 1, fullName: "", email: "", claimed: null, problem: null },
+      { line: 2, fullName: "", email: "", claimed: null, problem: null },
+    ]);
+    expect(namelessRows(0)).toEqual([]);
+    expect(namelessRows(500)).toHaveLength(MAX_LINKS);
+    expect(namelessRows(Number.NaN)).toEqual([]);
+  });
+
+  it("the exam step reads them like a list: the batch claim for a verification, nothing for a placement", () => {
+    expect(examWait({ mode: "LEVEL_VERIFICATION", rows: namelessRows(2), batch: null })).toBe("CLAIM");
+    expect(examWait({ mode: "LEVEL_VERIFICATION", rows: namelessRows(2), batch: "B1" })).toBeNull();
+    expect(namelessRows(2).map((r) => claimFor(r, "LEVEL_VERIFICATION", "B1"))).toEqual(["B1", "B1"]);
+    expect(namelessRows(2).map((r) => claimFor(r, "PLACEMENT", "B1"))).toEqual([null, null]);
   });
 });
 

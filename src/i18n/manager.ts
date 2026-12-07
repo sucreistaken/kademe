@@ -30,6 +30,9 @@ import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
 import teilBankTr from "@/i18n/messages/teil-bank.tr.json";
 import teilBankEn from "@/i18n/messages/teil-bank.en.json";
 import teilBankDe from "@/i18n/messages/teil-bank.de.json";
+import linkInviteTr from "@/i18n/messages/link-invite.tr.json";
+import linkInviteEn from "@/i18n/messages/link-invite.en.json";
+import linkInviteDe from "@/i18n/messages/link-invite.de.json";
 
 /**
  * Manager-side dictionaries, mirroring `@/i18n/candidate`: the panel never ships
@@ -46,6 +49,7 @@ import teilBankDe from "@/i18n/messages/teil-bank.de.json";
  *   advanced.*.json   the Advanced page and its creators.
  *   teil-panel.*.json, teil-report.*.json, teil-invite.*.json, teil-bank.*.json
  *                     Teil exams: result screen and list, German report, invitation, the bank's Teil sets.
+ *   link-invite.*.json the invite wizard's nameless links ("Link oluştur") and their name in the panel.
  *
  * The split is not cosmetic. Several people edit this panel at once, and a
  * single dictionary file means one of them silently overwrites the other's
@@ -67,7 +71,8 @@ export type ManagerMessages = typeof baseTr &
   typeof teilPanelTr &
   typeof teilReportTr &
   typeof teilInviteTr &
-  typeof teilBankTr;
+  typeof teilBankTr &
+  typeof linkInviteTr;
 
 const tr: ManagerMessages = {
   ...baseTr,
@@ -80,6 +85,7 @@ const tr: ManagerMessages = {
   ...teilReportTr,
   ...teilInviteTr,
   ...teilBankTr,
+  ...linkInviteTr,
 };
 const en: ManagerMessages = {
   ...baseEn,
@@ -92,6 +98,7 @@ const en: ManagerMessages = {
   ...teilReportEn,
   ...teilInviteEn,
   ...teilBankEn,
+  ...linkInviteEn,
 } satisfies ManagerMessages;
 
 // German is a copy of English until the translation pass: same keys, same types.
@@ -106,6 +113,7 @@ const de: ManagerMessages = {
   ...teilReportDe,
   ...teilInviteDe,
   ...teilBankDe,
+  ...linkInviteDe,
 } satisfies ManagerMessages;
 
 export const managerMessages: Record<PanelLocale, ManagerMessages> = { tr, en, de };

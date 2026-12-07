@@ -1,0 +1,22 @@
+{
+  "linkInvite": {
+    "modeLinks": "Links erstellen",
+    "modeLinksHint": "Ohne Namen. Die Lernenden geben ihren Namen in der Prüfung selbst ein.",
+    "modeList": "Mit Namen einladen",
+    "modeListHint": "Mit einer Liste aus Namen und E-Mails",
+    "countLabel": "Wie viele Links?",
+    "countHint": "Ein Link pro lernender Person: Jeder Link gilt für eine Person und nur einmal. Höchstens {max}.",
+    "countLess": "Einen Link weniger",
+    "countMore": "Einen Link mehr",
+    "waitCount": "Geben Sie eine Zahl von 1 bis {max} ein.",
+    "summary": "{count, plural, one {# Link ohne Namen} other {# Links ohne Namen}}",
+    "summaryDetail": "Die Lernenden geben ihren Namen zu Beginn der Prüfung ein.",
+    "create": "{count, plural, one {Link erstellen} other {# Links erstellen}}",
+    "doneTitle": "{count, plural, =0 {Es wurde kein Link erstellt} one {Der Link ist bereit} other {# Links sind bereit}}",
+    "doneBody": "Senden Sie jeden Link an eine lernende Person; sie gibt ihren Namen zu Beginn der Prüfung selbst ein. Sie können die Links später auch aus der Lernendenliste kopieren.",
+    "rowTitle": "Link {n}",
+    "csvName": "Link ohne Namen {n}",
+    "failedRow": "Link {n}:",
+    "nameless": "Ohne Namen (Link)"
+  }
+}
