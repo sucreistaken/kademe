@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { currentDeviceKind } from "@/components/candidate/device";
 import { engineFor, type EngineSnapshot, type ProctorEngine } from "@/lib/client/proctor/engine";
 import type { ProctorEventType } from "@/lib/proctor/taxonomy";
 
@@ -80,6 +81,7 @@ export function environmentFacts(): Record<string, unknown> {
     isExtended: typeof s.isExtended === "boolean" ? s.isExtended : null,
     language: navigator.language,
     webdriver: !!navigator.webdriver,
+    device: currentDeviceKind(),
   };
 }
 

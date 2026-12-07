@@ -7,30 +7,21 @@ import { Illustration } from "@/components/visual/illustrations";
 import { buttonVariants } from "@/components/ui/button";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { isMobileSignals, type MobileMoment } from "./device";
+import { currentDeviceKind, type MobileMoment } from "./device";
 
-/**
- * A phone or a tablet. Phones cannot share a screen from a browser at all
- * (no getDisplayMedia); the rest of the check reads the device class.
- */
+/** A phone. A computer or a tablet takes the exam (2026-12-07). */
 export function isMobileDevice(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const uaData = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData;
-  return isMobileSignals({
-    uaMobile: uaData?.mobile,
-    hasDisplayMedia: !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices,
-    coarsePointer: window.matchMedia?.("(pointer: coarse)").matches ?? false,
-    userAgent: navigator.userAgent,
-  });
+  return currentDeviceKind() === "phone";
 }
 
 /** What this exam asks of the device; each true flag adds its own reason or step, nothing else is claimed. */
 export type MobileNeeds = { camera?: boolean; screenShare?: boolean; writing?: boolean };
 
 /**
- * The exam is desktop only (user decision 2026-10-14). Not a dead end: the
- * student learns the real reasons for this exam (its screens are made for a
- * computer, plus typing and screen sharing when the exam has them), where
+ * A phone, or a tablet when the exam shares the screen (user decisions
+ * 2026-10-14 and 2026-12-07). Not a dead end: the student learns the real
+ * reasons for this exam (a screen-sharing exam needs a computer; any other
+ * one a computer or a tablet), where
  * they stand (`moment`: nothing has started, finished sections are kept, or
  * a section's clock is running), and what to do next, with the link on the
  * clipboard.
@@ -49,18 +40,29 @@ export function MobileBlock({ token, need = {}, moment = "start" }: { token: str
       setCopied(false);
     }
   }
-  const reasons = [v("mobileWhyScreens"), ...(need.writing ? [v("mobileWhyWriting")] : []), ...(need.screenShare ? [v("mobileWhyShare")] : [])];
+  // A screen-sharing exam needs a computer; any other one runs on a tablet too (2026-12-07), so a phone hears "computer or tablet".
+  const computerOnly = !!need.screenShare;
+  const reasons = computerOnly
+    ? [v("mobileWhyScreens"), ...(need.writing ? [v("mobileWhyWriting")] : []), v("mobileWhyShare")]
+    : [v("mobileWhyScreensAny")];
   // A running clock is no time to say "without hurrying".
-  const steps = [v("mobileStepOpen"), v("mobileStepBrowser"), ...(need.camera ? [v("mobileStepCamera")] : []), ...(moment === "running" ? [] : [v("mobileStepQuiet")])];
-  const lead = moment === "running" ? d("leadRunning") : moment === "between" ? d("leadBetween") : v("mobileLead");
+  const steps = [
+    computerOnly ? v("mobileStepOpen") : v("mobileStepOpenAny"),
+    computerOnly ? v("mobileStepBrowser") : v("mobileStepBrowserAny"),
+    ...(need.camera ? [computerOnly ? v("mobileStepCamera") : v("mobileStepCameraAny")] : []),
+    ...(moment === "running" ? [] : [v("mobileStepQuiet")]),
+  ];
+  const lead = computerOnly
+    ? moment === "running" ? d("leadRunning") : moment === "between" ? d("leadBetween") : v("mobileLead")
+    : moment === "running" ? d("leadRunningAny") : moment === "between" ? d("leadBetweenAny") : v("mobileLeadAny");
   return (
     <CandidateColumn width={520} padding="px-5 pt-8 pb-12">
       <Illustration name="desktopOnly" size="phone" className="mx-auto" />
-      <h1 className="mt-6 text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em] text-ink">{v("mobileTitle")}</h1>
+      <h1 className="mt-6 text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em] text-ink">{computerOnly ? v("mobileTitle") : v("mobileTitleAny")}</h1>
       <p className="mt-3 text-[15px] leading-[1.65] text-ink-2">{lead}</p>
 
       <div className="mt-6 rounded-xl border border-line bg-surface p-5 shadow-card">
-        <h2 className="text-[15px] font-bold text-ink">{v("mobileWhyTitle")}</h2>
+        <h2 className="text-[15px] font-bold text-ink">{computerOnly ? v("mobileWhyTitle") : v("mobileWhyTitleAny")}</h2>
         <ul className="mt-3 flex flex-col gap-2.5">
           {reasons.map((reason) => (
             <li key={reason} className="flex gap-2.5 text-[14px] leading-[1.55] text-ink-2">

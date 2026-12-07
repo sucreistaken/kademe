@@ -1,6 +1,7 @@
 "use client";
 
 import { candidateApiBase } from "@/lib/client/api";
+import { currentDeviceKind, policyForDevice } from "@/components/candidate/device";
 import { calibrateFloor, createVad, VOICE_OPEN_MS, type Vad } from "@/lib/proctor/vad-logic";
 import { countPeople, createSignalTracker, type SignalTracker } from "@/lib/proctor/signals";
 import { yawPitchFromMatrix } from "@/lib/proctor/head-pose";
@@ -224,7 +225,7 @@ export class ProctorEngine {
     // Absent (an older server) means no: nothing is recorded without the consent saying so.
     this.recordingConsented = body.recording === true;
     this.clientOffsetMs = body.serverNow - Date.now();
-    this.set({ ready: true, policy: body.policy, devFake: body.devFakeMedia, isExtended: this.readExtended() });
+    this.set({ ready: true, policy: policyForDevice(body.policy, currentDeviceKind()), devFake: body.devFakeMedia, isExtended: this.readExtended() });
     this.every(() => void this.flush(), 10_000);
     this.every(() => void this.heartbeat(), 15_000);
     this.watchSecondScreen(body.policy);

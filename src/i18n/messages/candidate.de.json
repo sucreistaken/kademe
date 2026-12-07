@@ -427,7 +427,8 @@
     "speakingWaitPrepare": "Sprechen Sie zuerst Ihre Antwort. Danach können Sie weitermachen.",
     "speakingWaitRecording": "Sie können weitermachen, wenn die Aufnahme beendet ist.",
     "speakingNext": "Nächste Aufgabe",
-    "speakingContinue": "Weiter"
+    "speakingContinue": "Weiter",
+    "needComputerOrTablet": "Einen Computer oder ein Tablet (aktueller Browser)"
   },
   "examNames": {
     "quickScreen": "Kurzer Einstufungstest",
@@ -1210,11 +1211,20 @@
     "notFoundBody": "Die Adresse ist möglicherweise unvollständig oder falsch. Öffnen Sie den Link, den Sie erhalten haben, noch einmal; Sie machen dort weiter, wo Sie aufgehört haben.",
     "loading": "Vorbereitung",
     "loadingHint": "Das kann ein paar Sekunden dauern.",
-    "networkError": "Der Server war nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
+    "networkError": "Der Server war nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+    "mobileTitleAny": "Öffnen Sie diese Prüfung auf einem Computer oder Tablet",
+    "mobileLeadAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Noch hat nichts begonnen, und keine Zeit läuft.",
+    "mobileWhyTitleAny": "Warum kein Smartphone?",
+    "mobileWhyScreensAny": "Die Prüfungsseiten brauchen mehr Platz, als ein Smartphone-Bildschirm bietet.",
+    "mobileStepOpenAny": "Öffnen Sie diesen Link auf einem Computer oder Tablet. Der Link in Ihrer Einladungs-E-Mail ist derselbe.",
+    "mobileStepBrowserAny": "Verwenden Sie einen aktuellen Browser (Chrome, Edge oder Safari).",
+    "mobileStepCameraAny": "Das Gerät braucht eine Kamera und ein Mikrofon."
   },
   "examDevice": {
     "leadBetween": "Diese Prüfung wird nur an einem Computer abgelegt. Die Abschnitte, die Sie abgeschlossen haben, sind gespeichert; die Zeit des nächsten Abschnitts läuft erst, wenn Sie ihn an einem Computer starten.",
-    "leadRunning": "Diese Prüfung wird nur an einem Computer abgelegt. Die Zeit dieses Abschnitts läuft: Öffnen Sie jetzt den Link an Ihrem Computer und machen Sie dort mit Ihren gespeicherten Antworten weiter."
+    "leadRunning": "Diese Prüfung wird nur an einem Computer abgelegt. Die Zeit dieses Abschnitts läuft: Öffnen Sie jetzt den Link an Ihrem Computer und machen Sie dort mit Ihren gespeicherten Antworten weiter.",
+    "leadBetweenAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Ihre abgeschlossenen Teile sind gespeichert; die Zeit des nächsten Teils läuft erst, wenn Sie ihn auf einem Computer oder Tablet starten.",
+    "leadRunningAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Die Zeit dieses Teils läuft: Öffnen Sie den Link jetzt auf einem Computer oder Tablet und machen Sie mit Ihren gespeicherten Antworten weiter."
   },
   "recordingSafety": {
     "cameraAudioScreen": "Kamera, Ton und Bildschirm werden aufgezeichnet",

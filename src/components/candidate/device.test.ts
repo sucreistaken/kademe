@@ -5,28 +5,56 @@ import { describe, expect, it } from "vitest";
 import tr from "@/i18n/messages/candidate.tr.json";
 import en from "@/i18n/messages/candidate.en.json";
 import { DesktopOnlyGate } from "./DesktopOnlyGate";
-import { examPageView, isMobileSignals, mobileMoment, serverDeviceHint, type MobileMoment } from "./device";
+import { deviceBlocked, deviceKind, examPageView, isMobileSignals, mobileMoment, policyForDevice, serverDeviceHint, type MobileMoment } from "./device";
+import { policyFromPreset } from "@/lib/proctor/policy";
 import type { SectionSummary } from "@/lib/exam-flow";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36";
 const IPAD_DESKTOP_SITE = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+const IPAD = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const ANDROID_TABLET = "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
 const MAC_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
 
 const headersOf = (h: Record<string, string>) => ({ get: (name: string) => h[name] ?? null });
 
-describe("isMobileSignals (the exam's own rule)", () => {
-  it("a phone or a tablet is mobile", () => {
+describe("deviceKind and isMobileSignals (the exam's own rule: no phone, 2026-12-07 tablets allowed)", () => {
+  it("a phone is mobile", () => {
     expect(isMobileSignals({ uaMobile: true, hasDisplayMedia: false, coarsePointer: true, userAgent: ANDROID })).toBe(true);
     expect(isMobileSignals({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPHONE })).toBe(true);
-    // iPadOS asking for the desktop site: a Mac UA, but touch and no screen sharing.
-    expect(isMobileSignals({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD_DESKTOP_SITE })).toBe(true);
+    // An iPhone asking for the desktop site says Macintosh too; its screen gives it away.
+    expect(deviceKind({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD_DESKTOP_SITE, maxTouchPoints: 5, screenShortSide: 393 })).toBe("phone");
   });
 
-  it("a computer is not, a touch screen laptop included", () => {
-    expect(isMobileSignals({ uaMobile: false, hasDisplayMedia: true, coarsePointer: false, userAgent: MAC_CHROME })).toBe(false);
-    expect(isMobileSignals({ uaMobile: false, hasDisplayMedia: true, coarsePointer: true, userAgent: MAC_CHROME })).toBe(false);
-    expect(isMobileSignals({ uaMobile: undefined, hasDisplayMedia: true, coarsePointer: false, userAgent: IPAD_DESKTOP_SITE })).toBe(false);
+  it("a tablet is a tablet, not mobile", () => {
+    const ipadDesktopSite = { uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD_DESKTOP_SITE, maxTouchPoints: 5, screenShortSide: 820 };
+    expect(deviceKind(ipadDesktopSite)).toBe("tablet");
+    expect(isMobileSignals(ipadDesktopSite)).toBe(false);
+    expect(deviceKind({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD, maxTouchPoints: 5, screenShortSide: 744 })).toBe("tablet");
+    // Chrome on an Android tablet says mobile: false, and may offer screen sharing.
+    expect(deviceKind({ uaMobile: false, hasDisplayMedia: true, coarsePointer: true, userAgent: ANDROID_TABLET, maxTouchPoints: 10, screenShortSide: 800 })).toBe("tablet");
+    // No screen size known: a tablet UA stays a tablet.
+    expect(deviceKind({ uaMobile: undefined, hasDisplayMedia: false, coarsePointer: true, userAgent: IPAD })).toBe("tablet");
+  });
+
+  it("a phone never gets the exam; a tablet only without screen sharing", () => {
+    expect(deviceBlocked("phone", {})).toBe(true);
+    expect(deviceBlocked("tablet", {})).toBe(false);
+    expect(deviceBlocked("tablet", { screenShare: true })).toBe(true);
+    expect(deviceBlocked("desktop", { screenShare: true })).toBe(false);
+  });
+
+  it("a tablet runs without fullscreen; nothing else changes", () => {
+    const standard = policyFromPreset("STANDARD");
+    expect(policyForDevice(standard, "tablet")).toEqual({ ...standard, fullscreen: false });
+    expect(policyForDevice(standard, "desktop")).toBe(standard);
+    expect(policyForDevice(policyFromPreset("STRICT"), "tablet").screenShare).toBe(true);
+  });
+
+  it("a computer is a desktop, a touch screen laptop included", () => {
+    expect(deviceKind({ uaMobile: false, hasDisplayMedia: true, coarsePointer: false, userAgent: MAC_CHROME })).toBe("desktop");
+    expect(deviceKind({ uaMobile: false, hasDisplayMedia: true, coarsePointer: true, userAgent: MAC_CHROME, maxTouchPoints: 0, screenShortSide: 900 })).toBe("desktop");
+    expect(deviceKind({ uaMobile: undefined, hasDisplayMedia: true, coarsePointer: false, userAgent: IPAD_DESKTOP_SITE, maxTouchPoints: 0, screenShortSide: 900 })).toBe("desktop");
   });
 });
 
@@ -79,24 +107,25 @@ describe("DesktopOnlyGate on the exam page", () => {
   it("a phone gets the desktop-only screen and never the exam", () => {
     const out = gate("mobile", "start");
     expect(out).not.toContain(RUNNER);
-    expect(out).toContain(tr.visual.mobileTitle);
-    expect(out).toContain(tr.visual.mobileLead);
+    // No screen sharing in this exam: "a computer or a tablet".
+    expect(out).toContain(tr.visual.mobileTitleAny);
+    expect(out).toContain(tr.visual.mobileLeadAny);
     expect(out).toContain(tr.check.copyLink);
   });
 
   it("between sections it says finished sections are kept, not that nothing has started", () => {
     const out = gate("mobile", "between");
-    expect(out).toContain(tr.examDevice.leadBetween);
-    expect(out).not.toContain(tr.visual.mobileLead);
+    expect(out).toContain(tr.examDevice.leadBetweenAny);
+    expect(out).not.toContain(tr.visual.mobileLeadAny);
     expect(out).toContain(tr.visual.mobileStepQuiet);
   });
 
   it("inside a running section it says the clock runs and drops the no-hurry step", () => {
     const out = gate("mobile", "running");
-    expect(out).toContain(tr.examDevice.leadRunning);
-    expect(out).not.toContain(tr.visual.mobileLead);
+    expect(out).toContain(tr.examDevice.leadRunningAny);
+    expect(out).not.toContain(tr.visual.mobileLeadAny);
     expect(out).not.toContain(tr.visual.mobileStepQuiet);
     // The markup escapes the apostrophe in "section's".
-    expect(gate("mobile", "running", en as typeof tr)).toContain(en.examDevice.leadRunning.replace(/'/g, "&#x27;"));
+    expect(gate("mobile", "running", en as typeof tr)).toContain(en.examDevice.leadRunningAny.replace(/'/g, "&#x27;"));
   });
 });

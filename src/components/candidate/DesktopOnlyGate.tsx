@@ -1,15 +1,16 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
-import { MobileBlock, isMobileDevice, type MobileNeeds } from "@/components/candidate/MobileBlock";
-import { examPageView, type MobileMoment } from "./device";
+import { MobileBlock, type MobileNeeds } from "@/components/candidate/MobileBlock";
+import { currentDeviceKind, deviceBlocked, examPageView, type MobileMoment } from "./device";
 
 /** The device never changes after the first read. */
 const noSubscribe = () => () => undefined;
 
 /**
- * The exam page's half of "desktop only" (2026-10-14), for every proctoring
- * level. The consent screen and the system check block a phone too, but a
+ * The exam page's half of "computer or tablet, never a phone" (2026-10-14,
+ * tablets since 2026-12-07; a tablet still not when the exam shares the
+ * screen), for every proctoring level. The consent screen and the system check block a phone too, but a
  * student who consented on a computer can open the same link on a phone
  * later; here that phone gets the MobileBlock and nothing else.
  *
@@ -33,7 +34,7 @@ export function DesktopOnlyGate({
   moment: MobileMoment;
   children?: ReactNode;
 }) {
-  const device = useSyncExternalStore(noSubscribe, () => (isMobileDevice() ? "mobile" : "desktop"), () => serverHint);
+  const device = useSyncExternalStore(noSubscribe, () => (deviceBlocked(currentDeviceKind(), need) ? "mobile" : "desktop"), () => serverHint);
   const view = examPageView(device);
   if (view === "block") return <MobileBlock token={token} need={need} moment={moment} />;
   if (view === "wait") return null;

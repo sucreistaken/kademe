@@ -427,7 +427,8 @@
     "speakingWaitPrepare": "Speak your answer first. Then you can continue.",
     "speakingWaitRecording": "You can continue when the recording is finished.",
     "speakingNext": "Next task",
-    "speakingContinue": "Continue"
+    "speakingContinue": "Continue",
+    "needComputerOrTablet": "A computer or a tablet (current browser)"
   },
   "examNames": {
     "quickScreen": "Quick level screen",
@@ -1210,11 +1211,20 @@
     "notFoundBody": "The address may be incomplete or wrong. Open the link you were sent again; you will continue where you left off.",
     "loading": "Getting ready",
     "loadingHint": "This can take a few seconds.",
-    "networkError": "Could not reach the server. Check your internet connection and try again."
+    "networkError": "Could not reach the server. Check your internet connection and try again.",
+    "mobileTitleAny": "Open this exam on a computer or a tablet",
+    "mobileLeadAny": "This exam cannot be taken on a phone. Nothing has started yet and no time is running.",
+    "mobileWhyTitleAny": "Why not a phone?",
+    "mobileWhyScreensAny": "The exam screens need more room than a phone screen has.",
+    "mobileStepOpenAny": "Open this link on a computer or a tablet. The link in your invitation email is the same.",
+    "mobileStepBrowserAny": "Use a current browser (Chrome, Edge or Safari).",
+    "mobileStepCameraAny": "Make sure the device has a camera and a microphone."
   },
   "examDevice": {
     "leadBetween": "This exam is taken on a computer only. The sections you finished are saved; the next section's time does not run until you start it on a computer.",
-    "leadRunning": "This exam is taken on a computer only. This section's time is running: open the link on your computer now and continue where you left off, with your saved answers."
+    "leadRunning": "This exam is taken on a computer only. This section's time is running: open the link on your computer now and continue where you left off, with your saved answers.",
+    "leadBetweenAny": "This exam cannot be taken on a phone. The sections you finished are saved; the next section's time does not run until you start it on a computer or a tablet.",
+    "leadRunningAny": "This exam cannot be taken on a phone. This section's time is running: open the link on a computer or a tablet now and continue where you left off, with your saved answers."
   },
   "recordingSafety": {
     "cameraAudioScreen": "Camera, sound and screen are being recorded",

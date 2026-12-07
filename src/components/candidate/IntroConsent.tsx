@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Check, ChevronDown, Clock, Laptop, ShieldCheck, VolumeX, type LucideIcon } from "lucide-react";
 import { CandidateColumn } from "@/components/candidate/Shell";
-import { MobileBlock, isMobileDevice } from "@/components/candidate/MobileBlock";
+import { MobileBlock } from "@/components/candidate/MobileBlock";
+import { currentDeviceKind, deviceBlocked, type DeviceKind } from "@/components/candidate/device";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
@@ -29,9 +30,9 @@ import { sittingSummary } from "@/components/candidate/exam/teil-screens";
  * consent as one large tick box, all on one laptop screen without scrolling
  * (user request 2026-10-15). Nothing here says anything about a result.
  *
- * The exam is desktop only (user decision 2026-10-14): a phone or tablet gets
- * the MobileBlock instead, whatever the proctoring, with the real reasons for
- * this exam.
+ * The exam runs on a computer or a tablet (user decisions 2026-10-14 and
+ * 2026-12-07): a phone gets the MobileBlock instead, whatever the proctoring,
+ * and so does a tablet when the exam shares the screen, with the real reasons.
  *
  * A Teil exam (`state.teil`) is named by its purpose and level (a Teil Abschlusstest is a COURSE_TEST, but not the
  * course test), counts parts instead of questions, and at B2 and C1 says the minutes of each of its two sittings.
@@ -81,15 +82,18 @@ export function IntroConsent({
   const [showTurkish, setShowTurkish] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mobile, setMobile] = useState(false);
+  const [kind, setKind] = useState<DeviceKind>("desktop");
   const p = state.proctoring;
   const proctored = p.preset !== "OFF";
 
   useEffect(() => {
     // Read once after mount: the server cannot know the device.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMobile(isMobileDevice());
+    setKind(currentDeviceKind());
   }, []);
+  // A phone never; a tablet unless the exam shares the screen (2026-12-07).
+  const computerOnly = proctored && p.screenShare;
+  const mobile = deviceBlocked(kind, { screenShare: computerOnly });
 
   const readingTurkish = showTurkish && consent.turkishBody !== null;
   const consentBody = readingTurkish ? consent.turkishBody : consent.body;
@@ -137,9 +141,9 @@ export function IntroConsent({
   const sittings = teil?.sittings === 2 ? sittingSummary(state.sections, 2) : [];
   const unbroken = sittings.length > 1 ? Math.max(...sittings.map((s) => s.minutes)) : state.estimatedMinutes;
 
-  // What to bring: a computer always (desktop only), a camera when the exam watches.
+  // What to bring: a computer (or a tablet unless the screen is shared), a camera when the exam watches.
   const needs: Array<{ icon: LucideIcon; text: string }> = [
-    { icon: Laptop, text: t("needComputer") },
+    { icon: Laptop, text: computerOnly ? t("needComputer") : t("needComputerOrTablet") },
     ...(proctored && p.camera ? [{ icon: Camera, text: t("needCamera") }] : []),
     { icon: VolumeX, text: t("needQuiet") },
     { icon: Clock, text: t("needTime", { n: unbroken }) },
@@ -224,7 +228,8 @@ export function IntroConsent({
               {[
                 ...(p.camera ? [t("proctoredCamera")] : []),
                 ...(p.screenShare ? [t("proctoredScreen")] : []),
-                ...(p.fullscreen ? [t("proctoredFullscreen")] : []),
+                // A tablet runs without fullscreen (policyForDevice).
+                ...(p.fullscreen && kind !== "tablet" ? [t("proctoredFullscreen")] : []),
                 ...(p.camera || p.screenShare ? [t("proctoredNoCalls")] : []),
                 t("proctoredAi"),
                 t("proctoredRetention", { days: mediaRetentionDays }),

@@ -427,7 +427,8 @@
     "speakingWaitPrepare": "Primero diga su respuesta. Después podrá continuar.",
     "speakingWaitRecording": "Podrá continuar cuando termine la grabación.",
     "speakingNext": "Siguiente tarea",
-    "speakingContinue": "Continuar"
+    "speakingContinue": "Continuar",
+    "needComputerOrTablet": "Un ordenador o una tableta (navegador actualizado)"
   },
   "examNames": {
     "quickScreen": "Prueba rápida de nivel",
@@ -1210,11 +1211,20 @@
     "notFoundBody": "Puede que la dirección esté incompleta o sea incorrecta. Abra de nuevo el enlace que le enviaron; continuará donde lo dejó.",
     "loading": "Preparándose",
     "loadingHint": "Esto puede tardar unos segundos.",
-    "networkError": "No se pudo conectar con el servidor. Revise su conexión a internet e inténtelo de nuevo."
+    "networkError": "No se pudo conectar con el servidor. Revise su conexión a internet e inténtelo de nuevo.",
+    "mobileTitleAny": "Abra este examen en un ordenador o una tableta",
+    "mobileLeadAny": "Este examen no se puede hacer en un móvil. Todavía no ha empezado nada y no corre el tiempo.",
+    "mobileWhyTitleAny": "¿Por qué no en un móvil?",
+    "mobileWhyScreensAny": "Las pantallas del examen necesitan más espacio del que tiene un móvil.",
+    "mobileStepOpenAny": "Abra este enlace en un ordenador o una tableta. El enlace de su correo de invitación es el mismo.",
+    "mobileStepBrowserAny": "Use un navegador actualizado (Chrome, Edge o Safari).",
+    "mobileStepCameraAny": "Compruebe que el dispositivo tiene cámara y micrófono."
   },
   "examDevice": {
     "leadBetween": "Este examen se realiza solo en un ordenador. Las secciones que terminó están guardadas; el tiempo de la siguiente sección no corre hasta que la empiece en un ordenador.",
-    "leadRunning": "Este examen se realiza solo en un ordenador. El tiempo de esta sección está corriendo: abra el enlace ahora en su ordenador y continúe donde lo dejó, con sus respuestas guardadas."
+    "leadRunning": "Este examen se realiza solo en un ordenador. El tiempo de esta sección está corriendo: abra el enlace ahora en su ordenador y continúe donde lo dejó, con sus respuestas guardadas.",
+    "leadBetweenAny": "Este examen no se puede hacer en un móvil. Las secciones que terminó están guardadas; el tiempo de la siguiente no corre hasta que la empiece en un ordenador o una tableta.",
+    "leadRunningAny": "Este examen no se puede hacer en un móvil. El tiempo de esta sección está corriendo: abra ahora el enlace en un ordenador o una tableta y continúe donde lo dejó, con sus respuestas guardadas."
   },
   "recordingSafety": {
     "cameraAudioScreen": "Se están grabando la cámara, el sonido y la pantalla",

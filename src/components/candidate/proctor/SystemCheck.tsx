@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CandidateColumn } from "@/components/candidate/Shell";
-import { MobileBlock, isMobileDevice } from "@/components/candidate/MobileBlock";
+import { MobileBlock } from "@/components/candidate/MobileBlock";
+import { currentDeviceKind, policyForDevice, type DeviceKind } from "@/components/candidate/device";
 import { environmentFacts, useProctor } from "@/components/candidate/proctor/ProctorProvider";
 import { checkStep, planSteps, primaryEnabled, type CheckStep, type StepState, type Wait } from "@/components/candidate/proctor/check-steps";
 import { ReadyRules, READY_WHY_ID } from "@/components/candidate/proctor/ReadyRules";
@@ -37,7 +38,7 @@ const POSE: Record<CheckStep, MascotPose> = { devices: "wave", look: "think", sc
 
 export function SystemCheck({
   token,
-  policy,
+  policy: serverPolicy,
   sitting,
 }: {
   token: string;
@@ -51,7 +52,9 @@ export function SystemCheck({
   const f = useT("examFlow");
   const cw = useT("cheatWarning");
   const { engine, snap } = useProctor();
-  const [mobile, setMobile] = useState(false);
+  const [kind, setKind] = useState<DeviceKind>("desktop");
+  // A tablet runs without fullscreen (policyForDevice, 2026-12-07); the engine applies the same rule.
+  const policy = useMemo(() => policyForDevice(serverPolicy, kind), [serverPolicy, kind]);
   const [bandwidth, setBandwidth] = useState<{ state: "measuring" | "ok" | "low" | "unknown"; mbps?: string }>({ state: "measuring" });
   const [quiet, setQuiet] = useState<"idle" | "working" | "done">("idle");
   const [lookConfirmed, setLookConfirmed] = useState(false);
@@ -66,7 +69,7 @@ export function SystemCheck({
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMobile(isMobileDevice());
+    setKind(currentDeviceKind());
   }, []);
 
   useEffect(() => {
@@ -115,7 +118,7 @@ export function SystemCheck({
     const brands = (navigator as Navigator & { userAgentData?: { brands?: Array<{ brand: string }> } }).userAgentData?.brands ?? [];
     return evaluateEnvironment(
       {
-        mobile: isMobileDevice(),
+        mobile: kind === "phone",
         getDisplayMedia: !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices,
         isExtendedSupported: "isExtended" in window.screen,
         isExtended: snap?.isExtended ?? null,
@@ -126,7 +129,7 @@ export function SystemCheck({
       },
       policy,
     );
-  }, [policy, snap?.isExtended]);
+  }, [policy, kind, snap?.isExtended]);
 
   const plan = useMemo(() => planSteps(policy), [policy]);
   const result = checkStep(plan, {
@@ -224,7 +227,8 @@ export function SystemCheck({
     }
   }
 
-  if (mobile && (policy.screenShare || policy.camera)) return <MobileBlock token={token} need={{ camera: policy.camera, screenShare: policy.screenShare }} />;
+  // A phone when anything is watched; a tablet when the screen is shared (it cannot share one).
+  if ((kind === "phone" && (policy.screenShare || policy.camera)) || (kind === "tablet" && policy.screenShare)) return <MobileBlock token={token} need={{ camera: policy.camera, screenShare: policy.screenShare }} />;
 
   const isIssue = result.issue !== null || result.step === "blocked";
   const enabled = primaryEnabled(result) && !busy;
