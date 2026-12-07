@@ -52,6 +52,13 @@
     "nameRequired": "Ad ve soyadını yaz.",
     "emailInvalid": "Geçerli bir e-posta adresi yaz."
   },
+  "nameStep": {
+    "nameLabel": "Adınız ve soyadınız",
+    "emailLabel": "E-posta adresiniz",
+    "optional": "isteğe bağlı",
+    "nameHint": "Başlamak için adınızı ve soyadınızı yazın.",
+    "emailHint": "E-posta adresi geçerli görünmüyor. Düzeltin ya da boş bırakın."
+  },
   "deviceCheck": {
     "title": "Önce cihazını birlikte kontrol edelim",
     "body": "Bu adımı geçmeden soru gelmiyor. Böylece cevabını verdikten sonra teknik bir sürprizle karşılaşmıyorsun.",
@@ -296,7 +303,9 @@
     "TURN_NOT_SERVED": "Konuşmanın bu adımı henüz başlamadı. Sayfayı yenileyin.",
     "TURN_HAS_RECORDING": "Konuşmanın bu adımına verdiğiniz cevap zaten kaydedildi.",
     "NO_AUDIO": "Bu adımın sesi yüklenemedi. Tekrar deneyin.",
-    "NOT_AUDIO": "Bu konuşmada cevaplar yalnızca ses olarak kaydedilir. Sayfayı yenileyin."
+    "NOT_AUDIO": "Bu konuşmada cevaplar yalnızca ses olarak kaydedilir. Sayfayı yenileyin.",
+    "STUDENT_NAME_REQUIRED": "Adınızı ve soyadınızı yazın (en az 2 harf).",
+    "STUDENT_EMAIL_INVALID": "Geçerli bir e-posta adresi yazın ya da alanı boş bırakın."
   },
   "invite": {
     "subject": "{position} değerlendirmesi",

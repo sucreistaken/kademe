@@ -403,7 +403,8 @@ export async function loadState(ctx: ExamCandidateContext): Promise<CandidateSta
   const inSitting = (state: CandidateState, sitting: 1 | 2 | null): CandidateState => (state.teil ? { ...state, teil: { ...state.teil, sitting } } : state);
 
   if (!consented) return base;
-  if (!ctx.candidate.fullName || !ctx.candidate.email) return inSitting({ ...base, step: "INFO" }, 1);
+  // The name is required, the e-mail is not: a nameless link's student types the name before consent and may leave the e-mail empty.
+  if (!ctx.candidate.fullName?.trim()) return inSitting({ ...base, step: "INFO" }, 1);
 
   const { attempt } = await workingAttempt(ctx.assessment.id);
   if (attempt.completedAt || attempt.terminatedAt) return finishedState(ctx, base, attempt);
@@ -803,13 +804,14 @@ export type StartResult = { ok: true } | { ok: false; code: "SECTION_MISMATCH" |
 
 /**
  * The server's own check that the steps before the exam happened: consent was
- * recorded, the student's details exist, and a proctored exam passed its
+ * recorded, the student's name exists (the e-mail is optional since the
+ * nameless links, 2026-12-07), and a proctored exam passed its
  * system check. The pages enforce the order too, but a hand-made request must
  * not be able to skip them.
  */
 async function readyForExam(ctx: ExamCandidateContext, attempt: typeof attempts.$inferSelect, section: Section): Promise<boolean> {
   if (!(await hasConsented(ctx.assessment.id))) return false;
-  if (!ctx.candidate.fullName || !ctx.candidate.email) return false;
+  if (!ctx.candidate.fullName?.trim()) return false;
   const proctored = isProctored(ctx.assessment.config.proctoring);
   if (proctored && !attempt.deviceCheckedAt) return false;
   // A two-sitting Teil exam: the second sitting's modules need their own device check (plan P1.3).

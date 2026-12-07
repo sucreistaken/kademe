@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  ctx: { assessment: { id: "a1", orgId: "o1", solution: "HIRING" }, locale: "tr" },
+  ctx: { assessment: { id: "a1", orgId: "o1", solution: "HIRING" }, candidate: { id: "c1", fullName: null as string | null, email: null as string | null }, locale: "tr" },
+  saveSelfName: vi.fn(async () => true),
   consentText: vi.fn(async () => ({ id: "ct-hiring", version: 2, body: { tr: "İşe alım metni", en: "Hiring text" } })),
   loadState: vi.fn(async () => ({ step: "INFO" })),
   recordConsent: vi.fn(async () => undefined),
@@ -20,11 +21,12 @@ vi.mock("@/lib/candidate-context", () => ({
 vi.mock("@/lib/candidate-api", () => ({
   withSolution: (req: unknown, _params: unknown, handler: (r: unknown, c: unknown, s: unknown) => unknown) =>
     handler(req, h.ctx, { candidate: { consentText: h.consentText, loadState: h.loadState } }),
-  badRequest: () => new Response(JSON.stringify({ error: "CONSENT_REQUIRED" }), { status: 400 }),
+  badRequest: (_ctx: unknown, code: string) => new Response(JSON.stringify({ error: code }), { status: 400 }),
   clientIp: () => "127.0.0.1",
   userAgent: () => "test",
   readJson: async (req: Request) => req.json(),
 }));
+vi.mock("@/server/self-name", () => ({ saveSelfName: h.saveSelfName }));
 
 import { NextRequest } from "next/server";
 import { GET, POST } from "./route";
@@ -34,6 +36,8 @@ const params = Promise.resolve({ token: "t".repeat(43) });
 beforeEach(() => {
   h.consentText.mockClear();
   h.recordConsent.mockClear();
+  h.saveSelfName.mockClear();
+  h.loadState.mockClear();
 });
 
 describe("consent route", () => {
@@ -83,5 +87,68 @@ describe("consent route", () => {
     const res = await GET(new NextRequest("http://localhost/api/c/x/consent"), { params });
     expect(await res.json()).toMatchObject({ body: "Hiring text" });
     h.ctx = { ...h.ctx, locale: "tr" };
+  });
+});
+
+/** A nameless link (the invite wizard's "Link oluştur", 2026-12-07): the student's own name comes with the consent. */
+describe("consent route: the name of a nameless link", () => {
+  const post = (body: Record<string, unknown>) => POST(new NextRequest("http://localhost/api/c/x/consent", { method: "POST", body: JSON.stringify(body) }), { params });
+  const examCtx = (fullName: string | null, locale = "tr") => ({ assessment: { id: "a1", orgId: "o1", solution: "LANGUAGE_EXAM" }, candidate: { id: "c1", fullName, email: null as string | null }, locale });
+  const before = h.ctx;
+
+  afterEach(() => {
+    h.ctx = before;
+  });
+
+  it("saves the typed name and e-mail first, then records the consent with the named student", async () => {
+    h.ctx = examCtx(null);
+    const res = await post({ accepted: true, fullName: " ayşe  yılmaz ", email: "ayse@ornek.com" });
+    expect(res.status).toBe(200);
+    expect(h.saveSelfName).toHaveBeenCalledWith(h.ctx, { ok: true, fullName: "Ayşe Yılmaz", email: "ayse@ornek.com" });
+    expect(h.saveSelfName.mock.invocationCallOrder[0]).toBeLessThan(h.recordConsent.mock.invocationCallOrder.at(-1)!);
+    // The state is read for the named student, so the next step is never the details form.
+    expect(h.ctx.candidate).toMatchObject({ fullName: "Ayşe Yılmaz", email: "ayse@ornek.com" });
+  });
+
+  it("takes the name alone: the e-mail is optional", async () => {
+    h.ctx = examCtx(null, "de");
+    expect((await post({ accepted: true, fullName: "Ingrid Weber", email: "" })).status).toBe(200);
+    expect(h.saveSelfName).toHaveBeenCalledWith(h.ctx, { ok: true, fullName: "Ingrid Weber", email: null });
+  });
+
+  it("refuses a missing name or a wrong e-mail and records nothing", async () => {
+    for (const [body, code] of [
+      [{ accepted: true }, "STUDENT_NAME_REQUIRED"],
+      [{ accepted: true, fullName: "A" }, "STUDENT_NAME_REQUIRED"],
+      [{ accepted: true, fullName: "Can Demir", email: "can@" }, "STUDENT_EMAIL_INVALID"],
+    ] as const) {
+      h.ctx = examCtx(null);
+      const res = await post(body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: code });
+    }
+    expect(h.saveSelfName).not.toHaveBeenCalled();
+    expect(h.recordConsent).not.toHaveBeenCalled();
+  });
+
+  it("still asks for the consent box before the name", async () => {
+    h.ctx = examCtx(null);
+    const res = await post({ fullName: "Can Demir" });
+    expect(await res.json()).toEqual({ error: "CONSENT_REQUIRED" });
+    expect(h.saveSelfName).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of a named student, and never renames one", async () => {
+    h.ctx = examCtx("Deniz Kaya");
+    expect((await post({ accepted: true, fullName: "Someone Else" })).status).toBe(200);
+    expect(h.saveSelfName).not.toHaveBeenCalled();
+    expect(h.ctx.candidate.fullName).toBe("Deniz Kaya");
+    expect(h.recordConsent).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing of another solution's invitation without a name", async () => {
+    h.ctx = { ...examCtx(null), assessment: { id: "a1", orgId: "o1", solution: "HIRING" } };
+    expect((await post({ accepted: true })).status).toBe(200);
+    expect(h.saveSelfName).not.toHaveBeenCalled();
   });
 });

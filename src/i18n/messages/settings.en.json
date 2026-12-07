@@ -178,6 +178,7 @@
       "weights_recalculate": "Scores recalculated",
       "weights_save": "Weights saved",
       "student_invite": "Student invited",
+      "student_self_name": "Student entered their own name",
       "grading_confirm": "AI proposal confirmed",
       "grading_override": "Level changed",
       "result_override_overall": "Overall level changed",

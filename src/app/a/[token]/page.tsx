@@ -6,6 +6,7 @@ import { getConsentText, supportedLocales } from "@/lib/candidate-context";
 import { consentIsFallback, consentShownLocale } from "@/lib/consent-locale";
 import { candidateSafe } from "@/lib/candidate-safe";
 import { solutionPage } from "@/lib/candidate-pages";
+import { asksSelfName } from "@/lib/student-name";
 import { enter, headerMeta, type SearchParams } from "@/app/a/[token]/shared";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export default async function CandidateEntryPage({
           }}
           supportEmail={entry.ctx.contactEmail}
           mediaRetentionDays={entry.ctx.mediaRetentionDays}
+          askName={asksSelfName(entry.ctx)}
         />
       </CandidateShell>
     </CandidateIntl>

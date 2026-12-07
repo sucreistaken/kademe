@@ -52,6 +52,13 @@
     "nameRequired": "Escriba su nombre completo.",
     "emailInvalid": "Escriba un correo electrónico válido."
   },
+  "nameStep": {
+    "nameLabel": "Su nombre y apellidos",
+    "emailLabel": "Su correo electrónico",
+    "optional": "opcional",
+    "nameHint": "Escriba su nombre y apellidos para empezar.",
+    "emailHint": "Este correo electrónico no parece válido. Corríjalo o deje el campo vacío."
+  },
   "deviceCheck": {
     "title": "Primero revisemos su dispositivo",
     "body": "No aparece ninguna pregunta hasta terminar este paso, así no se lleva una sorpresa técnica después de responder.",
@@ -296,7 +303,9 @@
     "TURN_NOT_SERVED": "Este paso de la conversación aún no ha empezado. Recargue la página.",
     "TURN_HAS_RECORDING": "Su respuesta a este paso de la conversación ya está guardada.",
     "NO_AUDIO": "No se pudo cargar la voz de este paso. Inténtelo de nuevo.",
-    "NOT_AUDIO": "En esta conversación las respuestas se graban solo como sonido. Recargue la página."
+    "NOT_AUDIO": "En esta conversación las respuestas se graban solo como sonido. Recargue la página.",
+    "STUDENT_NAME_REQUIRED": "Escriba su nombre y apellidos (al menos 2 letras).",
+    "STUDENT_EMAIL_INVALID": "Escriba un correo electrónico válido o deje el campo vacío."
   },
   "invite": {
     "subject": "Evaluación de {position}",

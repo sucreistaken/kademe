@@ -52,6 +52,13 @@
     "nameRequired": "Write your full name.",
     "emailInvalid": "Write a valid email address."
   },
+  "nameStep": {
+    "nameLabel": "Your first and last name",
+    "emailLabel": "Your e-mail address",
+    "optional": "optional",
+    "nameHint": "Please enter your first and last name to start.",
+    "emailHint": "This e-mail address does not look valid. Please correct it or leave it empty."
+  },
   "deviceCheck": {
     "title": "Let us check your device first",
     "body": "No question appears until this step is done, so you do not hit a technical surprise after answering.",
@@ -296,7 +303,9 @@
     "TURN_NOT_SERVED": "This step of the conversation has not started yet. Please reload the page.",
     "TURN_HAS_RECORDING": "Your answer to this step of the conversation is already saved.",
     "NO_AUDIO": "The voice for this step could not be loaded. Please try again.",
-    "NOT_AUDIO": "Answers in this conversation are recorded as sound only. Please reload the page."
+    "NOT_AUDIO": "Answers in this conversation are recorded as sound only. Please reload the page.",
+    "STUDENT_NAME_REQUIRED": "Please enter your first and last name (at least 2 letters).",
+    "STUDENT_EMAIL_INVALID": "Please enter a valid e-mail address or leave the field empty."
   },
   "invite": {
     "subject": "{position} assessment",

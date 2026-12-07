@@ -178,6 +178,7 @@
       "weights_recalculate": "Skorlar yeniden hesaplandı",
       "weights_save": "Ağırlıklar kaydedildi",
       "student_invite": "Öğrenci davet edildi",
+      "student_self_name": "Öğrenci adını kendisi yazdı",
       "grading_confirm": "AI önerisi onaylandı",
       "grading_override": "Seviye değiştirildi",
       "result_override_overall": "Genel seviye değiştirildi",

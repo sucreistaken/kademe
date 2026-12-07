@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import type { CandidateState } from "@/lib/exam-flow";
 import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
+import { readSelfName } from "@/lib/student-name";
 import { sittingSummary } from "@/components/candidate/exam/teil-screens";
 
 /**
@@ -34,17 +35,24 @@ import { sittingSummary } from "@/components/candidate/exam/teil-screens";
  *
  * A Teil exam (`state.teil`) is named by its purpose and level (a Teil Abschlusstest is a COURSE_TEST, but not the
  * course test), counts parts instead of questions, and at B2 and C1 says the minutes of each of its two sittings.
+ *
+ * A nameless link (`askName`, the invite wizard's "Link oluştur", 2026-12-07) asks the student's name (required) and
+ * e-mail (optional) right above the consent box; they go with the consent, which the server refuses without a name.
  */
 export function IntroConsent({
   token,
+  locale,
   state,
   consent,
   supportEmail,
   mediaRetentionDays,
+  askName = false,
 }: {
   token: string;
   locale: CandidateLocale;
   state: CandidateState;
+  /** The invitation has no name yet: the student types it here (src/lib/student-name.ts, asksSelfName). */
+  askName?: boolean;
   /**
    * The consent text on screen and the language it is in. `turkishBody` is set
    * for a student whose language has no consent text of its own: they read the
@@ -62,7 +70,13 @@ export function IntroConsent({
   const res = useT("result");
   const v = useT("visual");
   const te = useT("teilExam");
+  const ns = useT("nameStep");
   const [accepted, setAccepted] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  // The server's own rules, run as the student types; the hint under the button names what is missing.
+  const typed = askName ? readSelfName({ fullName, email }, locale) : null;
+  const nameReason = typed && !typed.ok ? (typed.code === "STUDENT_NAME_REQUIRED" ? ns("nameHint") : ns("emailHint")) : null;
   const [showDetails, setShowDetails] = useState(false);
   const [showTurkish, setShowTurkish] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -85,7 +99,7 @@ export function IntroConsent({
     setError(null);
     try {
       // The record names the language of the text that was on screen, so say which one it was.
-      const next = await apiSend<CandidateState>(token, "/consent", { accepted: true, ...(readingTurkish ? { shown: "tr" } : {}) });
+      const next = await apiSend<CandidateState>(token, "/consent", { accepted: true, ...(readingTurkish ? { shown: "tr" } : {}), ...(askName ? { fullName, email } : {}) });
       router.push(stepPath(token, next));
     } catch (err) {
       setError(err instanceof Error ? err.message : common("somethingWrong"));
@@ -272,6 +286,13 @@ export function IntroConsent({
             ))}
           </ul>
 
+          {askName ? (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <SelfField id="self-name" label={ns("nameLabel")} value={fullName} onChange={setFullName} autoComplete="name" required />
+              <SelfField id="self-email" label={ns("emailLabel")} hint={ns("optional")} value={email} onChange={setEmail} autoComplete="email" type="email" dir="ltr" invalid={typed?.ok === false && typed.code === "STUDENT_EMAIL_INVALID"} />
+            </div>
+          ) : null}
+
           <label
             className={cn(
               "mt-3 flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3 transition-colors motion-reduce:transition-none",
@@ -291,15 +312,16 @@ export function IntroConsent({
           <button
             type="button"
             onClick={start}
-            disabled={!accepted || busy}
-            aria-describedby={!accepted ? "start-why" : undefined}
+            disabled={!accepted || busy || nameReason !== null}
+            aria-describedby={!accepted || nameReason ? "start-why" : undefined}
             className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-3 h-12 w-full text-[16px]")}
           >
             {busy ? t("starting") : t("start")}
           </button>
-          {!accepted ? (
+          {/* What still keeps the button closed: the name (it sits above the box), then the box. */}
+          {nameReason || !accepted ? (
             <p id="start-why" className="mt-2 text-center text-[13px] text-muted">
-              {v("consentHint")}
+              {nameReason ?? v("consentHint")}
             </p>
           ) : null}
           {error ? (
@@ -322,5 +344,54 @@ export function IntroConsent({
         </p>
       ) : null}
     </CandidateColumn>
+  );
+}
+
+/** One field of the name step, the details form's look (InfoForm): the label above, an optional word after it. */
+function SelfField({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  type = "text",
+  autoComplete,
+  dir,
+  required = false,
+  invalid = false,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: "text" | "email";
+  autoComplete?: string;
+  dir?: "ltr";
+  required?: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+        {label}
+        {hint ? <span className="ms-1.5 font-normal text-muted">{hint}</span> : null}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        dir={dir}
+        autoComplete={autoComplete}
+        required={required}
+        aria-invalid={invalid || undefined}
+        spellCheck={false}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          "mt-1 h-11 w-full rounded-[10px] border bg-surface px-3.5 text-[15px] text-ink outline-none focus:border-ink/40",
+          invalid ? "border-2 border-yellow-lip" : "border-line-strong",
+        )}
+      />
+    </div>
   );
 }

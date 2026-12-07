@@ -52,6 +52,13 @@
     "nameRequired": "Geben Sie Ihren vollständigen Namen ein.",
     "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein."
   },
+  "nameStep": {
+    "nameLabel": "Ihr Vor- und Nachname",
+    "emailLabel": "Ihre E-Mail-Adresse",
+    "optional": "optional",
+    "nameHint": "Bitte geben Sie zum Starten Ihren Vor- und Nachnamen ein.",
+    "emailHint": "Diese E-Mail-Adresse scheint ungültig zu sein. Bitte korrigieren Sie sie oder lassen Sie das Feld leer."
+  },
   "deviceCheck": {
     "title": "Prüfen wir zuerst Ihr Gerät",
     "body": "Erst nach diesem Schritt erscheint die erste Frage, damit Sie nach der Antwort keine technische Überraschung erleben.",
@@ -296,7 +303,9 @@
     "TURN_NOT_SERVED": "Dieser Gesprächsschritt hat noch nicht begonnen. Bitte laden Sie die Seite neu.",
     "TURN_HAS_RECORDING": "Ihre Antwort auf diesen Gesprächsschritt ist schon gespeichert.",
     "NO_AUDIO": "Die Stimme für diesen Gesprächsschritt konnte nicht geladen werden. Bitte versuchen Sie es noch einmal.",
-    "NOT_AUDIO": "Antworten in diesem Gespräch werden nur als Ton aufgenommen. Bitte laden Sie die Seite neu."
+    "NOT_AUDIO": "Antworten in diesem Gespräch werden nur als Ton aufgenommen. Bitte laden Sie die Seite neu.",
+    "STUDENT_NAME_REQUIRED": "Bitte geben Sie Ihren Vor- und Nachnamen ein (mindestens 2 Buchstaben).",
+    "STUDENT_EMAIL_INVALID": "Bitte geben Sie eine gültige E-Mail-Adresse ein oder lassen Sie das Feld leer."
   },
   "invite": {
     "subject": "Assessment {position}",
