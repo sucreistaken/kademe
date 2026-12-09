@@ -73,20 +73,3 @@ export function instructionsAbove<T extends { sequence: number; prompt: string; 
   }
   return out;
 }
-
-/**
- * The text chips of a Teil reading part page (lead 2026-12-07): over each run of questions, in page order, that share
- * one text, the number of that text within the part (1, 2, 3 as the pane shows them). Keyed by the run's first
- * question. A question under no text starts no run.
- */
-export function textRuns(order: readonly number[], texts: ReadonlyArray<{ sequences: readonly number[] }>): Map<number, number> {
-  const out = new Map<number, number>();
-  let previous: number | null = null;
-  for (const sequence of order) {
-    const index = texts.findIndex((x) => x.sequences.includes(sequence));
-    const n = index === -1 ? null : index + 1;
-    if (n !== null && n !== previous) out.set(sequence, n);
-    previous = n;
-  }
-  return out;
-}

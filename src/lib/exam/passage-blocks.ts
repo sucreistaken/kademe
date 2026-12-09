@@ -1,11 +1,36 @@
 /**
  * A reading passage split into blocks for the exam screen: the parts of a
  * notice board or advert list ("Kurs 1: ...", "A", "B") become cards, the rest
- * stays prose. Pure text parsing, no markup in the stored body.
+ * stays prose. Pure text parsing; the only markup a body may carry is the
+ * presentation syntax of docs/TEIL-SETS.md ("Stimuli"):
+ * - a block opening with `### <title>` is a card with that title and no letter
+ *   or number (one reader's letter, one survey); the `###` is never shown;
+ * - a block opening with `Beispiel` or `Beispiel: <title>` is the worked
+ *   example (`kind: "example"`), drawn muted and clearly not a question.
+ * `heading` is always the block's first line as written (trimmed): a picture's
+ * `card` names a card by it (`placeCardImages`).
  */
 export type PassageBlock =
   | { kind: "card"; heading: string; lines: string[]; marker: string | null; title: string | null }
+  | { kind: "example"; heading: string; lines: string[]; title: string | null }
   | { kind: "text"; lines: string[] };
+
+/** `### Title`: three hashes, then the title (a bare `###` gives a card without one). Never `####`. */
+const HASH_HEADING = /^###(?!#)\s*(.*)$/;
+/** `Beispiel` alone, or `Beispiel: <title>`. Not "Beispiele", not "Beispielsweise". */
+const EXAMPLE_HEADING = /^Beispiel(?:\s*:\s*(.*))?$/;
+
+/** The block as a `###` card or the worked example, or null: those two are always drawn so, alone or not. */
+function explicitBlock(lines: string[]): PassageBlock | null {
+  const clean = (t: string | undefined) => (t && t.trim() !== "" ? t.trim() : null);
+  const hash = HASH_HEADING.exec(lines[0]);
+  if (hash) return { kind: "card", heading: lines[0], lines: lines.slice(1), marker: null, title: clean(hash[1]) };
+  const example = EXAMPLE_HEADING.exec(lines[0]);
+  if (example) return { kind: "example", heading: lines[0], lines: lines.slice(1), title: clean(example[1]) };
+  return null;
+}
+
+const isExplicit = (lines: string[]) => HASH_HEADING.test(lines[0]) || EXAMPLE_HEADING.test(lines[0]);
 
 const PART_KEYWORDS = "(?:Kurs|Anzeige|Text|Abschnitt|Angebot|Termin|Nachricht|Person)";
 /** "Kurs 1:", "Anzeige B)", "Termin 2 -", or the bare label "Anzeige A" alone on its line. */
@@ -46,6 +71,8 @@ function dropTitleLine(blocks: string[][], title: string | undefined): string[][
   const wanted = title ? fold(title) : "";
   if (!wanted || blocks.length === 0) return blocks;
   const [first, ...rest] = blocks;
+  // A `###` card or the example is placed on purpose (a picture may name it), never a title repeat.
+  if (isExplicit(first)) return blocks;
   const line = fold(first[0]);
   const exact = line === wanted;
   const suffix = !exact && line.endsWith(wanted) && /[\s:\-,.]/.test(line.charAt(line.length - wanted.length - 1));
@@ -74,13 +101,13 @@ function lowerHeading(line: string): { marker: string; title: string | null } | 
 
 /** The lowercase-labelled blocks as cards, or null when the blocks are not a clean a, b, c ... list. */
 function lowercaseCards(blocks: string[][]): PassageBlock[] | null {
-  const heads = blocks.map((lines) => lowerHeading(lines[0]));
+  const heads = blocks.map((lines) => (isExplicit(lines) ? null : lowerHeading(lines[0])));
   const found = heads.filter((h) => h !== null);
   if (found.length < 3) return null;
   if (!found.every((h, i) => h.marker === String.fromCharCode(97 + i))) return null;
   return blocks.map((lines, i): PassageBlock => {
     const h = heads[i];
-    return h ? { kind: "card", heading: lines[0], lines: lines.slice(1), marker: h.marker, title: h.title } : { kind: "text", lines };
+    return explicitBlock(lines) ?? (h ? { kind: "card", heading: lines[0], lines: lines.slice(1), marker: h.marker, title: h.title } : { kind: "text", lines });
   });
 }
 
@@ -92,16 +119,37 @@ export function passageBlocks(body: string, title?: string): PassageBlock[] {
     .filter((lines) => lines.length > 0);
 
   const blocks = dropTitleLine(raw, title);
-  const qualifying = blocks.filter((lines) => isCardHeading(lines[0])).length;
+  // The labels of a notice board count only as a whole (two or more); a `###` card or the example always counts.
+  const qualifying = blocks.filter((lines) => !isExplicit(lines) && isCardHeading(lines[0])).length;
   const asCards = qualifying >= 2;
   if (!asCards) {
     const lower = lowercaseCards(blocks);
     if (lower) return lower;
   }
 
-  return blocks.map((lines): PassageBlock =>
-    asCards && isCardHeading(lines[0])
-      ? { kind: "card", heading: lines[0], lines: lines.slice(1), ...parseCardHeading(lines[0]) }
-      : { kind: "text", lines },
+  return blocks.map(
+    (lines): PassageBlock =>
+      explicitBlock(lines) ??
+      (asCards && isCardHeading(lines[0]) ? { kind: "card", heading: lines[0], lines: lines.slice(1), ...parseCardHeading(lines[0]) } : { kind: "text", lines }),
   );
+}
+
+/**
+ * Where the pictures of a text go: each one whose `card` equals the heading line of a card or of the example (as
+ * written in the body, spaces around it aside) goes into that block, after its lines (`inBlock`, by block index, in
+ * picture order); every other one, and one whose `card` names no such block, stays above the text (`above`).
+ */
+export function placeCardImages<T extends { card?: string }>(
+  blocks: readonly PassageBlock[],
+  images: readonly T[] | undefined,
+): { above: T[]; inBlock: Map<number, T[]> } {
+  const above: T[] = [];
+  const inBlock = new Map<number, T[]>();
+  for (const image of images ?? []) {
+    const wanted = image.card?.trim();
+    const at = wanted ? blocks.findIndex((b) => b.kind !== "text" && b.heading === wanted) : -1;
+    if (at === -1) above.push(image);
+    else inBlock.set(at, [...(inBlock.get(at) ?? []), image]);
+  }
+  return { above, inBlock };
 }

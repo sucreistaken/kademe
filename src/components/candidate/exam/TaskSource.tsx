@@ -2,7 +2,7 @@
 
 import type { CandidateItem } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
-import { PassageBody } from "./PassageBody";
+import { imagesAboveText, PassageBody } from "./PassageBody";
 import { StimulusImages } from "./StimulusImages";
 
 /**
@@ -23,8 +23,8 @@ export function TaskSourceText({ item }: { item: CandidateItem }) {
           {s.title}
         </h3>
       ) : null}
-      <StimulusImages sequence={item.sequence} images={s.images} className="mt-3" />
-      <PassageBody text={s.text} title={s.title} />
+      <StimulusImages sequence={item.sequence} images={imagesAboveText(s.text, s.title, s.images)} className="mt-3" />
+      <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} />
     </section>
   );
 }

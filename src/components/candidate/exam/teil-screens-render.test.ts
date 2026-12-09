@@ -308,10 +308,66 @@ describe("pictures of a text", () => {
     expect(html.indexOf("Montag geschlossen.")).toBeGreaterThan(first);
   });
 
+  it("go inside the card their card names, after its lines; the others stay under the title", () => {
+    const html = inLocale(
+      "en",
+      createElement(ReadingPane, {
+        title: "Lesen im Alltag",
+        text: "Text A\nEine Umfrage.\n\nText B\nDie Grafik zeigt es.\n\n### Umfrage 2024\nViele lesen.",
+        token: "tok",
+        sectionPosition: 2,
+        sequence: 7,
+        images: [
+          { slot: "s0", w: 600, h: 400, alt: "Ein Foto" },
+          { slot: "s1", w: 600, h: 300, alt: "Eine Grafik", card: "Text B" },
+          { slot: "s2", w: 600, h: 300, alt: "Ein Diagramm", card: "### Umfrage 2024" },
+          { slot: "s3", w: 600, h: 300, alt: "Ein Plan", card: "Text Z" },
+        ],
+      }),
+    );
+    const img = (slot: string) => html.indexOf(`src="/api/c/tok/exam/image/2/7/${slot}"`);
+    const cardB = html.indexOf("Die Grafik zeigt es.");
+    // Above the text: the picture without a card and the one whose card names no card.
+    expect(img("s0")).toBeLessThan(html.indexOf("Eine Umfrage."));
+    expect(img("s3")).toBeLessThan(html.indexOf("Eine Umfrage."));
+    // In card B after its line, before the next card; in the ### card after its line.
+    expect(img("s1")).toBeGreaterThan(cardB);
+    expect(img("s1")).toBeLessThan(html.indexOf("Umfrage 2024"));
+    expect(img("s2")).toBeGreaterThan(html.indexOf("Viele lesen."));
+    expect(html.split("<img").length - 1).toBe(4);
+    // The note marks never count a picture's alt text.
+    expect(html).toContain('<div data-notes-skip=""><div class="flex flex-col gap-3 mt-3" data-role="stimulus-images">');
+  });
+
   it("leave a pane without pictures as it was", () => {
     const html = inLocale("en", createElement(ReadingPane, { title: "Am Museum", text: "Montag geschlossen.", token: "tok", sectionPosition: 2, sequence: 7 }));
     expect(html).not.toContain("<img");
     expect(html).not.toContain("stimulus-images");
+  });
+});
+
+describe("the presentation syntax of a text", () => {
+  const pane = (text: string) => inLocale("en", createElement(ReadingPane, { title: "Leserbriefe", text, token: "tok", sectionPosition: 2, sequence: 7 }));
+
+  it("draws a '### <title>' block as a card headed by its title, never showing the marker", () => {
+    const html = pane("Was denken Sie über Handys?\n\n### Stefan, 19, Graz\nIch finde Handys gut.\n\n### Mia, 45, Wien\nIch nicht.");
+    expect(html).not.toContain("###");
+    expect(html.match(/data-role="passage-card"/g)).toHaveLength(2);
+    expect(html).toContain(">Stefan, 19, Graz</h3>");
+    expect(html.indexOf(">Stefan, 19, Graz</h3>")).toBeLessThan(html.indexOf("Ich finde Handys gut."));
+    // No letter disc on such a card.
+    expect(html).not.toContain("size-9 shrink-0 items-center justify-center rounded-full");
+  });
+
+  it("draws the worked example as a muted card labelled Beispiel in German, its solution inside it", () => {
+    const html = inLocale("tr", createElement(ReadingPane, { title: "T", text: "Beispiel: Kino\n0 Das Kino ist montags zu.\nLösung: Ja\n\nText A\nEins.\n\nText B\nZwei.", token: "tok", sectionPosition: 2, sequence: 7 }));
+    const example = html.split('data-role="passage-example"')[1]?.split("</section>")[0] ?? "";
+    expect(example).toContain(">Beispiel<");
+    expect(example).toContain(">Kino</h3>");
+    expect(example).toContain("Lösung: Ja");
+    expect(example).not.toContain("Beispiel:");
+    expect(html.split('data-role="passage-example"')[0]).toMatch(/border-dashed[^"]*bg-canvas[^"]*"\s*$/);
+    expect(html.match(/data-role="passage-card"/g)).toHaveLength(2);
   });
 });
 

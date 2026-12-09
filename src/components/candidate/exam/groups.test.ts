@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption, textRuns } from "./groups";
+import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption } from "./groups";
 
 describe("a Teil part page (one page per part)", () => {
   // B1 Lesen 3: a true/false set (questions 11-13) and a choice set (14-18) on one page.
@@ -50,26 +50,6 @@ describe("instructionsAbove", () => {
     const shared = "Zu jedem Text lösen Sie zwei Aufgaben.";
     expect([...instructionsAbove([q(1, "R/F", shared), q(2, "abc", shared), q(3, "R/F", shared)]).keys()]).toEqual([1]);
     expect(instructionsAbove([q(1, "x"), q(2, "y", "  ")]).size).toBe(0);
-  });
-});
-
-describe("textRuns", () => {
-  const texts = [{ sequences: [3] }, { sequences: [4, 5, 6] }, { sequences: [7, 9] }];
-  it("numbers the text over each run of questions sharing it, in page order", () => {
-    expect([...textRuns([3, 4, 5, 6, 7, 9], texts)]).toEqual([
-      [3, 1],
-      [4, 2],
-      [7, 3],
-    ]);
-  });
-
-  it("starts a new run when the page comes back to a text, and none for a question under no text", () => {
-    expect([...textRuns([4, 7, 5, 8, 9], texts)]).toEqual([
-      [4, 2],
-      [7, 3],
-      [5, 2],
-      [9, 3],
-    ]);
   });
 });
 

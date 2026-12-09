@@ -104,7 +104,8 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
   const oneWay = script.section === "SPEAKING";
   const group = layout === "listening" && items.length > 1;
   const clozeHere = first?.content.kind === "GAP" && !!first.content.cloze;
-  const wide = layout !== "single" || clozeHere;
+  // As in the exam: a reading question is one narrow column, the listening group and the task split are wide.
+  const wide = (layout !== "single" && layout !== "reading") || clozeHere;
   const counter = group ? e("questionRangeOf", { from: members[0], to: last, total: nav.total }) : e("questionOf", { n: nav.current, total: nav.total });
   const remaining = clockMs(script.stage.clock);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -143,10 +144,11 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
     const scope = { [ITEM_ATTR]: 0 };
     const match = reading && first.content.kind === "MATCHING" ? { item: first, answer: answers[0] ?? {}, onChange: noop } : undefined;
     body = (
-      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", reading || clozeHere || task ? "max-w-[1200px]" : "max-w-[760px]")}>
-        <div className={cn(reading && "grid gap-8 lg:grid-cols-2")} {...(reading ? scope : {})}>
+      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", clozeHere || task ? "max-w-[1200px]" : "max-w-[760px]")}>
+        {/* As the exam draws a reading question: one column, the text above the question. */}
+        <div {...(reading ? scope : {})}>
           {reading ? <ReadingPane title={passage.title} text={passage.text} token={DEMO_KEY} sectionPosition={0} match={match} /> : null}
-          <div {...(reading ? {} : scope)}>
+          <div className={cn(reading && "mt-8")} {...(reading ? {} : scope)}>
             <ItemHeading variant="single" label={e("questionOf", { n: first.sequence, total: nav.total })} progress={progressOf(0)} flagged={!!marks[0]} compact={task} />
             {first.content.kind === "SPEAKING" ? (
               <DemoSpeaking item={first} presses={presses("record")} t={t} />

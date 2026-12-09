@@ -118,11 +118,18 @@ describe("a Teil reading part of two sets on one page", () => {
     ]),
   );
 
-  it("shows every text once, in order, each under its small title and the questions it belongs to", () => {
-    expect(count(html, 'data-role="reading-texts"')).toBe(1);
-    expect(html.indexOf("Am Bahnhof")).toBeLessThan(html.indexOf("An der Post"));
-    expect(html.indexOf("An der Post")).toBeLessThan(html.indexOf("Annas Tag"));
+  it("is one column with one scroll: each text once, in order, its questions under it", () => {
+    // Owner 2026-12-10: no text pane beside the questions, nothing that scrolls on its own.
+    expect(html).not.toContain("lg:grid-cols-2");
+    expect(html).not.toContain("overflow-y-auto");
+    expect(html).toContain('<div class="mx-auto max-w-[760px] px-7 pb-24 pt-8">');
+    expect(count(html, 'data-role="reading-block"')).toBe(3);
+    expect(count(html, 'data-role="reading-text"')).toBe(3);
     expect(count(html, "Anna arbeitet viel.")).toBe(1);
+    const at = (needle: string) => html.indexOf(needle);
+    const order = [at("Am Bahnhof"), at('id="item-1"'), at("An der Post"), at('id="item-2"'), at("Annas Tag"), at('id="item-3"'), at('id="item-4"')];
+    expect(order.every((x) => x > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
     // Each text numbered within the part, with the questions it belongs to.
     expect(html).toContain(">Text 1 · Question 1<");
     expect(html).toContain(">Text 2 · Question 2<");
@@ -130,28 +137,30 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toContain('<h3 lang="de" class="text-title text-ink mt-1">Am Bahnhof</h3>');
   });
 
-  it("names the part once at the top and says each set's instruction once, above that set's first question", () => {
+  it("names the part once at the top and says each set's instruction once, before the text the set opens with", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(html.split('data-role="part-header"')[1].split("</div>")[0]).not.toContain(tfInstr);
     expect(count(html, tfInstr)).toBe(1);
     expect(count(html, mcInstr)).toBe(1);
     for (const n of [1, 2, 3, 4]) expect(html).toContain(`id="item-${n}"`);
-    // True/false over question 1; the choice set's own instruction between question 2 and question 3.
-    expect(html.indexOf(tfInstr)).toBeGreaterThan(html.indexOf('id="item-1"'));
-    expect(html.indexOf(tfInstr)).toBeLessThan(html.indexOf(">Question 1<", html.indexOf('id="item-1"')));
-    expect(html.indexOf(mcInstr)).toBeGreaterThan(html.indexOf('id="item-3"'));
-    expect(html.indexOf(mcInstr)).toBeLessThan(html.indexOf('id="item-4"'));
+    // True/false before text 1; the choice set's own instruction after question 2 and before its text.
+    expect(html.indexOf(tfInstr)).toBeLessThan(html.indexOf("Am Bahnhof"));
+    expect(html.indexOf(mcInstr)).toBeGreaterThan(html.indexOf('id="item-2"'));
+    expect(html.indexOf(mcInstr)).toBeLessThan(html.indexOf("Annas Tag"));
   });
 
-  it("names the text of each run of questions in a chip that brings it into view", () => {
-    // Questions 1, 2 and 3-4 sit on texts 1, 2 and 3: three chips, the 4th question shares the 3rd's.
-    expect(count(html, 'data-role="text-chip"')).toBe(3);
-    const chip = (n: number) => html.split(`id="item-${n}"`)[1].split("</button>")[0];
-    expect(chip(1)).toContain("Text 1");
-    expect(chip(1)).toContain("Am Bahnhof");
-    expect(chip(3)).toContain("Text 3");
-    expect(chip(3)).toContain("Annas Tag");
-    expect(html.split('id="item-4"')[1].split('id="item-')[0]).not.toContain('data-role="text-chip"');
+  it("marks each text and the questions asked about it for the back button, and has no text chips any more", () => {
+    expect(count(html, 'data-role="text-chip"')).toBe(0);
+    expect(html).toMatch(/<article[^>]*data-back-anchor="1"/);
+    expect(html).toMatch(/<article[^>]*data-back-anchor="3"/);
+    expect(html).toMatch(/<section id="item-2" data-back-for="2"/);
+    expect(html).toMatch(/<section id="item-4" data-back-for="3"/);
+  });
+
+  it("keeps each text's note tools at its own top, sticking under the top bar", () => {
+    // The tools render once the browser says it can mark (after mount); the server markup has the texts without them.
+    expect(html).not.toContain("lg:sticky");
+    expect(html).not.toContain("lg:max-h-");
   });
 
   it("counts the page's questions in the top bar, numbered as in the section", () => {
@@ -198,16 +207,19 @@ describe("a Teil listening part with several recordings", () => {
 });
 
 describe("pages outside a Teil part stay as they were", () => {
-  it("a reading question of an exam without parts is its own page with its text beside it", () => {
+  it("a reading question of an exam without parts is its own page, its text above it in one column", () => {
     const items = [
       item(1, "READING", { content: MC, prompt: "Was macht Anna?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
       item(2, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
     ];
     const html = render(state("READING", items, 2, null, null));
     expect(html).toContain("Question 2 of 2");
-    expect(html).not.toContain('data-role="reading-texts"');
+    expect(html).not.toContain('data-role="reading-block"');
     expect(html).not.toContain('id="item-1"');
-    expect(html).toContain("Annas Tag");
+    expect(html).not.toContain("lg:grid-cols-2");
+    expect(html.indexOf("Anna arbeitet viel.")).toBeLessThan(html.indexOf("Wann beginnt sie?"));
+    expect(html).toMatch(/<article[^>]*data-back-anchor="text-2"/);
+    expect(html).toContain('data-back-for="text-2"');
   });
 
   it("a recording with its questions keeps the one-recording page (one player on the left)", () => {
