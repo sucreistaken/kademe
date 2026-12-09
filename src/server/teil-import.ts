@@ -4,13 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import sharp from "sharp";
 import type { Executor } from "@/db/executor";
 import { refuseUnlessWorkingDb } from "@/db/working-db-guard";
 import { bankTopUpRefusal } from "./bank-topup";
 import { items, stimuli, teilSets } from "@/db/schema";
 import { thetaForLevel } from "@/lib/exam/cefr";
-import { BANK_IMAGE_KEY } from "@/lib/exam/image-refs";
 import { checkTeilSet } from "@/lib/exam/teil/check";
 import { dialogReviewPath, dialogReviewProblems, missingDialogLines } from "@/lib/exam/teil/dialog-review";
 import {
@@ -32,17 +30,16 @@ import { itemProblems, problemText } from "@/lib/exam/validate";
 import { getStorage } from "@/lib/storage";
 import { audioKeyFor } from "@/lib/tts";
 import { planSetImport, type ExistingSet, type SetAction } from "./teil-import-plan";
+import { convertTeilPicture } from "./teil-picture";
 
 const execFileAsync = promisify(execFile);
-
-// Picture conversion as scripts/bank-images.ts does it for scene pictures: EXIF-rotated, at most 1200 px wide, webp 78.
-const IMAGE_WIDTH = 1200;
-const IMAGE_QUALITY = 78;
 
 export type ImportReport = {
   created: string[];
   newVersions: string[];
   skipped: string[];
+  /** Keys whose newest version was written in the panel, the file unchanged since: the panel's version stays. */
+  kept: string[];
   refused: Array<{ key: string; reasons: string[] }>;
 };
 
@@ -218,6 +215,7 @@ export function teilImportRefusal(url: string | undefined, mode: boolean | TeilD
  * A DIALOG set (plan 2026-12-04 step 6) also needs its blind review: `review` is the parsed review file next to the
  * set (null or absent when there is none, an Error when it cannot be read), checked by `dialogReviewProblems` for
  * every source and never waived; `cardProblems` are `dialogCardProblems` of a dialogue on an official card.
+ * `overwritePanelEdits` lets a changed file replace a version written in the panel (set editor, spec 2026-12-10).
  */
 export function decideTeilFile(
   file: TeilSetFile,
@@ -229,6 +227,7 @@ export function decideTeilFile(
     revive?: boolean;
     review?: unknown;
     cardProblems?: string[];
+    overwritePanelEdits?: boolean;
   },
 ): SetAction {
   const dialogue = file.format === "DIALOG" ? [...(opts.cardProblems ?? []), ...dialogReviewProblems(file, opts.review ?? null)] : [];
@@ -238,6 +237,7 @@ export function decideTeilFile(
     mediaProblems: [...opts.mediaProblems, ...dialogue],
     allowUnverified: opts.allowUnverified,
     revive: opts.revive === true,
+    overwritePanelEdits: opts.overwritePanelEdits === true,
   });
 }
 
@@ -339,11 +339,9 @@ export async function prepareMedia(dir: string, file: TeilSetFile): Promise<Prep
         bytes,
       });
     } else {
-      const webp = await sharp(abs).rotate().resize({ width: IMAGE_WIDTH, withoutEnlargement: true }).webp({ quality: IMAGE_QUALITY }).toBuffer();
-      const meta = await sharp(webp).metadata();
-      const storageKey = `bank/images/${sha256(webp).slice(0, 16)}.webp`;
-      if (!BANK_IMAGE_KEY.test(storageKey)) throw new Error(`picture key ${storageKey} is not a bank picture key`);
-      media.images.set(rel, { ref: { storageKey, w: meta.width ?? 0, h: meta.height ?? 0, alt: "" }, bytes: new Uint8Array(webp), mime: "image/webp" });
+      // Converted as the panel's set editor converts an uploaded picture (teil-picture.ts).
+      const pic = await convertTeilPicture(abs);
+      media.images.set(rel, { ref: { storageKey: pic.storageKey, w: pic.w, h: pic.h, alt: "" }, bytes: pic.bytes, mime: pic.mime });
     }
   }
   return media;
@@ -371,11 +369,15 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * `CREATE` and `NEW_VERSION` sets, one transaction per set (pictures and recordings are uploaded first; they are
  * content addressed, so an orphan after a failed transaction is harmless). Never changes a stored row except to
  * retire the replaced version's set and items. A key whose newest version a teacher retired is refused when its file
- * changed, unless `revive` (review list R4).
+ * changed, unless `revive` (review list R4). A key whose newest version was written in the panel is refused when its
+ * file changed since, unless `overwritePanelEdits` (EDITED_IN_PANEL), and kept when it did not.
  */
-export async function importTeilSets(root: string, opts: { orgId: string; dryRun: boolean; allowUnverified: boolean; revive?: boolean }): Promise<ImportReport> {
+export async function importTeilSets(
+  root: string,
+  opts: { orgId: string; dryRun: boolean; allowUnverified: boolean; revive?: boolean; overwritePanelEdits?: boolean },
+): Promise<ImportReport> {
   const { db } = await import("@/db");
-  const report: ImportReport = { created: [], newVersions: [], skipped: [], refused: [] };
+  const report: ImportReport = { created: [], newVersions: [], skipped: [], kept: [], refused: [] };
   const stored = await db
     .select({
       id: teilSets.id,
@@ -384,6 +386,7 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       contentHash: teilSets.contentHash,
       status: teilSets.status,
       reviewVerdict: teilSets.reviewVerdict,
+      editedAt: teilSets.editedAt,
     })
     .from(teilSets)
     .where(eq(teilSets.orgId, opts.orgId));
@@ -450,13 +453,14 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       revive: opts.revive,
       review,
       cardProblems,
+      overwritePanelEdits: opts.overwritePanelEdits,
     });
     if (action.kind === "REFUSE") {
       refuse(file.key, action.reasons);
       continue;
     }
     if (action.kind === "SKIP") {
-      report.skipped.push(file.key);
+      (action.reason === "PANEL_EDIT_KEPT" ? report.kept : report.skipped).push(file.key);
       continue;
     }
     const tag = `${file.key} v${action.version}${isServedTeilSet(file) ? "" : ` (unserved: ${file.format} is not a component of ${file.level} ${file.part})`}`;
@@ -486,8 +490,8 @@ export async function importTeilSets(root: string, opts: { orgId: string; dryRun
       const itemInserts = itemRows(file, opts.orgId, lookup, ids).map((r) => ({ ...r, teilSetId: set.id }));
       for (let i = 0; i < itemInserts.length; i += 100) await tx.insert(items).values(itemInserts.slice(i, i + 100));
     });
-    existing.push({ key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null });
-    stored.push({ id: "", key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null });
+    existing.push({ key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null, editedAt: null });
+    stored.push({ id: "", key: file.key, version: action.version, contentHash: setContentHash(file), status: "APPROVED", reviewVerdict: null, editedAt: null });
   }
   return report;
 }

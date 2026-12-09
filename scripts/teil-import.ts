@@ -18,6 +18,10 @@
  *                         write to production (the go-live); the confirmation must equal DATABASE_URL's target
  *   --revive              bring back a key a teacher retired on the review list: its changed file becomes a new,
  *                         unreviewed version (without the flag such a file is refused RETIRED_BY_TEACHER)
+ *   --overwrite-panel-edits
+ *                         replace a version the owner wrote in the panel (set editor) with the changed file; without
+ *                         the flag such a file is refused EDITED_IN_PANEL, and a file unchanged since the import the
+ *                         edit started from is kept (KEEP)
  */
 import "dotenv/config";
 import { teilDbMode, teilImportRefusal } from "../src/server/teil-import";
@@ -37,7 +41,9 @@ async function main() {
   const consumed = new Set(orgFlag >= 0 ? [orgFlag, orgFlag + 1] : []);
   const root = args.find((a, i) => !a.startsWith("--") && !consumed.has(i));
   if (!root) {
-    console.error("Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db | --production --confirm-db=<host:port/db>] [--revive]");
+    console.error(
+      "Usage: pnpm teil:import <root> [--dry-run] [--org <id or name>] [--allow-unverified] [--allow-working-db | --production --confirm-db=<host:port/db>] [--revive] [--overwrite-panel-edits]",
+    );
     process.exit(2);
   }
   const refusal = teilImportRefusal(process.env.DATABASE_URL, teilDbMode(args));
@@ -59,16 +65,25 @@ async function main() {
   const org = matching[0];
   console.log(`${dryRun ? "DRY RUN " : ""}Teil import from ${root} into ${org.name} (${new URL(process.env.DATABASE_URL!).pathname.slice(1)})`);
 
-  const report = await importTeilSets(root, { orgId: org.id, dryRun, allowUnverified: args.includes("--allow-unverified"), revive: args.includes("--revive") });
+  const report = await importTeilSets(root, {
+    orgId: org.id,
+    dryRun,
+    allowUnverified: args.includes("--allow-unverified"),
+    revive: args.includes("--revive"),
+    overwritePanelEdits: args.includes("--overwrite-panel-edits"),
+  });
   const verb = dryRun ? "would " : "";
   for (const k of report.created) console.log(`  ${verb}CREATE      ${k}`);
   for (const k of report.newVersions) console.log(`  ${verb}NEW_VERSION ${k}`);
   for (const k of report.skipped) console.log(`  SKIP        ${k} (unchanged)`);
+  for (const k of report.kept) console.log(`  KEEP        ${k} (edited in the panel; the file is unchanged since)`);
   for (const r of report.refused) {
     console.log(`  REFUSE      ${r.key}`);
     for (const reason of r.reasons) console.log(`      - ${reason}`);
   }
-  console.log(`${report.created.length} created, ${report.newVersions.length} new versions, ${report.skipped.length} skipped, ${report.refused.length} refused.`);
+  console.log(
+    `${report.created.length} created, ${report.newVersions.length} new versions, ${report.skipped.length} skipped, ${report.kept.length} kept (panel edits), ${report.refused.length} refused.`,
+  );
   process.exit(0);
 }
 

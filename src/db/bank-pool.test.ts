@@ -36,4 +36,10 @@ describe("the shared bank pool condition", () => {
     expect(s).toContain('"stimuli"."teil_set_id" is null');
     expect(s).toContain("'SCHOOL'");
   });
+
+  it("leaves out a SCHOOL set version written in the panel: its rows are Teil-only copies", () => {
+    for (const q of [dialect.sqlToQuery(inBankPool()).sql, dialect.sqlToQuery(stimulusInBankPool()).sql]) {
+      expect(q).toContain(`"teil_sets"."source" = 'SCHOOL' and "teil_sets"."edited_at" is null`);
+    }
+  });
 });

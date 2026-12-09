@@ -658,3 +658,17 @@ describe("dialogue sets", () => {
     });
   });
 });
+
+describe("decideTeilFile on a key the owner edited in the panel (set editor)", () => {
+  const file = invented();
+  const panelVersion = { key: file.key, version: 2, contentHash: "panel-hash", status: "APPROVED", reviewVerdict: null, editedAt: new Date("2026-12-10T09:00:00Z") };
+  const importVersion = (hash: string) => ({ key: file.key, version: 1, contentHash: hash, status: "RETIRED", reviewVerdict: null, editedAt: null });
+  const opts = { audioSeconds: { "media/c1.mp3": 31.5 }, mediaProblems: [], allowUnverified: false };
+
+  it("refuses a changed file EDITED_IN_PANEL, keeps the panel's version for an unchanged one, and overwrites only when told", () => {
+    const changed = decideTeilFile(file, [importVersion("older"), panelVersion], opts);
+    expect(changed.kind === "REFUSE" && changed.reasons).toEqual([expect.stringMatching(/^EDITED_IN_PANEL: edited in the panel on 2026-12-10/)]);
+    expect(decideTeilFile(file, [importVersion(setContentHash(file)), panelVersion], opts)).toEqual({ kind: "SKIP", reason: "PANEL_EDIT_KEPT" });
+    expect(decideTeilFile(file, [importVersion("older"), panelVersion], { ...opts, overwritePanelEdits: true })).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+  });
+});

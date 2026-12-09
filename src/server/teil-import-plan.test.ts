@@ -157,4 +157,47 @@ describe("planSetImport", () => {
   it("needs no blind solve for a school file", () => {
     expect(planSetImport(file({ source: "SCHOOL", blind: undefined }), [], clean)).toEqual({ kind: "CREATE", version: 1 });
   });
+
+  describe("a key whose newest version was written in the panel (set editor)", () => {
+    const f = file();
+    const editedAt = new Date("2026-12-10T09:00:00Z");
+    const panel = (version: number, hash: string): ExistingSet => ({ key: f.key, version, contentHash: hash, status: "APPROVED", reviewVerdict: null, editedAt });
+    const imported = (version: number, hash: string): ExistingSet => ({ ...stored(f, version, hash), status: "RETIRED", editedAt: null });
+
+    it("refuses a changed file with EDITED_IN_PANEL and the school's date of the edit", () => {
+      const r = planSetImport(f, [imported(1, "older"), panel(2, "panel-hash")], clean);
+      expect(r).toEqual({
+        kind: "REFUSE",
+        reasons: ["EDITED_IN_PANEL: edited in the panel on 2026-12-10; import with --overwrite-panel-edits to replace the panel's version"],
+      });
+    });
+
+    it("keeps the panel's version when the file is unchanged since the import the edit started from", () => {
+      expect(planSetImport(f, [imported(1, setContentHash(f)), panel(2, "panel-hash")], clean)).toEqual({ kind: "SKIP", reason: "PANEL_EDIT_KEPT" });
+      // Several panel versions in a row: the newest import is what they started from.
+      expect(planSetImport(f, [imported(1, setContentHash(f)), panel(2, "a"), panel(3, "b")], clean)).toEqual({ kind: "SKIP", reason: "PANEL_EDIT_KEPT" });
+      // An older import equal to the file does not count when a newer import differs.
+      expect(planSetImport(f, [imported(1, setContentHash(f)), imported(2, "changed"), panel(3, "b")], clean).kind).toBe("REFUSE");
+    });
+
+    it("replaces the panel's version with --overwrite-panel-edits", () => {
+      expect(planSetImport(f, [imported(1, "older"), panel(2, "panel-hash")], { ...clean, overwritePanelEdits: true })).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+    });
+
+    it("skips a file equal to the panel's version, and lists a file's own problems first", () => {
+      expect(planSetImport(f, [imported(1, "older"), panel(2, setContentHash(f))], clean)).toEqual({ kind: "SKIP", reason: "UNCHANGED" });
+      const r = planSetImport(f, [panel(2, "panel-hash")], { ...clean, issues: [{ code: "UNITS", message: "wrong count" }] });
+      expect(r).toEqual({ kind: "REFUSE", reasons: ["UNITS: wrong count"] });
+    });
+
+    it("only reads the newest version: an older panel version does not block", () => {
+      expect(planSetImport(f, [panel(1, "a"), imported(2, "b")], clean)).toEqual({ kind: "NEW_VERSION", version: 3, retire: 2 });
+    });
+
+    it("dates the edit in the school's zone: 23:30 UTC is the next day in Istanbul", () => {
+      const late = { ...panel(2, "panel-hash"), editedAt: new Date("2026-12-09T23:30:00Z") };
+      const r = planSetImport(f, [imported(1, "older"), late], clean);
+      expect(r.kind === "REFUSE" && r.reasons[0]).toContain("edited in the panel on 2026-12-10;");
+    });
+  });
 });

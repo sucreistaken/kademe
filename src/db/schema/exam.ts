@@ -109,8 +109,8 @@ export const examAssessments = pgTable(
 
 /**
  * A fixed part ("Teil") of an exam as one unit: stimuli and items that are
- * served whole (spec 2026-12-04). Official and publisher sets are never edited;
- * a changed file becomes a new version.
+ * served whole (spec 2026-12-04). Rows are never edited in place: a changed file, or
+ * an edit in the panel, becomes a new version.
  */
 export const teilSets = pgTable(
   "teil_sets",
@@ -146,6 +146,13 @@ export const teilSets = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewVerdict: teilSetVerdict("review_verdict"),
     reviewNote: text("review_note"),
+    /**
+     * Who wrote this version in the panel and when (the set editor, spec 2026-12-10-teil-set-editor): an edit or a
+     * restored older version. Null for a version from a file import or the audit. The import refuses to replace such a
+     * version (EDITED_IN_PANEL) unless told to.
+     */
+    editedBy: uuid("edited_by").references(() => users.id, { onDelete: "set null" }),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
