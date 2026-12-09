@@ -144,7 +144,7 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
     const scope = { [ITEM_ATTR]: 0 };
     const match = reading && first.content.kind === "MATCHING" ? { item: first, answer: answers[0] ?? {}, onChange: noop } : undefined;
     body = (
-      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", clozeHere || task ? "max-w-[1200px]" : "max-w-[760px]")}>
+      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", clozeHere ? "max-w-[1200px]" : "max-w-[760px]")}>
         {/* As the exam draws a reading question: one column, the text above the question. */}
         <div {...(reading ? scope : {})}>
           {reading ? <ReadingPane title={passage.title} text={passage.text} token={DEMO_KEY} sectionPosition={0} match={match} /> : null}

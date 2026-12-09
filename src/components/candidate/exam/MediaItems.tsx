@@ -13,7 +13,7 @@ import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { DialogTask } from "./DialogTask";
-import { TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
+import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { isGateOpen, markRevealed, playButtonMode, readRevealed } from "./listening-gate";
 import { mascotLine } from "./mascot-line";
 import { sessionStore } from "./pending-answer";
@@ -508,7 +508,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
     steps && recording && canAdvance(elapsed, steps, advancedAt) ? () => setAdvancedAt((a) => [...a, Date.now() - startedAt.current]) : null;
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT}>
+      <div className={TASK_LEFT} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
         {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
@@ -538,7 +538,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
         <TaskExpectations section="SPEAKING" thinkSeconds={content.thinkSeconds} answerSeconds={content.answerSeconds} />
         <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
       </div>
-      <div className={TASK_RIGHT}>
+      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
         <SpeakingPanel
           phase={phase}
           leftMs={left}

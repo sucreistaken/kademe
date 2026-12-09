@@ -79,8 +79,8 @@ describe("the speaking task screen of a course test", () => {
     const mascot = html.indexOf("data-speaking-mascot");
     expect(mascot).toBeGreaterThan(-1);
     expect(html.match(/data-speaking-mascot/g)).toHaveLength(1);
-    // Inside the split, before the task card and the recorder.
-    expect(html.indexOf("lg:grid-cols-2")).toBeLessThan(mascot);
+    // Inside the task column, before the task card and the recorder (the column above the recorder, owner 2026-12-10).
+    expect(html.indexOf('data-back-anchor="task"')).toBeLessThan(mascot);
     expect(mascot).toBeLessThan(html.indexOf('data-role="task"'));
     expect(mascot).toBeLessThan(html.indexOf('data-speaking-phase="'));
     // The recorder column has none of it.

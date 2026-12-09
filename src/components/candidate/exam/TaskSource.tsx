@@ -7,9 +7,8 @@ import { StimulusImages } from "./StimulusImages";
 
 /**
  * The text a writing or speaking task works from (a Teil source: an article to sum up, a notice to answer), in the
- * task's own column under the task card, with its pictures. It scrolls with the task column, so the answer field on
- * the other side stays in view. A recording as the source is drawn by the speaking task itself (its player comes
- * before the preparation time).
+ * task's column under the task card, with its pictures; the answer follows under the task (one column, item-parts.tsx).
+ * A recording as the source is drawn by the speaking task itself (its player comes before the preparation time).
  */
 export function TaskSourceText({ item }: { item: CandidateItem }) {
   const te = useT("teilExam");

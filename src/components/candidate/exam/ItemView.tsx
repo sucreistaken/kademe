@@ -18,7 +18,7 @@ import { TaskExpectations } from "./TaskExpectations";
 import { TaskPromptCard } from "./TaskPromptCard";
 import { ClozeItem } from "./ClozeItem";
 import { ExamImage, TaskImages, pictureCaption } from "./ExamImage";
-import { Instruction, radioKeys, TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
+import { Instruction, radioKeys, TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { MatchingView } from "./MatchingView";
 export { withMatch } from "./match-targets";
 import { useChipDrag } from "./use-chip-drag";
@@ -852,14 +852,14 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   const counter = wordCounter(t, length, words);
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT} data-demo-task="">
+      <div className={TASK_LEFT} data-demo-task="" {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         <TaskImages sequence={item.sequence} images={item.content.images} />
         <TaskPromptCard text={item.prompt} id={promptId} points={item.content.studentPoints} pointsId={pointsId} />
         <TaskSourceText item={item} />
         <TaskExpectations id={expectId} section="WRITING" {...writingLengthFields(item.content)} />
       </div>
-      <div className={TASK_RIGHT}>
+      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
       <textarea
         ref={ref}
         lang="de"
@@ -870,7 +870,7 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
         placeholder={t("writingPlaceholder")}
         onChange={(e) => onChange({ text: e.target.value })}
         rows={14}
-        className="w-full resize-y rounded-[10px] border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink lg:min-h-0 lg:flex-1 lg:resize-none"
+        className="w-full resize-y rounded-[10px] border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink"
         {...NO_ASSIST}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3" data-demo="writing-tools">

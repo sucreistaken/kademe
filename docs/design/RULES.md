@@ -130,8 +130,9 @@ the rules below follow it.
    only: no sound, nothing about the answer, hidden from assistive technology
    (the card carries the same sentence). Under `prefers-reduced-motion` nothing
    is typed and the mouth does not move, the whole sentence is shown at once.
-   It sits in the left column above the card, so it never covers the recorder,
-   the clock or the bottom bar. Everywhere else, in every other exam mode and on
+   It sits in the task column above the card (the task screen is one column
+   since 2026-12-10, the recorder under the task), in the flow, so it never
+   covers the recorder, the clock or the bottom bar. Everywhere else, in every other exam mode and on
    every other question screen, the old rule stands (no mascot on a question
    screen, the four poses of DESIGN.md).
 10. Manager layouts are 1360px wide, candidate layouts 1000px. The candidate side

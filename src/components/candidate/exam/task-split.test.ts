@@ -45,15 +45,24 @@ describe("writing task layout", () => {
   } as unknown as CandidateItem;
   const html = renderToStaticMarkup(createElement(WritingItem, { item, answer: {}, onChange: () => {}, disabled: false }));
 
-  it("puts the task and the answer in two columns from lg and keeps the field filling the height", () => {
-    expect(TASK_SPLIT).toContain("lg:grid-cols-2");
-    expect(html).toContain(TASK_SPLIT);
-    expect(html).toContain(TASK_LEFT);
-    expect(html).toContain(TASK_RIGHT);
-    expect(html).toMatch(/<textarea[^>]*lang="de"[^>]*class="[^"]*lg:flex-1/);
+  it("is one column with one scroll: the task, then the answer, nothing scrolling on its own (owner 2026-12-10)", () => {
+    for (const c of [TASK_SPLIT, TASK_LEFT, TASK_RIGHT]) {
+      expect(c).not.toContain("grid-cols-2");
+      expect(c).not.toContain("overflow");
+      expect(c).not.toMatch(/\bh-\[/);
+    }
+    expect(html).toContain(`<div class="${TASK_SPLIT}"><div class="${TASK_LEFT}"`);
+    expect(html.indexOf("Schreiben Sie ihm eine Nachricht.")).toBeLessThan(html.indexOf("<textarea"));
+    expect(html).toMatch(/<textarea[^>]*rows="14"/);
+    expect(html).not.toMatch(/<textarea[^>]*class="[^"]*lg:/);
   });
+
+  it("marks the task as the text the back button returns to, and the answer as the place it comes back to", () => {
+    expect(html).toMatch(/<div class="scroll-mt-20" data-demo-task="" data-back-anchor="task" data-back-kind="task">/);
+    expect(html).toContain('id="task-1-answer" data-back-for="task"');
+  });
+
   it("uses logical, dash-free classes", () => {
     for (const c of [TASK_SPLIT, TASK_LEFT, TASK_RIGHT]) expect(c).not.toMatch(/\b(pl|pr|ml|mr|left|right|text-left|text-right)-/);
-    expect(TASK_LEFT).toContain("lg:pe-2");
   });
 });

@@ -221,7 +221,7 @@ export function SpeakingPanel({
   // The words a screen reader hears when the phase changes (the visible words are in the panel).
   const announce = recording ? t("speakingRecording") : phase === "UPLOADING" ? t("saving") : phase === "DONE" ? t("recorded") : "";
   return (
-    // No min-h-0: the panel grows into the free height but never shrinks below its content (the column scrolls instead).
+    // Under the task in the one task column (item-parts.tsx): as tall as its content, the page scrolls.
     <div data-speaking-phase={phase} className="flex flex-col gap-4 rounded-[22px] border-2 border-line bg-surface p-4 lg:flex-1">
       <Steps phase={phase} />
 

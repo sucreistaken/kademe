@@ -36,7 +36,7 @@ import {
 } from "./dialog-flow";
 import { TaskImages } from "./ExamImage";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
-import { TASK_LEFT, TASK_RIGHT, TASK_SPLIT } from "./item-parts";
+import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { PartHeader } from "./PartHeader";
 import { Clock, LevelMeter, SPEAKING_VIDEO } from "./SpeakingPanel";
 import type { SpeakingPhase } from "./speaking-flow";
@@ -683,7 +683,7 @@ export function DialogTask({
   const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow.turn)) * 1000;
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT}>
+      <div className={TASK_LEFT} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {flow.phase === "PREPARE" ? <DialogInfo /> : null}
         <TaskImages sequence={item.sequence} images={content.images} />
@@ -692,7 +692,7 @@ export function DialogTask({
         <DialogExpectations thinkSeconds={thinkSeconds} turns={dialog.turns} />
         <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
       </div>
-      <div className={TASK_RIGHT}>
+      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
         <DialogPanel
           flow={flow}
           partner={dialog.partner}

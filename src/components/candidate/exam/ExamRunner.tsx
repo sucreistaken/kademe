@@ -543,7 +543,7 @@ export function ExamRunner({
   // two-column views (a listening group with its player, a cloze text with its option panel) fill that width. Reading
   // pages are one narrower column (owner 2026-12-10: one page, one scroll).
   const clozeHere = item?.content.kind === "GAP" && !!item.content.cloze;
-  // Writing and speaking put the task and the answer side by side from lg width.
+  // Writing and speaking: the task, then the answer under it (one column, item-parts.tsx TASK_SPLIT).
   const taskSplit = item?.content.kind === "WRITING" || item?.content.kind === "SPEAKING";
   // A reading text above the question; a writing or speaking task keeps its source text in its own task column.
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
@@ -1030,8 +1030,8 @@ export function ExamRunner({
           <div
             className={cn(
               "mx-auto px-7",
-              taskSplit ? "pb-4 pt-4" : readingAbove ? "pb-24 pt-8" : "pb-10 pt-8",
-              clozeHere || taskSplit ? "max-w-[1200px]" : "max-w-[760px]",
+              taskSplit ? "pb-24 pt-4" : readingAbove ? "pb-24 pt-8" : "pb-10 pt-8",
+              clozeHere ? "max-w-[1200px]" : "max-w-[760px]",
             )}
           >
             <MatchUiScope scope={item.sequence}>
