@@ -12,8 +12,20 @@ import { requireUser } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 
-const DONE = { fine: "teilBank.doneFine", retired: "teilBank.doneRetired", restored: "teilBank.doneRestored" } as const;
-const ERROR = { reason: "teilBank.errorReason", note: "teilBank.errorNote", state: "teilBank.errorState", newer: "teilBank.errorNewer" } as const;
+const DONE = {
+  fine: "teilBank.doneFine",
+  retired: "teilBank.doneRetired",
+  restored: "teilBank.doneRestored",
+  edited: "teilEditor.doneEdited",
+  restoredVersion: "teilEditor.doneRestoredVersion",
+} as const;
+const ERROR = {
+  reason: "teilBank.errorReason",
+  note: "teilBank.errorNote",
+  state: "teilBank.errorState",
+  newer: "teilBank.errorNewer",
+  stale: "teilEditor.errorStale",
+} as const;
 
 /**
  * One Teil set as the candidate meets it, the key filled in, with its source, versions, usage and review on the right

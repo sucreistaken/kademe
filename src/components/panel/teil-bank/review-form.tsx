@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { markTeilSetFine, restoreTeilSet, retireTeilSet } from "@/app/(manager)/exam/bank/teil-actions";
+import { restoreTeilSetVersionAction } from "@/app/(manager)/exam/bank/teil-edit-actions";
 import { buttonVariants } from "@/components/ui/button";
 import type { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
@@ -20,8 +21,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 /**
  * The right-hand vault of the set page: where the set comes from, its versions, whether the exam serves it, how it
- * was used, the review so far, and the actions. "İyi" is the screen's one filled button; "Çıkar" opens a reason
- * field first (no "are you sure"); a retired set offers "Geri al" while it is the newest version.
+ * was used, the review so far, and the actions. "İyi" is the screen's one filled button; "Düzenle" opens the set
+ * editor on the newest version (a dialogue says why not); "Çıkar" opens a reason field first (no "are you sure"); a
+ * retired set offers "Geri al" while it is the newest version; an older version offers "Bu sürüme dön".
  */
 export function TeilSetAside({ view, t }: { view: SetPageView; t: T }) {
   const a = view.aside;
@@ -52,6 +54,7 @@ export function TeilSetAside({ view, t }: { view: SetPageView; t: T }) {
           ))}
         </ul>
       </Fact>
+      {a.edited ? <Fact label={t("teilEditor.asideEdited")}>{a.edited}</Fact> : null}
       <Fact label={t("teilBank.asideUsage")}>
         <span className="tnum">{a.usage.join(" · ")}</span>
       </Fact>
@@ -65,8 +68,29 @@ export function TeilSetAside({ view, t }: { view: SetPageView; t: T }) {
       </Fact>
       {view.line ? <p className="text-[12.5px] leading-[1.5] text-vault-label">{view.line}</p> : null}
 
-      {actions.fine || actions.retire || actions.restore ? (
+      {actions.fine || actions.retire || actions.restore || (actions.edit !== null && actions.edit !== "NOT_NEWEST") || actions.restoreVersion ? (
         <div className="mt-1 flex flex-col gap-2 border-t border-vault-line pt-4">
+          {actions.edit === "OK" ? (
+            <Link href={view.editHref} className={cn(QUIET, "w-full")}>
+              {t("teilEditor.edit")}
+            </Link>
+          ) : actions.edit === "DIALOG" || actions.edit === "UNSERVED" ? (
+            <div className="flex flex-col gap-1">
+              <span aria-disabled="true" className={cn(QUIET, "w-full cursor-not-allowed opacity-60 hover:bg-transparent")}>
+                {t("teilEditor.edit")}
+              </span>
+              <p className="text-[12.5px] text-vault-label">{actions.edit === "DIALOG" ? t("teilEditor.editDialog") : t("teilEditor.editUnserved")}</p>
+            </div>
+          ) : null}
+          {actions.restoreVersion ? (
+            <form action={restoreTeilSetVersionAction} className="flex flex-col gap-1">
+              <input type="hidden" name="setId" value={view.id} />
+              <button type="submit" className={cn(QUIET, "w-full")}>
+                {t("teilEditor.restoreVersion")}
+              </button>
+              <p className="text-[12.5px] text-vault-label">{t("teilEditor.restoreVersionNote")}</p>
+            </form>
+          ) : null}
           {actions.fine ? (
             <form action={markTeilSetFine}>
               <input type="hidden" name="setId" value={view.id} />

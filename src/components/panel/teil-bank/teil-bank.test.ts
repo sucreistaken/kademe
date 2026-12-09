@@ -260,7 +260,8 @@ const preview = (over: Omit<Partial<TeilSetPreview>, "row"> & { row?: Partial<Te
     licenseNote: "",
     sourceRef: null,
     blind: { agreed: true, solver: "zweiter Löser" },
-    versions: [{ id: row.id, version: row.version, status: row.status, verdict: row.verdict }],
+    edited: null,
+    versions: [{ id: row.id, version: row.version, status: row.status, verdict: row.verdict, editedAt: null, contentHash: "h1" }],
     snapshots: [snap("WORDBANK", "i1")],
     media: {},
     ...over,
@@ -271,7 +272,7 @@ const preview = (over: Omit<Partial<TeilSetPreview>, "row"> & { row?: Partial<Te
 const page = (p: TeilSetPreview, canApprove = true) => renderToStaticMarkup(createElement(TeilSetView, { view: teilSetPageView(p, "tr", { canApprove }), t, notice: null }));
 
 describe("the set page", () => {
-  it("shows an AI word-bank set with every key word in its gap and the pool, and offers İyi", () => {
+  it("shows an AI word-bank set with every key word in its gap and the pool, and offers İyi and Düzenle", () => {
     const html = page(preview());
     const words = text(html);
     expect(words).toContain("Sprachbausteine 2: Im Sommer");
@@ -281,7 +282,8 @@ describe("the set page", () => {
     expect(html).toMatch(/<button type="submit"[^>]*>İyi<\/button>/);
     expect(html).not.toMatch(/<button[^>]*\sdisabled=""[^>]*>İyi/);
     expect(words).toContain("Çıkar");
-    expect(html).not.toContain("/edit");
+    // The set editor opens on the newest version (spec 2026-12-10-teil-set-editor).
+    expect(html).toMatch(/<a [^>]*href="\/exam\/bank\/teil\/6f1d3b8e-8f43-4a8c-9f0e-0a9a7c1e2b3d\/edit"[^>]*>Düzenle<\/a>/);
   });
 
   it("shows an MC cloze set with the key option of every gap marked", () => {
@@ -310,7 +312,7 @@ describe("the set page", () => {
     });
   });
 
-  it("offers Geri al on a retired official set, never an edit link, and says official sets are not edited", () => {
+  it("offers Geri al and Düzenle on a retired official set, and says an edit writes a new version", () => {
     const retired = preview({
       row: { source: "OFFICIAL", provider: "telc", part: "L3", format: "TF", status: "RETIRED", verdict: "RETIRED", servability: "NOT_APPROVED", reviewer: "Halil", reviewedAt: new Date("2026-12-04T09:00:00Z"), note: "Bild fehlt." },
       snapshots: [snap("TF", "i1", { section: "READING" })],
@@ -320,17 +322,59 @@ describe("the set page", () => {
     expect(words).toContain("Geri al");
     expect(words).not.toContain("Çıkar ");
     expect(html).not.toMatch(/>İyi</);
-    expect(html).not.toContain("/edit");
-    expect(words).toContain("Resmi set: düzenlenmez, yalnız çıkarılabilir.");
+    expect(html).toContain("/edit");
+    expect(words).toContain("Resmi set: bir düzenleme yeni bir sürüm yazar, eski sürüm geçmişte kalır.");
     expect(words).toContain("Not: Bild fehlt.");
     expect(words).toContain("Das Fest findet im Park statt. Doğru");
   });
 
   it("does not offer Geri al when a newer version exists", () => {
     const base = preview({ row: { status: "RETIRED", verdict: "RETIRED", servability: "NOT_APPROVED", version: 1 } });
-    const words = text(page({ ...base, versions: [{ id: "newer", version: 2, status: "APPROVED", verdict: null }, ...base.versions] }));
+    const html = page({ ...base, versions: [{ id: "newer", version: 2, status: "APPROVED", verdict: null, editedAt: null, contentHash: "h2" }, ...base.versions] });
+    const words = text(html);
     expect(words).not.toContain("Geri al");
     expect(words).toContain("Daha yeni bir sürüm var");
+    // An older version is not edited: it comes back as a new version.
+    expect(html).not.toContain("/edit");
+    expect(words).toContain("Bu sürüme dön");
+  });
+
+  it("says who edited a version in the panel and when, and which older version the panel replaced", () => {
+    const edited = preview({ row: { version: 3 }, edited: { by: "İhsan", at: new Date("2026-12-10T09:00:00Z") } });
+    const words = text(
+      page({
+        ...edited,
+        versions: [
+          { id: edited.row.id, version: 3, status: "APPROVED", verdict: null, editedAt: new Date("2026-12-10T09:00:00Z"), contentHash: "h3" },
+          { id: "v2", version: 2, status: "RETIRED", verdict: null, editedAt: null, contentHash: "h2" },
+          { id: "v1", version: 1, status: "RETIRED", verdict: null, editedAt: null, contentHash: "h1" },
+        ],
+      }),
+    );
+    expect(words).toContain("Panelde düzenleme İhsan, 10 Ara 2026");
+    expect(words).toContain("Sürüm 2 · panelde değişti");
+    expect(words).toContain("Sürüm 1 · içe aktarmada değişti");
+    expect(words).not.toContain("Bu sürüme dön");
+  });
+
+  it("offers an older version back as a new version, and keeps a dialogue out of the editor with the reason", () => {
+    const older = preview({ row: { status: "RETIRED", servability: "NOT_APPROVED", version: 1 } });
+    const restore = page({ ...older, versions: [{ id: "newer", version: 2, status: "APPROVED", verdict: null, editedAt: new Date(), contentHash: "h2" }, ...older.versions] });
+    expect(text(restore)).toContain("Bu sürüme dön");
+    expect(restore).toContain('name="setId" value="6f1d3b8e-8f43-4a8c-9f0e-0a9a7c1e2b3d"');
+    // A version that holds what the newest one holds (restored before) has nothing to bring back.
+    const same = page({ ...older, versions: [{ id: "newer", version: 2, status: "APPROVED", verdict: null, editedAt: new Date(), contentHash: "h1" }, ...older.versions] });
+    expect(text(same)).not.toContain("Bu sürüme dön");
+    const dialogue = page(preview({ row: { level: "A2", part: "S3", format: "DIALOG", servability: "NO_AUDIO" }, snapshots: [snap("DIALOG", "i1", { section: "SPEAKING" })] }));
+    expect(dialogue).not.toContain("/edit");
+    expect(dialogue).toContain('aria-disabled="true"');
+    expect(text(dialogue)).toContain("Diyaloglar burada düzenlenmez: kör incelemeleri bütün seti kapsar.");
+    // A school set its part no longer takes would be refused whole: the button says so instead.
+    const unserved = page(preview({ row: { source: "SCHOOL", part: "H1", format: "MC3", servability: "FORMAT_NOT_IN_PART" }, snapshots: [snap("MC3", "i1")] }));
+    expect(unserved).not.toContain("/edit");
+    expect(text(unserved)).toContain("Bu set sunulmuyor: biçimi bu kısma artık ait değil.");
+    // An official set of another provider's format stays editable (it rides along as a partner).
+    expect(page(preview({ row: { source: "OFFICIAL", part: "H1", format: "MC3", servability: "FORMAT_NOT_IN_PART" }, snapshots: [snap("MC3", "i1")] }))).toContain("/edit");
   });
 
   it("shows a listening set without audio as such: no player, the script behind a toggle", () => {
@@ -383,5 +427,7 @@ describe("the set page", () => {
     const html = page(preview(), false);
     expect(html).not.toMatch(/>İyi</);
     expect(html).not.toContain("retire-reason");
+    expect(html).not.toContain("/edit");
+    expect(text(html)).not.toContain("Düzenle");
   });
 });

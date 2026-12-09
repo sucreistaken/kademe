@@ -14,7 +14,7 @@ export type SetPageNotice = { tone: "done" | "error"; text: string } | null;
 
 /**
  * One Teil set: the back link, the level and part with the set's state, then the preview on the left and the vault
- * on the right (as the bank's item page). There is no edit link: no set is edited here.
+ * on the right (as the bank's item page). Editing happens on the set editor's own page (the vault's "Düzenle").
  */
 export function TeilSetView({ view, t, notice }: { view: SetPageView; t: T; notice: SetPageNotice }) {
   return (

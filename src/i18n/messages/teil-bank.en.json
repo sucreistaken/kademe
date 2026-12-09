@@ -127,7 +127,7 @@
     "reviewFineBy": "Fine: {name}, {date}",
     "reviewRetiredBy": "Retired: {name}, {date}",
     "reviewNoteLabel": "Note",
-    "officialLine": "Official set: never edited, only retired.",
+    "officialLine": "Official set: an edit writes a new version, the old one stays in the history.",
     "schoolLine": "Retiring it takes it out of Teil exams only; the older exams keep serving these questions.",
     "fine": "Fine",
     "fineNote": "Note (optional)",

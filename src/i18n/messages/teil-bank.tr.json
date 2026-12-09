@@ -127,7 +127,7 @@
     "reviewFineBy": "İyi: {name}, {date}",
     "reviewRetiredBy": "Çıkarıldı: {name}, {date}",
     "reviewNoteLabel": "Not",
-    "officialLine": "Resmi set: düzenlenmez, yalnız çıkarılabilir.",
+    "officialLine": "Resmi set: bir düzenleme yeni bir sürüm yazar, eski sürüm geçmişte kalır.",
     "schoolLine": "Çıkarılırsa yalnız Teil sınavlarından çıkar; eski sınavlar bu soruları sunmaya devam eder.",
     "fine": "İyi",
     "fineNote": "Not (isteğe bağlı)",

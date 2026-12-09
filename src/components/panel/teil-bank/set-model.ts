@@ -12,7 +12,8 @@ import { formatText, longDate, servabilityText, TEIL_BANK_PATH } from "./model";
 /*
  * The set page as plain data (plan 2026-12-04-teil-review-list, B4): the preview on the left, what the engine serves
  * in set order with every unit filled with the key (`reviewCard(snapshot, keyAnswer(snapshot))`), and the teacher's
- * facts and actions on the right. No set is ever edited here, so the view has no edit link at all.
+ * facts and actions on the right. Nothing is edited on this page: "Edit" opens the set editor (spec
+ * 2026-12-10-teil-set-editor), which writes a new version.
  */
 
 export type Picture = { url: string; alt: string; w: number; h: number };
@@ -102,9 +103,17 @@ export type SetPageView = {
     versions: VersionView[];
     usage: string[];
     review: { text: string; note: string | null };
+    /** "by X on date": this version was written in the panel (set editor). Null for an import or the audit. */
+    edited: string | null;
   };
-  /** What this user may press: fine (an unreviewed AI set; the one filled button), retire (any live set, with a reason), restore. */
-  actions: { fine: boolean; retire: boolean; restore: "OK" | "NEWER" | null };
+  /**
+   * What this user may press: fine (an unreviewed AI set; the one filled button), retire (any live set, with a reason),
+   * restore (a version a teacher retired), edit (the newest version; a dialogue or an older version says why not) and
+   * restoreVersion (an older version written again as the newest).
+   */
+  actions: { fine: boolean; retire: boolean; restore: "OK" | "NEWER" | null; edit: "OK" | "NOT_NEWEST" | "DIALOG" | "UNSERVED" | null; restoreVersion: boolean };
+  /** The set editor of this version. */
+  editHref: string;
 };
 
 const picture = (ref: ImageRef, urls: Record<string, string> | undefined): Picture[] => (urls?.[ref.storageKey] ? [{ url: urls[ref.storageKey], alt: ref.alt, w: ref.w, h: ref.h }] : []);
@@ -210,6 +219,8 @@ export function teilSetPageView(preview: TeilSetPreview, locale: PanelLocale, op
   const date = row.reviewedAt ? longDate(row.reviewedAt, locale) : "";
   const newest = preview.versions[0]?.id === row.id;
   const teacherRetired = row.verdict === "RETIRED" && row.status === "RETIRED";
+  // A replaced version says how it was replaced: by an import of a changed file, or by a version written in the panel.
+  const replacedInPanel = (version: number) => !!preview.versions.find((v) => v.version === version + 1)?.editedAt;
   return {
     id: row.id,
     heading: `${row.level} · ${teilPartLabel(row.part)}`,
@@ -233,7 +244,15 @@ export function teilSetPageView(preview: TeilSetPreview, locale: PanelLocale, op
         label: t("teilBank.versionTag", { n: v.version }),
         note: [
           v.id === row.id ? t("teilBank.versionThis") : null,
-          v.verdict === "RETIRED" ? t("teilBank.versionRetiredByTeacher") : v.status === "RETIRED" ? t("teilBank.versionReplaced") : v.status === "APPROVED" ? t("teilBank.versionLive") : t("teilBank.versionNotServed"),
+          v.verdict === "RETIRED"
+            ? t("teilBank.versionRetiredByTeacher")
+            : v.status === "RETIRED"
+              ? replacedInPanel(v.version)
+                ? t("teilEditor.versionReplacedInPanel")
+                : t("teilBank.versionReplaced")
+              : v.status === "APPROVED"
+                ? t("teilBank.versionLive")
+                : t("teilBank.versionNotServed"),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -254,12 +273,32 @@ export function teilSetPageView(preview: TeilSetPreview, locale: PanelLocale, op
         text: row.verdict === "FINE" ? t("teilBank.reviewFineBy", { name, date }) : row.verdict === "RETIRED" ? t("teilBank.reviewRetiredBy", { name, date }) : t("teilBank.reviewNone"),
         note: row.note?.trim() || null,
       },
+      edited: preview.edited
+        ? preview.edited.by
+          ? t("teilEditor.editedBy", { name: preview.edited.by, date: longDate(preview.edited.at, locale) })
+          : t("teilEditor.editedByNoName", { date: longDate(preview.edited.at, locale) })
+        : null,
     },
     actions: {
       // The after-the-fact review is for AI sets (ledger 7); any set can be retired.
       fine: opts.canApprove && row.source === "AI" && row.status === "APPROVED" && row.verdict === null,
       retire: opts.canApprove && row.status === "APPROVED",
       restore: opts.canApprove && teacherRetired ? (newest ? "OK" : "NEWER") : null,
+      // The owner edits any set but a dialogue (its blind review covers the whole set), always its newest version; a
+      // school or AI set whose format its part no longer takes would be refused by the template (FORMAT_NOT_IN_PART).
+      edit: !opts.canApprove
+        ? null
+        : !newest
+          ? "NOT_NEWEST"
+          : row.format === "DIALOG"
+            ? "DIALOG"
+            : (row.source === "SCHOOL" || row.source === "AI") && row.servability === "FORMAT_NOT_IN_PART"
+              ? "UNSERVED"
+              : "OK",
+      // An older version comes back as a new version, unless it holds what the newest one holds; a teacher-retired
+      // newest one has its own restore above.
+      restoreVersion: opts.canApprove && !newest && preview.versions.find((v) => v.id === row.id)?.contentHash !== preview.versions[0]?.contentHash,
     },
+    editHref: `${TEIL_BANK_PATH}/${row.id}/edit`,
   };
 }

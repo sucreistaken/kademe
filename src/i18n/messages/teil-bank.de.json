@@ -127,7 +127,7 @@
     "reviewFineBy": "Gut: {name}, {date}",
     "reviewRetiredBy": "Ausgemustert: {name}, {date}",
     "reviewNoteLabel": "Notiz",
-    "officialLine": "Offizielles Set: wird nie bearbeitet, nur ausgemustert.",
+    "officialLine": "Offizielles Set: Eine Bearbeitung schreibt eine neue Version, die alte bleibt im Verlauf.",
     "schoolLine": "Ausgemustert verschwindet es nur aus Teil-Prüfungen; die älteren Prüfungen spielen diese Fragen weiter aus.",
     "fine": "Gut",
     "fineNote": "Notiz (optional)",

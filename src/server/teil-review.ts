@@ -1,4 +1,5 @@
 import { and, asc, count, countDistinct, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import type { Executor } from "@/db/executor";
 import { itemResponses, items, responseGradings, sectionRuns, stimuli, teilSets, users } from "@/db/schema";
@@ -289,7 +290,8 @@ export async function openTeilReviewCount(orgId: string, x: Executor = db): Prom
   return Number(row?.n ?? 0);
 }
 
-export type TeilSetVersion = { id: string; version: number; status: string; verdict: "FINE" | "RETIRED" | null };
+/** `editedAt`: the version was written in the panel (set editor, spec 2026-12-10); `contentHash`: same hash, same content. */
+export type TeilSetVersion = { id: string; version: number; status: string; verdict: "FINE" | "RETIRED" | null; editedAt: Date | null; contentHash: string };
 
 export type TeilSetPreview = {
   row: TeilReviewRow;
@@ -298,6 +300,8 @@ export type TeilSetPreview = {
   licenseNote: string;
   sourceRef: { file: string; exam: string; part: string; pages?: string } | null;
   blind: { agreed: boolean; solver: string; notes?: string } | null;
+  /** Who wrote this version in the panel and when (set editor); null for an import or the audit. */
+  edited: { by: string | null; at: Date } | null;
   /** Every version of the key, newest first. */
   versions: TeilSetVersion[];
   /** What the engine would serve, in set order (`teil_order`, then order in the stimulus). */
@@ -312,18 +316,30 @@ export type TeilSetPreview = {
 /** Signed URLs live this long on the preview page. */
 const MEDIA_SECONDS = 3600;
 
+/** The panel user who wrote a version in the set editor, beside the reviewer (`users`). */
+const editors = alias(users, "editors");
+
 /** One set as the candidate meets it, with what the teacher needs beside it (R8). Null for another org's set. */
 export async function loadTeilSetPreview(orgId: string, setId: string, x: Executor = db): Promise<TeilSetPreview | null> {
   const [found] = await x
-    .select({ ...rowColumns, instruction: teilSets.instruction, licenseNote: teilSets.licenseNote, sourceRef: teilSets.sourceRef, blind: teilSets.blind })
+    .select({
+      ...rowColumns,
+      instruction: teilSets.instruction,
+      licenseNote: teilSets.licenseNote,
+      sourceRef: teilSets.sourceRef,
+      blind: teilSets.blind,
+      editedAt: teilSets.editedAt,
+      editor: editors.name,
+    })
     .from(teilSets)
     .leftJoin(users, eq(users.id, teilSets.reviewedBy))
+    .leftJoin(editors, eq(editors.id, teilSets.editedBy))
     .where(and(ofOrg(orgId), eq(teilSets.id, setId)));
   if (!found) return null;
   const part = isTeilLevel(found.level) ? teilPart(found.level, found.part) : undefined;
   if (!part) return null;
   const versions: TeilSetVersion[] = await x
-    .select({ id: teilSets.id, version: teilSets.version, status: teilSets.status, verdict: teilSets.reviewVerdict })
+    .select({ id: teilSets.id, version: teilSets.version, status: teilSets.status, verdict: teilSets.reviewVerdict, editedAt: teilSets.editedAt, contentHash: teilSets.contentHash })
     .from(teilSets)
     .where(and(ofOrg(orgId), eq(teilSets.key, found.key)))
     .orderBy(desc(teilSets.version));
@@ -371,6 +387,7 @@ export async function loadTeilSetPreview(orgId: string, setId: string, x: Execut
     licenseNote: found.licenseNote,
     sourceRef: found.sourceRef ?? null,
     blind: found.blind ?? null,
+    edited: found.editedAt ? { by: found.editor ?? null, at: found.editedAt } : null,
     versions,
     snapshots,
     media,

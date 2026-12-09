@@ -33,6 +33,9 @@ import teilBankDe from "@/i18n/messages/teil-bank.de.json";
 import linkInviteTr from "@/i18n/messages/link-invite.tr.json";
 import linkInviteEn from "@/i18n/messages/link-invite.en.json";
 import linkInviteDe from "@/i18n/messages/link-invite.de.json";
+import teilEditorTr from "@/i18n/messages/teil-editor.tr.json";
+import teilEditorEn from "@/i18n/messages/teil-editor.en.json";
+import teilEditorDe from "@/i18n/messages/teil-editor.de.json";
 
 /**
  * Manager-side dictionaries, mirroring `@/i18n/candidate`: the panel never ships
@@ -50,6 +53,7 @@ import linkInviteDe from "@/i18n/messages/link-invite.de.json";
  *   teil-panel.*.json, teil-report.*.json, teil-invite.*.json, teil-bank.*.json
  *                     Teil exams: result screen and list, German report, invitation, the bank's Teil sets.
  *   link-invite.*.json the invite wizard's nameless links ("Link oluştur") and their name in the panel.
+ *   teil-editor.*.json the Teil set editor (owner edits a set in the panel, spec 2026-12-10).
  *
  * The split is not cosmetic. Several people edit this panel at once, and a
  * single dictionary file means one of them silently overwrites the other's
@@ -72,7 +76,8 @@ export type ManagerMessages = typeof baseTr &
   typeof teilReportTr &
   typeof teilInviteTr &
   typeof teilBankTr &
-  typeof linkInviteTr;
+  typeof linkInviteTr &
+  typeof teilEditorTr;
 
 const tr: ManagerMessages = {
   ...baseTr,
@@ -86,6 +91,7 @@ const tr: ManagerMessages = {
   ...teilInviteTr,
   ...teilBankTr,
   ...linkInviteTr,
+  ...teilEditorTr,
 };
 const en: ManagerMessages = {
   ...baseEn,
@@ -99,6 +105,7 @@ const en: ManagerMessages = {
   ...teilInviteEn,
   ...teilBankEn,
   ...linkInviteEn,
+  ...teilEditorEn,
 } satisfies ManagerMessages;
 
 // German is a copy of English until the translation pass: same keys, same types.
@@ -114,6 +121,7 @@ const de: ManagerMessages = {
   ...teilInviteDe,
   ...teilBankDe,
   ...linkInviteDe,
+  ...teilEditorDe,
 } satisfies ManagerMessages;
 
 export const managerMessages: Record<PanelLocale, ManagerMessages> = { tr, en, de };

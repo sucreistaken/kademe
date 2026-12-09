@@ -37,6 +37,9 @@ import teilInviteDe from "@/i18n/messages/teil-invite.de.json";
 import teilBankTr from "@/i18n/messages/teil-bank.tr.json";
 import teilBankEn from "@/i18n/messages/teil-bank.en.json";
 import teilBankDe from "@/i18n/messages/teil-bank.de.json";
+import teilEditorTr from "@/i18n/messages/teil-editor.tr.json";
+import teilEditorEn from "@/i18n/messages/teil-editor.en.json";
+import teilEditorDe from "@/i18n/messages/teil-editor.de.json";
 import linkInviteTr from "@/i18n/messages/link-invite.tr.json";
 import linkInviteEn from "@/i18n/messages/link-invite.en.json";
 import linkInviteDe from "@/i18n/messages/link-invite.de.json";
@@ -289,6 +292,7 @@ describe("Teil message files", () => {
     ["teil-report", teilReportTr, [["en", teilReportEn], ["de", teilReportDe]]],
     ["teil-invite", teilInviteTr, [["en", teilInviteEn], ["de", teilInviteDe]]],
     ["teil-bank", teilBankTr, [["en", teilBankEn], ["de", teilBankDe]]],
+    ["teil-editor", teilEditorTr, [["en", teilEditorEn], ["de", teilEditorDe]]],
     ["link-invite", linkInviteTr, [["en", linkInviteEn], ["de", linkInviteDe]]],
     ["candidate-teil-exam", teilExamTr, [["en", teilExamEn], ["de", teilExamDe], ["es", teilExamEs], ["ar", teilExamAr]]],
     ["candidate-teil-result", teilResultTr, [["en", teilResultEn], ["de", teilResultDe], ["es", teilResultEs], ["ar", teilResultAr]]],
@@ -322,7 +326,7 @@ describe("Teil message files", () => {
   });
 
   it("namespaces stay unique across the manager files and across the candidate files", () => {
-    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr, teilBankTr, linkInviteTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
+    const manager = [managerTr, settingsTr, screensTr, libraryTr, hiringTr, advancedTr, teilPanelTr, teilReportTr, teilInviteTr, teilBankTr, linkInviteTr, teilEditorTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(manager).size).toBe(manager.length);
     const candidate = [candidateTr, teilExamTr, teilResultTr].flatMap((f) => Object.keys(f as Record<string, unknown>));
     expect(new Set(candidate).size).toBe(candidate.length);
