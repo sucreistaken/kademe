@@ -38,7 +38,7 @@ function AdCard({ card, index, sequence, images }: { card: Card; index: number; 
   const tone = AD_TONE_CLASSES[adTone(card.marker, index)];
   const plainTitle = card.heading.startsWith("###") ? card.title : (card.title ?? card.heading);
   return (
-    <section className={cn("rounded-[22px] border-2 p-5 text-ink", tone.card)} data-role="passage-card">
+    <section className={cn("min-w-0 rounded-[22px] border-2 p-5 text-ink break-words", tone.card)} data-role="passage-card">
       {card.marker ? (
         <div className="flex items-center gap-3">
           <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border-2 bg-surface text-label text-ink", tone.disc)}>
@@ -65,7 +65,7 @@ function AdCard({ card, index, sequence, images }: { card: Card; index: number; 
  */
 function ExampleCard({ block, sequence, images }: { block: Example; sequence?: number; images?: CandidateImage[] }) {
   return (
-    <section className="rounded-[22px] border-2 border-dashed border-line-strong bg-canvas p-5 text-ink-2" data-role="passage-example">
+    <section className="rounded-[22px] border-2 border-dashed border-line-strong bg-canvas p-5 text-ink-2 break-words" data-role="passage-example">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="rounded-full bg-line px-2.5 py-0.5 text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink-2">Beispiel</span>
         {block.title ? <h3 className="min-w-0 text-[17px] font-bold leading-[1.3] text-ink-2">{block.title}</h3> : null}
