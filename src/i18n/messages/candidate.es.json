@@ -445,7 +445,7 @@
     "WRITING": "Expresión escrita",
     "SPEAKING": "Expresión oral",
     "ruleGRAMMAR": "En cada pregunta, elija una opción o rellene el hueco. Las preguntas se hacen más difíciles o más fáciles según sus respuestas.",
-    "ruleREADING": "El texto está a la izquierda y las preguntas a la derecha. Léalo cuantas veces quiera.",
+    "ruleREADING": "El texto y sus preguntas están en una sola página: desplácese hacia abajo para avanzar. Léalo cuantas veces quiera.",
     "ruleLISTENING": "Puede reproducir cada grabación como máximo {plays} veces, sin saltar adelante. Se recomiendan auriculares.",
     "ruleLISTENINGMixed": "Cada grabación se reproduce como máximo {plays} veces, sin saltar adelante. Algunas grabaciones se reproducen solo una vez. El reproductor muestra cuántas veces puede escuchar cada una. Se recomiendan auriculares.",
     "ruleLISTENINGCourse": "Puede reproducir cada grabación como máximo {plays} veces, sin saltar adelante. El reproductor muestra cuántas veces puede aún escuchar. Se recomiendan auriculares.",
@@ -1416,7 +1416,7 @@
       "next": "Pulse Siguiente para continuar. Sus respuestas se guardan automáticamente."
     },
     "READING": {
-      "passage": "El texto está a la izquierda, con dos huecos. A la derecha están las frases que faltan.",
+      "passage": "El texto tiene dos huecos. Haga clic en un hueco y elija la frase que falta.",
       "gap": "Haga clic en un hueco del texto. Se abre una lista con las frases.",
       "pick": "Elija la frase adecuada. Aparece en el hueco.",
       "used": "Una frase que ya ha usado pasa al final de la lista. Elija otra para este hueco.",
@@ -1434,8 +1434,8 @@
       "timer": "El reloj muestra el tiempo que queda para toda la sección."
     },
     "WRITING": {
-      "task": "Su tarea está a la izquierda. Primero la situación, luego qué escribir y después los puntos que debe tratar su texto.",
-      "type": "Escriba su texto en el cuadro de la derecha. Se guarda automáticamente.",
+      "task": "Lea primero su tarea. Primero la situación, luego qué escribir y después los puntos que debe tratar su texto.",
+      "type": "Escriba su texto en el cuadro de escritura. Se guarda automáticamente.",
       "tools": "Debajo del cuadro hay botones para ä, ö, ü y ß, y un contador de palabras.",
       "mark": "Pulse Marcar para volver a la tarea más tarde.",
       "strip": "Los números de abajo muestran sus tareas. Úselos o pulse Atrás para cambiar.",
@@ -1443,7 +1443,7 @@
       "next": "Cuando termine, pulse Siguiente."
     },
     "SPEAKING": {
-      "task": "Su tarea está a la izquierda. Léala junto con los puntos de los que debe hablar.",
+      "task": "Lea primero su tarea junto con los puntos de los que debe hablar.",
       "think": "A la derecha hay tres pasos: Prepararse, Hablar y Guardado. Primero se prepara.",
       "record": "Pulse el botón grande cuando quiera. La grabación también empieza sola al acabar la preparación.",
       "talk": "Hable con claridad. El reloj muestra cuánto tiempo puede seguir hablando.",

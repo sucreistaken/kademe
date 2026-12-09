@@ -445,7 +445,7 @@
     "WRITING": "Yazma",
     "SPEAKING": "Konuşma",
     "ruleGRAMMAR": "Her soruda bir seçenek işaretleyin ya da boşluğu doldurun. Sorular cevaplarınıza göre zorlaşır ya da kolaylaşır.",
-    "ruleREADING": "Metin solda, sorular sağda. Metne istediğiniz kadar bakabilirsiniz.",
+    "ruleREADING": "Metin ve soruları aynı sayfada; sayfayı aşağı kaydırarak ilerlersiniz. Metne istediğiniz kadar bakabilirsiniz.",
     "ruleLISTENING": "Her kaydı en fazla {plays} kez dinleyebilirsiniz ve ileri saramazsınız. Kulaklık önerilir.",
     "ruleLISTENINGMixed": "Her kayıt en fazla {plays} kez çalar ve ileri saramazsınız. Bazı kayıtlar yalnızca bir kez çalar. Oynatıcı, her kaydı kaç kez dinleyebileceğinizi gösterir. Kulaklık önerilir.",
     "ruleLISTENINGCourse": "Her kaydı en fazla {plays} kez dinleyebilirsiniz ve ileri saramazsınız. Oynatıcı, kaç dinleme hakkınızın kaldığını gösterir. Kulaklık önerilir.",
@@ -1416,7 +1416,7 @@
       "next": "Devam etmek için Sonraki'ye basın. Cevaplarınız otomatik olarak kaydedilir."
     },
     "READING": {
-      "passage": "Metin solda, içinde iki boşluk var. Eksik cümleler sağda listelenir.",
+      "passage": "Metinde iki boşluk var. Boşluğa tıklayın ve eksik cümleyi seçin.",
       "gap": "Metindeki bir boşluğa tıklayın. Cümlelerin listesi açılır.",
       "pick": "Uyan cümleyi seçin. Cümle boşlukta görünür.",
       "used": "Daha önce kullandığınız cümle listenin altına iner. Bu boşluk için başka bir cümle seçin.",
@@ -1434,8 +1434,8 @@
       "timer": "Saat, bölümün tamamı için kalan süreyi gösterir."
     },
     "WRITING": {
-      "task": "Göreviniz solda. Önce durum, sonra ne yazacağınız, sonra da metninizin içermesi gereken noktalar gelir.",
-      "type": "Metninizi sağdaki kutuya yazın. Metniniz otomatik olarak kaydedilir.",
+      "task": "Görevinizi okuyun: önce durum, sonra ne yazacağınız, sonra da metninizin içermesi gereken noktalar gelir.",
+      "type": "Metninizi yazı kutusuna yazın. Metniniz otomatik olarak kaydedilir.",
       "tools": "Kutunun altında ä, ö, ü ve ß için düğmeler ve bir kelime sayacı var.",
       "mark": "Göreve sonra dönmek için İşaretle'ye basın.",
       "strip": "Alttaki numaralar görevlerinizi gösterir. Görevler arasında geçmek için onları ya da Geri'yi kullanın.",
@@ -1443,7 +1443,7 @@
       "next": "Bitirdiğinizde Sonraki'ye basın."
     },
     "SPEAKING": {
-      "task": "Göreviniz solda. Görevi ve hakkında konuşmanız gereken noktaları okuyun.",
+      "task": "Önce görevi ve hakkında konuşmanız gereken noktaları okuyun.",
       "think": "Sağda üç adım var: Hazırlanın, Konuşun, Kaydedildi. Önce saat geriye sayarken hazırlanırsınız.",
       "record": "Hazır olduğunuzda büyük düğmeye basın. Hazırlanma süresi bitince kayıt kendiliğinden de başlar.",
       "talk": "Açık ve anlaşılır konuşun. Saat, ne kadar daha konuşabileceğinizi gösterir.",

@@ -445,7 +445,7 @@
     "WRITING": "Schreiben",
     "SPEAKING": "Sprechen",
     "ruleGRAMMAR": "Wählen Sie bei jeder Frage eine Option oder füllen Sie die Lücke aus. Die Fragen werden je nach Ihren Antworten schwerer oder leichter.",
-    "ruleREADING": "Links steht der Text, rechts die Fragen. Sie können ihn so oft lesen, wie Sie möchten.",
+    "ruleREADING": "Text und Fragen stehen auf einer Seite: Scrollen Sie nach unten. Sie können den Text so oft lesen, wie Sie möchten.",
     "ruleLISTENING": "Sie können jede Aufnahme höchstens {plays} Mal abspielen, ohne vorzuspulen. Kopfhörer werden empfohlen.",
     "ruleLISTENINGMixed": "Jede Aufnahme wird höchstens {plays} Mal abgespielt, ohne vorzuspulen. Manche Aufnahmen werden nur einmal abgespielt. Der Player zeigt, wie oft Sie jede Aufnahme hören können. Kopfhörer werden empfohlen.",
     "ruleLISTENINGCourse": "Sie können jede Aufnahme höchstens {plays} Mal abspielen, ohne vorzuspulen. Der Player zeigt, wie oft Sie noch hören können. Kopfhörer werden empfohlen.",
@@ -1416,7 +1416,7 @@
       "next": "Mit Weiter geht es zur nächsten Frage. Ihre Antworten werden automatisch gespeichert."
     },
     "READING": {
-      "passage": "Links steht der Text mit zwei Lücken. Rechts stehen die fehlenden Sätze.",
+      "passage": "Der Text hat zwei Lücken. Klicken Sie auf eine Lücke und wählen Sie den fehlenden Satz.",
       "gap": "Klicken Sie auf eine Lücke im Text. Eine Liste mit den Sätzen öffnet sich.",
       "pick": "Wählen Sie den passenden Satz. Er erscheint in der Lücke.",
       "used": "Ein Satz, den Sie schon verwendet haben, rutscht ans Ende der Liste. Wählen Sie für diese Lücke einen anderen.",
@@ -1434,8 +1434,8 @@
       "timer": "Die Uhr zeigt die restliche Zeit für den ganzen Teil."
     },
     "WRITING": {
-      "task": "Links steht Ihre Aufgabe. Zuerst kommt die Situation, dann was Sie schreiben, dann die Punkte, die Ihr Text enthalten muss.",
-      "type": "Schreiben Sie Ihren Text rechts in das Feld. Er wird automatisch gespeichert.",
+      "task": "Lesen Sie zuerst Ihre Aufgabe: Zuerst kommt die Situation, dann was Sie schreiben, dann die Punkte, die Ihr Text enthalten muss.",
+      "type": "Schreiben Sie Ihren Text in das Schreibfeld. Er wird automatisch gespeichert.",
       "tools": "Unter dem Feld finden Sie Knöpfe für ä, ö, ü und ß und einen Wortzähler.",
       "mark": "Mit Markieren finden Sie die Aufgabe später leicht wieder.",
       "strip": "Die Zahlen unten zeigen Ihre Aufgaben. Mit ihnen oder mit Zurück wechseln Sie.",
@@ -1443,7 +1443,7 @@
       "next": "Wenn Sie fertig sind, drücken Sie auf Weiter."
     },
     "SPEAKING": {
-      "task": "Links steht Ihre Aufgabe. Lesen Sie sie und die Punkte, über die Sie sprechen sollen.",
+      "task": "Lesen Sie zuerst Ihre Aufgabe und die Punkte, über die Sie sprechen sollen.",
       "think": "Rechts sehen Sie drei Schritte: Vorbereiten, Sprechen, Gespeichert. Zuerst läuft die Vorbereitungszeit.",
       "record": "Wenn Sie bereit sind, drücken Sie die große Schaltfläche. Nach der Vorbereitungszeit startet die Aufnahme auch von selbst.",
       "talk": "Sprechen Sie deutlich. Die Uhr zeigt, wie lange Sie noch sprechen können.",
