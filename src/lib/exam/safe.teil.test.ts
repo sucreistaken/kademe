@@ -164,6 +164,17 @@ describe("stimulus pictures", () => {
     expect(stimulusImageSlot(1)).toBe("s1");
   });
 
+  it("carry the card a picture goes into, and only to a picture that has one", () => {
+    const snap = reading();
+    snap.stimulus = { ...snap.stimulus!, images: [{ ...pic(1, "Ein Diagramm"), card: "Text B" }, pic(2, "Ein Plan")] };
+    const item = toCandidateItem(snap, {}, null, 1, { maxPlays: 2 });
+    expect(item.stimulus?.kind === "READING" && item.stimulus.images).toEqual([
+      { slot: "s0", w: 600, h: 400, alt: "Ein Diagramm", card: "Text B" },
+      { slot: "s1", w: 600, h: 400, alt: "Ein Plan" },
+    ]);
+    expect(JSON.stringify(candidateSafe(item))).not.toContain("bank/images");
+  });
+
   it("are carried on a listening stimulus too", () => {
     const snap = reading();
     snap.stimulus = { ...snap.stimulus!, section: "LISTENING", audioKey: "bank/org/audio/secret.mp3", audioDurationMs: 9000 };

@@ -124,12 +124,23 @@ describe("stimulusRows", () => {
       audioSourceHash: null,
     });
     expect(rows[0].images).toEqual([{ storageKey: KEY, w: 640, h: 480, alt: "Ein Bild" }]);
+    expect(rows[0].images?.[0]).not.toHaveProperty("card");
     expect(rows[1]).toMatchObject({ teilOrder: 1, audioKey: null, audioMime: null, audioDurationMs: null, maxPlays: null, images: null });
     for (const r of rows) {
       expect(r).not.toHaveProperty("teilSetId");
       expect(r).not.toHaveProperty("seedKey");
       expect(r).not.toHaveProperty("courseForm");
     }
+  });
+
+  it("keeps a picture's card, so the screen can draw it inside that card of the text", () => {
+    const f = invented();
+    f.stimuli[0].images = [{ file: "media/p.png", alt: "Ein Bild", card: "Text 3" }, { file: "media/p.png", alt: "Noch eins" }];
+    const rows = stimulusRows(f, "org-1", media);
+    expect(rows[0].images).toEqual([
+      { storageKey: KEY, w: 640, h: 480, alt: "Ein Bild", card: "Text 3" },
+      { storageKey: KEY, w: 640, h: 480, alt: "Noch eins" },
+    ]);
   });
 });
 

@@ -117,7 +117,8 @@ export function stimulusRows(file: TeilSetFile, orgId: string, media: MediaLooku
       maxPlays: s.maxPlays ?? null,
       origin: file.source === "AI" ? ("AI" as const) : ("TEACHER" as const),
       teilOrder: index,
-      images: s.images?.length ? s.images.map((img) => media.image(img)) : null,
+      // A picture's card (the heading line of the card it is drawn in) goes with it to the screen.
+      images: s.images?.length ? s.images.map((img) => ({ ...media.image(img), ...(img.card ? { card: img.card } : {}) })) : null,
     };
   });
 }

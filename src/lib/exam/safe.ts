@@ -1,7 +1,7 @@
 import { nextOpenTurn } from "./dialog-answer";
 import { playsAllowed } from "./listening-plays";
 import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
-import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType } from "./types";
+import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType, type StimulusImageRef } from "./types";
 import { writingLengthFields } from "./writing-length";
 import { candidateStimulusTitle } from "./teil/display-title";
 
@@ -22,9 +22,10 @@ import { candidateStimulusTitle } from "./teil/display-title";
 /**
  * A picture as the student's browser knows it: never a storage key, only an
  * opaque slot to ask the image route for ("o3k9x1" for an option or target,
- * "p0" for a task picture), its size and the alt text.
+ * "p0" for a task picture), its size and the alt text. A text's picture may
+ * also name the card of the text it is drawn in (`card`, its heading line).
  */
-export type CandidateImage = { slot: string; w: number; h: number; alt: string };
+export type CandidateImage = { slot: string; w: number; h: number; alt: string; card?: string };
 
 export type CandidateContent =
   | {
@@ -257,8 +258,11 @@ const candidateImage = (image: ImageRef | undefined, slot: string): { image: Can
 const taskImages = (images: ImageRef[] | undefined): { images: CandidateImage[] } | Record<string, never> =>
   images?.length ? { images: images.map((im, i) => ({ slot: taskImageSlot(i), w: im.w, h: im.h, alt: im.alt })) } : {};
 
-const stimulusImages = (images: ImageRef[] | undefined): { images: CandidateImage[] } | Record<string, never> =>
-  images?.length ? { images: images.map((im, i) => ({ slot: stimulusImageSlot(i), w: im.w, h: im.h, alt: im.alt })) } : {};
+/** A text's pictures; `card` (the heading line of the card a picture is drawn in) is presentation and goes along. */
+const stimulusImages = (images: StimulusImageRef[] | undefined): { images: CandidateImage[] } | Record<string, never> =>
+  images?.length
+    ? { images: images.map((im, i) => ({ slot: stimulusImageSlot(i), w: im.w, h: im.h, alt: im.alt, ...(typeof im.card === "string" && im.card ? { card: im.card } : {}) })) }
+    : {};
 
 /** Speaking sub-questions, copied field by field (text and answer time only). */
 const speakingSteps = (steps: Array<{ text: string; answerSeconds: number }> | undefined) =>

@@ -17,6 +17,12 @@ import { TEIL_SET_SOURCES } from "./sources";
 /** A media file of the set, as a path relative to the set file's folder. */
 export type TeilMediaRef = { file: string; alt?: string };
 
+/**
+ * A picture of a stimulus. `card`: the heading line of the card of the body it is drawn in, exactly as written there
+ * ("Text 3", "### Umfrage 2024"); without it, or when no card has that heading, it sits above the text.
+ */
+export type TeilStimulusImage = TeilMediaRef & { card?: string };
+
 export type TeilSetFile = {
   schema: 1;
   /** Natural key of the set, e.g. "official/telc-b1-uebungstest-1/lesen-3". */
@@ -35,7 +41,7 @@ export type TeilSetFile = {
     title: string;
     body: string;
     topic?: string;
-    images?: TeilMediaRef[];
+    images?: TeilStimulusImage[];
     audio?: { file: string };
     speakers?: Array<{ label: string; voice: "A" | "B" | "C" | "D" }>;
     maxPlays?: 1 | 2 | 3;
@@ -67,6 +73,8 @@ export type TeilSetFile = {
 };
 
 const mediaRef = z.strictObject({ file: z.string().min(1), alt: z.string().optional() });
+/** Only a stimulus picture may name the card it goes into. */
+const stimulusImage = z.strictObject({ file: z.string().min(1), alt: z.string().optional(), card: z.string().trim().min(1).optional() });
 const label = z.string().min(1);
 
 const withImage = <T extends z.ZodRawShape>(shape: T) => z.looseObject({ ...shape, image: mediaRef.optional() });
@@ -110,7 +118,7 @@ const stimulusSchema = z
     title: z.string(),
     body: z.string(),
     topic: z.string().optional(),
-    images: z.array(mediaRef).optional(),
+    images: z.array(stimulusImage).optional(),
     audio: z.strictObject({ file: z.string().min(1) }).optional(),
     speakers: z.array(speakerSchema).optional(),
     maxPlays: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),

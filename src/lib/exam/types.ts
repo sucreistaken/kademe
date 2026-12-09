@@ -227,8 +227,14 @@ export type StimulusSnapshot = {
    */
   maxPlays?: number | null;
   /** Pictures of the text (signs, notices, charts), in reading order. Absent when it has none or the snapshot predates them. */
-  images?: ImageRef[];
+  images?: StimulusImageRef[];
 };
+
+/**
+ * A picture of a text. `card`: the heading line of the card of the body it is drawn in (after the card's lines, e.g.
+ * "Text 3" or "### Umfrage 2024"); without it, or when no card has that heading, the picture sits above the text.
+ */
+export type StimulusImageRef = ImageRef & { card?: string };
 
 /**
  * Per served item, fixed when it is first shown so a reload changes nothing.

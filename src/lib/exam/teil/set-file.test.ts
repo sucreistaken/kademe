@@ -157,6 +157,26 @@ describe("parseTeilSetFile", () => {
     }
   });
 
+  it("accepts a stimulus picture's card (the heading line it goes into) and nowhere else", () => {
+    const json = validJson() as { stimuli: Array<{ images?: Array<Record<string, unknown>> }>; items: Array<{ content: { images?: Array<Record<string, unknown>> } }> };
+    json.stimuli[0].images = [{ file: "media/sign.png", alt: "Ein Schild", card: "### Umfrage 2024" }];
+    const ok = parseTeilSetFile(json);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.file.stimuli[0].images).toEqual([{ file: "media/sign.png", alt: "Ein Schild", card: "### Umfrage 2024" }]);
+
+    const empty = structuredClone(json);
+    empty.stimuli[0].images = [{ file: "media/sign.png", alt: "Ein Schild", card: "" }];
+    expect(parseTeilSetFile(empty).ok).toBe(false);
+
+    // A task picture has no card to go into.
+    const task = validJson() as { items: Array<{ content: { kind: string; images?: Array<Record<string, unknown>> } }> };
+    const writing = task.items.find((i) => i.content.kind === "WRITING")!;
+    writing.content.images = [{ file: "media/w.png", alt: "w", card: "Text 1" }];
+    const r = parseTeilSetFile(task);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join("\n")).toContain("card");
+  });
+
   it("refuses a repeated stimulus ref", () => {
     const json = validJson() as { stimuli: Array<Record<string, unknown>> };
     json.stimuli[0].ref = "c1";

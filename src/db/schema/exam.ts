@@ -21,7 +21,7 @@ import type { GradingProposal } from "@/lib/exam/grading";
 import type { ComputedResult } from "@/lib/exam/result";
 import type { TeilBands, TeilRubricProposal } from "@/lib/exam/teil/rubric";
 import type { StudentFeedbackStore } from "@/lib/exam/student-feedback";
-import type { ImageRef, ItemContent, ItemKey, ItemRubric } from "@/lib/exam/types";
+import type { ItemContent, ItemKey, ItemRubric, StimulusImageRef } from "@/lib/exam/types";
 import { assessments, attempts, itemResponses } from "./assessment";
 import { aiRuns } from "./compliance";
 import {
@@ -190,8 +190,8 @@ export const stimuli = pgTable(
     /** The Teil set this text belongs to (spec 2026-12-04); null for the bank. */
     teilSetId: uuid("teil_set_id").references(() => teilSets.id, { onDelete: "restrict" }),
     teilOrder: integer("teil_order"),
-    /** Pictures of the text (signs, notices, charts), in reading order. */
-    images: jsonb("images").$type<ImageRef[]>(),
+    /** Pictures of the text (signs, notices, charts), in reading order; `card` places one inside a card of the body. */
+    images: jsonb("images").$type<StimulusImageRef[]>(),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
