@@ -438,10 +438,12 @@ export function StudentInviteWizard({
         lead={<p>{testMode ? tx("doneBody") : linksDone ? li("doneBody") : inv("doneBody")}</p>}
       >
         <div className="space-y-5">
-          <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
-            <Monitor className="mt-0.5 size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
-            <p className="text-[14px] leading-[22px] text-ink-2">{t("inviteComputer")}</p>
-          </div>
+          {testMode ? null : (
+            <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
+              <Monitor className="mt-0.5 size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
+              <p className="text-[14px] leading-[22px] text-ink-2">{t("inviteComputer")}</p>
+            </div>
+          )}
           {done.mailed && students.length ? (
             <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
               <Mail className="mt-0.5 size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
@@ -865,7 +867,7 @@ export function StudentInviteWizard({
     review: {
       id: "review",
       title: t("inviteReviewTitle"),
-      lead: <p>{t("inviteReviewLead")}</p>,
+      lead: testMode ? null : <p>{t("inviteReviewLead")}</p>,
       layout: "split",
       primary: {
         kind: "button",
