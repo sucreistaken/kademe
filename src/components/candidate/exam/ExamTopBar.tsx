@@ -10,6 +10,7 @@ import { recordingLabel } from "@/lib/proctor/recording-status";
 import { useT } from "@/i18n/candidate-client";
 import { isCandidateLocale, type CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
+import { WIDE } from "./split-layout";
 
 /**
  * Which short line the recording chip carries: the screen when it is recorded
@@ -75,9 +76,10 @@ export function ExamTopBar({
   const recText = recLabel ? rec(recLabel) : screenShare ? t("recordingOn") : t("cameraOn");
   const chip = proctored ? <RecordingChip text={recordingChipKind(recLabel, screenShare) === "screen" ? t("recordingChipScreen") : t("recordingChipCamera")} full={recText} /> : null;
   return (
-    <header className="sticky top-0 z-20 border-b border-hairline bg-surface/95 backdrop-blur">
+    // A stuck column of a split page sits under this bar's measured height (SplitRow finds it by TOP_BAR_ATTR).
+    <header className="sticky top-0 z-20 border-b border-hairline bg-surface/95 backdrop-blur" data-exam-top-bar="">
       <ProctorNotice />
-      <div className={cn("relative mx-auto flex h-14 items-center justify-between gap-4 px-7", wide ? "max-w-[1200px]" : "max-w-[1000px]")}>
+      <div className={cn("relative mx-auto flex h-14 items-center justify-between gap-4 px-7", wide ? WIDE : "max-w-[1000px]")}>
         <div className="flex min-w-0 max-w-[calc(50%-6rem)] items-center gap-3 text-[13.5px]">
           <span className="flex shrink-0 items-center gap-2 text-[16px] font-extrabold tracking-[-0.01em] text-ink">
             <BrandMark />

@@ -45,20 +45,27 @@ describe("writing task layout", () => {
   } as unknown as CandidateItem;
   const html = renderToStaticMarkup(createElement(WritingItem, { item, answer: {}, onChange: () => {}, disabled: false }));
 
-  it("is one column with one scroll: the task, then the answer, nothing scrolling on its own (owner 2026-12-10)", () => {
+  it("puts the task beside the answer from lg, in the page's one scroll: nothing scrolls on its own (owner 2026-12-10)", () => {
+    // Two columns on a computer, stacked below lg (the task first).
+    expect(TASK_SPLIT).toMatch(/^flex flex-col /);
+    expect(TASK_SPLIT).toContain("lg:grid lg:grid-cols-[");
+    expect(TASK_SPLIT).toContain("lg:items-start");
     for (const c of [TASK_SPLIT, TASK_LEFT, TASK_RIGHT]) {
-      expect(c).not.toContain("grid-cols-2");
       expect(c).not.toContain("overflow");
       expect(c).not.toMatch(/\bh-\[/);
+      expect(c).not.toContain("max-h");
     }
     expect(html).toContain(`<div class="${TASK_SPLIT}"><div class="${TASK_LEFT}"`);
     expect(html.indexOf("Schreiben Sie ihm eine Nachricht.")).toBeLessThan(html.indexOf("<textarea"));
     expect(html).toMatch(/<textarea[^>]*rows="14"/);
     expect(html).not.toMatch(/<textarea[^>]*class="[^"]*lg:/);
+    // Nothing sticks before the columns are measured in the browser.
+    expect(html).not.toContain("sticky");
+    expect(html).not.toContain("data-stuck");
   });
 
   it("marks the task as the text the back button returns to, and the answer as the place it comes back to", () => {
-    expect(html).toMatch(/<div class="scroll-mt-20" data-demo-task="" data-back-anchor="task" data-back-kind="task">/);
+    expect(html).toMatch(/<div class="min-w-0 scroll-mt-20" data-demo-task="" data-back-anchor="task" data-back-kind="task">/);
     expect(html).toContain('id="task-1-answer" data-back-for="task"');
   });
 

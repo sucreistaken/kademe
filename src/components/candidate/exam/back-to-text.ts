@@ -1,5 +1,5 @@
 /*
- * The floating "back" button of a one-column page (owner 2026-12-10: one page, one scroll, "a button back to the
+ * The floating "back" button of a page in one scroll (owner 2026-12-10: one page, one scroll, "a button back to the
  * place they were, or to the top"). When the candidate has scrolled down so far that the text of the question they
  * work on is out of view, a button takes them to the top of that text; after that it offers the way back to the exact
  * place they left. Pure, so the rules are tested without a browser; BackToText.tsx measures and scrolls.

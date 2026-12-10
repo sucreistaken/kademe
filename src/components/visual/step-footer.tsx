@@ -123,7 +123,7 @@ export function StepFooter({
    */
   exam?: boolean;
   /**
-   * The default bar as wide as the wide exam screens (1200px, like the top bar
+   * The default bar as wide as the wide exam screens (1280px, like the top bar
    * and the exam bar over them) instead of the 1000px candidate column, so its
    * right edge lines up with the content above it. Off by default: every other
    * bar draws exactly as before.
@@ -230,7 +230,7 @@ export function StepFooter({
   }
   const noticeLayer = notice ? (
     <div ref={setNoticeNode} data-step-footer-notice className="pointer-events-none absolute inset-x-0 bottom-full">
-      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-2 px-4 pb-3 sm:px-7 [&>*]:pointer-events-auto">{notice}</div>
+      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 px-4 pb-3 sm:px-7 [&>*]:pointer-events-auto">{notice}</div>
     </div>
   ) : null;
   if (exam) {
@@ -241,7 +241,7 @@ export function StepFooter({
           {noticeLayer}
           <div className="border-t border-line bg-paper/95 backdrop-blur">
             {/* 65px of row + the 1px edge above it: 66px at every state. */}
-            <div className="mx-auto flex h-[65px] max-w-[1200px] flex-nowrap items-center gap-x-3 px-4 sm:px-7">
+            <div className="mx-auto flex h-[65px] max-w-[1280px] flex-nowrap items-center gap-x-3 px-4 sm:px-7">
               {back ? (
                 <button
                   type="button"
@@ -276,7 +276,7 @@ export function StepFooter({
         {noticeLayer}
         {journey ? <JourneyProgress steps={journey.steps} current={journey.current} label={journey.label} /> : null}
         <div className="border-t border-line bg-paper/95 backdrop-blur">
-          <div className={cn("mx-auto flex min-h-[84px]", wide ? "max-w-[1200px]" : "max-w-[1000px]", "items-center justify-between gap-x-6 px-4 py-4 sm:px-7")}>
+          <div className={cn("mx-auto flex min-h-[84px]", wide ? "max-w-[1280px]" : "max-w-[1000px]", "items-center justify-between gap-x-6 px-4 py-4 sm:px-7")}>
             <div className="shrink-0">{backLink}</div>
             <div className="flex min-w-0 items-center justify-end gap-x-4">
               {journey ? (
@@ -298,7 +298,7 @@ export function StepFooter({
               {primary ? <Action action={primary} variant="primary" /> : null}
             </div>
           </div>
-          {note ? <div className={cn("mx-auto", wide ? "max-w-[1200px]" : "max-w-[1000px]", "px-4 pb-4 sm:px-7")}>{note}</div> : null}
+          {note ? <div className={cn("mx-auto", wide ? "max-w-[1280px]" : "max-w-[1000px]", "px-4 pb-4 sm:px-7")}>{note}</div> : null}
         </div>
       </div>
     </>

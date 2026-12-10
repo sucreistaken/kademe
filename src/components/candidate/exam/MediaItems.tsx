@@ -29,6 +29,7 @@ import { PartHeader } from "./PartHeader";
 import { StimulusImages } from "./StimulusImages";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TaskSourceText } from "./TaskSource";
+import { useStickySplit } from "./SplitRow";
 
 type PlayState = "IDLE" | "LOADING" | "PLAYING" | "FAILED";
 type PlayFailure = "LOAD" | "STALLED" | "BLOCKED";
@@ -393,6 +394,8 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
   const cameraRef = useRef<TaskCamera | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const startedAt = useRef(0);
+  // The recorder beside the task stays in view while a long task scrolls by (split-layout.ts).
+  const split = useStickySplit();
 
   const maxTakes = content?.maxTakes ?? 1;
 
@@ -508,7 +511,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
     steps && recording && canAdvance(elapsed, steps, advancedAt) ? () => setAdvancedAt((a) => [...a, Date.now() - startedAt.current]) : null;
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT} {...TASK_BACK_ANCHOR}>
+      <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
         {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
@@ -538,7 +541,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
         <TaskExpectations section="SPEAKING" thinkSeconds={content.thinkSeconds} answerSeconds={content.answerSeconds} />
         <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
       </div>
-      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
+      <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
         <SpeakingPanel
           phase={phase}
           leftMs={left}

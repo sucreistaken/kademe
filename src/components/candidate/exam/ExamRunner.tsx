@@ -45,6 +45,8 @@ import { TutorialReplay } from "@/components/candidate/exam/tutorial/TutorialRep
 import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
 import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
 import { BackToText } from "@/components/candidate/exam/BackToText";
+import { SplitRow } from "@/components/candidate/exam/SplitRow";
+import { HEADER_MEASURE, SPLIT_PAGE, WIDE } from "@/components/candidate/exam/split-layout";
 import { MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
@@ -539,13 +541,14 @@ export function ExamRunner({
     : n("confirmFinishAllDone");
   const finishBody = `${finishLeft} ${n("confirmFinishNoReturn")}`;
   const inputsOff = busy || timeUp;
-  // The bars of the question screens with a text, a group or a task are as wide as the widest of them (1200px); the
-  // two-column views (a listening group with its player, a cloze text with its option panel) fill that width. Reading
-  // pages are one narrower column (owner 2026-12-10: one page, one scroll).
+  // The question screens with a text, a group or a task use the computer's width (WIDE, 1280px, the bars as wide): from
+  // lg two columns in the page's one scroll (owner 2026-12-10: never two scrolling panes), the text or task on the start
+  // side and its questions or answer on the end side, the shorter one sticking when it fits (SplitRow). Below lg they
+  // are one column. A question without a text keeps the narrow column.
   const clozeHere = item?.content.kind === "GAP" && !!item.content.cloze;
-  // Writing and speaking: the task, then the answer under it (one column, item-parts.tsx TASK_SPLIT).
+  // Writing and speaking: the task beside its answer box or recorder (item-parts.tsx TASK_SPLIT).
   const taskSplit = item?.content.kind === "WRITING" || item?.content.kind === "SPEAKING";
-  // A reading text above the question; a writing or speaking task keeps its source text in its own task column.
+  // A reading text beside the question; a writing or speaking task keeps its source text in its own task column.
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
   const wideReading = state.step === "ITEM" && !nav?.review && (item?.stimulus?.kind === "READING" || !!group || clozeHere || taskSplit);
 
@@ -763,9 +766,10 @@ export function ExamRunner({
   };
 
   /**
-   * A Teil reading part page, one column (owner 2026-12-10: "one page, one scroll"): each text of the part (a text two
-   * sets share once) with the questions asked about it under it, in page order. With several texts each is named by its
-   * number within the part ("Text 2") and its questions. A question under no text is a block without one.
+   * A Teil reading part page in one scroll (owner 2026-12-10: "one page, one scroll"): each text of the part (a text two
+   * sets share once) with the questions asked about it beside it (under it below lg), in page order. With several texts
+   * each is named by its number within the part ("Text 2") and its questions. A question under no text is a block
+   * without one.
    */
   const readingBlocks =
     group && !listeningPage
@@ -904,8 +908,8 @@ export function ExamRunner({
           // A Teil listening part with several recordings: one block per recording, its player beside its questions (a
           // recording two sets share once, with both sets' questions). Every player keeps its own plays and gate; only
           // one plays at a time (`held`).
-          <div className="mx-auto max-w-[1200px] px-7 pb-10 pt-8">
-            {groupHeader("max-w-[760px]")}
+          <div className={cn("mx-auto px-7 pb-10 pt-8", WIDE)}>
+            {groupHeader(HEADER_MEASURE)}
             <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
               {clipBlocks.map((b, bi) => {
                 const its = blockItems(b);
@@ -949,7 +953,7 @@ export function ExamRunner({
             const holder = group.find((g) => g.sequence === item.sequence && listeningOf(g)) ?? group.find((g) => listeningOf(g)) ?? item;
             const clip = listeningOf(holder)!;
             return (
-              <div className="mx-auto max-w-[1200px] px-7 pb-10 pt-8">
+              <div className={cn("mx-auto px-7 pb-10 pt-8", WIDE)}>
                 <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
                   <div className="lg:sticky lg:top-24">
                     <ListeningPlayer
@@ -979,47 +983,58 @@ export function ExamRunner({
             );
           })()
         ) : group && item ? (
-          // A Teil reading part, one column and one scroll (owner 2026-12-10): the part's header once, then each text with
-          // the questions asked about it under it (a set's instruction above the text the set opens with).
-          <div className="mx-auto max-w-[760px] px-7 pb-24 pt-8">
+          // A Teil reading part in the page's one scroll (owner 2026-12-10): the part's header once, then one row per text,
+          // the text on the start side and the questions asked about it beside it (stacked below lg), rows separated as the
+          // Hören clip blocks are. A set's instruction stands over the row of the text the set opens with.
+          <div className={cn("mx-auto px-7 pb-24 pt-8", SPLIT_PAGE)}>
             <MatchUiScope scope={members[0]}>
-              {groupHeader("mb-8")}
-              <div className="flex flex-col gap-14">
+              {groupHeader(cn("mb-8", HEADER_MEASURE))}
+              <div className="flex flex-col">
                 {readingBlocks.map((b, bi) => {
                   const first = b.its[0];
                   // The set opens with this text: its instruction comes before the text, as on paper.
                   const opens = first && b.stimulus ? setInstructions.get(first.sequence) : undefined;
+                  const questions = (
+                    <div className="flex flex-col gap-8">
+                      {b.its.map((g, i) =>
+                        groupQuestion(g, i > 0, {
+                          backFor: b.stimulus ? b.key : undefined,
+                          instructionAbove: i === 0 && opens !== undefined,
+                          prev: i > 0 ? b.its[i - 1] : null,
+                        }),
+                      )}
+                    </div>
+                  );
                   return (
-                    <div key={b.key} data-role="reading-block">
-                      {instructionBlock(opens, "mb-5")}
+                    <div key={b.key} data-role="reading-block" className={cn(bi > 0 && "mt-10 border-t border-line pt-10")}>
+                      {instructionBlock(opens, cn("mb-5", HEADER_MEASURE))}
                       {b.stimulus && first ? (
-                        <ReadingPane
-                          title={b.stimulus.title}
-                          text={b.stimulus.text}
-                          images={b.stimulus.images}
-                          sequence={first.sequence}
-                          token={token}
-                          sectionPosition={cur.position}
-                          match={b.match}
-                          anchor={b.key}
-                          caption={
-                            textCount > 1
-                              ? [t("readingTextChip", { n: readingBlocks.slice(0, bi + 1).filter((x) => x.stimulus).length }), captionOf(b.its.map((g) => g.sequence))]
-                                  .filter(Boolean)
-                                  .join(" · ")
-                              : undefined
+                        <SplitRow
+                          start={
+                            <ReadingPane
+                              title={b.stimulus.title}
+                              text={b.stimulus.text}
+                              images={b.stimulus.images}
+                              sequence={first.sequence}
+                              token={token}
+                              sectionPosition={cur.position}
+                              match={b.match}
+                              anchor={b.key}
+                              caption={
+                                textCount > 1
+                                  ? [t("readingTextChip", { n: readingBlocks.slice(0, bi + 1).filter((x) => x.stimulus).length }), captionOf(b.its.map((g) => g.sequence))]
+                                      .filter(Boolean)
+                                      .join(" · ")
+                                  : undefined
+                              }
+                            />
                           }
+                          end={questions}
                         />
-                      ) : null}
-                      <div className={cn("flex flex-col gap-8", b.stimulus && "mt-8")}>
-                        {b.its.map((g, i) =>
-                          groupQuestion(g, i > 0, {
-                            backFor: b.stimulus ? b.key : undefined,
-                            instructionAbove: i === 0 && opens !== undefined,
-                            prev: i > 0 ? b.its[i - 1] : null,
-                          }),
-                        )}
-                      </div>
+                      ) : (
+                        // Questions under no text: the narrow column.
+                        <div className={HEADER_MEASURE}>{questions}</div>
+                      )}
                     </div>
                   );
                 })}
@@ -1027,30 +1042,10 @@ export function ExamRunner({
             </MatchUiScope>
           </div>
         ) : item ? (
-          <div
-            className={cn(
-              "mx-auto px-7",
-              taskSplit ? "pb-24 pt-4" : readingAbove ? "pb-24 pt-8" : "pb-10 pt-8",
-              clozeHere ? "max-w-[1200px]" : "max-w-[760px]",
-            )}
-          >
-            <MatchUiScope scope={item.sequence}>
-              {/* A reading question: its part (and the set's instruction) first, then the text, then the question. */}
-              {readingAbove && item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-6" /> : null}
-              {readingAbove && item.stimulus?.kind === "READING" ? (
-                <ReadingPane
-                  title={item.stimulus.title}
-                  text={item.stimulus.text}
-                  images={item.stimulus.images}
-                  sequence={item.sequence}
-                  token={token}
-                  sectionPosition={cur.position}
-                  match={item.content.kind === "MATCHING" ? { item, answer, onChange: change, disabled: inputsOff } : undefined}
-                  anchor={`text-${item.sequence}`}
-                />
-              ) : null}
-              <div id={`item-${item.sequence}-answer`} data-back-for={readingAbove ? `text-${item.sequence}` : undefined} className={cn(readingAbove && "mt-8")}>
-                {/* A writing or speaking task shows its part in its own task column; a reading question above its text. */}
+          (() => {
+            const question = (
+              <>
+                {/* A writing or speaking task shows its part in its own task column; a reading question over its row. */}
                 {item.part && !taskSplit && !readingAbove ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
                 <ItemHeading
                   variant="single"
@@ -1096,15 +1091,61 @@ export function ExamRunner({
                     <ItemView key={item.sequence} item={item} answer={answer} onChange={change} disabled={inputsOff} />
                   </ListeningStems>
                 )}
+              </>
+            );
+            const readingText =
+              readingAbove && item.stimulus?.kind === "READING" ? (
+                <ReadingPane
+                  title={item.stimulus.title}
+                  text={item.stimulus.text}
+                  images={item.stimulus.images}
+                  sequence={item.sequence}
+                  token={token}
+                  sectionPosition={cur.position}
+                  match={item.content.kind === "MATCHING" ? { item, answer, onChange: change, disabled: inputsOff } : undefined}
+                  anchor={`text-${item.sequence}`}
+                />
+              ) : null;
+            /** The question is the place the back button returns to from its text. */
+            const backFor = { id: `item-${item.sequence}-answer`, "data-back-for": `text-${item.sequence}` };
+            return (
+              <div
+                className={cn(
+                  "mx-auto px-7",
+                  taskSplit ? "pb-24 pt-4" : readingAbove ? "pb-24 pt-8" : "pb-10 pt-8",
+                  clozeHere ? WIDE : taskSplit || readingAbove ? SPLIT_PAGE : "max-w-[760px]",
+                )}
+              >
+                <MatchUiScope scope={item.sequence}>
+                  {readingText ? (
+                    // A reading question: its part (and the set's instruction) over the row, the text beside the question.
+                    // A cloze text has two columns of its own (its text and its option panel): its reading text stays above it.
+                    <>
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-6", HEADER_MEASURE)} /> : null}
+                      {clozeHere ? (
+                        <>
+                          {readingText}
+                          <div {...backFor} className="mt-8">
+                            {question}
+                          </div>
+                        </>
+                      ) : (
+                        <SplitRow start={readingText} end={question} endProps={backFor} />
+                      )}
+                    </>
+                  ) : (
+                    <div id={`item-${item.sequence}-answer`}>{question}</div>
+                  )}
+                </MatchUiScope>
               </div>
-            </MatchUiScope>
-          </div>
+            );
+          })()
         ) : null}
       </div>
 
       {/* Outside the blurred wrapper: a CSS filter would pin the fixed bar to the wrapper instead of the window. */}
       {footer ? <div inert={covered}>{footer}</div> : null}
-      {/* Back to the text of the question worked on, and back again (one-column pages only: they mark their texts). */}
+      {/* Back to the text of the question worked on, and back again (reading and task pages: they mark their texts). Never while the text shows, a stuck text column included. */}
       {state.step === "ITEM" && !nav?.review && !covered ? <BackToText view={view} root={pageRef} /> : null}
 
       {finishing !== null ? (

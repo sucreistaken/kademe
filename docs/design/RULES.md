@@ -130,13 +130,19 @@ the rules below follow it.
    only: no sound, nothing about the answer, hidden from assistive technology
    (the card carries the same sentence). Under `prefers-reduced-motion` nothing
    is typed and the mouth does not move, the whole sentence is shown at once.
-   It sits in the task column above the card (the task screen is one column
-   since 2026-12-10, the recorder under the task), in the flow, so it never
+   It sits in the task column above the card (the recorder beside the task
+   from lg, under it below), in the flow, so it never
    covers the recorder, the clock or the bottom bar. Everywhere else, in every other exam mode and on
    every other question screen, the old rule stands (no mascot on a question
    screen, the four poses of DESIGN.md).
 10. Manager layouts are 1360px wide, candidate layouts 1000px. The candidate side
    is deliberately narrower: one decision per screen (preparation and finish screens may use two regions, question screens keep one focus; HIRING-VISUAL-FLOW G10).
+   **Exception, the exam's text and task screens (owner 2026-12-10).** A reading page, a writing or speaking task, a
+   listening page and a cloze text use the computer's width, up to 1280px, with their top and bottom bars as wide
+   (`WIDE`, `split-layout.ts`). From `lg` (1024px) a reading or task page is two columns in ONE page scroll, like the
+   listening page: the text or task on the start side, its questions, answer box or recorder beside it; never a column
+   that scrolls on its own or has a fixed height. The column that fits in the view sticks under the top bar, when both
+   are taller neither sticks (`SplitRow`, `useStickySplit`). Below `lg` a reading or task page is one column of 760px.
 
 **Ad cards (owner 2026-10-23).** Classified ads and notice-board parts in a reading passage, and the matching letters that point at them, may use six pale tints (`--color-ad-sky|mint|peach|lilac|butter|sand` with a `-lip` shade each). This is an exception to "brand colors only as small accents" and applies to those cards only. Text stays ink (7:1 or better) and the letter is always shown, so color is never the only cue.
 

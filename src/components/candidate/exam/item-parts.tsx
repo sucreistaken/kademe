@@ -25,17 +25,19 @@ export function radioKeys(e: KeyboardEvent<HTMLButtonElement>) {
 }
 
 /**
- * Task screen (writing, speaking): one column on every width, the task first
- * and the answer controls under it, and nothing that scrolls on its own (owner
- * 2026-12-10: "one page, one scroll"; the two columns of before each scrolled
- * inside a window-high frame). The page's back button (BackToText) brings the
- * task back into view from the answer and returns: the task column is its text
- * (`TASK_BACK_ANCHOR`), the answer column the place it comes back to
+ * Task screen (writing, speaking) in the page's one scroll (owner 2026-12-10:
+ * never two panes that scroll on their own). From lg the task and its info card
+ * stand on the start side and the answer box or the recorder beside them; below
+ * lg the answer follows under the task. No column has a scroll or a fixed height
+ * of its own: the shorter one sticks under the top bar when it fits in the view
+ * (useStickySplit, split-layout.ts). The page's back button (BackToText) brings
+ * the task back into view from the answer and returns: the task column is its
+ * text (`TASK_BACK_ANCHOR`), the answer column the place it comes back to
  * (`taskBackFor`).
  */
-export const TASK_SPLIT = "flex flex-col";
-export const TASK_LEFT = "scroll-mt-20";
-export const TASK_RIGHT = "mt-6 flex flex-col";
+export const TASK_SPLIT = "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8";
+export const TASK_LEFT = "min-w-0 scroll-mt-20";
+export const TASK_RIGHT = "flex min-w-0 flex-col";
 
 /** Marks a task column as the text of the page's back button (back-to-text.ts); the exam's own screens only. */
 export const TASK_BACK_ANCHOR = { "data-back-anchor": "task", "data-back-kind": "task" } as const;

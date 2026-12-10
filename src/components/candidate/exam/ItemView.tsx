@@ -27,6 +27,7 @@ import { formLayout } from "./form-layout";
 import { PartHeader } from "./PartHeader";
 import { promptSaidByPart } from "./part-instruction";
 import { TaskSourceText } from "./TaskSource";
+import { useStickySplit } from "./SplitRow";
 
 /**
  * One question, drawn from what the server sent and nothing else. Every
@@ -845,6 +846,7 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   const promptId = useId();
   const expectId = useId();
   const pointsId = useId();
+  const split = useStickySplit();
   if (item.content.kind !== "WRITING") return null;
   const coverShown = coverPointsFor(item.prompt, item.content.studentPoints).length > 0;
   const words = (answer.text ?? "").trim().split(/\s+/u).filter(Boolean).length;
@@ -852,14 +854,14 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
   const counter = wordCounter(t, length, words);
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT} data-demo-task="" {...TASK_BACK_ANCHOR}>
+      <div {...split.start(TASK_LEFT)} data-demo-task="" {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         <TaskImages sequence={item.sequence} images={item.content.images} />
         <TaskPromptCard text={item.prompt} id={promptId} points={item.content.studentPoints} pointsId={pointsId} />
         <TaskSourceText item={item} />
         <TaskExpectations id={expectId} section="WRITING" {...writingLengthFields(item.content)} />
       </div>
-      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
+      <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
       <textarea
         ref={ref}
         lang="de"

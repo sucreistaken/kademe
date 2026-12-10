@@ -28,7 +28,7 @@ const behavior = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-moti
 type Out = { text: string; task: boolean } | null;
 
 /**
- * The floating "back" button of a one-column page (back-to-text.ts has the rules): in the start corner just above the
+ * The floating "back" button of a page in one scroll (back-to-text.ts has the rules): in the start corner just above the
  * bottom bar (the camera picture has the end corner), outlined, never the screen's filled button. "Back to the text"
  * brings the top of the text of the question the candidate works on into view; then it reads "Back to the question"
  * and returns to the exact place they left, focus staying on it. Hidden whenever it is not needed. `view`: the screen

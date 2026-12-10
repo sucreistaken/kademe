@@ -13,6 +13,7 @@ import type { TeilItemTag } from "@/lib/exam/teil/types";
 import type { ItemContent, ItemKey, ItemSnapshot, Section, StimulusSnapshot } from "@/lib/exam/types";
 import { PRESETS } from "@/lib/proctor/policy";
 import { ExamRunner } from "./ExamRunner";
+import { READING_SPLIT } from "./SplitRow";
 
 /*
  * One page per Teil part (owner 2026-12-07), rendered with the real dictionaries through the exam screen itself. Every
@@ -50,13 +51,17 @@ function item(sequence: number, section: Section, o: { content: ItemContent; pro
     section,
     level: "B1",
     difficulty: 0,
-    type: o.content.kind === "TFNG" ? "TRUE_FALSE_NG" : "SINGLE_CHOICE",
+    type: o.content.kind === "TFNG" ? "TRUE_FALSE_NG" : o.content.kind === "MATCHING" ? "MATCHING" : "SINGLE_CHOICE",
     skillTag: "x",
     stimulusId: o.stimulus?.id ?? null,
     orderInStimulus: 0,
     prompt: o.prompt,
     content: o.content,
-    key: (o.content.kind === "TFNG" ? { kind: "TFNG", answers: { s1: "R" } } : { kind: "CHOICE", correct: ["a"] }) as ItemKey,
+    key: (o.content.kind === "TFNG"
+      ? { kind: "TFNG", answers: { s1: "R" } }
+      : o.content.kind === "MATCHING"
+        ? { kind: "MATCHING", pairs: { l1: "a", l2: "b" } }
+        : { kind: "CHOICE", correct: ["a"] }) as ItemKey,
     rubric: null,
     points: 1,
     stimulus: o.stimulus,
@@ -118,13 +123,24 @@ describe("a Teil reading part of two sets on one page", () => {
     ]),
   );
 
-  it("is one column with one scroll: each text once, in order, its questions under it", () => {
-    // Owner 2026-12-10: no text pane beside the questions, nothing that scrolls on its own.
-    expect(html).not.toContain("lg:grid-cols-2");
+  it("is one row per text in the page's one scroll: the text beside its questions from lg, nothing scrolling on its own", () => {
+    // Owner 2026-12-10: never two panes that scroll on their own; on a computer the page uses the width (1280px).
     expect(html).not.toContain("overflow-y-auto");
-    expect(html).toContain('<div class="mx-auto max-w-[760px] px-7 pb-24 pt-8">');
+    expect(html).not.toContain("overflow-auto");
+    expect(html).not.toContain("max-h-");
+    // One column of the reading measure below lg (a tablet held upright), the computer's width from lg.
+    expect(html).toContain('<div class="mx-auto px-7 pb-24 pt-8 max-w-[760px] lg:max-w-[1280px]">');
     expect(count(html, 'data-role="reading-block"')).toBe(3);
     expect(count(html, 'data-role="reading-text"')).toBe(3);
+    // Each text and its questions are one row: the text column, then the questions column.
+    expect(count(html, 'data-role="split-row"')).toBe(3);
+    expect(count(html, READING_SPLIT)).toBe(3);
+    const rows = html.split('data-role="split-row"').slice(1);
+    expect(rows[2].indexOf("Annas Tag")).toBeLessThan(rows[2].indexOf('id="item-3"'));
+    // Rows after the first are set off by a rule, like the Hören clip blocks.
+    expect(count(html, 'data-role="reading-block" class="mt-10 border-t border-line pt-10"')).toBe(2);
+    // The bars line up with the page.
+    expect(html).toMatch(/<header[^>]*data-exam-top-bar=""[\s\S]*?max-w-\[1280px\]/);
     expect(count(html, "Anna arbeitet viel.")).toBe(1);
     const at = (needle: string) => html.indexOf(needle);
     const order = [at("Am Bahnhof"), at('id="item-1"'), at("An der Post"), at('id="item-2"'), at("Annas Tag"), at('id="item-3"'), at('id="item-4"')];
@@ -207,7 +223,7 @@ describe("a Teil listening part with several recordings", () => {
 });
 
 describe("pages outside a Teil part stay as they were", () => {
-  it("a reading question of an exam without parts is its own page, its text above it in one column", () => {
+  it("a reading question of an exam without parts is its own page, its text beside it from lg (above it below)", () => {
     const items = [
       item(1, "READING", { content: MC, prompt: "Was macht Anna?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
       item(2, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
@@ -216,8 +232,12 @@ describe("pages outside a Teil part stay as they were", () => {
     expect(html).toContain("Question 2 of 2");
     expect(html).not.toContain('data-role="reading-block"');
     expect(html).not.toContain('id="item-1"');
-    expect(html).not.toContain("lg:grid-cols-2");
+    expect(count(html, 'data-role="split-row"')).toBe(1);
+    expect(html).toContain("max-w-[760px] lg:max-w-[1280px]");
+    expect(html).not.toContain("overflow-y-auto");
     expect(html.indexOf("Anna arbeitet viel.")).toBeLessThan(html.indexOf("Wann beginnt sie?"));
+    // The question column is the place the back button returns to.
+    expect(html).toMatch(/<div id="item-2-answer" data-back-for="text-2" class="min-w-0">/);
     expect(html).toMatch(/<article[^>]*data-back-anchor="text-2"/);
     expect(html).toContain('data-back-for="text-2"');
   });

@@ -43,6 +43,7 @@ import type { SpeakingPhase } from "./speaking-flow";
 import { durationText } from "./TaskExpectations";
 import { TaskPromptCard } from "./TaskPromptCard";
 import { TaskSourceText } from "./TaskSource";
+import { useStickySplit } from "./SplitRow";
 
 /*
  * A dialogue task (plan 2026-12-04 step 6, P3.3): a scripted partner speaks one pre-made line per turn, then the
@@ -410,6 +411,8 @@ export function DialogTask({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraRef = useRef<TaskCamera | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  // The conversation panel beside the task stays in view while a long task scrolls by (split-layout.ts).
+  const split = useStickySplit();
   /** The line of the turn being played (the turn route's signed URL). */
   const lineSrc = useRef<string | null>(null);
   /** The turn request in flight, so a repeated effect run (Strict Mode) never asks the server twice. */
@@ -683,7 +686,7 @@ export function DialogTask({
   const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow.turn)) * 1000;
   return (
     <div className={TASK_SPLIT}>
-      <div className={TASK_LEFT} {...TASK_BACK_ANCHOR}>
+      <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {flow.phase === "PREPARE" ? <DialogInfo /> : null}
         <TaskImages sequence={item.sequence} images={content.images} />
@@ -692,7 +695,7 @@ export function DialogTask({
         <DialogExpectations thinkSeconds={thinkSeconds} turns={dialog.turns} />
         <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
       </div>
-      <div className={TASK_RIGHT} {...taskBackFor(item.sequence)}>
+      <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
         <DialogPanel
           flow={flow}
           partner={dialog.partner}

@@ -8,9 +8,9 @@ import type { CandidateImage } from "@/lib/exam/safe";
 import { StimulusImages } from "./StimulusImages";
 
 /**
- * A reading text in the page's one column (owner 2026-12-10: "one page, one scroll"): a card in the flow, with no
- * scroll of its own, its questions under it. `scroll-mt-20` keeps it clear of the exam's top bar when the page brings
- * it to the top (the back button).
+ * A reading text in the page's one scroll (owner 2026-12-10: never two panes that scroll on their own): a card in the
+ * flow with no scroll of its own, its questions beside it from lg (SplitRow) and under it below. `scroll-mt-20` keeps it
+ * clear of the exam's top bar when the page brings it to the top (the back button).
  */
 const CARD = "scroll-mt-20 rounded-[14px] border border-line bg-surface p-6";
 
@@ -27,7 +27,7 @@ function TextToolbar({ notes }: { notes: NotesController }) {
 }
 
 /**
- * One reading passage above its questions. Carries the student's note tools (one set per text, its marks kept under
+ * One reading passage beside (or above) its questions. Carries the student's note tools (one set per text, its marks kept under
  * that text's own key).
  * `match`: the text-insertion item shown under it, whose gaps are drawn in the text.
  * `images`: the pictures of the text (a sign, a notice, a chart), in reading order: one whose `card` names a card of

@@ -7,6 +7,8 @@ import { ExamTopBar } from "@/components/candidate/exam/ExamTopBar";
 import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
 import { ItemView } from "@/components/candidate/exam/ItemView";
 import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
+import { SplitRow, SplitStickyContext } from "@/components/candidate/exam/SplitRow";
+import { SPLIT_PAGE, WIDE } from "@/components/candidate/exam/split-layout";
 import { NavStrip } from "@/components/candidate/exam/ExamNav";
 import { MatchUiProvider } from "@/components/candidate/exam/match-ui";
 import { ImageSrcContext, type ImageSrc } from "@/components/candidate/exam/ExamImage";
@@ -104,8 +106,8 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
   const oneWay = script.section === "SPEAKING";
   const group = layout === "listening" && items.length > 1;
   const clozeHere = first?.content.kind === "GAP" && !!first.content.cloze;
-  // As in the exam: a reading question is one narrow column, the listening group and the task split are wide.
-  const wide = (layout !== "single" && layout !== "reading") || clozeHere;
+  // As in the exam: a reading question, the listening group and the task split are wide (two columns from lg).
+  const wide = layout !== "single" || clozeHere;
   const counter = group ? e("questionRangeOf", { from: members[0], to: last, total: nav.total }) : e("questionOf", { n: nav.current, total: nav.total });
   const remaining = clockMs(script.stage.clock);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -118,7 +120,7 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
   if (layout === "listening" && first?.stimulus?.kind === "LISTENING") {
     const stimulus = first.stimulus;
     body = (
-      <div className="mx-auto max-w-[1200px] px-7 pb-10 pt-8">
+      <div className={cn("mx-auto px-7 pb-10 pt-8", WIDE)}>
         <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
           <div className="lg:sticky lg:top-24">
             <DemoListeningPlayer stimulus={stimulus} presses={presses("player")} t={t} heading={e("listenHeading", { index: 2, total: 4 })} note={e("listenGroupNote")} />
@@ -143,19 +145,25 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
     // A text-insertion item has its gaps in the reading pane, so its scope for targets is the pane and the question together.
     const scope = { [ITEM_ATTR]: 0 };
     const match = reading && first.content.kind === "MATCHING" ? { item: first, answer: answers[0] ?? {}, onChange: noop } : undefined;
+    const question = (
+      <>
+        <ItemHeading variant="single" label={e("questionOf", { n: first.sequence, total: nav.total })} progress={progressOf(0)} flagged={!!marks[0]} compact={task} />
+        {first.content.kind === "SPEAKING" ? (
+          <DemoSpeaking item={first} presses={presses("record")} t={t} />
+        ) : (
+          <ItemView item={first} answer={answers[0] ?? {}} onChange={noop} />
+        )}
+      </>
+    );
     body = (
-      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", clozeHere ? "max-w-[1200px]" : "max-w-[760px]")}>
-        {/* As the exam draws a reading question: one column, the text above the question. */}
+      <div className={cn("mx-auto px-7", task ? "pb-4 pt-4" : "pb-10 pt-8", clozeHere ? WIDE : task || reading ? SPLIT_PAGE : "max-w-[760px]")}>
+        {/* As the exam draws a reading question: the text beside the question from lg, above it below (nothing sticks on the stage). */}
         <div {...(reading ? scope : {})}>
-          {reading ? <ReadingPane title={passage.title} text={passage.text} token={DEMO_KEY} sectionPosition={0} match={match} /> : null}
-          <div className={cn(reading && "mt-8")} {...(reading ? {} : scope)}>
-            <ItemHeading variant="single" label={e("questionOf", { n: first.sequence, total: nav.total })} progress={progressOf(0)} flagged={!!marks[0]} compact={task} />
-            {first.content.kind === "SPEAKING" ? (
-              <DemoSpeaking item={first} presses={presses("record")} t={t} />
-            ) : (
-              <ItemView item={first} answer={answers[0] ?? {}} onChange={noop} />
-            )}
-          </div>
+          {reading ? (
+            <SplitRow start={<ReadingPane title={passage.title} text={passage.text} token={DEMO_KEY} sectionPosition={0} match={match} />} end={question} />
+          ) : (
+            <div {...scope}>{question}</div>
+          )}
         </div>
       </div>
     );
@@ -238,7 +246,8 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
           sectionPosition={0}
         />
         <MatchUiProvider inline openRow={open?.kind === "matchRow" ? open.id : null}>
-          {body}
+          {/* The stage is a scaled box, not the window's scroll: no column sticks on it. */}
+          <SplitStickyContext.Provider value={false}>{body}</SplitStickyContext.Provider>
         </MatchUiProvider>
       </div>
       {footer}
