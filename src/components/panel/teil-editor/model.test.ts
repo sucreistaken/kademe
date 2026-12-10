@@ -219,8 +219,11 @@ describe("the editor page", () => {
     expect(html).toContain("So sieht es die Prüfungsperson");
     // PassageBody draws "Anzeige A" and "Anzeige B" as lettered cards.
     expect(html.match(/rounded-\[22px\] border-2/g)?.length).toBe(2);
-    expect(html).toContain("In der Karte „Anzeige A“");
-    expect(html).toContain('src="https://signed/a.webp"');
+    // The picture sits inside its card (no separate "in card" list): after the card's heading, before the next card.
+    expect(html).not.toContain("In der Karte „Anzeige A“");
+    const previewFrom = html.indexOf('data-role="passage-card"');
+    const firstCard = html.slice(previewFrom, html.indexOf('data-role="passage-card"', previewFrom + 1));
+    expect(firstCard).toContain('src="https://signed/a.webp"');
     expect(html).toContain('<option value="Anzeige A" lang="de" selected="">Anzeige A</option>');
     // Every row's target is a select with the key chosen.
     expect(html).toMatch(/<option value="r1" lang="de" selected="">A · /);

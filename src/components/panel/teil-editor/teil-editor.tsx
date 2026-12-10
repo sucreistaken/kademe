@@ -239,7 +239,6 @@ function StimulusFields({
   const id = `te-s${index}`;
   const headings = base.spoken ? [] : cardHeadings(s.body);
   const above = s.images.filter((img) => !img.card || !headings.includes(img.card));
-  const inCards = s.images.filter((img) => img.card && headings.includes(img.card));
   const stimulusLines = lines(placeKey({ stimulus: s.id }));
 
   return (
@@ -296,19 +295,14 @@ function StimulusFields({
                 ))}
               </div>
             ) : null}
-            <PassageBody text={s.body} title={s.title} />
-            {inCards.length ? (
-              <div className="mt-4 flex flex-col gap-3 border-t border-line pt-3">
-                {inCards.map((img) => (
-                  <figure key={img.storageKey} className="flex flex-col gap-1">
-                    <figcaption lang="de" className="text-[12.5px] text-muted">
-                      {t("pictureInCard", { card: img.card ?? "" })}
-                    </figcaption>
-                    <Img url={pictures[img.storageKey]?.url} alt={img.alt} className="h-auto max-h-[240px] w-auto max-w-full rounded-[8px] object-contain" />
-                  </figure>
-                ))}
-              </div>
-            ) : null}
+            <PassageBody
+              text={s.body}
+              title={s.title}
+              images={s.images.map((img) => ({ slot: img.storageKey, w: img.w, h: img.h, alt: img.alt, ...(img.card ? { card: img.card } : {}) }))}
+              renderImage={(im) => (
+                <Img url={pictures[im.slot]?.url} alt={im.alt} className="h-auto max-h-[240px] w-auto max-w-full rounded-[8px] object-contain" />
+              )}
+            />
           </div>
         </div>
       )}

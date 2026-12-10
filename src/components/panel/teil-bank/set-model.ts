@@ -16,7 +16,8 @@ import { formatText, longDate, servabilityText, TEIL_BANK_PATH } from "./model";
  * 2026-12-10-teil-set-editor), which writes a new version.
  */
 
-export type Picture = { url: string; alt: string; w: number; h: number };
+/** `card`: the heading of the card of the text this picture is drawn in (`StimulusImageRef.card`). */
+export type Picture = { url: string; alt: string; w: number; h: number; card?: string };
 
 export type StimulusView = {
   id: string;
@@ -116,7 +117,8 @@ export type SetPageView = {
   editHref: string;
 };
 
-const picture = (ref: ImageRef, urls: Record<string, string> | undefined): Picture[] => (urls?.[ref.storageKey] ? [{ url: urls[ref.storageKey], alt: ref.alt, w: ref.w, h: ref.h }] : []);
+const picture = (ref: ImageRef & { card?: string }, urls: Record<string, string> | undefined): Picture[] =>
+  urls?.[ref.storageKey] ? [{ url: urls[ref.storageKey], alt: ref.alt, w: ref.w, h: ref.h, ...(ref.card ? { card: ref.card } : {}) }] : [];
 
 /** The script of a dialogue item, its lines' recordings from `lineUrls` (by audio key). */
 function dialogOf(s: ItemSnapshot, lineUrls: Record<string, string> | undefined): DialogScriptView | null {

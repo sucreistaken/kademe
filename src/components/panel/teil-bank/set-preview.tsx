@@ -3,6 +3,7 @@ import type { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
 import type { ReviewCard } from "@/components/panel/result/review-cards";
 import { TaskPrompt } from "@/components/panel/result/task-prompt";
+import { TextStimulus } from "./text-stimulus";
 import type { DialogLineView, DialogScriptView, ItemView, Picture, PreviewGroup, SetPageView, StimulusView, TaskView } from "./set-model";
 
 type T = ReturnType<typeof managerT>;
@@ -255,19 +256,17 @@ function Stimulus({ s, t }: { s: StimulusView; t: T }) {
       <div lang="de" className="text-[12px] uppercase tracking-[0.04em] text-muted">
         {s.title}
       </div>
-      {s.pictures.length ? (
-        <div className="flex flex-wrap gap-3">
-          {s.pictures.map((p, i) => (
-            <Img key={i} p={p} className="h-auto max-h-[320px] w-auto max-w-full rounded-[8px]" />
-          ))}
-        </div>
-      ) : null}
       {s.kind === "TEXT" ? (
-        <p lang="de" className="whitespace-pre-line text-[15px] leading-[1.7] text-ink">
-          {s.body}
-        </p>
+        <TextStimulus s={s} />
       ) : (
         <>
+          {s.pictures.length ? (
+            <div className="flex flex-wrap gap-3">
+              {s.pictures.map((p, i) => (
+                <Img key={i} p={p} className="h-auto max-h-[320px] w-auto max-w-full rounded-[8px]" />
+              ))}
+            </div>
+          ) : null}
           {s.audioUrl ? (
             <audio controls preload="none" src={s.audioUrl} className="w-full" />
           ) : (

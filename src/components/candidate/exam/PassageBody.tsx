@@ -21,9 +21,22 @@ type Example = Extract<PassageBlock, { kind: "example" }>;
 const SHORT_CARD_WORDS = 60;
 const wordCount = (card: Card) => card.lines.join(" ").split(/\s+/).filter(Boolean).length;
 
+/** How a caller outside the exam (the panel) draws a picture: its own signed URL instead of the candidate's image route. */
+export type RenderImage = (image: CandidateImage) => ReactNode;
+
 /** The pictures drawn inside a card, after its lines; left out of the text the note marks count in. */
-function CardImages({ sequence, images }: { sequence: number | undefined; images: CandidateImage[] | undefined }) {
-  if (sequence === undefined || !images?.length) return null;
+function CardImages({ sequence, images, renderImage }: { sequence: number | undefined; images: CandidateImage[] | undefined; renderImage?: RenderImage }) {
+  if (!images?.length) return null;
+  if (renderImage) {
+    return (
+      <div data-notes-skip="" data-role="stimulus-images" className="mt-3 flex flex-col gap-3">
+        {images.map((im) => (
+          <Fragment key={im.slot}>{renderImage(im)}</Fragment>
+        ))}
+      </div>
+    );
+  }
+  if (sequence === undefined) return null;
   return (
     <div data-notes-skip="">
       <StimulusImages sequence={sequence} images={images} className="mt-3" />
@@ -38,7 +51,7 @@ function CardImages({ sequence, images }: { sequence: number | undefined; images
  * letter: its title alone heads it (the `###` is never shown).
  * `picker`: the choice of a matching row that names this card, drawn at its bottom (`rowCards`).
  */
-function AdCard({ card, index, sequence, images, picker }: { card: Card; index: number; sequence?: number; images?: CandidateImage[]; picker?: ReactNode }) {
+function AdCard({ card, index, sequence, images, renderImage, picker }: { card: Card; index: number; sequence?: number; images?: CandidateImage[]; renderImage?: RenderImage; picker?: ReactNode }) {
   const tone = AD_TONE_CLASSES[adTone(card.marker, index)];
   const plainTitle = card.heading.startsWith("###") ? card.title : (card.title ?? card.heading);
   return (
@@ -58,7 +71,7 @@ function AdCard({ card, index, sequence, images, picker }: { card: Card; index: 
           {line}
         </p>
       ))}
-      <CardImages sequence={sequence} images={images} />
+      <CardImages sequence={sequence} images={images} renderImage={renderImage} />
       {picker}
     </section>
   );
@@ -133,7 +146,7 @@ function CardPicker({
  * The worked example ("Beispiel"): a muted card on the page ground with a dashed edge and the word "Beispiel" (German,
  * it is exam content), so it never reads as a question to answer. Its solution is a line inside it.
  */
-function ExampleCard({ block, sequence, images }: { block: Example; sequence?: number; images?: CandidateImage[] }) {
+function ExampleCard({ block, sequence, images, renderImage }: { block: Example; sequence?: number; images?: CandidateImage[]; renderImage?: RenderImage }) {
   return (
     <section className="rounded-[22px] border-2 border-dashed border-line-strong bg-canvas p-5 text-ink-2 break-words" data-role="passage-example">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -145,7 +158,7 @@ function ExampleCard({ block, sequence, images }: { block: Example; sequence?: n
           {line}
         </p>
       ))}
-      <CardImages sequence={sequence} images={images} />
+      <CardImages sequence={sequence} images={images} renderImage={renderImage} />
     </section>
   );
 }
@@ -179,7 +192,8 @@ export type PassageMatch = {
  *
  * `images` with `sequence`: the text's pictures; those whose `card` names a
  * card's heading line are drawn inside that card, after its lines. The others
- * are the caller's to draw above the text (`imagesAboveText`).
+ * are the caller's to draw above the text (`imagesAboveText`). `renderImage` draws a card's picture instead of the
+ * candidate's image component (the panel, which has signed URLs and no exam sequence).
  */
 export function PassageBody({
   text,
@@ -187,12 +201,14 @@ export function PassageBody({
   match,
   images,
   sequence,
+  renderImage,
 }: {
   text: string;
   title: string;
   match?: PassageMatch;
   images?: CandidateImage[];
   sequence?: number;
+  renderImage?: RenderImage;
 }) {
   const ti = useT("examItems");
   const blocks = passageBlocks(text, title);
@@ -253,7 +269,7 @@ export function PassageBody({
     out.push(
       <div key={`cards-${key}`} className={cn("grid gap-4", twoColumns && "@min-[38rem]:grid-cols-2")}>
         {run.map((r) => (
-          <AdCard key={r.index} card={r.card} index={r.index} sequence={sequence} images={inBlock.get(r.at)} picker={cardPicker(r.at)} />
+          <AdCard key={r.index} card={r.card} index={r.index} sequence={sequence} images={inBlock.get(r.at)} renderImage={renderImage} picker={cardPicker(r.at)} />
         ))}
       </div>,
     );
@@ -266,7 +282,7 @@ export function PassageBody({
     }
     flush(i);
     if (b.kind === "example") {
-      out.push(<ExampleCard key={i} block={b} sequence={sequence} images={inBlock.get(i)} />);
+      out.push(<ExampleCard key={i} block={b} sequence={sequence} images={inBlock.get(i)} renderImage={renderImage} />);
       return;
     }
     const pieces = link?.pieces[i];
