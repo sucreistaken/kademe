@@ -8,6 +8,7 @@ import { candidateExamName } from "@/lib/exam/candidate-exam-name";
 import { isCourseForm, singleInviteForm } from "@/lib/exam/course/forms";
 import type { CourseForm, CourseKey } from "@/lib/exam/course/types";
 import type { BlueprintConfig } from "@/lib/exam/blueprint";
+import { PRESETS } from "@/lib/proctor/policy";
 import { teilSnapshot, type ResolvedTeilConfig } from "@/lib/exam/teil/config";
 import { teilPlacementSnapshot, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilInvitationName, teilNameLocale } from "@/lib/exam/teil/templates";
@@ -71,7 +72,17 @@ export type InviteInput = {
    * placement (teil/templates.ts), never together with `teil`; a placement claims no level.
    */
   teilPlacement?: ResolvedTeilPlacement;
+  /**
+   * A manager's own try-out ("Test sınavı", 2026-12-11): the invitation is marked as a test (`assessments.is_test`) and
+   * its copy of the exam runs with proctoring off (`testSnapshot`), whatever the exam's own policy says.
+   */
+  isTest?: boolean;
 };
+
+/** The exam copy a test invitation is written with: the exam as it is, proctoring off (no camera, microphone, screen share, fullscreen or recording). */
+export function testSnapshot(config: BlueprintConfig): BlueprintConfig {
+  return { ...config, proctoring: PRESETS.OFF };
+}
 
 export type InviteResult =
   /** `outboxId`: null for an invitation without an e-mail address (a nameless link), which has nothing to send. */
@@ -221,7 +232,8 @@ async function writeInvitation(
   input: InviteInput,
   w: { blueprint: Blueprint; snapshot: BlueprintConfig; storedName: string; claimedLevel: Cefr | null; auditExtra: Record<string, unknown> },
 ): Promise<Extract<InviteResult, { ok: true }>> {
-  const { blueprint, snapshot, claimedLevel } = w;
+  const { blueprint, claimedLevel } = w;
+  const snapshot = input.isTest ? testSnapshot(w.snapshot) : w.snapshot;
   // A template's default name is shown in the student's own language, as on the exam screen.
   const shownName = candidateExamName(w.storedName, input.locale);
   const linkId = randomUUID();
@@ -248,6 +260,7 @@ async function writeInvitation(
         solution: "LANGUAGE_EXAM",
         locale: input.locale,
         invitedBy: input.invitedBy,
+        isTest: input.isTest === true,
       })
       .returning();
     await tx.insert(examAssessments).values({
@@ -283,7 +296,7 @@ async function writeInvitation(
       action: "student.invite",
       subjectType: "assessment",
       subjectId: assessment.id,
-      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...(fullName ? {} : { nameless: true }), ...w.auditExtra },
+      meta: { blueprintId: blueprint.id, mode: blueprint.mode, claimedLevel, ...(fullName ? {} : { nameless: true }), ...(input.isTest ? { test: true } : {}), ...w.auditExtra },
     });
     return { assessmentId: assessment.id, candidateId: candidate.id };
   });

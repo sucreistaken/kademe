@@ -18,5 +18,19 @@
     "csvName": "İsimsiz link {n}",
     "failedRow": "Link {n}:",
     "nameless": "İsimsiz (link)"
+  },
+  "testExam": {
+    "button": "Test sınavı",
+    "hint": "Sınavı kendin denemek için gözetimsiz bir link",
+    "title": "Test sınavı",
+    "badge": "Test",
+    "examLead": "Denemek istediğin sınavı seç. Test linki gözetimsiz çalışır.",
+    "create": "Test linki oluştur",
+    "summary": "Test linki",
+    "summaryDetail": "Tek kişilik, gözetimsiz: kamera, mikrofon, ekran paylaşımı ve tam ekran yok. Sonuç öğrenci listesinin Test sekmesinde durur; sayımlara ve raporlara girmez.",
+    "doneTitle": "Test linki hazır",
+    "doneBody": "Linki hemen açıp sınavı kendin deneyebilirsin. Gözetim yok; sonuç öğrenci listesinin Test sekmesinde görünür.",
+    "open": "Testi aç",
+    "examMeta": "Tahmini {minutes} dk · {sections} bölüm · gözetimsiz"
   }
 }

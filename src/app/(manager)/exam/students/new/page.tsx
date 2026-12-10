@@ -131,7 +131,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   // The flow draws its own head (the flow's name and "Çık") and its steps' titles, as the hiring invite.
   return (
     <main className="mx-auto max-w-[1080px] px-page pt-6">
-      <StudentInviteWizard options={options} counts={counts} teilStock={teilLevelsStock(teilCounts)} teilPlacement={teilPlacement} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} />
+      <StudentInviteWizard options={options} counts={counts} teilStock={teilLevelsStock(teilCounts)} teilPlacement={teilPlacement} openEmails={openEmails} timeZone={ORG_TIMEZONE} nowIso={now.toISOString()} school={org?.name ?? ""} initialChoice={initialChoice} initialClaimed={initialClaimed} testMode={sp.test === "1"} />
     </main>
   );
 }

@@ -9,17 +9,18 @@ import type { StudentRow } from "@/server/panel";
  * course test, its course ("B1.1") and form; for a Teil exam, its level and modules
  * ("B2 Lesen Hören"). The page has no exam or date filter.
  */
-export const TABS = ["all", "review", "running", "final"] as const;
+export const TABS = ["all", "review", "running", "final", "test"] as const;
 export type Tab = (typeof TABS)[number];
 
-export const inTab = (r: Pick<StudentRow, "status">, tab: Tab) =>
-  tab === "all"
-    ? true
-    : tab === "review"
-      ? r.status === "AWAITING_REVIEW" || r.status === "AWAITING_GRADING"
-      : tab === "running"
-        ? r.status === "IN_EXAM" || r.status === "NOT_STARTED"
-        : r.status === "FINAL" || r.status === "RELEASED";
+/** The manager's own test links (`isTest`) live on the "test" tab only; every other tab is students. */
+export function inTab(r: Pick<StudentRow, "status"> & { isTest?: boolean }, tab: Tab): boolean {
+  if (tab === "test") return r.isTest === true;
+  if (r.isTest === true) return false;
+  if (tab === "all") return true;
+  if (tab === "review") return r.status === "AWAITING_REVIEW" || r.status === "AWAITING_GRADING";
+  if (tab === "running") return r.status === "IN_EXAM" || r.status === "NOT_STARTED";
+  return r.status === "FINAL" || r.status === "RELEASED";
+}
 
 export const parseTab = (value: string | null | undefined): Tab => ((TABS as readonly string[]).includes(value ?? "") ? (value as Tab) : "all");
 
@@ -27,7 +28,7 @@ export const parseTab = (value: string | null | undefined): Tab => ((TABS as rea
  * `nameless`: the label a nameless link shows until its student types a name ("İsimsiz (link)"), so searching for it
  * finds those rows, and a missing name never reads as the word "null".
  */
-export function filterStudents<T extends Pick<StudentRow, "status" | "name" | "email"> & { course?: StudentRow["course"]; teil?: StudentRow["teil"] }>(
+export function filterStudents<T extends Pick<StudentRow, "status" | "name" | "email"> & { isTest?: boolean; course?: StudentRow["course"]; teil?: StudentRow["teil"] }>(
   all: readonly T[],
   tab: Tab,
   query: string,

@@ -239,6 +239,9 @@ export function studentsTsv(students: readonly InvitedStudent[], headers: readon
 export const INVITE_STEPS = ["list", "exam", "review", "language", "window"] as const;
 export type InviteStep = (typeof INVITE_STEPS)[number];
 export const INVITE_PATH = ["list", "exam", "review"] as const;
+/** "Test sınavı" (2026-12-11): the same wizard without the list step, the window or any proctoring choice. */
+export const TEST_STEPS = ["exam", "review", "language"] as const satisfies readonly InviteStep[];
+export const TEST_PATH = ["exam", "review"] as const satisfies readonly InviteStep[];
 
 /** The first step that is not ready, so the address never runs ahead of a missing decision (W3). */
 export function inviteFirstInvalid(input: { listReady: boolean; examReady: boolean }): InviteStep | null {

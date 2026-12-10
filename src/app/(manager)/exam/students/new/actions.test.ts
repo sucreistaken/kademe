@@ -768,6 +768,21 @@ describe("inviteStudentsAction: nameless links (owner request 2026-12-07)", () =
     expect(r).toMatchObject({ ok: true, created: [{ line: 1, nameless: true }, { line: 2, nameless: true }], failed: [] });
   });
 
+  it("a test link (the manager's own try-out) is one named invitation marked as a test, whatever the list or count says", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    const r = await inviteStudentsAction(input({ test: true, text: "Ali Veli, ali@x.de", links: 5 }));
+    expect(state.invited).toHaveLength(1);
+    expect(state.invited[0]).toMatchObject({ fullName: expect.stringMatching(/^Test \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/), email: "", isTest: true });
+    expect(r).toMatchObject({ ok: true, created: [{ line: 1, email: "" }] });
+    if (r.ok) expect(r.created[0]).not.toHaveProperty("nameless");
+  });
+
+  it("an ordinary invitation is never marked as a test", async () => {
+    state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
+    await inviteStudentsAction(input({ links: 1, test: false }));
+    expect(state.invited[0]).not.toHaveProperty("isTest");
+  });
+
   it("a link that fails is reported by its number; the others stand", async () => {
     state.ensureResult = { ok: true, blueprint: published("placement"), created: false };
     state.invite = () => (state.invited.length === 2 ? { ok: false, code: "NOT_PUBLISHED" } : { ok: true, url: `http://localhost:3100/a/ok-${state.invited.length}`, expiresAt: new Date(expires) });

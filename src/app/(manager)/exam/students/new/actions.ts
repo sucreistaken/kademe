@@ -27,7 +27,9 @@ import { sendOutboxAfterResponse, type OutboxSend } from "@/server/mail";
 import { requireUser } from "@/server/session";
 import { teilStockCounts } from "@/server/teil-sets";
 import { ensureTemplateBlueprint } from "@/server/template-blueprint";
+import { ORG_TIMEZONE } from "@/lib/org-timezone";
 import { PLACEMENT_TEMPLATE_KEY } from "./placement-plan";
+import { testRow } from "./test-link";
 import { claimFor, linkCount, listWait, MAX_LIST_TEXT, namelessRows, parseStudentRows, type StudentRow } from "./rows";
 import { cleanTeilRequest, teilLevelPlans, teilRowLevel, teilTargetOf, type TeilInviteRequest, type TeilTarget } from "./teil-plan";
 
@@ -64,6 +66,12 @@ export type InviteStudentsInput = {
    * while TEIL_PLACEMENT is on; otherwise this is ignored and the placement runs as before.
    */
   placementPreferOld?: boolean | null;
+  /**
+   * "Test sınavı" (2026-12-11): the manager's own try-out. One link named "Test <day time>" in place of the list, the
+   * exam copy runs with proctoring off, and the invitation is marked as a test (`assessments.is_test`). Only `true`
+   * counts; `text` and `links` are ignored.
+   */
+  test?: boolean | null;
 };
 
 /** TEIL_STOCK: a Teil row whose level has no stocked exam and no previous one (the C1 Abschlusstest). */
@@ -114,6 +122,7 @@ async function teilPlacementFor(orgId: string, preferOld: unknown): Promise<Reso
  * lower-case name, as in the wizard's preview). Null when nothing can be invited; the wizard showed the same reason.
  */
 async function inviteRows(input: InviteStudentsInput): Promise<StudentRow[] | null> {
+  if (input?.test === true) return [testRow(new Date(), ORG_TIMEZONE)];
   if (input?.links !== undefined && input?.links !== null) {
     const n = linkCount(input.links);
     return n ? namelessRows(n) : null;
@@ -124,7 +133,7 @@ async function inviteRows(input: InviteStudentsInput): Promise<StudentRow[] | nu
 }
 
 /** A nameless link's row: a list row always has an e-mail. Its invitation stores no name and no e-mail (null, not ""). */
-const isNamelessRow = (row: Pick<StudentRow, "email">) => row.email.trim() === "";
+const isNamelessRow = (row: Pick<StudentRow, "email" | "fullName">) => row.email.trim() === "" && row.fullName.trim() === "";
 const nameOf = (row: StudentRow) => row.fullName.replace(/\s+/g, " ").trim();
 const nameless = (row: StudentRow) => (isNamelessRow(row) ? { nameless: true as const } : {});
 /** What createInvitation stores for a row: its name and e-mail, or nothing for a nameless link. */
@@ -173,7 +182,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   if (choice.kind === "template") {
     const teil = cleanTeilRequest(input.teil);
     const target = teil ? teilTargetOf(choice.key, teil) : null;
-    if (target && teil) return inviteTeil({ user, rows, target, teil, batch, locale, window, shift: input.shift, courseForm: input.courseForm });
+    if (target && teil) return inviteTeil({ user, rows, target, teil, batch, locale, window, shift: input.shift, courseForm: input.courseForm, isTest: input.test === true });
     // The Teil exams are reached only through a Teil request.
     if (isTeilTemplateKey(choice.key)) return { ok: false, code: "EXAM" };
   }
@@ -193,6 +202,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
     if (!bp || bp.orgId !== user.orgId || bp.status !== "PUBLISHED") return { ok: false, code: "EXAM" };
   }
   const exam = bp;
+  const isTest = input.test === true;
   const claims = rows.map((r) => claimFor(r, exam.mode, batch));
   if (exam.mode === "LEVEL_VERIFICATION" && claims.some((c) => !c)) return { ok: false, code: "CLAIM_REQUIRED" };
   // The difficulty the manager chose for this list; only verification exams take one.
@@ -215,7 +225,7 @@ export async function inviteStudentsAction(input: InviteStudentsInput): Promise<
   for (const [i, row] of rows.entries()) {
     const fullName = nameOf(row);
     try {
-      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, ...person(row), claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(forms ? { courseForm: forms[i] } : {}), ...(teilPlacement ? { teilPlacement } : {}) });
+      const r = await createInvitation({ orgId: user.orgId, blueprintId: exam.id, ...person(row), claimedLevel: claims[i], locale, invitedBy: user.id, notBefore: window.notBefore, expiresAt: window.expiresAt, difficultyOffset: shift, ...(isTest ? { isTest } : {}), ...(forms ? { courseForm: forms[i] } : {}), ...(teilPlacement ? { teilPlacement } : {}) });
       if (r.ok && r.outboxId) mail.push({ id: r.outboxId, assessmentId: r.assessmentId, link: r.url });
       if (r.ok) created.push({ line: row.line, fullName, email: row.email, url: r.url, expiresAt: r.expiresAt.toISOString(), notBefore: r.notBefore?.toISOString() ?? null, ...(r.courseForm ? { form: r.courseForm } : {}), ...(placementMinutes ? { minutes: placementMinutes } : {}), ...nameless(row) });
       else failed.push({ line: row.line, fullName, email: row.email, code: r.code, ...nameless(row) });
@@ -250,6 +260,7 @@ async function inviteTeil(a: {
   window: { notBefore: Date | null; expiresAt: Date };
   shift: InviteStudentsInput["shift"];
   courseForm: unknown;
+  isTest: boolean;
 }): Promise<InviteStudentsResult> {
   const { user, rows, target } = a;
   const levels = rows.map((r) => teilRowLevel(target, claimFor(r, "LEVEL_VERIFICATION", a.batch)));
@@ -290,7 +301,7 @@ async function inviteTeil(a: {
   const created: Created = [];
   const failed: Failed = [];
   const mail: OutboxSend[] = [];
-  const common = { orgId: user.orgId, locale: a.locale, invitedBy: user.id, notBefore: a.window.notBefore, expiresAt: a.window.expiresAt };
+  const common = { orgId: user.orgId, locale: a.locale, invitedBy: user.id, notBefore: a.window.notBefore, expiresAt: a.window.expiresAt, ...(a.isTest ? { isTest: true } : {}) };
   for (const [i, row] of rows.entries()) {
     const fullName = nameOf(row);
     const route = routeOf(i);

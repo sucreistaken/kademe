@@ -63,6 +63,8 @@ export type StudentRow = {
   outcome: "PASS" | "FAIL" | "INCONCLUSIVE" | null;
   integrity: "CLEAR" | "REVIEW" | "ATTENTION" | "NONE" | "PENDING";
   invitedAt: Date;
+  /** The manager's own try-out ("Test sınavı"): proctoring off; listed on its own tab, never in the other tabs, Today or the download. */
+  isTest: boolean;
   completedAt: Date | null;
   expiresAt: Date | null;
   linkId: string | null;
@@ -76,7 +78,12 @@ export type StudentRow = {
   teil: StudentTeil | null;
 };
 
-export async function listStudents(orgId: string): Promise<StudentRow[]> {
+/**
+ * Every exam invitation of the school, newest first. The manager's own test links are left out unless `withTests`:
+ * only the student list asks for them (to show them on their own tab), so Today, the download and the invite wizard
+ * never count a try-out as a student.
+ */
+export async function listStudents(orgId: string, opts: { withTests?: boolean } = {}): Promise<StudentRow[]> {
   const rows = await db
     .select({
       assessment: assessments,
@@ -91,7 +98,7 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
     .leftJoin(attempts, eq(attempts.assessmentId, assessments.id))
     .leftJoin(examResults, eq(examResults.attemptId, attempts.id))
     // Exam readers only: a hiring invitation has no exam terms (the inner join already excludes it).
-    .where(and(eq(assessments.orgId, orgId), eq(assessments.solution, "LANGUAGE_EXAM"), sql`${candidates.deletedAt} is null`))
+    .where(and(eq(assessments.orgId, orgId), eq(assessments.solution, "LANGUAGE_EXAM"), sql`${candidates.deletedAt} is null`, opts.withTests ? undefined : eq(assessments.isTest, false)))
     .orderBy(desc(assessments.createdAt));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.assessment.id);
@@ -148,6 +155,7 @@ export async function listStudents(orgId: string): Promise<StudentRow[]> {
       outcome: teil ? teil.outcome : course ? null : final ? (result?.finalOutcome ?? null) : (result?.computed?.verification?.outcome ?? null),
       integrity,
       invitedAt: assessment.createdAt,
+      isTest: assessment.isTest,
       completedAt: attempt?.completedAt ?? null,
       expiresAt: link?.expiresAt ?? null,
       linkId: link && link.status === "NOT_STARTED" ? link.id : null,

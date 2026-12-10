@@ -21,6 +21,8 @@ export async function expiringLinks(orgId: string) {
       and(
         eq(assessments.orgId, orgId),
         eq(assessments.solution, "LANGUAGE_EXAM"),
+        // A manager's own test link is not a student's lapsing invitation.
+        eq(assessments.isTest, false),
         eq(assessmentLinks.status, "NOT_STARTED"),
         lt(assessmentLinks.expiresAt, soon),
         gt(assessmentLinks.expiresAt, new Date()),

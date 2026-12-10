@@ -26,7 +26,7 @@ export default async function ExamsPage() {
     .select({ id: examAssessments.blueprintId, n: sql<number>`count(*)::int` })
     .from(examAssessments)
     .innerJoin(assessments, eq(assessments.id, examAssessments.assessmentId))
-    .where(eq(assessments.orgId, user.orgId))
+    .where(and(eq(assessments.orgId, user.orgId), eq(assessments.isTest, false)))
     .groupBy(examAssessments.blueprintId);
   const rows = list.map((b) => ({ b, uses: counts.find((c) => c.id === b.id)?.n ?? 0 }));
   return (

@@ -30,7 +30,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const t = managerT(locale);
   const sp = await searchParams;
   const tab = parseTab(sp.tab);
-  const [all, briefs] = await Promise.all([listStudents(user.orgId), loadIntegrityBriefs(user.orgId)]);
+  const [all, briefs] = await Promise.all([listStudents(user.orgId, { withTests: true }), loadIntegrityBriefs(user.orgId)]);
   const canExport = can(user, "data:export");
   const canInvite = can(user, "student:invite");
   // Only the not-started rows' message needs the school and the exam length.
@@ -40,11 +40,16 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const nameless = t("linkInvite.nameless");
   const rows = filterStudents(all, tab, q, locale, nameless);
   const exportHref = `/exam/students/export?tab=${tab}${q ? `&q=${encodeURIComponent(sp.q ?? "")}` : ""}`;
+  // The manager's own test links sit on a tab of their own, shown once there is one; the other tabs and the counts are students only.
+  const testCount = all.filter((r) => r.isTest).length;
+  const tabs = TABS.filter((k) => k !== "test" || testCount > 0 || tab === "test");
+  const studentCount = all.length - testCount;
   const tabLabel: Record<Tab, string> = {
     all: t("students.tabAll"),
     review: t("students.tabReview"),
     running: t("students.tabRunning"),
     final: t("students.tabFinal"),
+    test: t("students.tabTest"),
   };
 
   return (
@@ -62,9 +67,16 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 </Button>
               ) : null}
               {canInvite ? (
-                <Button asChild variant="primary">
-                  <Link href="/exam/students/new">{t("today.invite")}</Link>
-                </Button>
+                <>
+                  <Button asChild variant="secondary">
+                    <Link href="/exam/students/new?test=1" title={t("testExam.hint")}>
+                      {t("testExam.button")}
+                    </Link>
+                  </Button>
+                  <Button asChild variant="primary">
+                    <Link href="/exam/students/new">{t("today.invite")}</Link>
+                  </Button>
+                </>
               ) : null}
             </div>
           ) : undefined
@@ -72,7 +84,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <nav className="flex gap-1">
-          {TABS.map((k) => (
+          {tabs.map((k) => (
             <Link
               key={k}
               href={`/exam/students?tab=${k}${q ? `&q=${encodeURIComponent(sp.q ?? "")}` : ""}`}
@@ -96,7 +108,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         </form>
       </div>
 
-      {all.length === 0 ? (
+      {studentCount === 0 && tab !== "test" ? (
         <Card className="mt-6 px-6 py-10 text-center">
           <p className="text-[15px] font-medium text-ink">{t("students.empty")}</p>
           <p className="mt-1 text-[13.5px] text-muted">{t("students.emptyHint")}</p>
@@ -144,7 +156,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   <td className="px-5 py-3">
                     <Link href={`/exam/students/${r.assessmentId}`} className="block">
                       {/* A nameless link reads "İsimsiz (link)" until its student types a name on the first page. */}
-                      <span className={cn("block text-[14px] font-semibold", r.name ? "text-ink" : "text-muted")}>{shownStudentName(r.name, nameless)}</span>
+                      <span className={cn("block text-[14px] font-semibold", r.name ? "text-ink" : "text-muted")}>
+                        {shownStudentName(r.name, nameless)}
+                        {r.isTest ? <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 align-[1px] text-[11.5px] font-medium text-muted">{t("testExam.badge")}</span> : null}
+                      </span>
                       <span className="text-[12.5px] text-muted">{r.email}</span>
                     </Link>
                   </td>

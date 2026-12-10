@@ -81,6 +81,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     ) : (
       <InviteUnavailable label={t("today.inviteMenu")} reason={t("today.noInvitePermission")} variant={variant} />
     );
+  // "Test sınavı" (2026-12-11): the manager's own try-out link, next to the invite in the header, for whoever may invite exam students.
+  const testButton = can(user, "student:invite") ? (
+    <Button asChild variant="secondary" title={t("testExam.hint")}>
+      <Link href="/exam/students/new?test=1">{t("testExam.button")}</Link>
+    </Button>
+  ) : null;
   const waitedText = (item: TodayItem) => {
     const days = daysWaiting(item.sortAt, now);
     return days === null ? null : t("today.waited", { days });
@@ -102,7 +108,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <PanelHeader
         title={t("today.title")}
         meta={[t("today.summary", { count: summary.count }), summary.oldest ? t("today.oldest", { date: shortDateTime(summary.oldest, locale) }) : null, t("today.aiNote", { count: summary.ai })].filter(Boolean).join(" ")}
-        primary={emphasis === "empty" ? undefined : inviteButton(emphasis === "outline" ? "secondary" : "primary")}
+        primary={
+          emphasis === "empty" ? undefined : (
+            <div className="flex items-center gap-2">
+              {testButton}
+              {inviteButton(emphasis === "outline" ? "secondary" : "primary")}
+            </div>
+          )
+        }
       />
 
       {showEmpty ? (

@@ -18,5 +18,19 @@
     "csvName": "Unnamed link {n}",
     "failedRow": "Link {n}:",
     "nameless": "Unnamed (link)"
+  },
+  "testExam": {
+    "button": "Test exam",
+    "hint": "An unproctored link to try the exam yourself",
+    "title": "Test exam",
+    "badge": "Test",
+    "examLead": "Choose the exam you want to try. The test link runs without proctoring.",
+    "create": "Create test link",
+    "summary": "Test link",
+    "summaryDetail": "One person, no proctoring: no camera, microphone, screen sharing or fullscreen. The result stays on the Test tab of the student list and is left out of counts and reports.",
+    "doneTitle": "The test link is ready",
+    "doneBody": "Open the link now to try the exam yourself. There is no proctoring; the result shows on the Test tab of the student list.",
+    "open": "Open the test",
+    "examMeta": "About {minutes} min · {sections} sections · no proctoring"
   }
 }

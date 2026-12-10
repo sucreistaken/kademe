@@ -17,6 +17,8 @@ import {
   examWait,
   INVITE_PATH,
   INVITE_STEPS,
+  TEST_PATH,
+  TEST_STEPS,
   inviteFirstInvalid,
   linkCount,
   listWait,
@@ -158,6 +160,7 @@ export function StudentInviteWizard({
   initialChoice,
   initialClaimed,
   initialListMode = "links",
+  testMode = false,
 }: {
   options: ExamOption[];
   counts: BankCount[];
@@ -180,6 +183,11 @@ export function StudentInviteWizard({
   initialClaimed?: Cefr;
   /** Who the first step starts on: nameless links (the default, the owner's "bir şey yazmadan da") or the named list. */
   initialListMode?: InviteListMode;
+  /**
+   * "Test sınavı" (2026-12-11, `?test=1`): the manager's own try-out. One link, no list step, no window; the exam is
+   * chosen as always, the server names the link and runs it without proctoring (`test` on the action).
+   */
+  testMode?: boolean;
 }) {
   const t = useMT("examWizard");
   const sec = useMT("sectionName");
@@ -190,6 +198,8 @@ export function StudentInviteWizard({
   const cw = useMT("courseInvite");
   const ti = useMT("teilInvite");
   const li = useMT("linkInvite");
+  const tx = useMT("testExam");
+  const path = testMode ? TEST_PATH : INVITE_PATH;
   const placementLine = usePlacementLine();
   const uiLocale = useLocale() === "tr" ? "tr" : "en";
   const own = options.filter((o) => o.group === "own");
@@ -268,7 +278,7 @@ export function StudentInviteWizard({
   const courseFormShown = isCourse && choice !== TEIL_FINAL_CHOICE && anyOld;
   const examReason = examWait({ mode: exam?.mode ?? null, rows, batch, courseKind });
   const teilReason = unservable.length ? ti("waitStock", { levels: unservable.join(", ") }) : null;
-  const nav = useFlowStep({ steps: INVITE_STEPS, firstInvalid: inviteFirstInvalid({ listReady: !listWaitText, examReady: !examReason && !teilReason }), mode: "hash" });
+  const nav = useFlowStep({ steps: (testMode ? TEST_STEPS : INVITE_STEPS) as readonly InviteStep[], firstInvalid: inviteFirstInvalid({ listReady: testMode || !listWaitText, examReady: !examReason && !teilReason }), mode: "hash" });
   const step = nav.step;
   // A verification exam is checked for each claim on the list that keeps the previous exam; a template's first use for every claim (it is published here).
   const claims =
@@ -331,7 +341,7 @@ export function StudentInviteWizard({
       nav.go("review");
       return;
     }
-    nav.go(INVITE_PATH[Math.min(INVITE_PATH.length - 1, INVITE_PATH.indexOf(from as (typeof INVITE_PATH)[number]) + 1)]);
+    nav.go(path[Math.min(path.length - 1, (path as readonly InviteStep[]).indexOf(from) + 1)]);
   }
   const change = (to: InviteStep) => () => {
     setFromSummary(true);
@@ -357,6 +367,8 @@ export function StudentInviteWizard({
           ...(teilRequest ? { teil: teilRequest } : {}),
           // The placement's choice, only where it was offered; the server routes the placement again on its own count.
           ...(placementOffered ? { placementPreferOld } : {}),
+          // The manager's own try-out: the server names the link and runs it without proctoring.
+          ...(testMode ? { test: true } : {}),
         });
         if (r.ok) setDone(r);
         else {
@@ -377,7 +389,7 @@ export function StudentInviteWizard({
     setCountText("1");
     setRefusal(null);
     setReturned(true);
-    nav.go("list");
+    nav.go(testMode ? "exam" : "list");
   }
 
   if (done) {
@@ -421,9 +433,9 @@ export function StudentInviteWizard({
         width={760}
         illustration="inviteReady"
         illustrationSize="spot"
-        title={linksDone ? li("doneTitle", { count: done.created.length }) : t("inviteDoneTitle", { count: done.created.length })}
+        title={testMode ? tx("doneTitle") : linksDone ? li("doneTitle", { count: done.created.length }) : t("inviteDoneTitle", { count: done.created.length })}
         titleRef={doneHeading}
-        lead={<p>{linksDone ? li("doneBody") : inv("doneBody")}</p>}
+        lead={<p>{testMode ? tx("doneBody") : linksDone ? li("doneBody") : inv("doneBody")}</p>}
       >
         <div className="space-y-5">
           <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
@@ -484,9 +496,17 @@ export function StudentInviteWizard({
                       <Button size="sm" variant="secondary" aria-label={`${t("copyLink")}: ${title}`} onClick={() => copy(id, s.url, id)}>
                         {copied === id ? t("copied") : t("copyLink")}
                       </Button>
-                      <Button size="sm" variant="secondary" aria-label={w("copyMessageFor", { name: title })} onClick={() => copy(`${id}-message`, inviteMessage(messageInputs[i]))}>
-                        {copied === `${id}-message` ? w("messageCopied") : w("copyMessage")}
-                      </Button>
+                      {testMode ? (
+                        <Button asChild size="sm" variant="primary">
+                          <a href={s.url} target="_blank" rel="noreferrer">
+                            {tx("open")}
+                          </a>
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="secondary" aria-label={w("copyMessageFor", { name: title })} onClick={() => copy(`${id}-message`, inviteMessage(messageInputs[i]))}>
+                          {copied === `${id}-message` ? w("messageCopied") : w("copyMessage")}
+                        </Button>
+                      )}
                     </li>
                   );
                 })}
@@ -533,7 +553,9 @@ export function StudentInviteWizard({
   const examMeta = (o: ExamOption) =>
     o.course
       ? cw("examMeta", { points: o.course.points, minutes: o.minutes })
-      : o.config
+      : o.config && testMode
+        ? tx("examMeta", { minutes: o.minutes, sections: o.sections })
+        : o.config
         ? inv("examMeta", { minutes: o.minutes, sections: o.sections, preset: inv(`preset${o.config.proctoring.preset}`) })
         : "";
   // The placement card, while the switch is on, names its route instead: Teil sets and their minutes, or the previous test and why.
@@ -826,7 +848,7 @@ export function StudentInviteWizard({
     exam: {
       id: "exam",
       title: t("inviteExamTitle"),
-      lead: <p>{t("inviteExamLead")}</p>,
+      lead: <p>{testMode ? tx("examLead") : t("inviteExamLead")}</p>,
       layout: "single",
       mascot: "think",
       primary: { kind: "button", id: "invite-next", label: primaryLabel, waitReason: examReason ? t(`inviteWait${examReason}`) : teilReason, onClick: () => next("exam") },
@@ -848,7 +870,7 @@ export function StudentInviteWizard({
       primary: {
         kind: "button",
         id: "invite-create",
-        label: byLinks ? li("create", { count: rows.length }) : t("inviteCreate", { count: rows.length }),
+        label: testMode ? tx("create") : byLinks ? li("create", { count: rows.length }) : t("inviteCreate", { count: rows.length }),
         busy: pending,
         busyLabel: t("inviteCreating"),
         waitReason: listWaitText ?? (examReason ? t(`inviteWait${examReason}`) : teilReason ? teilReason : missing ? t("inviteWaitCOVERAGE") : windowReason),
@@ -862,15 +884,17 @@ export function StudentInviteWizard({
               {
                 id: "list",
                 label: t("inviteRowStudents"),
-                value: <span className="tnum">{byLinks ? li("summary", { count: rows.length }) : t("inviteReady", { count: rows.length })}</span>,
-                detail: byLinks
+                value: <span className="tnum">{testMode ? tx("summary") : byLinks ? li("summary", { count: rows.length }) : t("inviteReady", { count: rows.length })}</span>,
+                detail: testMode
+                  ? tx("summaryDetail")
+                  : byLinks
                   ? li("summaryDetail")
                   : rows
                       .slice(0, 3)
                       .map((r) => r.fullName)
                       .join(", ")
                       .concat(rows.length > 3 ? ` +${rows.length - 3}` : ""),
-                edit: { onClick: change("list") },
+                edit: testMode ? null : { onClick: change("list") },
               },
               { id: "exam", label: t("inviteRowExam"), value: exam?.name ?? "", detail: exam && !teilOn ? examLine(exam) : null, edit: { onClick: change("exam") } },
               ...(exam?.mode === "LEVEL_VERIFICATION"
@@ -880,7 +904,7 @@ export function StudentInviteWizard({
               ...(shiftScope?.applies ? [{ id: "shift", label: t("inviteShift"), value: shiftLabel(effectiveShift), edit: { onClick: change("exam") } }] : []),
               ...(courseFormShown ? [{ id: "form", label: cw("formRow"), value: formLabel(courseForm), edit: { onClick: change("exam") } }] : []),
               { id: "language", label: inv("language"), value: <span lang={locale}>{CANDIDATE_LANGUAGE_NAME[locale]}</span>, edit: { onClick: change("language") } },
-              {
+              ...(testMode ? [] : [{
                 id: "opens",
                 label: w("rowOpens"),
                 value: <span className="tnum">{windowCheck.ok ? (windowCheck.notBefore ? messageDateTime(windowCheck.notBefore, uiLocale, timeZone) : w("opensNow")) : startMode === "later" ? "" : w("opensNow")}</span>,
@@ -892,15 +916,17 @@ export function StudentInviteWizard({
                 value: <span className="tnum">{windowCheck.ok ? messageDateTime(windowCheck.expiresAt, uiLocale, timeZone) : ""}</span>,
                 detail: windowReason,
                 edit: { onClick: change("window") },
-              },
+              }]),
             ]}
             changeLabel={flow("change")}
             changedLabel={flow("changed")}
           />
-          <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
-            <Info className="mt-0.5 size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
-            <p className="text-[14px] leading-[22px] text-ink-2">{t("inviteNoMail")}</p>
-          </div>
+          {testMode ? null : (
+            <div className="flex gap-3 rounded-[14px] border border-line bg-canvas px-4 py-3.5">
+              <Info className="mt-0.5 size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
+              <p className="text-[14px] leading-[22px] text-ink-2">{t("inviteNoMail")}</p>
+            </div>
+          )}
           {repeated.length ? <p className="text-[14px] leading-[22px] text-ink">{t("inviteRepeated", { count: repeated.length, list: repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ` +${repeated.length - 3}` : "") })}</p> : null}
         </div>
       ),
@@ -1021,11 +1047,11 @@ export function StudentInviteWizard({
 
   return (
     <GuidedFlow
-      kicker={inv("title")}
+      kicker={testMode ? tx("title") : inv("title")}
       step={screens[step]}
-      journey={flowJourney(INVITE_PATH, step === "language" || step === "window" ? "review" : step, "review")}
+      journey={flowJourney(path, step === "language" || step === "window" ? "review" : step, "review")}
       back={
-        step === "list"
+        step === "list" || (testMode && step === "exam")
           ? { label: flow("back"), href: "/exam/students" }
           : step === "language" || step === "window" || fromSummary
             ? {

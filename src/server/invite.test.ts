@@ -121,6 +121,23 @@ describe("createInvitation", () => {
     expect(state.inserts.find((i) => i.table === "auditLogs")!.values.meta).toMatchObject({ nameless: true });
   });
 
+  it("a test link is marked as a test, runs with proctoring off and keeps the name it was given", async () => {
+    state.selects = [[{ ...blueprint, config: { proctoring: { preset: "STRICT", camera: true } } }]];
+    const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Test 2026-12-11 14:32", email: null, claimedLevel: null, locale: "tr", invitedBy: "u1", isTest: true });
+    expect(r).toMatchObject({ ok: true, outboxId: null });
+    expect(state.inserts.find((i) => i.table === "assessments")!.values).toMatchObject({ isTest: true });
+    expect(state.inserts.find((i) => i.table === "examAssessments")!.values.blueprintSnapshot).toMatchObject({ proctoring: { preset: "OFF", camera: false, screenShare: false, fullscreen: false } });
+    expect(state.inserts[0].values).toMatchObject({ fullName: "Test 2026-12-11 14:32", email: null });
+    expect(state.inserts.find((i) => i.table === "auditLogs")!.values.meta).toMatchObject({ test: true });
+  });
+
+  it("an ordinary invitation is not a test and keeps the exam's own proctoring", async () => {
+    state.selects = [[{ ...blueprint, config: { proctoring: { preset: "STRICT" } } }]];
+    await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: "Ayşe Yılmaz", email: "ayse@ornek.com", claimedLevel: null, locale: "tr", invitedBy: "u1" });
+    expect(state.inserts.find((i) => i.table === "assessments")!.values).toMatchObject({ isTest: false });
+    expect(state.inserts.find((i) => i.table === "examAssessments")!.values.blueprintSnapshot).toMatchObject({ proctoring: { preset: "STRICT" } });
+  });
+
   it("a named invitation keeps its outbox row and no nameless mark", async () => {
     state.selects = [[blueprint]];
     const r = await createInvitation({ orgId: "o1", blueprintId: "bp1", fullName: " Ayşe Yılmaz ", email: " ayse@ornek.com ", claimedLevel: null, locale: "tr", invitedBy: "u1" });

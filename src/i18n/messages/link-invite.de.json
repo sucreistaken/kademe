@@ -18,5 +18,19 @@
     "csvName": "Link ohne Namen {n}",
     "failedRow": "Link {n}:",
     "nameless": "Ohne Namen (Link)"
+  },
+  "testExam": {
+    "button": "Testprüfung",
+    "hint": "Ein Link ohne Überwachung, um die Prüfung selbst auszuprobieren",
+    "title": "Testprüfung",
+    "badge": "Test",
+    "examLead": "Wählen Sie die Prüfung, die Sie ausprobieren möchten. Der Testlink läuft ohne Überwachung.",
+    "create": "Testlink erstellen",
+    "summary": "Testlink",
+    "summaryDetail": "Für eine Person, ohne Überwachung: keine Kamera, kein Mikrofon, keine Bildschirmfreigabe und kein Vollbild. Das Ergebnis bleibt im Tab Test der Lernendenliste und fließt nicht in Zahlen und Berichte ein.",
+    "doneTitle": "Der Testlink ist bereit",
+    "doneBody": "Öffnen Sie den Link jetzt, um die Prüfung selbst auszuprobieren. Es gibt keine Überwachung; das Ergebnis erscheint im Tab Test der Lernendenliste.",
+    "open": "Test öffnen",
+    "examMeta": "Etwa {minutes} Min. · {sections, plural, one {# Abschnitt} other {# Abschnitte}} · ohne Aufsicht"
   }
 }

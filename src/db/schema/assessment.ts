@@ -78,6 +78,11 @@ export const assessments = pgTable(
     invitedBy: uuid("invited_by").references(() => users.id, {
       onDelete: "set null",
     }),
+    /**
+     * A manager's own try-out of an exam (the panel's "Test sınavı", 2026-12-11): proctoring off, listed apart in the
+     * student list, left out of Today, the exam counts, the download and the expiring-link list.
+     */
+    isTest: boolean("is_test").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
