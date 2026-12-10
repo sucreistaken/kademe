@@ -20,6 +20,7 @@ vi.mock("@/components/candidate/proctor/ProctorProvider", () => ({
 }));
 
 import { ReadyRules } from "./ReadyRules";
+import type { ReadyTick } from "./check-steps";
 import { SystemCheck } from "./SystemCheck";
 
 const Provider = NextIntlClientProvider as unknown as (props: { locale: string; messages: unknown; timeZone: string; children?: unknown }) => unknown;
@@ -28,60 +29,67 @@ function inLocale(locale: CandidateLocale, node: ReturnType<typeof createElement
   return renderToStaticMarkup(createElement(Provider as never, { locale, messages: messagesFor(locale), timeZone: "Europe/Istanbul" } as never, node));
 }
 
-const rules = (locale: CandidateLocale, preset: "STRICT" | "STANDARD" | "OFF", accepted = false) =>
-  inLocale(locale, createElement(ReadyRules, { policy: policyFromPreset(preset), accepted, onChange: () => undefined }));
+const rules = (locale: CandidateLocale, preset: "STRICT" | "STANDARD" | "OFF", ticked: ReadyTick[] = []) =>
+  inLocale(locale, createElement(ReadyRules, { policy: policyFromPreset(preset), ticked: new Set(ticked), onToggle: () => undefined }));
 
 describe("the last screen's checklist card", () => {
   const tr = messagesFor("tr").examCheck;
+  const ticks = [tr.readyTickPhone, tr.readyTickAlone, tr.readyTickApps, tr.readyTickCamera, tr.readyRecCameraAudioScreen];
 
-  it("leads with a 20px bold title, then the yellow callout with the two rules that matter most", () => {
+  it("leads with a 20px bold title, then one box per rule, then the plain rules", () => {
     const html = rules("tr", "STRICT");
     expect(html).toMatch(new RegExp(`<h2 id="ready-rules-title" class="[^"]*text-\\[20px\\][^"]*font-extrabold[^"]*">${tr.readyCardTitle}</h2>`));
-    const callout = html.match(/<ul data-ready-callout="true" class="([^"]*)">(.*?)<\/ul>/);
-    expect(callout?.[1]).toContain("bg-yellow-soft");
-    expect(callout?.[2]).toContain(tr.readyCloseApps);
-    expect(callout?.[2]).toContain(tr.readyRecCameraAudioScreen);
-    // The plain rules sit outside the callout, after it.
-    for (const rule of [tr.ruleFullscreen, tr.ruleOneScreen, tr.ruleTab]) {
-      expect(callout?.[2]).not.toContain(rule);
-      expect(html).toContain(rule);
+    const list = html.match(/<ul data-ready-ticks="true" class="[^"]*">(.*?)<\/ul>/)?.[1] ?? "";
+    expect(list.match(/<input type="checkbox"/g)).toHaveLength(5);
+    let at = -1;
+    for (const rule of ticks) {
+      expect(list.indexOf(rule)).toBeGreaterThan(at);
+      at = list.indexOf(rule);
     }
-    expect(html.indexOf(tr.readyCloseApps)).toBeLessThan(html.indexOf(tr.ruleFullscreen));
+    for (const rule of [tr.ruleFullscreen, tr.ruleOneScreen]) {
+      expect(list).not.toContain(rule);
+      expect(html.indexOf(rule)).toBeGreaterThan(html.indexOf(tr.readyRecCameraAudioScreen));
+    }
   });
 
-  it("keeps every line at 16px with ink text (the callout bold), icons beside each, never red", () => {
+  it("says an AI watches and a teacher reviews, the phone can cancel a result, and is never red", () => {
     const html = rules("tr", "STRICT");
-    expect(html.match(/<li class="flex items-start gap-3 text-\[16px\] leading-6 text-ink">/g)).toHaveLength(5);
-    expect(html.match(/<svg/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(tr.readyRecCameraAudioScreen).toMatch(/yapay zekâ/);
+    expect(tr.readyRecCameraAudioScreen).toMatch(/öğretmen inceler/);
+    expect(tr.readyTickPhone).toMatch(/iptal/);
+    expect(html.match(/text-\[16px\] font-semibold leading-6 text-ink/g)).toHaveLength(5);
     expect(html).not.toMatch(/danger|text-red|bg-red|border-red|bg-error|text-error/);
   });
 
-  it("says only what the policy records: STANDARD has no screen, OFF records nothing", () => {
+  it("says only what the policy records: STANDARD has no screen, OFF has no camera or AI rule", () => {
     const standard = rules("tr", "STANDARD");
     expect(standard).toContain(tr.readyRecCameraAudio);
     expect(standard).not.toContain(tr.readyRecCameraAudioScreen);
-    expect(standard).not.toContain("görünür");
+    expect(standard).not.toContain("ekranınızı");
     const off = rules("tr", "OFF");
-    expect(off).toContain(tr.readyCloseApps);
+    for (const rule of [tr.readyTickPhone, tr.readyTickAlone, tr.readyTickApps]) expect(off).toContain(rule);
+    expect(off).not.toContain(tr.readyTickCamera);
     for (const key of ["readyRecCameraAudioScreen", "readyRecCameraScreen", "readyRecScreen", "readyRecCameraAudio", "readyRecCamera"] as const) expect(off).not.toContain(tr[key]);
-    expect(off).toContain(tr.ruleTab);
     expect(off).not.toContain(tr.ruleFullscreen);
     expect(off).not.toContain(tr.ruleOneScreen);
+    expect(off.match(/<input type="checkbox"/g)).toHaveLength(3);
   });
 
-  it("has a required checkbox, unticked until the prop says so", () => {
+  it("has required boxes, each ticked only when the set says so", () => {
     const open = rules("tr", "STRICT");
-    expect(open).toMatch(/<input type="checkbox" aria-required="true" class="peer sr-only"\/>/);
+    expect(open.match(/<input type="checkbox" aria-required="true" class="peer sr-only"\/>/g)).toHaveLength(5);
     expect(open).not.toContain('checked=""');
-    expect(open).toContain(tr.readyConfirm);
-    expect(rules("tr", "STRICT", true)).toMatch(/<input type="checkbox" aria-required="true" class="peer sr-only" checked=""\/>/);
+    const two = rules("tr", "STRICT", ["phone", "alone"]);
+    expect(two.match(/checked=""/g)).toHaveLength(2);
   });
 
   it("renders in all five languages with real text (no raw keys, no em-dash), Arabic included", () => {
     for (const locale of CANDIDATE_LOCALES) {
       const html = rules(locale, "STRICT");
       const t = messagesFor(locale).examCheck;
-      for (const text of [t.readyCardTitle, t.readyCloseApps, t.readyRecCameraAudioScreen, t.readyConfirm]) expect(html, locale).toContain(text.replace(/&/g, "&amp;"));
+      for (const text of [t.readyCardTitle, t.readyTickPhone, t.readyTickAlone, t.readyTickApps, t.readyTickCamera, t.readyRecCameraAudioScreen]) {
+        expect(html, locale).toContain(text.replace(/&/g, "&amp;"));
+      }
       expect(html, locale).not.toMatch(/ready[A-Z]\w+/);
       expect(html, locale).not.toContain("\u2014");
     }
@@ -127,7 +135,8 @@ describe("the start click stays the user gesture that enters full screen", () =>
   const src = readFileSync(path.resolve(__dirname, "SystemCheck.tsx"), "utf8");
 
   it("passes the tick state to the card and the step logic", () => {
-    expect(src).toContain("<ReadyRules policy={policy} accepted={rulesAccepted} onChange={setRulesAccepted} />");
+    expect(src).toContain("<ReadyRules policy={policy} ticked={ticked} onToggle={toggleRule} />");
+    expect(src).toContain("const rulesAccepted = allTicked(policy, ticked);");
     expect(src).toMatch(/lookConfirmed,\n\s+rulesAccepted,\n\s+\} satisfies StepState/);
   });
 

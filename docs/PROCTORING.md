@@ -20,9 +20,35 @@ oturum, IP) bunu kısmen yakalar. Hiçbir işaret öğrenciyi otomatik başarıs
 | Çeviri/yazım eklentisi | DOM'a enjekte edilen işaretler | düşük, bilinen eklentiler |
 | İkinci sekme | `BroadcastChannel` + sunucuda eşzamanlı oturum | orta |
 | Yüz yok / birden fazla kişi | MediaPipe FaceLandmarker, 2 fps, histerezis; birden fazla kişi ayrıca EfficientDet "person" (2 sn'de bir; zayıf, minik ve iç içe kutular sayılmaz) ve 2 sn'lik pencerede karelerin %60'ı (2026-10-29) | iyi ışıkta iyi; arkası dönük ya da yarım görünen ikinci kişi artık gövdeden sayılır |
-| Bakış | baş açısı + göz blendshape'leri, yazarken aşağı bakış muaf | gürültülü, düşük ağırlık, canlı uyarı yok |
-| Telefon | EfficientDet "cell phone", 3 karede 2 | kamera açısındaysa; kadraj dışı telefon görünmez |
-| Konuşma sesi | bant enerjisi + spektral düzlük, sessizlik kalibrasyonu; 3,5 sn'lik pencerede örneklerin %60'ı (heceler arası boşluk kesmez; 2026-11-24'te 1,5 sn'den çıktı, su içmek ve öksürük uyarı veriyordu), sınavdaki ilk ses olayı yalnız kaydedilir, öğrenciye uyarı ikinci olaydan itibaren çıkar, taban son 30 sn sürekli yüksek kalırsa yükselir, kalibrasyonun altına inmez (2026-10-29) | orta; konuşma ve dinleme sırasında kapalı; sürekli açık TV/klima bir kez işaretlenir, sonra susar |
+| Bakış | baş açısı + göz blendshape'leri, yazarken aşağı bakış muaf | gürültülü, düşük ağırlık, canlı uyarı yok (2026-12-11'den beri hiçbir canlı mesaj yok) |
+| Telefon | EfficientDet "cell phone", 3 karede 2 | kamera açısındaysa; kadraj dışı telefon görünmez; canlı mesaj yok (2026-12-11) |
+| Konuşma sesi | bant enerjisi + spektral düzlük, sessizlik kalibrasyonu; 3,5 sn'lik pencerede örneklerin %60'ı (heceler arası boşluk kesmez; 2026-11-24'te 1,5 sn'den çıktı, su içmek ve öksürük uyarı veriyordu), olay yalnız kaydedilir, öğrenciye canlı mesaj çıkmaz (2026-12-11; önceden ikinci olaydan itibaren "konuşmayın" bandı vardı), taban son 30 sn sürekli yüksek kalırsa yükselir, kalibrasyonun altına inmez (2026-10-29) | orta; konuşma ve dinleme sırasında kapalı; sürekli açık TV/klima bir kez işaretlenir, sonra susar |
+
+## Öğrenciye ne gösterilir (2026-12-11)
+
+Okul sahibi gerçek öğrencileri izledi: öksürürken, bir şey yerken ya da başka yere bakarken çıkan
+"sessiz olun / ekrana bakın" pencereleri sınavı itici yapıyordu. Karar (sahip + kullanıcı):
+
+- **Canlı uyarı yalnız düzeltilebilir, kanıtı bozan şeylerde:** kamera/mikrofon koptu, yüz uzun süre
+  yok (bant hemen, büyük uyarı 10 sn sonra), ekran paylaşımı durdu, tam ekrandan çıkıldı, sekme/pencereden
+  ayrılındı, ikinci ekran, ikinci sekme, kopyala/yapıştır, yanlış paylaşım yüzeyi
+  (`warningKindFor`, `src/lib/proctor/cheat-warning.ts`). "Bu sınavdaki n. uyarınız" sayacı yalnız bunları sayar.
+- **Sessiz:** konuşma sesi, bakış, telefon ve birden fazla kişi (`SILENT_SIGNALS`). Algılama, olay ve anlık kare
+  önceki gibi; öğretmenin zaman çizelgesi değişmedi, yalnız öğrenciye canlı pencere ya da bant çıkmaz. Birden fazla
+  kişi de sessiz: arkadan geçen bir aile üyesi sık görülür, bölüm notu bunu kapsar.
+- **Bölüm geçişinde sakin not:** motor bir bölüm başladığından beri olan "kayda değer" olayları sayar
+  (`noteworthyEvent`: sessiz sinyaller + canlı uyarılar; `notedThisPart`, sessionStorage'da). Sıradaki bölümün giriş
+  ekranı açılırken sayı sıfırdan büyükse tek bir sarı-yumuşak not çıkar (`examFlow.notedNote`): yapay zekâ birkaç anı
+  otomatik not etti, öğretmen inceleyecek, çoğu zaman bir şey değildir; sonraki bölümde ekranın karşısında kalın,
+  telefonu uzak tutun, tek başınıza çalışın. Dedektör, eşik, "puanınızı etkilemez" ya da iptal tehdidi yazmaz. Sayı
+  giriş ekranı açılınca ve bölüm başlayınca sıfırlanır; ısınma alıştırmasında sayılmaz. Giriş ekranındayken sayfa
+  yenilenirse not kaybolur (bilinen küçük boşluk).
+- **Başlamadan önce kurallar:** son kontrol ekranında her kural için ayrı kutu, hepsi işaretlenmeden başlat düğmesi
+  açılmaz (`readyRules`/`allTicked`, `check-steps.ts`): telefon başka odada (kullanırsanız ya da bakarsanız sonuç
+  incelemeden sonra iptal edilebilir), tek başınıza, başka uygulama/sekme/çevirmen/yapay zekâ yok, kameranın karşısında
+  kalın (klavyeye ya da kâğıda bakmak serbest), ve bir yapay zekâ kamera/mikrofon/ekranı sınav boyunca izler, olağan
+  dışını otomatik not eder, her şey kaydedilir ve öğretmen inceler (kaydedilenin adı politikaya göre; tablette ekran yok).
+  Tam ekran ve tek ekran kuralları işaretsiz satır olarak altta kalır.
 
 Kanıt: başlangıç (kimlik için göz karşılaştırması) karesi, periyodik kamera (30 sn) ve
 ekran (45 sn) kareleri, her ihlalde anlık kareler, ve 2026-10-14'ten beri **sınavın

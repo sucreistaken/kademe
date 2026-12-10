@@ -282,6 +282,17 @@ export function ExamRunner({
     engine?.suppressWarnings("warmup", inPractice);
     return () => engine?.suppressWarnings("warmup", false);
   }, [engine, inPractice]);
+  // The calm note on an intro: whether the section just finished logged anything noteworthy (engine
+  // notedThisPart), read once when the intro opens. The count then starts again from zero, here and when
+  // the section starts, so the note only ever speaks of what happened inside the last section.
+  const introAt = proctored && state.step === "SECTION_INTRO" && cur ? cur.position : null;
+  const [partNote, setPartNote] = useState<{ position: number; noted: boolean } | null>(null);
+  if (introAt !== null && partNote?.position !== introAt) {
+    setPartNote({ position: introAt, noted: introAt > 1 && (snap?.notedThisPart ?? 0) > 0 });
+  }
+  useEffect(() => {
+    if (introAt !== null) engine?.startPart();
+  }, [engine, introAt]);
   const item = cur?.item ?? null;
   /** Several questions on one page: a listening recording's, or a Teil part's (page-group.ts). */
   const group = cur?.group && item ? cur.group : null;
@@ -406,6 +417,7 @@ export function ExamRunner({
 
   function start() {
     if (!cur) return;
+    engine?.startPart();
     void act("/exam/section/start", () => ({ sectionPosition: cur.position }), start);
   }
 
@@ -901,6 +913,7 @@ export function ExamRunner({
             onStart={start}
             failure={failure}
             headingRef={headingRef}
+            noted={partNote?.position === cur.position && partNote.noted}
           />
         ) : nav?.review ? (
           <ReviewScreen entries={entries} disabled={busy} onJump={(s) => goTo(s)} headingRef={headingRef} />

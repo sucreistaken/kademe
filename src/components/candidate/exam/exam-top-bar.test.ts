@@ -200,53 +200,46 @@ describe("ExamTopBar proctor notice (voice, no face)", () => {
     expect(html).not.toContain("data-proctor-notice");
   });
 
-  it("shows a voice as a large card with a mic, a 19px semibold line and a second line", () => {
-    const html = show({ kind: "act", reason: "VOICE" });
-    const card = html.match(/<div data-proctor-notice="VOICE" class="([^"]*)">(.*?)<\/div><\/div><\/div>/);
+  it("shows a missing face as a large card with a face glyph, a 19px semibold line and a second line", () => {
+    const html = show({ kind: "act", reason: "NO_FACE" });
+    const card = html.match(/<div data-proctor-notice="NO_FACE" class="([^"]*)">(.*?)<\/div><\/div><\/div>/);
     expect(card?.[1]).toContain("bg-yellow-soft");
     expect(card?.[1]).toContain("border-2 border-yellow-lip");
     expect(card?.[1]).toContain("shadow-overlay");
     expect(card?.[1]).toContain("py-4");
-    expect(card?.[2]).toContain("lucide-mic");
-    expect(card?.[2]).toMatch(/<p class="text-\[19px\] font-semibold leading-\[26px\] text-ink">VOICE<\/p>/);
-    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[15px\] leading-\[22px\] text-ink-2">VOICEHint<\/p>/);
-  });
-
-  it("shows a missing face the same way, with a face glyph", () => {
-    const html = show({ kind: "act", reason: "NO_FACE" });
-    expect(html).toContain('data-proctor-notice="NO_FACE"');
-    expect(html).toContain("lucide-user-round");
-    expect(html).toContain(">NO_FACEHint<");
+    expect(card?.[2]).toContain("lucide-user-round");
+    expect(card?.[2]).toMatch(/<p class="text-\[19px\] font-semibold leading-\[26px\] text-ink">NO_FACE<\/p>/);
+    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[15px\] leading-\[22px\] text-ink-2">NO_FACEHint<\/p>/);
   });
 
   it("sits inside the live region, ahead of the bar's row, and never takes a click", () => {
-    const html = show({ kind: "act", reason: "VOICE" });
+    const html = show({ kind: "act", reason: "NO_FACE" });
     const region = html.indexOf('aria-live="polite"');
     expect(region).toBeGreaterThan(-1);
-    expect(region).toBeLessThan(html.indexOf('data-proctor-notice="VOICE"'));
-    expect(html.indexOf('data-proctor-notice="VOICE"')).toBeLessThan(html.indexOf('<div class="relative mx-auto flex h-14'));
+    expect(region).toBeLessThan(html.indexOf('data-proctor-notice="NO_FACE"'));
+    expect(html.indexOf('data-proctor-notice="NO_FACE"')).toBeLessThan(html.indexOf('<div class="relative mx-auto flex h-14'));
     expect(html).toContain("pointer-events-none absolute inset-x-0 top-full");
     // One region carries the notice (the clock keeps its own for the time callout), and its text is on the page once.
     expect(html.match(/aria-atomic="true"/g)).toHaveLength(1);
-    expect(html.match(/>VOICE</g)).toHaveLength(1);
+    expect(html.match(/>NO_FACE</g)).toHaveLength(1);
   });
 
   it("is never red, and its attention animation only runs when motion is allowed", () => {
-    const html = show({ kind: "act", reason: "VOICE" });
-    const card = html.match(/<div data-proctor-notice="VOICE" class="([^"]*)"/)?.[1] ?? "";
+    const html = show({ kind: "act", reason: "NO_FACE" });
+    const card = html.match(/<div data-proctor-notice="NO_FACE" class="([^"]*)"/)?.[1] ?? "";
     expect(card).toContain("motion-safe:animate-[pop-in_");
     expect(card).not.toMatch(/danger|red|error/);
     expect(html).not.toMatch(/(?<!motion-safe:)animate-/);
   });
 
   it("renders the same markup when the engine re-sends the same banner (nothing new to announce)", () => {
-    expect(show({ kind: "act", reason: "VOICE" })).toBe(show({ kind: "act", reason: "VOICE" }));
+    expect(show({ kind: "act", reason: "NO_FACE" })).toBe(show({ kind: "act", reason: "NO_FACE" }));
   });
 
   it("leaves the quieter notices as the thin line, and a recover banner to the recover panel", () => {
-    const info = show({ kind: "info", reason: "RECORDED" });
+    const info = show({ kind: "info", reason: "SECOND_SCREEN" });
     expect(info).not.toContain("data-proctor-notice");
-    expect(info).toMatch(/<div role="status" class="border-t border-hairline bg-canvas"><p class="[^"]*text-\[13px\][^"]*">RECORDED<\/p><\/div>/);
+    expect(info).toMatch(/<div role="status" class="border-t border-hairline bg-canvas"><p class="[^"]*text-\[13px\][^"]*">SECOND_SCREEN<\/p><\/div>/);
     const recover = show({ kind: "recover", reason: "FULLSCREEN" });
     expect(recover).not.toContain("data-proctor-notice");
     expect(recover).not.toContain("FULLSCREEN");
@@ -255,7 +248,7 @@ describe("ExamTopBar proctor notice (voice, no face)", () => {
   it("has real second lines in all five languages", () => {
     for (const locale of CANDIDATE_LOCALES) {
       const p = messagesFor(locale).proctor;
-      for (const text of [p.VOICEHint, p.NO_FACEHint]) {
+      for (const text of [p.NO_FACEHint]) {
         expect(text.length, locale).toBeGreaterThan(20);
         expect(text, locale).not.toContain("\u2014");
       }

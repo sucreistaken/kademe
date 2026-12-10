@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AppWindow, ClipboardX, Copy, EyeOff, MonitorX, Monitor, Smartphone, UserX, Users, type LucideIcon } from "lucide-react";
+import { AppWindow, ClipboardX, Copy, MonitorX, Monitor, UserX, type LucideIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { ActiveWarning, WarningKind } from "@/lib/proctor/cheat-warning";
 import { useT } from "@/i18n/candidate-client";
@@ -16,14 +16,11 @@ import { cn } from "@/lib/cn";
  */
 
 const ICON: Record<WarningKind, LucideIcon> = {
-  PHONE: Smartphone,
-  MULTIPLE_FACES: Users,
   LEFT_EXAM: AppWindow,
   SECOND_SCREEN: Monitor,
   CLIPBOARD: ClipboardX,
   DUPLICATE_TAB: Copy,
   WRONG_SURFACE: MonitorX,
-  GAZE: EyeOff,
   NO_FACE: UserX,
 };
 
@@ -75,10 +72,10 @@ export function CheatWarning({ warning, timeLeft, onAcknowledge }: { warning: Ac
         </div>
         <p className="tnum mx-auto mt-4 w-fit rounded-full bg-sun-soft px-3.5 py-1 text-[14px] font-bold text-sun">{t("counter", { n: warning.count })}</p>
         <h2 id="cheat-warning-title" className="mt-4 text-[24px] font-extrabold leading-[1.25] tracking-[-0.01em] text-ink">
-          {t(`title${warning.kind}` as "titlePHONE")}
+          {t(`title${warning.kind}` as "titleLEFT_EXAM")}
         </h2>
         <div id="cheat-warning-body">
-          <p className="mt-2 text-[16px] leading-[1.6] text-ink-2">{t(`rule${warning.kind}` as "rulePHONE")}</p>
+          <p className="mt-2 text-[16px] leading-[1.6] text-ink-2">{t(`rule${warning.kind}` as "ruleLEFT_EXAM")}</p>
           {warning.persistent ? <p className="mt-2 text-[16px] font-bold leading-[1.6] text-ink">{t(`act${warning.kind}` as "actSECOND_SCREEN")}</p> : null}
           <p className="mt-4 text-[14.5px] leading-[1.6] text-ink-2">{t("recorded")}</p>
           {timeLeft ? <p className="tnum mt-1 text-[14.5px] leading-[1.6] text-muted">{t("clockRuns", { time: timeLeft })}</p> : null}

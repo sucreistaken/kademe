@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { policyFromPreset } from "@/lib/proctor/policy";
-import { checkStep, planSteps, primaryEnabled, readyRules, type StepState } from "./check-steps";
+import { allTicked, checkStep, planSteps, primaryEnabled, readyRules, type StepState } from "./check-steps";
+import { policyForDevice } from "@/components/candidate/device";
 
 const strict = planSteps(policyFromPreset("STRICT"));
 const standard = planSteps(policyFromPreset("STANDARD"));
@@ -177,18 +178,30 @@ describe("the last screen's tick (Diğer uygulamaları kapattım, kurallara uyac
 });
 
 describe("the checklist a policy shows on the last screen", () => {
-  it("STRICT: full screen, one screen, the tab, and the recording of camera, sound and screen", () => {
-    expect(readyRules(policyFromPreset("STRICT"))).toEqual({ recorded: "cameraAudioScreen", plain: ["fullscreen", "oneScreen", "tab"] });
+  const all = ["phone", "alone", "apps", "camera", "watched"];
+  it("STRICT: five ticks, the recording of camera, sound and screen, full screen and one screen", () => {
+    expect(readyRules(policyFromPreset("STRICT"))).toEqual({ ticks: all, recorded: "cameraAudioScreen", plain: ["fullscreen", "oneScreen"] });
   });
   it("STANDARD records camera and sound but not the screen", () => {
-    expect(readyRules(policyFromPreset("STANDARD"))).toEqual({ recorded: "cameraAudio", plain: ["fullscreen", "oneScreen", "tab"] });
+    expect(readyRules(policyFromPreset("STANDARD"))).toEqual({ ticks: all, recorded: "cameraAudio", plain: ["fullscreen", "oneScreen"] });
   });
-  it("OFF records nothing and asks only for the tab", () => {
-    expect(readyRules(policyFromPreset("OFF"))).toEqual({ recorded: null, plain: ["tab"] });
+  it("a tablet (no screen share, no full screen) ticks the same rules, its AI rule names no screen", () => {
+    const tablet = policyForDevice(policyFromPreset("STRICT"), "tablet");
+    expect(readyRules(tablet)).toEqual({ ticks: all, recorded: "cameraAudio", plain: ["oneScreen"] });
+  });
+  it("OFF records nothing: the camera and AI rules are left out", () => {
+    expect(readyRules(policyFromPreset("OFF"))).toEqual({ ticks: ["phone", "alone", "apps"], recorded: null, plain: [] });
   });
   it("leaves out a rule the policy does not need, as the old pills did", () => {
     const p = { ...policyFromPreset("STRICT"), fullscreen: false, secondScreen: "OFF" as const, microphone: false };
-    expect(readyRules(p)).toEqual({ recorded: "cameraScreen", plain: ["tab"] });
-    expect(readyRules({ ...p, camera: false })).toEqual({ recorded: "screen", plain: ["tab"] });
+    expect(readyRules(p)).toEqual({ ticks: all, recorded: "cameraScreen", plain: [] });
+    expect(readyRules({ ...p, camera: false })).toEqual({ ticks: ["phone", "alone", "apps", "watched"], recorded: "screen", plain: [] });
+  });
+  it("unlocks the start only when every shown rule is ticked", () => {
+    const strict = policyFromPreset("STRICT");
+    expect(allTicked(strict, new Set())).toBe(false);
+    expect(allTicked(strict, new Set(["phone", "alone", "apps", "camera"] as const))).toBe(false);
+    expect(allTicked(strict, new Set(all as never[]))).toBe(true);
+    expect(allTicked(policyFromPreset("OFF"), new Set(["phone", "alone", "apps"] as const))).toBe(true);
   });
 });

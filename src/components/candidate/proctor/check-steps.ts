@@ -158,20 +158,35 @@ export function checkStep(plan: StepPlan, s: StepState): StepResult {
 /** Whether the big button may be pressed: it has an action and nothing is waited for. */
 export const primaryEnabled = (r: StepResult): boolean => r.primary !== null && r.wait === null;
 
-/** The plain rules under the yellow callout, in the order they are shown. */
-export type PlainRule = "fullscreen" | "oneScreen" | "tab";
+/** The plain rules under the ticked ones, in the order they are shown. */
+export type PlainRule = "fullscreen" | "oneScreen";
 
 /**
- * What the last screen's checklist says, decided by the policy. The yellow
- * callout always asks to close the other applications and, when anything is
- * recorded, says what (the same words the exam header uses, so the promise
- * made here is the one kept there). The plain rules are the old three pills:
- * full screen and one screen only where the policy asks for them, and the tab.
+ * The rules the student ticks one by one on the last screen (2026-12-11, owner and user): phone in another
+ * room, work alone, no other apps, tabs, translators or AI tools, stay in front of the camera, and that an AI
+ * watches and a teacher reviews everything. The start button waits for every one of them.
  */
-export function readyRules(policy: ProctoringPolicy): { recorded: RecordingLabel | null; plain: PlainRule[] } {
+export type ReadyTick = "phone" | "alone" | "apps" | "camera" | "watched";
+
+/**
+ * What the last screen's checklist says, decided by the policy. The ticks: phone, alone and apps always;
+ * the camera rule where the camera is watched; the "AI watches, a teacher reviews" rule where anything is
+ * recorded, in words that name what is recorded (the same set the exam header shows, so the promise made
+ * here is the one kept there; a tablet shares no screen, so its rule names no screen). The plain rules:
+ * full screen and one screen only where the policy asks for them.
+ */
+export function readyRules(policy: ProctoringPolicy): { ticks: ReadyTick[]; recorded: RecordingLabel | null; plain: PlainRule[] } {
+  const recorded = recordingLabel({ camera: policy.camera, audio: policy.microphone, screen: policy.screenShare });
+  const ticks: ReadyTick[] = ["phone", "alone", "apps"];
+  if (policy.camera) ticks.push("camera");
+  if (recorded) ticks.push("watched");
   const plain: PlainRule[] = [];
   if (policy.fullscreen) plain.push("fullscreen");
   if (policy.secondScreen !== "OFF") plain.push("oneScreen");
-  plain.push("tab");
-  return { recorded: recordingLabel({ camera: policy.camera, audio: policy.microphone, screen: policy.screenShare }), plain };
+  return { ticks, recorded, plain };
+}
+
+/** Whether every rule the policy shows has been ticked: what the start button waits for. */
+export function allTicked(policy: ProctoringPolicy, ticked: ReadonlySet<ReadyTick>): boolean {
+  return readyRules(policy).ticks.every((id) => ticked.has(id));
 }

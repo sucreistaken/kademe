@@ -2,9 +2,14 @@
  * The big warning the student sees when something serious is recorded. Pure,
  * no DOM: the engine feeds events in, the overlay draws what comes out.
  *
- * The student must see that the system noticed, so a serious event opens a
- * modal overlay with a running count ("your 3rd warning"). It never ends the
- * exam; a teacher decides. To keep the count honest and the screen usable:
+ * Only events the student can and must fix open it (left the exam, a second
+ * screen, a duplicate tab, the clipboard, the wrong shared surface, a face
+ * missing for a long stretch), with a running count ("your 3rd warning"). It
+ * never ends the exam; a teacher decides. A voice, a glance away, a phone or a
+ * second person are recorded silently since 2026-12-11 (owner: live "be quiet"
+ * and "look at the screen" popups over a cough or a glance made the exam
+ * repulsive); the next section's intro mentions them calmly instead
+ * (noteworthyEvent). To keep the count honest and the screen usable:
  *  - the same kind of warning shows at most once per 20 seconds (the event is
  *    still recorded, only the overlay is held back and not counted);
  *  - related events share one kind (leaving the tab fires TAB_HIDDEN and
@@ -15,20 +20,15 @@
 import type { ProctorEventType } from "./taxonomy";
 
 export type WarningKind =
-  | "PHONE"
-  | "MULTIPLE_FACES"
   | "LEFT_EXAM"
   | "SECOND_SCREEN"
   | "CLIPBOARD"
   | "DUPLICATE_TAB"
   | "WRONG_SURFACE"
-  | "GAZE"
   | "NO_FACE";
 
 /** The same kind shows at most once per this long. */
 export const WARNING_RATE_LIMIT_MS = 20_000;
-/** Gaze away must hold this long, from its onset, before it becomes a warning. */
-export const GAZE_WARNING_AFTER_MS = 6_000;
 /** A missing face must last this long, from its onset, before the banner becomes a warning. */
 export const NO_FACE_WARNING_AFTER_MS = 10_000;
 /** screen.isExtended is also read on this interval (some setups never fire "change"). */
@@ -37,13 +37,25 @@ export const EXTENDED_POLL_MS = 5_000;
 /** Kinds the student cannot dismiss until the cause is gone. */
 export const PERSISTENT_KINDS: ReadonlySet<WarningKind> = new Set<WarningKind>(["SECOND_SCREEN"]);
 
+/**
+ * Events that are recorded without any live message: a voice, gaze away, a
+ * phone, another person. Detection, the event and its snapshot are unchanged;
+ * only the student is not interrupted. A family member walking behind the
+ * desk is common, so another person is silent too (the section note covers it).
+ */
+export const SILENT_SIGNALS: ReadonlySet<ProctorEventType> = new Set<ProctorEventType>(["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED", "MULTIPLE_FACES"]);
+
+/**
+ * Whether an event is worth the calm note on the next section's intro: a
+ * silent signal, or anything that raises a live warning.
+ */
+export function noteworthyEvent(type: ProctorEventType, detail?: { shortcutKey?: string }): boolean {
+  return SILENT_SIGNALS.has(type) || warningKindFor(type, detail) !== null;
+}
+
 /** Which warning an event raises; null for events that are recorded silently. */
 export function warningKindFor(type: ProctorEventType, detail?: { shortcutKey?: string }): WarningKind | null {
   switch (type) {
-    case "PHONE_DETECTED":
-      return "PHONE";
-    case "MULTIPLE_FACES":
-      return "MULTIPLE_FACES";
     case "TAB_HIDDEN":
     case "FOCUS_LOST":
       return "LEFT_EXAM";
@@ -60,8 +72,6 @@ export function warningKindFor(type: ProctorEventType, detail?: { shortcutKey?: 
       return "DUPLICATE_TAB";
     case "SCREEN_SHARE_WRONG_SURFACE":
       return "WRONG_SURFACE";
-    case "GAZE_AWAY":
-      return "GAZE";
     case "NO_FACE":
       return "NO_FACE";
     default:
@@ -164,14 +174,11 @@ export function serializeWarnings(state: WarningState): string {
 }
 
 const KINDS: ReadonlySet<string> = new Set<WarningKind>([
-  "PHONE",
-  "MULTIPLE_FACES",
   "LEFT_EXAM",
   "SECOND_SCREEN",
   "CLIPBOARD",
   "DUPLICATE_TAB",
   "WRONG_SURFACE",
-  "GAZE",
   "NO_FACE",
 ]);
 

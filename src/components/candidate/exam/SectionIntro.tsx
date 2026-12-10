@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Clock, ListChecks } from "lucide-react";
 import { CandidateColumn } from "@/components/candidate/Shell";
 import { buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { SectionTile } from "@/components/visual/section-look";
 import { SectionCheer } from "@/components/candidate/exam/SectionCheer";
 import { ErrorLine } from "@/components/candidate/exam/ErrorLine";
@@ -45,6 +46,7 @@ export function SectionIntro({
   onStart,
   failure,
   headingRef,
+  noted = false,
 }: {
   sections: CandidateState["sections"];
   cur: NonNullable<CandidateState["current"]>;
@@ -61,6 +63,12 @@ export function SectionIntro({
   onStart: () => void;
   failure: { text: string; retry: () => void } | null;
   headingRef: Ref<HTMLHeadingElement>;
+  /**
+   * The last section logged something for the teacher (a silent signal or a live warning): one calm
+   * yellow-soft line. It never names a detector or a threshold, never promises anything about the
+   * score and never threatens; it says the AI noted it, a teacher reviews it, and what helps next.
+   */
+  noted?: boolean;
 }) {
   const t = useT("exam");
   const n = useT("examNav");
@@ -78,6 +86,11 @@ export function SectionIntro({
         <p role="status" className="mb-4 rounded-[10px] bg-subtle px-4 py-3 text-[14px] leading-[1.6] text-ink-2">
           {f("skippedNote")}
         </p>
+      ) : null}
+      {noted ? (
+        <Notice role="status" className="mb-4">
+          {f("notedNote")}
+        </Notice>
       ) : null}
       <div className="tnum text-overline uppercase text-muted">
         {t("sectionOf", { n: cur.position, total: cur.total })}

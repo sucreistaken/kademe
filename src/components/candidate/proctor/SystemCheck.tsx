@@ -6,7 +6,7 @@ import { CandidateColumn } from "@/components/candidate/Shell";
 import { MobileBlock } from "@/components/candidate/MobileBlock";
 import { currentDeviceKind, policyForDevice, type DeviceKind } from "@/components/candidate/device";
 import { environmentFacts, useProctor } from "@/components/candidate/proctor/ProctorProvider";
-import { checkStep, planSteps, primaryEnabled, type CheckStep, type StepState, type Wait } from "@/components/candidate/proctor/check-steps";
+import { allTicked, checkStep, planSteps, primaryEnabled, type CheckStep, type ReadyTick, type StepState, type Wait } from "@/components/candidate/proctor/check-steps";
 import { ReadyRules, READY_WHY_ID } from "@/components/candidate/proctor/ReadyRules";
 import { buttonVariants, DisabledReason } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -58,7 +58,15 @@ export function SystemCheck({
   const [bandwidth, setBandwidth] = useState<{ state: "measuring" | "ok" | "low" | "unknown"; mbps?: string }>({ state: "measuring" });
   const [quiet, setQuiet] = useState<"idle" | "working" | "done">("idle");
   const [lookConfirmed, setLookConfirmed] = useState(false);
-  const [rulesAccepted, setRulesAccepted] = useState(false);
+  const [ticked, setTicked] = useState<ReadonlySet<ReadyTick>>(() => new Set());
+  const rulesAccepted = allTicked(policy, ticked);
+  const toggleRule = (id: ReadyTick, on: boolean) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problemSent, setProblemSent] = useState(false);
@@ -296,7 +304,7 @@ export function SystemCheck({
           </div>
         ) : null}
         {result.step === "screen" && !isIssue ? <PickerHint t={t} /> : null}
-        {last ? <ReadyRules policy={policy} accepted={rulesAccepted} onChange={setRulesAccepted} /> : null}
+        {last ? <ReadyRules policy={policy} ticked={ticked} onToggle={toggleRule} /> : null}
 
         {sentence ? (
           isIssue ? (

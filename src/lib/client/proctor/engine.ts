@@ -10,12 +10,12 @@ import { ProctorRecording } from "@/lib/client/proctor/recording";
 import type { RecordingActivity } from "@/lib/proctor/recording-status";
 import {
   EXTENDED_POLL_MS,
-  GAZE_WARNING_AFTER_MS,
   INITIAL_WARNING_STATE,
   NO_FACE_WARNING_AFTER_MS,
   delayUntilLasted,
   dismissWarning,
   extendedDecision,
+  noteworthyEvent,
   parseWarnings,
   raiseWarning,
   resolveWarning,
@@ -47,8 +47,8 @@ export type DeviceState = "idle" | "asking" | "ok" | "denied" | "lost" | "unsupp
 export type ModelState = "off" | "loading" | "ready" | "unavailable";
 export type Banner =
   | { kind: "recover"; reason: "FULLSCREEN" | "SCREEN" | "CAMERA" }
-  | { kind: "act"; reason: "NO_FACE" | "VOICE" }
-  | { kind: "info"; reason: "RECORDED" | "SECOND_SCREEN" };
+  | { kind: "act"; reason: "NO_FACE" }
+  | { kind: "info"; reason: "SECOND_SCREEN" };
 
 export type EngineSnapshot = {
   ready: boolean;
@@ -77,6 +77,11 @@ export type EngineSnapshot = {
   warning: ActiveWarning | null;
   /** Warnings counted in this attempt so far. */
   warningCount: number;
+  /**
+   * Noteworthy events (noteworthyEvent: the silent signals and the live warnings) since
+   * startPart(); the next section's intro shows a calm note when this is above zero.
+   */
+  notedThisPart: number;
   /** The Window Management permission (several screens): "unsupported" when the browser has no such API. */
   windowManagement: "unsupported" | "idle" | "asking" | "granted" | "denied";
 };
@@ -86,6 +91,8 @@ type QueuedEvent = { clientEventId: string; type: ProctorEventType; at: number; 
 const STORE = (token: string) => `kademe-proctor-outbox-${token.slice(0, 16)}`;
 /** The warning count lives in sessionStorage, so a reload of this tab keeps the number. */
 const WARN_STORE = (token: string) => `kademe-proctor-warnings-${token.slice(0, 16)}`;
+/** The same for the noteworthy events of the current section. */
+const NOTED_STORE = (token: string) => `kademe-proctor-noted-${token.slice(0, 16)}`;
 
 /** The slice of the Window Management API this file uses (Chromium). */
 type ScreenDetailsLike = EventTarget & { screens: ArrayLike<unknown> };
@@ -118,6 +125,7 @@ export class ProctorEngine {
     upload: null,
     warning: null,
     warningCount: 0,
+    notedThisPart: 0,
     windowManagement: "idle",
   };
   private sessionId: string | null = null;
@@ -133,8 +141,6 @@ export class ProctorEngine {
   private audioCtx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private vad: Vad | null = null;
-  /** Voice events seen this sitting. The first one is only recorded: a cough or a sip of water should not warn. */
-  private voiceEvents = 0;
   private voiceSuppressors = new Set<string>();
   private tracker: SignalTracker | null = null;
   private lastKeyAt: number | null = null;
@@ -149,7 +155,7 @@ export class ProctorEngine {
   private warn: WarningState = INITIAL_WARNING_STATE;
   /** Reasons the warnings are paused for (the warm-up practice), like voiceSuppressors. */
   private warnSuppressors = new Set<string>();
-  /** Long signals (gaze, missing face) waiting to have lasted long enough to become a warning. */
+  /** Long signals (a missing face) waiting to have lasted long enough to become a warning. */
   private longTimers = new Map<string, number>();
   /** Where each event began, so a warning count can be added to an event that was already sent. */
   private eventStart = new Map<string, number>();
@@ -164,7 +170,13 @@ export class ProctorEngine {
     this.token = token;
     try {
       this.warn = parseWarnings(sessionStorage.getItem(WARN_STORE(token)));
-      this.snap = { ...this.snap, warningCount: this.warn.count, windowManagement: "getScreenDetails" in window ? "idle" : "unsupported" };
+      const noted = Number(sessionStorage.getItem(NOTED_STORE(token)));
+      this.snap = {
+        ...this.snap,
+        warningCount: this.warn.count,
+        notedThisPart: Number.isInteger(noted) && noted > 0 ? noted : 0,
+        windowManagement: "getScreenDetails" in window ? "idle" : "unsupported",
+      };
     } catch {
       this.warn = INITIAL_WARNING_STATE;
     }
@@ -358,6 +370,29 @@ export class ProctorEngine {
     this.set({ warning: this.warn.open, warningCount: this.warn.count });
   }
 
+  /**
+   * Counts an event for the calm note on the next section's intro, when it is noteworthy
+   * and the exam is guarded (never in the warm-up practice). The student sees nothing now.
+   */
+  private note(type: ProctorEventType, detail?: { shortcutKey?: string }) {
+    if (!this.snap.guarding || this.warnSuppressors.size > 0 || !noteworthyEvent(type, detail)) return;
+    this.setNoted(this.snap.notedThisPart + 1);
+  }
+
+  private setNoted(n: number) {
+    try {
+      sessionStorage.setItem(NOTED_STORE(this.token), String(n));
+    } catch {
+      /* the count then lives in memory only */
+    }
+    if (n !== this.snap.notedThisPart) this.set({ notedThisPart: n });
+  }
+
+  /** A section starts (or its intro opens): the note counts from zero again. */
+  startPart() {
+    this.setNoted(0);
+  }
+
   /** The student pressed "back to the exam". */
   acknowledgeWarning() {
     this.warn = dismissWarning(this.warn);
@@ -382,6 +417,7 @@ export class ProctorEngine {
    * limit). The event itself is recorded either way.
    */
   private warnFor(type: ProctorEventType, eventId?: string, detail?: { shortcutKey?: string }) {
+    this.note(type, detail);
     const kind = warningKindFor(type, detail);
     if (!kind || !this.snap.guarding || this.warnSuppressors.size > 0) return;
     const r = raiseWarning(this.warn, kind, Date.now());
@@ -441,8 +477,8 @@ export class ProctorEngine {
     }
   }
 
-  /** Gaze and a missing face become a warning only once they have lasted long enough. */
-  private armLong(type: "GAZE_AWAY" | "NO_FACE", eventId: string, onsetAt: number, afterMs: number) {
+  /** A missing face becomes a warning only once it has lasted long enough. */
+  private armLong(type: "NO_FACE", eventId: string, onsetAt: number, afterMs: number) {
     this.cancelLong(type);
     const wait = delayUntilLasted(onsetAt, Date.now(), afterMs);
     this.longTimers.set(
@@ -675,9 +711,9 @@ export class ProctorEngine {
         this.vad!.suppressed = this.voiceSuppressors.size > 0;
         const edge = this.vad!.push({ t: Date.now(), bandDb, flatness });
         if (edge === "START") {
+          // Recorded silently (2026-12-11): a live "please do not talk" over a cough made the exam repulsive.
           this.begin("VOICE_DETECTED");
-          this.voiceEvents += 1;
-          if (this.voiceEvents > 1) this.showBanner({ kind: "act", reason: "VOICE" }, 6000);
+          this.note("VOICE_DETECTED");
         } else if (edge === "END") this.end("VOICE_DETECTED");
       }
     }, 100);
@@ -904,14 +940,14 @@ export class ProctorEngine {
       return;
     }
     const id = type === "PHONE_DETECTED" ? this.instant(type) : this.begin(type);
-    if (type === "NO_FACE") this.showBanner({ kind: "act", reason: "NO_FACE" });
-    else if (type !== "GAZE_AWAY") this.showBanner({ kind: "info", reason: "RECORDED" }, 6000);
     if (type !== "GAZE_AWAY") void this.captureViolation(id);
-    // A phone or another person is a warning at once; gaze away (6 s) and a missing face (10 s)
-    // only once they have lasted that long, so a short glance or a lean out of frame is not one.
-    if (type === "GAZE_AWAY") this.armLong(type, id, onset, GAZE_WARNING_AFTER_MS);
-    else if (type === "NO_FACE") this.armLong(type, id, onset, NO_FACE_WARNING_AFTER_MS);
-    else this.warnFor(type, id);
+    this.note(type);
+    // Only a missing face is something the student must fix now: a banner at once, a warning once it
+    // has lasted 10 s. Gaze away, a phone and another person are recorded silently (2026-12-11).
+    if (type === "NO_FACE") {
+      this.showBanner({ kind: "act", reason: "NO_FACE" });
+      this.armLong(type, id, onset, NO_FACE_WARNING_AFTER_MS);
+    }
   }
 
   // --------------------------------------------------------------- evidence
