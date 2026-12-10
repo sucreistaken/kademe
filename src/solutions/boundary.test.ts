@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * modules that predate it (they live in src/lib and src/server).
  *
  * Exam modules: @/lib/exam-flow, @/lib/exam-results, @/lib/exam-candidate-api,
- * @/lib/exam/*, @/server/{panel,invite,simulate,bank-import,bank-topup,item-generation-job,template-blueprint,exam-exposure,exam-feedback,student-analysis,exam-integration,exam-integration-webhook,teil-import,teil-import-plan,teil-audit,teil-sets,teil-decisions,teil-review,dialog-turn}.
+ * @/lib/exam/*, @/server/{panel,invite,simulate,bank-import,bank-topup,item-generation-job,template-blueprint,exam-exposure,exam-feedback,student-analysis,exam-integration,exam-integration-webhook,teil-import,teil-import-plan,teil-audit,teil-sets,teil-decisions,teil-review,teil-edit,teil-picture,dialog-turn}.
  * The codebase imports them only through the @/ alias.
  */
 const KNOWN_COUPLINGS = [
@@ -36,7 +36,7 @@ const EXEMPT = [
   /^src\/components\/candidate\/exam\//,
   /^src\/lib\/exam\//,
   /^src\/lib\/(exam-flow|exam-results|exam-candidate-api)\.ts$/,
-  /^src\/server\/(panel|invite|simulate|bank-import|bank-topup|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis|exam-integration|exam-integration-webhook|teil-import|teil-import-plan|teil-audit|teil-sets|teil-decisions|teil-review|dialog-turn)\.ts$/,
+  /^src\/server\/(panel|invite|simulate|bank-import|bank-topup|item-generation-job|template-blueprint|exam-exposure|exam-feedback|student-analysis|exam-integration|exam-integration-webhook|teil-import|teil-import-plan|teil-audit|teil-sets|teil-decisions|teil-review|teil-edit|teil-picture|dialog-turn)\.ts$/,
   // The exam's machine API for the CRM (docs/INTEGRATION.md): an exam route folder like /exam/, under its own URL.
   /^src\/app\/api\/integration\//,
   /^src\/db\//,
