@@ -181,3 +181,41 @@ describe("the assessment box", () => {
     expect(speaking).toContain("sm:grid-cols-2");
   });
 });
+
+describe("a presentation task's slides (owner 2026-12-10: boxes typed as plain lines)", () => {
+  // Made-up slides in the shape the sets use (not source text).
+  const deck = [
+    "Sie halten einen kurzen Vortrag. Dazu finden Sie hier drei Folien.",
+    "",
+    "Folie 1:",
+    "Lohnt sich ein Garten?",
+    "Gemüse selbst ziehen",
+    "- Stellen Sie Ihr Thema vor.",
+    "",
+    "Folie 2:",
+    "Lohnt sich ein Garten?",
+    "Was ich erlebt habe",
+    "- Erzählen Sie von sich.",
+    "",
+    "Folie 3:",
+    "Lohnt sich ein Garten?",
+    "Schluss",
+    "- Bedanken Sie sich.",
+  ].join("\n");
+  const html = render(deck, ["Thema vorstellen", "Erfahrung"]);
+
+  it("draws one card with a row per slide, the shared title once above it", () => {
+    expect(roles(html).filter((r) => r === "slide")).toHaveLength(3);
+    expect(html.match(/Lohnt sich ein Garten\?/g)).toHaveLength(1);
+    expect(html).not.toMatch(/Folie \d:/);
+    expect(html.indexOf("Lohnt sich ein Garten?")).toBeLessThan(html.indexOf("data-role=\"slide\""));
+    expect(html.indexOf("Gemüse selbst ziehen")).toBeLessThan(html.indexOf("Stellen Sie Ihr Thema vor."));
+  });
+
+  it("puts the intro first, the 'Your task' label over the slides, and no cover points", () => {
+    expect(html.indexOf("Sie halten einen kurzen Vortrag.")).toBeLessThan(html.indexOf('data-role="slides"'));
+    expect(html.match(/taskHeading/g)).toHaveLength(1);
+    expect(html.indexOf('data-role="slides"')).toBeLessThan(html.indexOf("taskHeading"));
+    expect(html).not.toContain('data-role="cover"');
+  });
+});

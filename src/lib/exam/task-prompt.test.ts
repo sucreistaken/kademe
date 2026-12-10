@@ -8,6 +8,7 @@ import {
   presentTask,
   promptListsTasks,
   splitExample,
+  splitSlides,
   splitTaskPrompt,
   type ParsedTaskPrompt,
   type TaskSegment,
@@ -373,5 +374,70 @@ describe("presentTask", () => {
         expect(views.some((v) => v.kind === "points" && v.ordered), item.prompt).toBe(true);
       }
     });
+  });
+});
+
+describe("splitSlides (presentation tasks: the slides as cards, owner 2026-12-10)", () => {
+  // Made-up slides in the shapes the sets use (not source text).
+  const titled = [
+    "Folie 1:",
+    "Lohnt sich ein Garten?",
+    "Gemüse selbst ziehen",
+    "- Stellen Sie Ihr Thema vor.",
+    "",
+    "Folie 2:",
+    "Lohnt sich ein Garten?",
+    "Was ich erlebt habe",
+    "- Erzählen Sie von sich.",
+    "",
+    "Folie 3:",
+    "Lohnt sich ein Garten?",
+    "Schluss",
+    "- Bedanken Sie sich.",
+  ].join("\n");
+
+  it("lifts the title every slide repeats and keeps each slide's own lines and task", () => {
+    const s = splitSlides(titled);
+    expect(s?.title).toBe("Lohnt sich ein Garten?");
+    expect(s?.before).toBe("");
+    expect(s?.after).toBe("");
+    expect(s?.slides).toEqual([
+      { n: 1, heading: ["Gemüse selbst ziehen"], tasks: ["Stellen Sie Ihr Thema vor."] },
+      { n: 2, heading: ["Was ich erlebt habe"], tasks: ["Erzählen Sie von sich."] },
+      { n: 3, heading: ["Schluss"], tasks: ["Bedanken Sie sich."] },
+    ]);
+  });
+
+  it("reads a heading on the slide's own line and keeps the text around the slides", () => {
+    const s = splitSlides("Sie halten einen kurzen Vortrag.\n\nFolie 1: Wozu Hausaufgaben?\n- Stellen Sie das Thema vor.\n\nFolie 2: Meine Schulzeit\n- Berichten Sie.\n\nSprechen Sie etwa drei Minuten.");
+    expect(s?.before).toBe("Sie halten einen kurzen Vortrag.");
+    expect(s?.title).toBeNull();
+    expect(s?.slides.map((x) => x.heading)).toEqual([["Wozu Hausaufgaben?"], ["Meine Schulzeit"]]);
+    expect(s?.after).toBe("Sprechen Sie etwa drei Minuten.");
+  });
+
+  it("keeps a first slide's teaser lines when only the title repeats", () => {
+    const s = splitSlides("Folie 1:\nlieber drinnen? –\noder draußen?\nSpielen Kinder zu wenig draußen?\n- Stellen Sie Ihr Thema vor.\n\nFolie 2:\nSpielen Kinder zu wenig draußen?\nMeine Erfahrungen\n- Berichten Sie.");
+    expect(s?.title).toBe("Spielen Kinder zu wenig draußen?");
+    expect(s?.slides[0].heading).toEqual(["lieber drinnen? –", "oder draußen?"]);
+  });
+
+  it("loses no line: every slide line is shown, the shared title once", () => {
+    const s = splitSlides(titled)!;
+    const shown = new Set([s.title, ...s.slides.flatMap((x) => [...x.heading, ...x.tasks])]);
+    for (const line of titled.split("\n")) {
+      const l = line.replace(/^- /, "").trim();
+      if (!l || /^Folie \d+:$/.test(l)) continue;
+      expect(shown.has(l), l).toBe(true);
+    }
+  });
+
+  it("is null for a prompt with one slide or none", () => {
+    expect(splitSlides("Folie 1: Nur eine\n- Sagen Sie etwas.")).toBeNull();
+    expect(splitSlides("Schreiben Sie eine E-Mail.\n\n- Dank\n- Termin")).toBeNull();
+  });
+
+  it("shows no cover points under slides: the slides already say what to do", () => {
+    expect(coverPointsFor(titled, ["Thema vorstellen", "Erfahrung", "Dank"])).toEqual([]);
   });
 });

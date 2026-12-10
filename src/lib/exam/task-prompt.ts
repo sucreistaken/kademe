@@ -239,6 +239,8 @@ export function promptListsTasks(segments: TaskSegment[]): boolean {
 export function coverPointsFor(prompt: string, points: string[] | undefined): string[] {
   const shown = (points ?? []).filter((p) => p.trim());
   if (shown.length === 0) return [];
+  // Slides carry their own task each ("- Stellen Sie Ihr Thema vor."): the box would only repeat them.
+  if (splitSlides(prompt)) return [];
   return promptListsTasks(layoutTaskBlocks(parseTaskPrompt(prompt).blocks)) ? [] : shown;
 }
 
@@ -342,4 +344,58 @@ export function presentTask(segments: TaskSegment[]): TaskView[] {
     }
   }
   return out;
+}
+
+/** One slide of a presentation task (Goethe/ÖSD B1 Sprechen 2): its number, what stands on it, what to say about it. */
+export type TaskSlide = { n: number; heading: string[]; tasks: string[] };
+
+/**
+ * A prompt that carries slides: the text before and after them, the title every slide repeats (said once, above
+ * the slides), and the slides themselves.
+ */
+export type TaskSlides = { before: string; title: string | null; slides: TaskSlide[]; after: string };
+
+const SLIDE_HEAD = /^Folie\s+(\d+)\s*:?\s*(.*)$/u;
+
+/**
+ * Finds the slides of a presentation task, typed from the paper as plain paragraphs ("Folie 1:", the slide's lines,
+ * "- Stellen Sie Ihr Thema vor."), so the screen can draw them as slides instead of a run of loose lines (owner
+ * 2026-12-10: boxes pasted as plain text). Two or more paragraphs in a row must open with "Folie N"; anything else is
+ * null. A heading line found on every slide is the presentation's title and comes out of each slide; every other
+ * line stays, in order. Display only: the stored prompt does not change.
+ */
+export function splitSlides(prompt: string): TaskSlides | null {
+  const paragraphs = prompt.replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/);
+  const opens = (p: string) => SLIDE_HEAD.test(p.trim().split("\n")[0].trim());
+  const first = paragraphs.findIndex(opens);
+  if (first < 0) return null;
+  let last = first;
+  while (last + 1 < paragraphs.length && opens(paragraphs[last + 1])) last++;
+  if (last === first) return null;
+  const slides = paragraphs.slice(first, last + 1).map((p): TaskSlide => {
+    const [head, ...rest] = p
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const m = head.match(SLIDE_HEAD)!;
+    const heading = m[2].trim() ? [m[2].trim()] : [];
+    const tasks: string[] = [];
+    for (const line of rest) {
+      const bullet = line.match(BULLET);
+      if (bullet) tasks.push(bullet[1].trim());
+      else heading.push(line);
+    }
+    return { n: Number(m[1]), heading, tasks };
+  });
+  const title = slides[0].heading.find((h) => slides.every((s) => s.heading.includes(h))) ?? null;
+  if (title) for (const s of slides) s.heading = s.heading.filter((h) => h !== title);
+  return {
+    before: paragraphs.slice(0, first).join("\n\n").trim(),
+    title,
+    slides,
+    after: paragraphs
+      .slice(last + 1)
+      .join("\n\n")
+      .trim(),
+  };
 }

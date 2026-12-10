@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useLocale } from "next-intl";
 import { GapTable } from "@/components/gap-table";
 import { splitGapLayout } from "@/lib/exam/gap-layout";
-import { coverPointsFor, layoutTaskBlocks, parseTaskPrompt, presentTask, type TaskLine, type TaskView } from "@/lib/exam/task-prompt";
+import { coverPointsFor, layoutTaskBlocks, parseTaskPrompt, presentTask, splitSlides, type TaskLine, type TaskSlide, type TaskView } from "@/lib/exam/task-prompt";
 import { useT } from "@/i18n/candidate-client";
 import { dirOf, isCandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
@@ -131,9 +131,80 @@ function CoverPoints({ points, ui, id }: { points: string[]; ui: UiText; id?: st
 }
 
 /**
+ * The slides of a presentation task as one card, a row per slide: "Folie 2", what stands on the slide, what to say
+ * about it. The title every slide repeats stands once above, like a topic (`splitSlides`).
+ */
+function Slides({ title, slides, heading, ui }: { title: string | null; slides: TaskSlide[]; heading: string | null; ui: UiText }) {
+  return (
+    <div className="flex flex-col gap-3" data-role="slides">
+      {title ? (
+        <div>
+          <div className={LABEL}>Thema</div>
+          <div className="mt-0.5 text-[22px] font-semibold leading-[1.3]">{title}</div>
+        </div>
+      ) : null}
+      {heading ? (
+        <div {...ui} className={LABEL}>
+          {heading}
+        </div>
+      ) : null}
+      <ol role="list" className="divide-y divide-line rounded-[14px] border border-line bg-surface">
+        {slides.map((s) => (
+          <li key={s.n} className="px-5 py-3.5" data-role="slide">
+            <div className={LABEL}>Folie {s.n}</div>
+            {s.heading.map((h, i) => (
+              <p key={i} className="mt-0.5 text-[17px] font-semibold leading-[1.4]">
+                {h}
+              </p>
+            ))}
+            {s.tasks.map((task, i) => (
+              <p key={i} className="mt-1 text-[16px] leading-[1.5] text-ink-2">
+                {task}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Prose and tables of a task, each piece in its role; `heading` ("Your task") goes over the first task line, if any. */
+function TaskText({ text, heading, ui, tableId }: { text: string; heading: string | null; ui: UiText; tableId: string }) {
+  // A pipe table in the task is shown as a read-only table; the prose around it is laid out as before.
+  const parts = splitGapLayout(text);
+  let headed = false;
+  return parts.map((p, pi) => {
+    if (p.kind === "table") return <GapTable key={pi} header={p.header} rows={p.rows} idPrefix={`${tableId}-${pi}`} />;
+    const views = presentTask(layoutTaskBlocks(parseTaskPrompt(p.kind === "prose" ? p.text : "").blocks));
+    // The situation stands alone; the task and everything that follows it is one group with one rhythm.
+    const groups: TaskView[][] = [];
+    for (const v of views) {
+      const last = groups[groups.length - 1];
+      if (v.kind !== "situation" && last && last[0].kind !== "situation") last.push(v);
+      else groups.push([v]);
+    }
+    return groups.map((g, gi) => (
+      <div key={`${pi}-${gi}`} className={g[0].kind === "situation" ? undefined : "flex flex-col gap-3"}>
+        {g.map((v, vi) => {
+          const label = heading && !headed && v.kind === "task" ? heading : null;
+          if (label) headed = true;
+          return <View key={vi} view={v} heading={label} ui={ui} />;
+        })}
+      </div>
+    ));
+  });
+}
+
+/** Whether laid-out prose has a task line for the "Your task" label to stand over. */
+const hasTaskLine = (text: string) =>
+  splitGapLayout(text).some((p) => p.kind !== "table" && presentTask(layoutTaskBlocks(parseTaskPrompt(p.kind === "prose" ? p.text : "").blocks)).some((v) => v.kind === "task"));
+
+/**
  * A speaking or writing task laid out for the candidate: the topic as a small
  * label over a heading, the prompt card as a box of its own, the situation in a
  * soft box, then the task under a "Your task" label with its points as a list.
+ * The slides of a presentation task are one card of slides (`splitSlides`).
  * The text is the prompt's own, only arranged (`presentTask` gives each piece a
  * role). Under it, when the item has them and the prompt does not already list
  * what to do (`coverPointsFor`), the student points (`studentPoints`, the one
@@ -146,18 +217,12 @@ export function TaskPromptCard({ text, id, points, pointsId }: { text: string; i
   const uiLocale = useLocale();
   const ui: UiText = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
   const tableId = useId();
-  // A pipe table in the task is shown as a read-only table; the prose around it is laid out as before.
-  const parts = splitGapLayout(text);
-  const parsed = parts.map((p) => {
-    if (p.kind === "table") return null;
-    const { topic, card, blocks } = parseTaskPrompt(p.kind === "prose" ? p.text : "");
-    return { topic, card, views: presentTask(layoutTaskBlocks(blocks)) };
-  });
-  const lead = parsed.find((p) => p !== null) ?? null;
-  const topic = lead?.topic ?? null;
-  const card = lead?.card ?? null;
-  // The "Your task" label goes over the first task, wherever a table sits.
-  let headed = false;
+  const slides = splitSlides(text);
+  const before = slides ? slides.before : text;
+  const firstProse = splitGapLayout(before).find((p) => p.kind !== "table");
+  const { topic, card } = parseTaskPrompt(firstProse?.kind === "prose" ? firstProse.text : "");
+  // "Your task" goes over the first task line; with slides and no task line before them, over the slides.
+  const taskBefore = hasTaskLine(before);
   const cover = coverPointsFor(text, points);
   return (
     <>
@@ -174,26 +239,13 @@ export function TaskPromptCard({ text, id, points, pointsId }: { text: string; i
             <div className="mt-2 text-[26px] font-semibold leading-[1.3]">{card.text}</div>
           </div>
         ) : null}
-        {parts.map((p, pi) => {
-          if (p.kind === "table") return <GapTable key={pi} header={p.header} rows={p.rows} idPrefix={`${tableId}-${pi}`} />;
-          const views = parsed[pi]?.views ?? [];
-          // The situation stands alone; the task and everything that follows it is one group with one rhythm.
-          const groups: TaskView[][] = [];
-          for (const v of views) {
-            const last = groups[groups.length - 1];
-            if (v.kind !== "situation" && last && last[0].kind !== "situation") last.push(v);
-            else groups.push([v]);
-          }
-          return groups.map((g, gi) => (
-            <div key={`${pi}-${gi}`} className={g[0].kind === "situation" ? undefined : "flex flex-col gap-3"}>
-              {g.map((v, vi) => {
-                const heading = !headed && v.kind === "task" ? t("taskHeading") : null;
-                if (heading) headed = true;
-                return <View key={vi} view={v} heading={heading} ui={ui} />;
-              })}
-            </div>
-          ));
-        })}
+        <TaskText text={before} heading={t("taskHeading")} ui={ui} tableId={`${tableId}-a`} />
+        {slides ? (
+          <>
+            <Slides title={slides.title} slides={slides.slides} heading={taskBefore ? null : t("taskHeading")} ui={ui} />
+            {slides.after ? <TaskText text={slides.after} heading={null} ui={ui} tableId={`${tableId}-b`} /> : null}
+          </>
+        ) : null}
       </div>
       {cover.length > 0 ? <CoverPoints points={cover} ui={ui} id={pointsId} /> : null}
     </>
