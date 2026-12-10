@@ -143,6 +143,8 @@ the rules below follow it.
    listening page: the text or task on the start side, its questions, answer box or recorder beside it; never a column
    that scrolls on its own or has a fixed height. The column that fits in the view sticks under the top bar, when both
    are taller neither sticks (`SplitRow`, `useStickySplit`). Below `lg` a reading or task page is one column of 760px.
+   Matching whose rows are the cards of the text ("Text 1" ... "Text 5") draws each row's choice at the bottom of its
+   card, the targets beside the text as a list.
 
 **Ad cards (owner 2026-10-23).** Classified ads and notice-board parts in a reading passage, and the matching letters that point at them, may use six pale tints (`--color-ad-sky|mint|peach|lilac|butter|sand` with a `-lip` shade each). This is an exception to "brand colors only as small accents" and applies to those cards only. Text stays ink (7:1 or better) and the letter is always shown, so color is never the only cue.
 

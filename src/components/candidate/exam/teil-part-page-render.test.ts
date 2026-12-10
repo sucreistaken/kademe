@@ -185,6 +185,53 @@ describe("a Teil reading part of two sets on one page", () => {
   });
 });
 
+describe("a Teil reading part whose matching rows are the cards of its text (headings to texts)", () => {
+  const MATCH: ItemContent = {
+    kind: "MATCHING",
+    left: [
+      { id: "l1", text: "Text 1" },
+      { id: "l2", text: "Text 2" },
+    ],
+    right: [
+      { id: "a", text: "A: Neue Buslinie zum Bahnhof" },
+      { id: "b", text: "B: Bibliothek länger geöffnet" },
+      { id: "c", text: "C: Konzert im Stadtpark" },
+    ],
+  };
+  const body = "Text 1\nDie Linie 7 fährt ab Mai bis zum Bahnhof.\n\nText 2\nDie Bibliothek öffnet donnerstags bis 20 Uhr.";
+  const instr = "Lesen Sie die Texte und die Überschriften. Welche Überschrift passt zu welchem Text?";
+  const one = item(1, "READING", { content: MATCH, prompt: "Welche Überschrift passt zu welchem Text?", stimulus: stimulus("t1", "READING", "Kurzmeldungen", body), teil: tag("S1", "L1", instr) });
+  // Text 2 already has heading B (the server's aliased id of target "b").
+  const right = one.content.kind === "MATCHING" ? one.content.right : [];
+  const bId = right.find((r) => r.text.startsWith("B:"))!.id;
+  const items = [{ ...one, answer: { matches: { l2: bId } } }];
+  const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
+  const cards = html.split('data-role="passage-card"').slice(1);
+
+  it("draws each row's choice at the bottom of its own card, in the text", () => {
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toContain("Die Linie 7");
+    expect(cards[0].indexOf("Die Linie 7")).toBeLessThan(cards[0].indexOf('data-card-picker="l1"'));
+    expect(cards[0]).not.toContain('data-card-picker="l2"');
+    expect(cards[1]).toContain('data-card-picker="l2"');
+    // The row's own label, and the row's answer as before (keyed by its id): text 2 shows heading B.
+    expect(cards[0]).toMatch(/<span id="[^"]+-label" lang="de"[^>]*>Text 1<\/span>/);
+    const trigger = (id: string) => html.match(new RegExp(`<button[^>]*data-match-trigger="${id}"[\\s\\S]*?</button>`))?.[0] ?? "";
+    expect(trigger("l2")).toContain("Bibliothek länger geöffnet");
+    expect(trigger("l1")).toContain("Choose ...");
+    expect(trigger("l1")).not.toContain("Bibliothek");
+  });
+
+  it("keeps the headings as a reference list beside the text, saying where each one went, and no row list", () => {
+    const side = html.split('data-role="split-row"')[1].split('data-role="reading-text"')[1];
+    expect(side).toContain("data-card-rows");
+    expect(count(side, "data-insert-sentence=")).toBe(3);
+    expect(side).toContain("→ 2");
+    expect(html).not.toContain("data-match-row=");
+    expect(html).toContain("Wählen Sie unter jedem Text die passende Antwort aus der Liste.");
+  });
+});
+
 describe("a Teil listening part with several recordings", () => {
   const instr = "Sie hören fünf kurze Texte. Richtig oder falsch?";
   const items = [

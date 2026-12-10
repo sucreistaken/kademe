@@ -1,7 +1,7 @@
 import { matchingTargets, type CandidateImage } from "@/lib/exam/safe";
 import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
 import { matchChoices } from "@/lib/exam/match-options";
-import { passageBlocks } from "@/lib/exam/passage-blocks";
+import { parseCardHeading, passageBlocks, type PassageBlock } from "@/lib/exam/passage-blocks";
 import { pictureCaption } from "./ExamImage";
 
 /**
@@ -66,6 +66,49 @@ export function cardTitles(text: string, title: string): Map<string, string> {
     if (b.kind === "card" && b.marker && b.title && /^[A-Za-z]$/.test(b.marker)) out.set(b.marker, b.title);
   }
   return out;
+}
+
+const fold = (s: string) => s.replace(/\s+/g, " ").trim().toLocaleLowerCase("de");
+
+/** A row that only names a card's marker: "3", "C", "a", or a keyword with it ("Text 3", "Anzeige C"). Else null. */
+function bareMarker(label: string): string | null {
+  const t = label.trim();
+  if (/^(?:[0-9]{1,2}|[A-Za-z])$/.test(t)) return t;
+  const h = parseCardHeading(t);
+  return h.marker && h.title === null ? h.marker : null;
+}
+
+/**
+ * Matching whose rows ARE the cards of its text (B1/B2 "Welche Überschrift passt zu welchem Text?": the rows "Text 1"
+ * ... "Text 5" are the five cards of the text): for every row, the index of its card among the text's blocks, so the
+ * row's picker is drawn at the bottom of its own card and the targets stay a reference list beside the text. A row names
+ * a card by its heading line ("Text 3"), by its marker alone or with another keyword ("3", "Anzeige C" for the card
+ * "C"), or by the card's own title (one reader's letter, "### Stefan, 19, Graz"). Null unless every row names a
+ * different card: situations, statements and gaps are not cards, nor is the worked example.
+ */
+export function rowCards(blocks: readonly PassageBlock[], rows: ReadonlyArray<{ id: string; text: string }>): Map<string, number> | null {
+  if (rows.length === 0) return null;
+  const out = new Map<string, number>();
+  const taken = new Set<number>();
+  for (const row of rows) {
+    const label = fold(row.text);
+    const marker = bareMarker(row.text);
+    const at = blocks.findIndex(
+      (b, i) =>
+        b.kind === "card" &&
+        !taken.has(i) &&
+        (fold(b.heading) === label || (b.title !== null && fold(b.title) === label) || (marker !== null && b.marker !== null && b.marker.toLowerCase() === marker.toLowerCase())),
+    );
+    if (at === -1) return null;
+    taken.add(at);
+    out.set(row.id, at);
+  }
+  return out;
+}
+
+/** How a row whose picker sits in its card is named in hints and in the reference list: the card's marker, else the row's words. */
+export function cardLabel(block: PassageBlock | undefined, rowText: string): string {
+  return block?.kind === "card" && block.marker ? block.marker : rowText.trim();
 }
 
 /** "Bild 3" on a picture that wears the number 3 (an official task's numbered pictures) only repeats it. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cardTitles, targetViews } from "./match-targets";
+import { passageBlocks } from "@/lib/exam/passage-blocks";
+import { cardLabel, cardTitles, rowCards, targetViews } from "./match-targets";
 
 const list = (...texts: string[]) => texts.map((text, i) => ({ id: `r${i + 1}`, text }));
 
@@ -42,5 +43,67 @@ describe("targetViews: lettered adverts", () => {
       ["x", "keine Lösung"],
     ]);
     expect(targetViews(list("beide", "Frau Demir", "keiner von beiden")).every((v) => v.disc === null)).toBe(true);
+  });
+});
+
+describe("rowCards: matching whose rows are the cards of the text (the picker goes into the card)", () => {
+  const texts = "Text 1\nDer Bach darf wieder Kurven machen.\n\nText 2\nGrippeimpfung in der Apotheke.\n\nText 3\nDer Moorpfad wächst.";
+  const blocks = passageBlocks(texts, "Kurzmeldungen");
+  const rows = (...labels: string[]) => labels.map((text, i) => ({ id: `l${i + 1}`, text }));
+  const at = (m: Map<string, number> | null) => (m ? [...m].map(([, i]) => i) : null);
+
+  it("maps each 'Text N' row to the card 'Text N', by block index, in any row order", () => {
+    expect([...(rowCards(blocks, rows("Text 1", "Text 2", "Text 3")) ?? [])]).toEqual([
+      ["l1", 0],
+      ["l2", 1],
+      ["l3", 2],
+    ]);
+    expect([...(rowCards(blocks, rows("Text 3", "Text 1")) ?? [])]).toEqual([
+      ["l1", 2],
+      ["l2", 0],
+    ]);
+  });
+
+  it("maps a bare marker or another keyword with the same marker ('3', 'Anzeige C') to the card marked so", () => {
+    expect(at(rowCards(blocks, rows("1", "2", "3")))).toEqual([0, 1, 2]);
+    const ads = passageBlocks("A\nComputerkurs.\n\nB\nFotostudio.\n\nC\nFahrradladen.", "Anzeigen");
+    expect(at(rowCards(ads, rows("Anzeige C", "Anzeige A")))).toEqual([2, 0]);
+    const lower = passageBlocks("a Holger\nIch lese gern.\n\nb Mira\nIch koche.\n\nc Tom\nIch laufe.", "Leserbriefe");
+    expect(at(rowCards(lower, rows("a", "b", "c")))).toEqual([0, 1, 2]);
+  });
+
+  it("maps a row that is a card's own title (one reader's letter, a ### card)", () => {
+    const letters = passageBlocks("### Stefan, 19, Graz\nIch fahre Rad.\n\n### Mira, 22, Wien\nIch fahre Bus.", "Leserbriefe");
+    expect(at(rowCards(letters, rows("Mira, 22, Wien", "Stefan, 19, Graz")))).toEqual([1, 0]);
+  });
+
+  it("counts prose and the worked example as blocks (the index is the block's own) but never gives a row the example", () => {
+    const withIntro = passageBlocks(`Lesen Sie die Meldungen.\n\nBeispiel: Text 0\nLösung: C\n\n${texts}`, "Kurzmeldungen");
+    expect(at(rowCards(withIntro, rows("Text 1", "Text 3")))).toEqual([2, 4]);
+    expect(rowCards(withIntro, rows("Text 0", "Text 1"))).toBeNull();
+  });
+
+  it("is null when the rows are not bare card labels: situations, gaps, a letter with its sentence", () => {
+    expect(rowCards(blocks, rows("Sie möchten einen Computerkurs machen.", "Sie suchen ein Fahrrad."))).toBeNull();
+    expect(rowCards(blocks, rows("Lücke (1)", "Lücke (2)"))).toBeNull();
+    const ads = passageBlocks("A\nComputerkurs.\n\nB\nFotostudio.", "Anzeigen");
+    expect(rowCards(ads, rows("A: Sie haben viele Freunde in anderen Ländern.", "B: Sie sollen etwas mitbringen."))).toBeNull();
+  });
+
+  it("is null unless every row names a card, each a different one", () => {
+    expect(rowCards(blocks, rows("Text 1", "Text 4"))).toBeNull();
+    expect(rowCards(blocks, rows("Text 1", "Text 1"))).toBeNull();
+    expect(rowCards(blocks, [])).toBeNull();
+    // A text without cards: nothing to put a picker in.
+    expect(rowCards(passageBlocks("Ein Text ohne Teile.\n\nNoch ein Absatz.", "T"), rows("Text 1"))).toBeNull();
+  });
+});
+
+describe("cardLabel: how a row whose card holds its picker is named in hints and the reference list", () => {
+  it("is the card's number or letter, else the row's own words", () => {
+    const blocks = passageBlocks("Text 1\nEins.\n\nText 2\nZwei.", "T");
+    expect(cardLabel(blocks[0], "Text 1")).toBe("1");
+    const letters = passageBlocks("### Stefan, 19, Graz\nIch fahre Rad.\n\n### Mira, 22, Wien\nIch fahre Bus.", "Leserbriefe");
+    expect(cardLabel(letters[1], "Mira, 22, Wien")).toBe("Mira, 22, Wien");
   });
 });
