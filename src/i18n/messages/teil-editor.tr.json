@@ -22,7 +22,6 @@
     "textBody": "Metin",
     "syntaxHelp": "Boş satır blokları ayırır. Bir bloğun ilk satırı kart başlığı olabilir: „Text 1“, „Anzeige A“, „### Başlık“ (harfsiz kart) ya da „Beispiel“ (örnek kartı).",
     "preview": "Adayın gördüğü",
-    "pictureInCard": "„{card}“ kartının içinde",
     "recording": "Ses kaydı ve dinleme metni burada değişmez.",
     "transcript": "Dinleme metni",
     "pictures": "Resimler",

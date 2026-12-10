@@ -58,7 +58,10 @@ describe("writing task layout", () => {
     expect(html).toContain(`<div class="${TASK_SPLIT}"><div class="${TASK_LEFT}"`);
     expect(html.indexOf("Schreiben Sie ihm eine Nachricht.")).toBeLessThan(html.indexOf("<textarea"));
     expect(html).toMatch(/<textarea[^>]*rows="14"/);
-    expect(html).not.toMatch(/<textarea[^>]*class="[^"]*lg:/);
+    // From lg the box only gets a minimum height from the viewport (it fills the visible height beside the task); never a
+    // fixed or maximum height that would make the answer column taller than the view or scroll on its own.
+    const box = /<textarea[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(box.split(/\s+/).filter((c) => c.startsWith("lg:"))).toEqual(["lg:min-h-[calc(100dvh-17rem)]"]);
     // Nothing sticks before the columns are measured in the browser.
     expect(html).not.toContain("sticky");
     expect(html).not.toContain("data-stuck");

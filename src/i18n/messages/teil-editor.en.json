@@ -22,7 +22,6 @@
     "textBody": "Text",
     "syntaxHelp": "A blank line separates blocks. A block's first line can head a card: \"Text 1\", \"Anzeige A\", \"### Title\" (a card without a letter) or \"Beispiel\" (the worked example).",
     "preview": "As the candidate sees it",
-    "pictureInCard": "Inside the card \"{card}\"",
     "recording": "The recording and its transcript are not changed here.",
     "transcript": "Transcript",
     "pictures": "Pictures",

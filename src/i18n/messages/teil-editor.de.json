@@ -22,7 +22,6 @@
     "textBody": "Text",
     "syntaxHelp": "Eine Leerzeile trennt Blöcke. Die erste Zeile eines Blocks kann eine Karte überschreiben: „Text 1“, „Anzeige A“, „### Titel“ (Karte ohne Buchstaben) oder „Beispiel“ (das Beispiel).",
     "preview": "So sieht es die Prüfungsperson",
-    "pictureInCard": "In der Karte „{card}“",
     "recording": "Aufnahme und Transkript werden hier nicht geändert.",
     "transcript": "Transkript",
     "pictures": "Bilder",
