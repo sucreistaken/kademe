@@ -40,8 +40,8 @@
     "READING": {
       "passage": {
         "src": "/tutorial/en/READING/passage.mp3",
-        "ms": 5760,
-        "hash": "126d92db93b710"
+        "ms": 3970,
+        "hash": "025b2b250c4efc"
       },
       "notes": {
         "src": "/tutorial/en/READING/notes.mp3",
@@ -114,13 +114,13 @@
     "WRITING": {
       "task": {
         "src": "/tutorial/en/WRITING/task.mp3",
-        "ms": 7560,
-        "hash": "1590a672f8efc5"
+        "ms": 6480,
+        "hash": "1916ad85e7b84c"
       },
       "type": {
         "src": "/tutorial/en/WRITING/type.mp3",
-        "ms": 4200,
-        "hash": "1572dcedc046fb"
+        "ms": 3770,
+        "hash": "108475d6c27572"
       },
       "tools": {
         "src": "/tutorial/en/WRITING/tools.mp3",
@@ -151,8 +151,8 @@
     "SPEAKING": {
       "task": {
         "src": "/tutorial/en/SPEAKING/task.mp3",
-        "ms": 4600,
-        "hash": "04cf72bb2b3f13"
+        "ms": 3100,
+        "hash": "10fa274483655b"
       },
       "think": {
         "src": "/tutorial/en/SPEAKING/think.mp3",
@@ -227,8 +227,8 @@
     "READING": {
       "passage": {
         "src": "/tutorial/de/READING/passage.mp3",
-        "ms": 4920,
-        "hash": "1fe06f0694cf63"
+        "ms": 5040,
+        "hash": "146ab9c324aeae"
       },
       "notes": {
         "src": "/tutorial/de/READING/notes.mp3",
@@ -301,13 +301,13 @@
     "WRITING": {
       "task": {
         "src": "/tutorial/de/WRITING/task.mp3",
-        "ms": 8440,
-        "hash": "06cbf38e946496"
+        "ms": 7590,
+        "hash": "08319b50dfb595"
       },
       "type": {
         "src": "/tutorial/de/WRITING/type.mp3",
-        "ms": 5040,
-        "hash": "125ba1116dafde"
+        "ms": 4370,
+        "hash": "0ddfd08d012483"
       },
       "tools": {
         "src": "/tutorial/de/WRITING/tools.mp3",
@@ -338,8 +338,8 @@
     "SPEAKING": {
       "task": {
         "src": "/tutorial/de/SPEAKING/task.mp3",
-        "ms": 5840,
-        "hash": "0ec0188838ef87"
+        "ms": 3960,
+        "hash": "1bba8e921b1a22"
       },
       "think": {
         "src": "/tutorial/de/SPEAKING/think.mp3",
@@ -414,8 +414,8 @@
     "READING": {
       "passage": {
         "src": "/tutorial/es/READING/passage.mp3",
-        "ms": 5880,
-        "hash": "13bd44bb034272"
+        "ms": 5220,
+        "hash": "19e702d2fdd8cb"
       },
       "notes": {
         "src": "/tutorial/es/READING/notes.mp3",
@@ -488,13 +488,13 @@
     "WRITING": {
       "task": {
         "src": "/tutorial/es/WRITING/task.mp3",
-        "ms": 8640,
-        "hash": "09f09e283ece60"
+        "ms": 8660,
+        "hash": "0f4638da2209b5"
       },
       "type": {
         "src": "/tutorial/es/WRITING/type.mp3",
-        "ms": 4960,
-        "hash": "0fa390c0f89cae"
+        "ms": 3930,
+        "hash": "005e77dc7a3eda"
       },
       "tools": {
         "src": "/tutorial/es/WRITING/tools.mp3",
@@ -525,8 +525,8 @@
     "SPEAKING": {
       "task": {
         "src": "/tutorial/es/SPEAKING/task.mp3",
-        "ms": 5720,
-        "hash": "0c39df6d0a490d"
+        "ms": 3560,
+        "hash": "0f13ce06030004"
       },
       "think": {
         "src": "/tutorial/es/SPEAKING/think.mp3",
@@ -601,8 +601,8 @@
     "READING": {
       "passage": {
         "src": "/tutorial/tr/READING/passage.mp3",
-        "ms": 5640,
-        "hash": "16f0c284e81434"
+        "ms": 4670,
+        "hash": "02cf2cacb28bcb"
       },
       "notes": {
         "src": "/tutorial/tr/READING/notes.mp3",
@@ -675,13 +675,13 @@
     "WRITING": {
       "task": {
         "src": "/tutorial/tr/WRITING/task.mp3",
-        "ms": 7520,
-        "hash": "04ce96f684aa11"
+        "ms": 7360,
+        "hash": "1147bdfb33fa40"
       },
       "type": {
         "src": "/tutorial/tr/WRITING/type.mp3",
-        "ms": 5320,
-        "hash": "0121e366bd3673"
+        "ms": 4410,
+        "hash": "134df0bb143a46"
       },
       "tools": {
         "src": "/tutorial/tr/WRITING/tools.mp3",
@@ -712,8 +712,8 @@
     "SPEAKING": {
       "task": {
         "src": "/tutorial/tr/SPEAKING/task.mp3",
-        "ms": 5120,
-        "hash": "1024ec91d0715a"
+        "ms": 3670,
+        "hash": "1a337a6b7844c9"
       },
       "think": {
         "src": "/tutorial/tr/SPEAKING/think.mp3",
@@ -788,8 +788,8 @@
     "READING": {
       "passage": {
         "src": "/tutorial/ar/READING/passage.mp3",
-        "ms": 6920,
-        "hash": "19c825eaaa3051"
+        "ms": 4680,
+        "hash": "0338ccec7722a9"
       },
       "notes": {
         "src": "/tutorial/ar/READING/notes.mp3",
@@ -862,13 +862,13 @@
     "WRITING": {
       "task": {
         "src": "/tutorial/ar/WRITING/task.mp3",
-        "ms": 7680,
-        "hash": "0c20c72909b7bd"
+        "ms": 8000,
+        "hash": "1f70e7c03ec7fa"
       },
       "type": {
         "src": "/tutorial/ar/WRITING/type.mp3",
-        "ms": 4960,
-        "hash": "1e73ea7074a26a"
+        "ms": 3890,
+        "hash": "042db1fe32ffb3"
       },
       "tools": {
         "src": "/tutorial/ar/WRITING/tools.mp3",
@@ -899,8 +899,8 @@
     "SPEAKING": {
       "task": {
         "src": "/tutorial/ar/SPEAKING/task.mp3",
-        "ms": 5920,
-        "hash": "0f8e79d889e223"
+        "ms": 4170,
+        "hash": "09a8d178eadfa9"
       },
       "think": {
         "src": "/tutorial/ar/SPEAKING/think.mp3",

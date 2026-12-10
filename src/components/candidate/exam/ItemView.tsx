@@ -872,7 +872,8 @@ export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
         placeholder={t("writingPlaceholder")}
         onChange={(e) => onChange({ text: e.target.value })}
         rows={14}
-        className="w-full resize-y rounded-[10px] border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink"
+        // On a computer the box sits beside the task and fills the visible height (top and bottom bars, the umlaut row).
+        className="w-full resize-y rounded-[10px] border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink lg:min-h-[calc(100dvh-17rem)]"
         {...NO_ASSIST}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3" data-demo="writing-tools">
