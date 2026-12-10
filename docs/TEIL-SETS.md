@@ -696,6 +696,11 @@ Write the length the task prints, never a number it does not print. The range ab
 }
 ```
 
+A presentation task's slides are written in the prompt as one block each, `Folie 1:` (or `Folie 1: <heading>`) on
+the first line, the slide's lines under it and what to say about it as a `- ` line. Two or more such blocks in a row
+are drawn as one card of slides (`splitSlides` in `src/lib/exam/task-prompt.ts`); a heading line that every slide
+repeats is shown once above the card, and no "cover these points" box is added under it.
+
 #### Sub-questions (`steps`)
 
 A monologue task that asks several questions in turn ("Wie heißen Sie? ... Wo wohnen Sie? ...") keeps one think time and one recording. Write the questions in `content.steps`, each with its own answer time: 2 to 6 steps (`SPEAKING_STEPS_COUNT`), each text at least 3 characters (`SPEAKING_STEP_TEXT`), each time a whole number from 10 to 180 seconds (`SPEAKING_STEP_TIME`), and the times add up to `answerSeconds` (`SPEAKING_STEPS_SUM`). The candidate sees one question at a time with its countdown and may move on early; the recording stops at `answerSeconds`. Dialogue turns are never written as steps. A whole set:
