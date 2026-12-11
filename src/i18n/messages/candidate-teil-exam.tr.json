@@ -68,5 +68,13 @@
     "showText": "Metni göster",
     "doneAnswer": "Bitti",
     "autoEndHint": "Konuşmayı bıraktığınızda cevabınız kendiliğinden biter."
+  },
+  "teilWriting": {
+    "checklistTitle": "{n, plural, one {Bu noktaya değinin} other {Bu # noktaya değinin}}",
+    "checklistHint": "Bir nokta hakkında yazdığınızda işaretleyin. İşaretleri yalnızca siz görürsünüz.",
+    "showSource": "Metni göster",
+    "hideSource": "Metni gizle",
+    "materialPane": "Durum ve metin",
+    "taskPane": "Göreviniz ve cevabınız"
   }
 }

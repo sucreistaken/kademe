@@ -107,31 +107,48 @@ describe("what writing and speaking expect", () => {
     expect(html).not.toContain("assessOrganised");
   });
 
-  it("lists the writing points under the task line and shows the word range", () => {
+  // The writing screen (WritingTask, user 2026-12-11): the task, the points as a checklist, the box with its count.
+  it("puts the writing points in a checklist under the task line and the word target beside the box", () => {
     const html = render(writing);
-    expect(html).toMatch(/Gehen Sie auf diese Punkte ein:<\/p><\/div><\/div><ul[^>]*data-role="items"[^>]*>[^]*?<span class="min-w-0">Wünsche<\/span><\/li>[^]*?<span class="min-w-0">Frage<\/span><\/li><\/ul>/);
-    expect(html).toContain("expectLength(40,80)");
+    const task = html.indexOf("Gehen Sie auf diese Punkte ein:");
+    const list = html.indexOf('data-role="checklist"');
+    expect(task).toBeGreaterThan(-1);
+    expect(list).toBeGreaterThan(task);
+    expect(html.indexOf("<textarea")).toBeGreaterThan(list);
+    expect(html).toContain("checklistTitle(2)");
+    // One box to tick per point, the point itself German.
+    expect(html.match(/<input type="checkbox"/g)).toHaveLength(2);
+    expect(html).toMatch(/<span lang="de" class="[^"]*">Wünsche<\/span>[^]*<span lang="de" class="[^"]*">Frage<\/span>/);
+    // The list is said once: not also as the bulleted points of the task card.
+    expect(html).not.toContain('data-role="items"');
+    // The count and the target sit right under the box.
+    expect(html).toMatch(/data-role="word-count">words\(0\)<span[^>]*> · wordsRange\(40,80\)<\/span><\/span>/);
+    // What it is assessed on: folded, the writing criteria only.
+    expect(html).toMatch(/<details[^>]*data-role="assessment"><summary[^>]*>[^]*assessTitle<\/summary>/);
     for (const k of ["assessTask", "assessOrganised", "assessRange", "assessAccuracy"]) expect(html).toContain(k);
     expect(html).not.toContain("assessFluency");
     expect(html).not.toContain("assessPronunciation");
   });
 
-  it("labels the writing field with the prompt and describes it with the expectations box", () => {
+  it("labels the writing field with the task and describes it with the checklist and the word count", () => {
     const html = render(writing);
-    const describedBy = html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1];
-    expect(describedBy).toBeTruthy();
-    expect(html).toContain(`<div id="${describedBy}" class="mt-5 rounded-[12px]`);
-    expect(html.slice(html.indexOf(`id="${describedBy}"`))).toContain("expectLength(40,80)");
+    const labelledBy = html.match(/<textarea[^>]*aria-labelledby="([^"]+)"/)?.[1];
+    const describedBy = html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1].split(" ") ?? [];
+    expect(html.slice(html.indexOf(`id="${labelledBy}"`))).toMatch(/^id="[^"]+" lang="de"[^>]*data-role="your-task">[^]*?Schreiben Sie ihm eine Nachricht\./);
+    expect(describedBy).toHaveLength(2);
+    expect(html).toMatch(new RegExp(`<section id="${describedBy[0]}"[^>]*data-role="checklist"`));
+    expect(html).toMatch(new RegExp(`id="${describedBy[1]}"[^>]*data-role="word-count">[^]*?wordsRange\\(40,80\\)`));
   });
 
-  it("gives the task label the interface language and direction inside the German card", () => {
+  it("gives the task label the interface language and direction inside the German task", () => {
     expect(render(writing)).toMatch(/<div lang="en" dir="ltr" class="[^"]*">taskHeading<\/div>/);
     uiLocale.value = "ar";
     try {
       const html = render(writing);
       expect(html).toMatch(/<div lang="ar" dir="rtl" class="[^"]*">taskHeading<\/div>/);
-      // The card itself stays German.
-      expect(html).toMatch(/<div id="[^"]+" lang="de" class="flex flex-col gap-5 text-ink">/);
+      expect(html).toMatch(/<h3 [^>]*lang="ar" dir="rtl" class="[^"]*">checklistTitle\(2\)<\/h3>/);
+      // The task itself stays German.
+      expect(html).toMatch(/<div id="[^"]+" lang="de" class="[^"]*" data-role="your-task">/);
     } finally {
       uiLocale.value = "en";
     }
@@ -145,43 +162,36 @@ describe("what writing and speaking expect", () => {
   // One task sentence and no list: the points add what the prompt does not spell out.
   const openTask = withPoints("Ihr Chef ist krank.\n\nSchreiben Sie ihm eine Nachricht.");
 
-  it("shows the student points after the task card and before the assessment box, labelled in the interface language", () => {
+  it("makes the student points the checklist when the prompt lists nothing, after the task and before the box", () => {
     const html = render(openTask);
-    expect(html).toMatch(/<div lang="en" dir="ltr" class="[^"]*">coverPoints<\/div><ul lang="de" role="list" class="[^"]*text-\[16px\][^"]*"><li>Begrüßung<\/li><li>einen Grund nennen<\/li><\/ul>/);
     const task = html.indexOf("Schreiben Sie ihm eine Nachricht.");
-    const points = html.indexOf("coverPoints");
+    const points = html.indexOf("checklistTitle(2)");
     expect(task).toBeGreaterThan(-1);
     expect(points).toBeGreaterThan(task);
-    expect(html.indexOf("assessTitle")).toBeGreaterThan(points);
+    expect(html.indexOf("Begrüßung")).toBeGreaterThan(points);
+    expect(html.indexOf("<textarea")).toBeGreaterThan(html.indexOf("einen Grund nennen"));
+    expect(html.indexOf("assessTitle")).toBeGreaterThan(html.indexOf("<textarea"));
     expect(html).not.toMatch(/\b[ABC][12]\b/);
     expect(html.toLowerCase()).not.toMatch(/level|score|contentpoints|register/);
   });
 
-  it("keeps the field's name to the card and describes it with the points and the expectations", () => {
-    const html = render(openTask);
-    const labelledBy = html.match(/<textarea[^>]*aria-labelledby="([^"]+)"/)?.[1];
-    const describedBy = html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1].split(" ") ?? [];
-    expect(describedBy).toHaveLength(2);
-    // The points box is not inside the labelling card.
-    const card = html.slice(html.indexOf(`id="${labelledBy}"`));
-    expect(card.slice(0, card.indexOf(`id="${describedBy[0]}"`))).not.toContain("<ul lang=\"de\"");
-    expect(html).toMatch(new RegExp(`<div id="${describedBy[0]}" class="[^"]*"[^>]*>[^]*?coverPoints`));
-    expect(html.slice(html.indexOf(`id="${describedBy[1]}"`))).toContain("expectLength(40,80)");
+  it("takes the prompt's own list over the student points, and shows none when the prompt asks in sentences", () => {
+    const listed = render(withPoints(writing.prompt));
+    expect(listed).toContain("Wünsche");
+    expect(listed).not.toContain("Begrüßung");
+    // Two task sentences and no list: nothing to tick.
+    const sentences = render(withPoints("Ihr Chef ist krank.\n\nSchreiben Sie ihm eine Nachricht. Fragen Sie, wann er zurückkommt."));
+    expect(sentences).not.toContain("checklistTitle");
+    expect(sentences.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1].split(" ")).toHaveLength(1);
+    // A list of questions under the task line is the checklist.
+    const questions = render(withPoints("Schreiben Sie Nina.\n\n- Wo arbeiten Sie?\n- Wann arbeiten Sie?"));
+    expect(questions).toContain("checklistTitle(2)");
+    expect(questions).toContain("Wann arbeiten Sie?");
+    expect(questions).not.toContain("Begrüßung");
   });
 
-  it("shows no points box when the prompt already lists the tasks", () => {
-    // Bullets under "Gehen Sie auf diese Punkte ein:".
-    expect(render(withPoints(writing.prompt))).not.toContain("coverPoints");
-    // Two task sentences, drawn as a list.
-    expect(render(withPoints("Ihr Chef ist krank.\n\nSchreiben Sie ihm eine Nachricht. Fragen Sie, wann er zurückkommt."))).not.toContain("coverPoints");
-    // A list of questions on its own.
-    expect(render(withPoints("Schreiben Sie Nina.\n\n- Wo arbeiten Sie?\n- Wann arbeiten Sie?"))).not.toContain("coverPoints");
-    const html = render(withPoints(writing.prompt));
-    expect(html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1].split(" ")).toHaveLength(1);
-  });
-
-  it("shows no points box when the item has no student points", () => {
-    expect(render(writing)).not.toContain("coverPoints");
+  it("shows no checklist when there is nothing to tick", () => {
+    expect(render({ ...writing, prompt: "Ihr Chef ist krank.\n\nSchreiben Sie ihm eine Nachricht." })).not.toContain("checklistTitle");
     expect(speakingHtml()).not.toContain("coverPoints");
   });
 

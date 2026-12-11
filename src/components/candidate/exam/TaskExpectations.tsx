@@ -12,7 +12,7 @@ type Expectations = (
   id?: string;
 };
 
-const CRITERIA = {
+export const CRITERIA = {
   WRITING: ["assessTask", "assessOrganised", "assessRange", "assessAccuracy"],
   SPEAKING: ["assessTask", "assessCoherent", "assessRange", "assessAccuracy", "assessFluency", "assessPronunciation"],
 } as const;

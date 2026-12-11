@@ -2,6 +2,17 @@ import type { KeyboardEvent } from "react";
 
 /** Pieces shared by the item renderers. */
 
+/** A typed answer gets no spell check, autocorrect or grammar add-on: the candidate's own German is assessed. */
+export const NO_ASSIST = {
+  spellCheck: false,
+  autoCorrect: "off",
+  autoCapitalize: "off",
+  autoComplete: "off",
+  "data-gramm": "false",
+  "data-gramm_editor": "false",
+  "data-enable-grammarly": "false",
+} as const;
+
 export function Instruction({ text }: { text: string }) {
   return <p className="whitespace-pre-line border-s-[3px] border-brand ps-3 text-[16px] leading-[1.55] text-ink">{text}</p>;
 }

@@ -43,12 +43,15 @@ const writingItem = (length: Length): CandidateItem =>
     answer: null,
   }) as CandidateItem;
 
+const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g, " ");
+
+/** The word count under the box: [html, "text-muted" when it is quiet (outside the length) else "text-ink", its text]. */
 const counter = (length: Length, text: string) => {
   const html = renderToStaticMarkup(createElement(WritingItem, { item: writingItem(length), answer: { text }, onChange: () => {}, disabled: false }));
-  return html.match(/<span class="tnum text-\[13px\] (text-\w+)">([\s\S]*?)<\/span>/) ?? [];
+  const m = html.match(/<span [^>]*class="([^"]*)" data-role="word-count">([\s\S]*?)<\/span><\/div>/);
+  if (!m) return [];
+  return [m[0], m[1].includes("bg-canvas") ? "text-muted" : "text-ink", plain(m[2]).replace(/\s+/g, " ").replace(/ ·/, " ·").trim()];
 };
-
-const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g, " ");
 
 describe("a writing task's length on the candidate screen", () => {
   it.each(CANDIDATE_LOCALES)("%s: says each length with its number and no raw placeholder", (locale) => {
