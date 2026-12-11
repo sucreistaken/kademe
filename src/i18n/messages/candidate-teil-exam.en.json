@@ -33,7 +33,7 @@
   "teilDialog": {
     "infoTitle": "How this part works",
     "info": "In the official exam you talk with a person here. In this exam a recorded voice takes that role and follows a fixed conversation. You hear each sentence once; then your answer is recorded.",
-    "introNote": "In the conversation part a recorded voice plays your partner and follows a fixed conversation.",
+    "introNote": "In the conversation part a computer voice plays your partner. Listen to each sentence, then answer out loud.",
     "times": "{think} to prepare, then {turns} turns of {answer} each",
     "assessInteraction": "How you react to your partner",
     "begin": "Start the conversation",

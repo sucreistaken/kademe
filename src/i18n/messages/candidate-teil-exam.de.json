@@ -33,7 +33,7 @@
   "teilDialog": {
     "infoTitle": "So funktioniert dieser Teil",
     "info": "In der offiziellen Prüfung sprechen Sie hier mit einer Person. In dieser Prüfung übernimmt eine aufgenommene Stimme diese Rolle und folgt einem festen Gesprächsablauf. Sie hören jeden Satz einmal; danach wird Ihre Antwort aufgenommen.",
-    "introNote": "Im Gesprächsteil übernimmt eine aufgenommene Stimme die Rolle Ihres Gegenübers und folgt einem festen Gesprächsablauf.",
+    "introNote": "Im Gesprächsteil übernimmt eine Computerstimme die Rolle Ihres Gegenübers. Hören Sie jeden Satz und antworten Sie dann laut.",
     "times": "{think} Vorbereitung, dann {turns} Gesprächsschritte zu je {answer}",
     "assessInteraction": "Wie Sie auf Ihr Gegenüber reagieren",
     "begin": "Gespräch beginnen",

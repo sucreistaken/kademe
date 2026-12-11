@@ -33,7 +33,7 @@
   "teilDialog": {
     "infoTitle": "Bu bölüm nasıl işler",
     "info": "Resmî sınavda bu bölümde bir kişiyle konuşursunuz. Bu sınavda bu rolü kayıtlı bir ses üstlenir ve sabit bir konuşma akışını izler. Her cümleyi bir kez duyarsınız; ardından cevabınız kaydedilir.",
-    "introNote": "Konuşma bölümünde karşınızdaki kişinin rolünü kayıtlı bir ses üstlenir ve sabit bir konuşma akışını izler.",
+    "introNote": "Konuşma bölümünde karşınızdaki kişinin rolünü bir bilgisayar sesi üstlenir. Her cümleyi dinleyin, sonra sesli cevap verin.",
     "times": "Hazırlık {think}, ardından her biri {answer} olan {turns} konuşma adımı",
     "assessInteraction": "Karşınızdakine nasıl tepki verdiğiniz",
     "begin": "Konuşmayı başlat",

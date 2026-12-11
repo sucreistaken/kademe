@@ -33,7 +33,7 @@
   "teilDialog": {
     "infoTitle": "Cómo funciona esta parte",
     "info": "En el examen oficial aquí habla con una persona. En este examen una voz grabada ocupa ese papel y sigue una conversación fija. Oye cada frase una vez; después se graba su respuesta.",
-    "introNote": "En la parte de conversación una voz grabada hace de su interlocutor y sigue una conversación fija.",
+    "introNote": "En la parte de conversación una voz de ordenador hace de su interlocutor. Escuche cada frase y luego responda en voz alta.",
     "times": "{think} de preparación, luego {turns} turnos de {answer} cada uno",
     "assessInteraction": "Cómo reacciona a su interlocutor",
     "begin": "Empezar la conversación",
