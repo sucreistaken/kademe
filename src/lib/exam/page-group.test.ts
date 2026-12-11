@@ -96,8 +96,8 @@ describe("pageGroupOf: a Teil part is one page", () => {
     expect(pageGroupOf(lesen, 4, false)?.teilPart).toBe(true);
   });
 
-  it("keeps a reading part of one question on its one-question page", () => {
-    expect(pageGroupOf(lesen, 1, false)).toBeNull();
+  it("keeps a reading part of one question with its text on a part page (2026-12-11)", () => {
+    expect(seqs(pageGroupOf(lesen, 1, false))).toEqual([1]);
   });
 
   it("keeps one part id at two levels apart (a placement serves B1 and B2 parts in one section)", () => {
@@ -126,8 +126,8 @@ describe("pageGroupOf: a Teil part is one page", () => {
   it("one way: lists only the open questions of the part", () => {
     const rows = [row(1, lesen[1].snapshot, false), row(2, lesen[2].snapshot), row(3, lesen[3].snapshot)];
     expect(seqs(pageGroupOf(rows, 2, true))).toEqual([2, 3]);
-    // One open question of a reading part left: its own page again.
-    expect(pageGroupOf([row(1, lesen[1].snapshot, false), row(2, lesen[2].snapshot, false), row(3, lesen[3].snapshot)], 3, true)).toBeNull();
+    // One open question of a reading part left: still its part page, with only that question (2026-12-11).
+    expect(seqs(pageGroupOf([row(1, lesen[1].snapshot, false), row(2, lesen[2].snapshot, false), row(3, lesen[3].snapshot)], 3, true))).toEqual([3]);
   });
 });
 

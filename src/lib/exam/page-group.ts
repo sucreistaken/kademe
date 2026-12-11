@@ -76,8 +76,10 @@ export function pageGroupOf<R extends PageRow>(rows: readonly R[], sequence: num
   if (!anchor || !key) return null;
   const members = rows.filter((r) => pageKey(r.snapshot) === key && (!openOnly || r.open)).sort((a, b) => a.sequence - b.sequence);
   const teilPart = key.startsWith("part:");
-  // A reading part of one question is the one-question page it always was; a recording keeps its page even for one.
-  if (teilPart && members.length < 2 && anchor.snapshot.stimulus?.section !== "LISTENING") return null;
+  // A part of one question with a text or a recording keeps its part page (2026-12-11: the reading page with fixed
+  // panes, only the text scrolling, serves a one-question part too); one without either is a page of its own.
+  const own = anchor.snapshot.stimulus?.section;
+  if (teilPart && members.length < 2 && own !== "LISTENING" && own !== "READING") return null;
   return { members, teilPart };
 }
 
