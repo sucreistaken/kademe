@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AppWindow, ClipboardX, Copy, MonitorX, Monitor, UserX, Users, type LucideIcon } from "lucide-react";
+import { AppWindow, ClipboardX, Copy, MonitorX, Monitor, UserX, Users, Smartphone, type LucideIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { ActiveWarning, WarningKind } from "@/lib/proctor/cheat-warning";
 import { useT } from "@/i18n/candidate-client";
@@ -23,6 +23,7 @@ const ICON: Record<WarningKind, LucideIcon> = {
   WRONG_SURFACE: MonitorX,
   NO_FACE: UserX,
   MULTIPLE_FACES: Users,
+  PHONE: Smartphone,
 };
 
 

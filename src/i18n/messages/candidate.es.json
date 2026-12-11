@@ -1356,6 +1356,8 @@
     "ruleNO_FACE": "Su rostro debe permanecer visible para la cámara durante todo el examen. Mire a la cámara.",
     "titleMULTIPLE_FACES": "Se vio a otra persona",
     "ruleMULTIPLE_FACES": "Debe hacer el examen solo/a. Solo usted debe estar frente a la cámara.",
+    "titlePHONE": "Se detectó un móvil",
+    "rulePHONE": "No se pueden usar móviles durante el examen. Aparte el móvil de la vista.",
     "recorded": "Este momento quedó registrado y se comunicó a su profesor.",
     "counter": "Este es el aviso número {n} de este examen",
     "clockRuns": "El reloj sigue en marcha. Tiempo restante: {time}",

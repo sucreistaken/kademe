@@ -27,8 +27,8 @@ describe("warningKindFor", () => {
     expect(warningKindFor("SCREEN_SHARE_WRONG_SURFACE")).toBe("WRONG_SURFACE");
   });
 
-  it("never warns live for a voice, a glance away or a phone (2026-12-11)", () => {
-    for (const type of ["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED"] as const) {
+  it("never warns live for a voice or a glance away (2026-12-11)", () => {
+    for (const type of ["VOICE_DETECTED", "GAZE_AWAY"] as const) {
       expect(warningKindFor(type), type).toBeNull();
       expect(SILENT_SIGNALS.has(type), type).toBe(true);
     }
@@ -38,6 +38,8 @@ describe("warningKindFor", () => {
 
   it("warns at once for another person in the picture, like leaving the tab (user, 2026-12-11)", () => {
     expect(warningKindFor("MULTIPLE_FACES")).toBe("MULTIPLE_FACES");
+    expect(warningKindFor("PHONE_DETECTED")).toBe("PHONE");
+    expect(SILENT_SIGNALS.has("PHONE_DETECTED")).toBe(false);
     expect(SILENT_SIGNALS.has("MULTIPLE_FACES")).toBe(false);
     expect(warningKindFor("FOCUS_LOST")).toBe("LEFT_EXAM");
     expect(warningKindFor("TAB_HIDDEN")).toBe("LEFT_EXAM");
@@ -151,7 +153,7 @@ describe("persistence", () => {
   it("starts from zero on missing or damaged data", () => {
     expect(parseWarnings(null)).toEqual(INITIAL_WARNING_STATE);
     expect(parseWarnings("not json")).toEqual(INITIAL_WARNING_STATE);
-    expect(parseWarnings(JSON.stringify({ count: -3, lastShown: { CLIPBOARD: "x", PHONE: 1, NOPE: 1 } }))).toEqual({ count: 0, lastShown: {}, open: null, queue: [] });
+    expect(parseWarnings(JSON.stringify({ count: -3, lastShown: { CLIPBOARD: "x", GAZE: 1, NOPE: 1 } }))).toEqual({ count: 0, lastShown: {}, open: null, queue: [] });
   });
 });
 

@@ -1356,6 +1356,8 @@
     "ruleNO_FACE": "Sınav boyunca yüzünüz kamerada görünmelidir. Kameraya dönün.",
     "titleMULTIPLE_FACES": "Başka bir kişi görüldü",
     "ruleMULTIPLE_FACES": "Sınavı tek başınıza girmelisiniz. Kameranın önünde yalnızca siz olmalısınız.",
+    "titlePHONE": "Telefon algılandı",
+    "rulePHONE": "Sınav sırasında telefon kullanılamaz. Telefonu görüş alanınızdan uzaklaştırın.",
     "recorded": "Bu an kaydedildi ve öğretmeninize bildirildi.",
     "counter": "Bu sınavdaki {n}. uyarınız",
     "clockRuns": "Süre işlemeye devam ediyor. Kalan süre: {time}",

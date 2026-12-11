@@ -1356,6 +1356,8 @@
     "ruleNO_FACE": "Your face must stay visible to the camera throughout the exam. Face the camera.",
     "titleMULTIPLE_FACES": "Another person was seen",
     "ruleMULTIPLE_FACES": "You must take the exam alone. Only you should be in front of the camera.",
+    "titlePHONE": "Phone detected",
+    "rulePHONE": "Phones cannot be used during the exam. Move the phone out of view.",
     "recorded": "This moment was recorded and reported to your teacher.",
     "counter": "This is warning number {n} in this exam",
     "clockRuns": "The clock keeps running. Time left: {time}",
