@@ -196,6 +196,7 @@ export function TeilTaskBlock({
   recording,
   dialog = null,
   locale,
+  writingProcess = null,
 }: {
   t: T;
   response: { id: string; answer: ItemAnswer | null; itemSnapshot: ItemSnapshot };
@@ -213,6 +214,8 @@ export function TeilTaskBlock({
   /** A dialogue's turns (dialogTurnsView); null for every other task. */
   dialog?: DialogTurnView[] | null;
   locale: PanelLocale;
+  /** The writing process card (writing-process-card.tsx) under a written answer; null elsewhere. */
+  writingProcess?: React.ReactNode;
 }) {
   const snapshot = response.itemSnapshot;
   const speaking = snapshot.section === "SPEAKING";
@@ -251,6 +254,7 @@ export function TeilTaskBlock({
           )}
         </div>
         {proposal ? <Analysis proposal={proposal} t={t} /> : null}
+        {writingProcess}
       </div>
       {grading && part ? <TeilGradingPanel t={t} grading={grading} part={part} responseId={response.id} tab={tab} canGrade={canGrade} nameOf={nameOf} locale={locale} /> : null}
     </section>

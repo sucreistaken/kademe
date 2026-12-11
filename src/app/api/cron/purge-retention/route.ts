@@ -3,6 +3,7 @@ import { safeEqual } from "@/lib/auth";
 import { DEFAULT_BATCH, runRetention } from "@/lib/retention";
 import { purgeStaleDrafts } from "@/server/create/drafts";
 import { purgeEvidence, purgeRecordings } from "@/server/recording-retention";
+import { purgeWritingProcess } from "@/server/writing-process";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -56,12 +57,15 @@ export async function POST(req: NextRequest) {
   const proctorRecordings = await purgeRecordings({ now: new Date(), batch: batchParam === null ? undefined : batch, apply });
   // Proctoring frames and clips past their evidence retention (purge_after); same two switches, same rounds.
   const proctorEvidence = await purgeEvidence({ now: new Date(), batch: batchParam === null ? undefined : batch, apply });
+  // Writing process logs (keystrokes, head direction) past the same evidence retention; same two switches.
+  const writingProcess = await purgeWritingProcess({ now: new Date(), batch: batchParam === null ? undefined : batch, apply });
 
   return Response.json({
     ...report,
     creationDrafts,
     proctorRecordings,
     proctorEvidence,
+    writingProcess,
     /**
      * Spelled out in every response so nobody has to guess from the mode alone
      * why a run did or did not delete.

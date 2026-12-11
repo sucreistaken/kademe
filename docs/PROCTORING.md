@@ -251,6 +251,64 @@ kare yok, vision modeli yok) bütçeyi sonraki işaretlere bırakır. Kalan risk
 çok sayıda gerçek ekran işareti (ör. sık FOCUS_LOST) bütçeyi yine bitirebilir; kişi
 iddialarına ayrılmış pay yok.
 
+## Yazma süreci (2026-12-11)
+
+Amaç: Schreiben cevabının telefondan, kağıttan, başka cihazdan ya da ezberden kopyalanıp
+kopyalanmadığını öğretmen arkada görebilsin. **Öğrenciye yeni hiçbir şey gösterilmez**:
+sınav kuralları her şeyin kaydedildiğini zaten söylüyor; ekrana bir şey eklenmedi, yalnız
+sessiz kayıt var. Yalnız gözetimli sınavlarda (`isProctored`) tutulur.
+
+- **Kayıt** (`src/lib/client/writing-process.ts`, `src/lib/writing-process/log.ts`): yazma
+  görevi ekrandayken her metin değişikliği `[t, i|d, konum, uzunluk, eklenen]` olarak
+  (önceki ve yeni metnin farkı; yazma, silme, seçili metnin üstüne yazma, yapıştırma,
+  umlaut çubuğu), metin tam olarak yeniden oynatılabilir. Kamera politikada açıksa motorun
+  mevcut 2 fps döngüsünden baş yönü de koşu olarak tutulur: S ekran, D aşağı (klavye,
+  masa), L/R yana, A yüz yok. Saat motorun sunucu saati, gözetim olaylarıyla aynı eksende.
+  ~10 sn'de bir ve sayfadan çıkarken (beacon) `POST /api/c/[token]/exam/writing-process`;
+  bölüm değişmeden önce son parça gönderilir (en çok 3 sn bekler). Pencereden çıkış
+  (`FOCUS_LOST`, `TAB_HIDDEN`) ve yapıştırma (`PASTE_ATTEMPT`, `LARGE_TEXT_INSERT`) zaten
+  olay; analiz bunları zamanla eşler.
+- **Depolama**: `writing_process` tablosu (göç 0039), cevap başına bir satır, `chunks`
+  jsonb. `purge_after` = ilk yazım + `evidence_retention_days`; `purge-retention` işi aynı
+  iki anahtarla siler (`purgeWritingProcess`, deneme başına `retention.writing_process.purge`
+  denetim satırı). Deneme silinince satır da gider (cascade).
+- **Analiz** (`src/lib/writing-process/analysis.ts`, LLM yok): düzeltme oranı (eklenen +
+  silinen karakter / son metin), sonda olmayan değişiklik payı, 2 sn üstü duraklamaların
+  kelime/cümle sınırında olan payı (geri kalanı kelime ortası), en uzun bekleme ve sonraki
+  hız, aktif yazma hızı ve öteki becerilerin en yüksek seviyesine göre oranı, ve asıl sinyal:
+  en az 1,5 sn yana ya da dışarı bakış, ardından 3 sn içinde en az 12 karakterlik hızlı
+  (dakikada 180+) yazma döngüsü. **Aşağı bakış (klavye) hiçbir zaman sayılmaz.**
+- **Panel**: Schreiben sekmesinde her cevabın altında "Schreibprozess" kartı: zaman
+  kaydırıcısı ve oynat (metni o ana kadar yeniden kurar), metin uzunluğu grafiği
+  (duraklama, yana bakış, bakış + hızlı yazma, pencereden çıkış, yapıştırma işaretleri,
+  her biri sözlü açıklamalı), tek cümlelik özet (tr/en/de). Bütünlük raporunda da cevap
+  başına aynı cümle çıkar. **Not değiştirmez, kimseyi otomatik başarısız saymaz.**
+- **Karar seviyesi kapalı**: eşikler kalibre edilmedi. "Olağan / Bakılmalı" yalnız
+  `WRITING_PROCESS_FLAG=on` ile görünür (varsayılan kapalı); o zamana kadar öğretmen
+  yalnız oynatmayı, grafiği ve özeti görür. Eşiklerin hepsi tek yerde:
+  `WRITING_PROCESS_CONFIG`.
+
+### Kalibrasyon
+
+1. Panelde öğrenci ekleme ekranının "Test sınavı" bağlantısıyla (yöneticinin kendi denemesi,
+   `assessments.is_test`) gözetimli, kamerası açık bir sınavdan ~10 deneme açılır; her
+   deneme ayrı bağlantı, en az bir yazma görevi.
+2. 5 deneme **kendi yazarak**: görevi okuyup düşünerek, düzelterek yazan biri.
+3. 5 deneme **telefondan kopyalayarak**: hazır bir metni telefondan (masada, klavyenin yanında,
+   bir kısmı elde) bakarak yazan biri. Biri telefonu klavyenin hemen önüne koysun (aşağı
+   bakış, sayılmamalı).
+4. Sunucuda: `pnpm writing:calibrate` (varsayılan: son 14 günün test bağlantıları;
+   `--days`, `--assessment <id>`, `--all`, `--csv`). Her cevap için özellikler ve
+   bayrak açıkken "Bakılmalı" diyecek nedenler (`wouldReview`) basılır; salt okunur.
+5. İki grubu ayıran değerlere göre `WRITING_PROCESS_CONFIG` güncellenir (özellikle
+   `minBurstCpm`, `minBurstChars`, `reviewGlanceCycles`, `linear*`, `cpmCeilingByLevel`,
+   ve `GAZE_POSE` yana bakış açısı). Kendi yazanların hiçbiri "Bakılmalı" olmadan
+   bayrak açılmaz.
+
+Doğrulanmamış (2026-12-11): tarayıcıdaki kayıt gerçek bir tarayıcıda koşulmadı; baş
+açısının işareti (sol/sağ) ve aşağı bakış eşiği gerçek MediaPipe çıktısıyla denenmedi
+(`head-pose.ts` notu); analiz yalnız yapay kayıtlarla test edildi.
+
 ## Bütünlük özeti
 
 `src/lib/proctor/integrity.ts`: ciddiyete göre ağırlık, aynı türün tekrarında azalan

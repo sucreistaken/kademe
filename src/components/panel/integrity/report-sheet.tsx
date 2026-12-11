@@ -26,6 +26,8 @@ export type IntegrityReportModel = {
   frames: Array<{ id: string; url: string; kind: string; type: string }>;
   generatedAt: Date;
   verificationCode: string;
+  /** One plain sentence per logged writing answer (writing-process-card.tsx); level only with WRITING_PROCESS_FLAG=on. */
+  writing?: Array<{ n: number; summary: string; level: string | null }>;
 };
 
 /**
@@ -165,6 +167,21 @@ export function IntegrityReportSheet({ model, t, locale }: { model: IntegrityRep
             </p>
           ) : null}
         </div>
+
+        {m.writing && m.writing.length > 0 ? (
+          <div className="mt-6">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-muted">{t("writingProcess.title")}</h2>
+            <ul className="mt-2 flex flex-col gap-1.5 text-[12.5px] leading-[1.5] text-ink">
+              {m.writing.map((w) => (
+                <li key={w.n}>
+                  <span className="font-semibold">{t("writingProcess.task", { n: w.n })}: </span>
+                  {w.summary}
+                  {w.level ? <span className="font-semibold"> ({w.level})</span> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {m.frames.length > 0 ? (
           <div className="mt-6">

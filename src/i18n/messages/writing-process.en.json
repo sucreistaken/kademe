@@ -1,0 +1,29 @@
+{
+  "writingProcess": {
+    "task": "Task {n}",
+    "title": "Writing process",
+    "teacherOnly": "Teachers only. Never shown to the student and never changes the grade.",
+    "none": "No writing process was recorded for this answer.",
+    "replay": "Replay",
+    "play": "Play",
+    "pause": "Pause",
+    "empty": "(empty)",
+    "chart": "Text length over time",
+    "legendPause": "Pause (over 5 s)",
+    "legendGlance": "Look to the side or away",
+    "legendCycle": "Look, then a fast burst",
+    "legendFocus": "Left the window",
+    "legendPaste": "Paste",
+    "summary": "{chars} characters written in about {minutes, plural, one {# minute} other {# minutes}}. {ratio, number} keystrokes per character of the final text; {nonLinear}% of the edits not at the end of the text; {boundary, select, none {no pauses} other {{boundary}% of the pauses at a word or sentence boundary}}. {gaze, select, yes {{cycles, plural, =0 {No look to the side followed by a fast burst.} one {One look to the side followed by a fast burst.} other {# looks to the side, each followed by a fast burst.}}} other {No gaze data.}} {focus, plural, =0 {} one {Left the window once.} other {Left the window # times.}} {pastes, plural, =0 {Nothing pasted.} one {One pasted block or paste attempt.} other {# pasted blocks or paste attempts.}}",
+    "level": "Assessment",
+    "levelNormal": "Normal",
+    "levelReview": "Review",
+    "notCalibrated": "The thresholds are not calibrated yet, so no assessment is shown, only the process.",
+    "neverGrade": "Never changes the grade; the teacher decides.",
+    "reasonglanceBursts": "Repeated fast bursts after looking to the side",
+    "reasonfocusBursts": "Repeated fast bursts after coming back to the window",
+    "reasonpaste": "Pasted text or a paste attempt",
+    "reasonlinear": "Typed straight through without revisions; pauses mid-word",
+    "reasonfastForLevel": "Typing much faster than the level in the other skills suggests"
+  }
+}

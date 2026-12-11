@@ -31,6 +31,7 @@ import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { StepFooter } from "@/components/visual/step-footer";
 import { useStepFocus } from "@/hooks/use-step-focus";
 import { apiSend } from "@/lib/client/api";
+import { writingRecorderFor, type WritingRecorder } from "@/lib/client/writing-process";
 import { useStageClock } from "@/lib/client/use-stage-clock";
 import { stepPath } from "@/lib/candidate-routes";
 import type { CandidateState } from "@/lib/exam-flow";
@@ -147,6 +148,14 @@ export function ExamRunner({
   const flushRef = useRef<() => Promise<boolean>>(async () => true);
   const policy = state.proctoring;
   const proctored = policy.preset !== "OFF";
+  /** The silent writing process log for the teacher (src/lib/client/writing-process.ts); proctored exams only. */
+  const writingRef = useRef<WritingRecorder | null>(null);
+  useEffect(() => {
+    if (!proctored) return;
+    const rec = writingRecorderFor(token);
+    if (engine) rec.setClock(() => engine.serverNow());
+    writingRef.current = rec;
+  }, [engine, proctored, token]);
   // While the continuous recording runs, the header says all it records, the sound included.
   const recLabel = recordingLabel(snap?.recording ?? null);
 
@@ -314,6 +323,7 @@ export function ExamRunner({
     () => {
       // Hand in the last draft while the server still takes it (deadline plus
       // slack), then read the state once the section has closed.
+      void writingRef.current?.flush();
       void flushRef.current().finally(() => window.setTimeout(() => void refresh(), SUBMIT_SLACK_MS + 500));
     },
   );
@@ -331,6 +341,19 @@ export function ExamRunner({
     if (scrollTarget !== null) document.getElementById(`item-${scrollTarget}`)?.scrollIntoView({ block: "start" });
     else window.scrollTo({ top: 0 });
   }, [view, scrollTarget]);
+  // A writing task on screen opens a writing process session; the head direction is read only meanwhile.
+  const writingPosition = cur && item && !group && !nav?.review && item.content.kind === "WRITING" ? cur.position : null;
+  const writingSequence = writingPosition !== null ? (item?.sequence ?? null) : null;
+  useEffect(() => {
+    const rec = writingRef.current;
+    if (!rec || writingPosition === null || writingSequence === null) return;
+    rec.open(writingPosition, writingSequence, answersRef.current[writingSequence]?.text ?? "");
+    engine?.setGazeListener((cat) => rec.gaze(cat));
+    return () => {
+      engine?.setGazeListener(null);
+      rec.close();
+    };
+  }, [engine, writingPosition, writingSequence]);
   // The leave question belongs to the screen it was asked on.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -339,6 +362,7 @@ export function ExamRunner({
 
   function change(next: ItemAnswer, sequence: number | undefined = item?.sequence) {
     if (!cur || sequence === undefined) return;
+    if (typeof next.text === "string") writingRef.current?.change(cur.position, sequence, answersRef.current[sequence]?.text ?? "", next.text);
     answersRef.current = { ...answersRef.current, [sequence]: next };
     setAnswers(answersRef.current);
     const was = pendingRef.current;
@@ -395,6 +419,8 @@ export function ExamRunner({
     saveTimer.current = null;
     try {
       if (inflightRef.current) await inflightRef.current.catch(() => undefined);
+      // The writing process log's last seconds go out while the section still takes them (at most 3 s).
+      await writingRef.current?.flush();
       const sent = body();
       // A step that does not carry the answer on screen (start, finish) hands in the unsaved draft first.
       if (!("answer" in sent) && (pendingRef.current || displacedRef.current.length > 0)) await flushRef.current();

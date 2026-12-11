@@ -36,6 +36,8 @@ import { teilPointsText } from "./numbers";
 import { TeilDecisionCard, TeilModulesCard, TeilOpenCard, TeilPartsCard, TeilShortAnswersCard } from "./result-cards";
 import { TeilTaskBlock, gradedPartOf, type TeilPanelGrading } from "./task-block";
 import { shownStudentName } from "@/lib/student-name";
+import { WritingProcessCard } from "@/components/panel/result/writing-process-card";
+import { loadWritingProcesses } from "@/server/writing-process";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadResultView>>>;
 
@@ -144,6 +146,8 @@ export async function TeilResultPage({
   const integrity = tab === "integrity" && attempt ? await loadIntegrityView(attempt.id) : null;
   const canWatch = can(user, "media:view");
   const recording = integrity && attempt && canWatch ? await loadRecordingSegments(user.orgId, attempt.id) : null;
+  // The writing tab's process logs (teacher-only replay, writing-process-card.tsx); none for an exam that was not proctored.
+  const writingViews = tab === "WRITING" && cfg.proctoring.preset !== "OFF" ? await loadWritingProcesses(user.orgId, responsesFor("WRITING").map((r) => r.id)) : {};
   const consentCoversRecording = integrity ? await recordingConsent(assessment.id) : null;
   const sectionSpans = view.runs
     .filter((r) => r.startedAt)
@@ -314,6 +318,7 @@ export async function TeilResultPage({
                     recording={src ? { src, words: transcript?.words ?? [], text: transcript?.text ?? "", noSpeech: !!transcript && !transcript.text.trim() } : null}
                     dialog={dialogTurnsView({ snapshot: r.itemSnapshot, answer: r.answer, mediaUrls: view.mediaUrls, transcripts: view.transcripts, durations })}
                     locale={locale}
+                    writingProcess={tab === "WRITING" ? <WritingProcessCard t={t} view={writingViews[r.id]} proctored={cfg.proctoring.preset !== "OFF"} /> : null}
                   />
                 );
               })}

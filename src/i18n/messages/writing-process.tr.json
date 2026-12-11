@@ -1,0 +1,29 @@
+{
+  "writingProcess": {
+    "task": "Görev {n}",
+    "title": "Yazma süreci",
+    "teacherOnly": "Yalnız öğretmen görür. Öğrenciye gösterilmez ve notu değiştirmez.",
+    "none": "Bu cevap için yazma süreci kaydı yok.",
+    "replay": "Yeniden oynat",
+    "play": "Oynat",
+    "pause": "Durdur",
+    "empty": "(boş)",
+    "chart": "Metin uzunluğu zamanla",
+    "legendPause": "Duraklama (5 sn üstü)",
+    "legendGlance": "Yana ya da dışarı bakış",
+    "legendCycle": "Bakış, ardından hızlı yazma",
+    "legendFocus": "Pencereden çıkış",
+    "legendPaste": "Yapıştırma",
+    "summary": "{chars} karakter, yaklaşık {minutes} dakikada yazıldı. Son metnin karakteri başına {ratio, number} tuş; değişikliklerin %{nonLinear} kadarı metnin sonunda değil; {boundary, select, none {duraklama yok} other {duraklamaların %{boundary} kadarı kelime ya da cümle sınırında}}. {gaze, select, yes {{cycles, plural, =0 {Yana bakıp ardından hızlı yazma yok.} other {# kez yana bakıp ardından hızlı yazdı.}}} other {Bakış verisi yok.}} {focus, plural, =0 {} other {# kez pencereden çıktı.}} {pastes, plural, =0 {Yapıştırma yok.} other {# yapıştırma ya da yapıştırma denemesi.}}",
+    "level": "Değerlendirme",
+    "levelNormal": "Olağan",
+    "levelReview": "Bakılmalı",
+    "notCalibrated": "Eşikler henüz ayarlanmadı; bu yüzden değerlendirme gösterilmiyor, yalnız süreç.",
+    "neverGrade": "Not değiştirmez; karar öğretmenindir.",
+    "reasonglanceBursts": "Yana bakıştan sonra tekrar tekrar hızlı yazma",
+    "reasonfocusBursts": "Pencereden dönüşte tekrar tekrar hızlı yazma",
+    "reasonpaste": "Yapıştırılmış metin ya da yapıştırma denemesi",
+    "reasonlinear": "Düzeltmesiz, baştan sona düz yazım; duraklamalar kelime ortasında",
+    "reasonfastForLevel": "Öteki becerilerdeki seviyeye göre çok hızlı yazım"
+  }
+}
