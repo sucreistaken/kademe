@@ -69,5 +69,13 @@
     "showText": "Show text",
     "doneAnswer": "Done",
     "autoEndHint": "When you stop speaking, your answer ends by itself."
+  },
+  "teilWriting": {
+    "checklistTitle": "{n, plural, one {Cover this point} other {Cover these # points}}",
+    "checklistHint": "Tick a point once you have written about it. Only you see the ticks.",
+    "showSource": "Show text",
+    "hideSource": "Hide text",
+    "materialPane": "Situation and text",
+    "taskPane": "Your task and your answer"
   }
 }

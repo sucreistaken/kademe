@@ -69,5 +69,13 @@
     "showText": "Mostrar el texto",
     "doneAnswer": "Listo",
     "autoEndHint": "Cuando deje de hablar, su respuesta termina sola."
+  },
+  "teilWriting": {
+    "checklistTitle": "{n, plural, one {Trate este punto} other {Trate estos # puntos}}",
+    "checklistHint": "Marque un punto cuando haya escrito sobre él. Solo usted ve las marcas.",
+    "showSource": "Mostrar el texto",
+    "hideSource": "Ocultar el texto",
+    "materialPane": "Situación y texto",
+    "taskPane": "Su tarea y su respuesta"
   }
 }

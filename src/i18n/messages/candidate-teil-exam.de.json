@@ -69,5 +69,13 @@
     "showText": "Text anzeigen",
     "doneAnswer": "Fertig",
     "autoEndHint": "Wenn Sie aufhören zu sprechen, endet Ihre Antwort von selbst."
+  },
+  "teilWriting": {
+    "checklistTitle": "{n, plural, one {Gehen Sie auf diesen Punkt ein} other {Gehen Sie auf diese # Punkte ein}}",
+    "checklistHint": "Haken Sie einen Punkt ab, wenn Sie darüber geschrieben haben. Die Haken sehen nur Sie.",
+    "showSource": "Text zeigen",
+    "hideSource": "Text ausblenden",
+    "materialPane": "Situation und Text",
+    "taskPane": "Ihre Aufgabe und Ihre Antwort"
   }
 }

@@ -50,6 +50,7 @@ import { SplitRow } from "@/components/candidate/exam/SplitRow";
 import { HEADER_MEASURE, SPLIT_PAGE, WIDE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
+import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
 import { MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
@@ -641,6 +642,8 @@ export function ExamRunner({
   const taskSplit = item?.content.kind === "WRITING" || item?.content.kind === "SPEAKING";
   // A reading text beside the question; a writing or speaking task keeps its source text in its own task column.
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
+  // A writing task on its own page (WritingTask, user 2026-12-11); one with a recording as its source keeps the old page.
+  const writingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "WRITING" && item.stimulus?.kind !== "LISTENING";
   const wideReading = state.step === "ITEM" && !nav?.review && (item?.stimulus?.kind === "READING" || !!group || clozeHere || taskSplit);
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
@@ -1022,8 +1025,8 @@ export function ExamRunner({
         token={token}
         sectionPosition={cur.position}
         onWatchTutorial={() => setReplayFor(cur.position)}
-        // The "A A A" control: only where it changes something, a Teil reading or listening part page.
-        textSize={readingPaged || listeningFocus ? { value: textSize, onChange: chooseTextSize } : undefined}
+        // The "A A A" control: only where it changes something, a Teil reading or listening part page and a writing task's text.
+        textSize={readingPaged || listeningFocus || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
       />
       <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
 
@@ -1166,18 +1169,25 @@ export function ExamRunner({
           </MatchUiScope>
         ) : item ? (
           (() => {
+            const heading = (
+              <ItemHeading
+                variant="single"
+                label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}
+                progress={progressOf.get(item.sequence)}
+                headingRef={headingRef}
+                flagged={flaggedHere}
+                compact={taskSplit}
+              />
+            );
+            // A writing task (user 2026-12-11): its own page, two fixed panes on a computer (WritingTask).
+            if (writingPage) {
+              return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={heading} textSize={textSize} />;
+            }
             const question = (
               <>
                 {/* A writing or speaking task shows its part in its own task column; a reading question over its row. */}
                 {item.part && !taskSplit && !readingAbove ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
-                <ItemHeading
-                  variant="single"
-                  label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}
-                  progress={progressOf.get(item.sequence)}
-                  headingRef={headingRef}
-                  flagged={flaggedHere}
-                  compact={taskSplit}
-                />
+                {heading}
                 {/* A speaking task with a recording as its source plays it in its own column, before the preparation time. */}
                 {item.stimulus?.kind === "LISTENING" && item.content.kind !== "SPEAKING" ? (
                   <div className="mb-6">

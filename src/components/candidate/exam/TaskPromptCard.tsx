@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 // Not run through cn(): tailwind-merge does not know the text-overline size token and would drop it next to the colour.
 const LABEL = "text-overline uppercase text-muted";
 
-type UiText = { lang?: string; dir?: "ltr" | "rtl" };
+export type UiText = { lang?: string; dir?: "ltr" | "rtl" };
 
 /** Bullets or numbers by hand (not list-style) so every item lines up the same way and the number column stays tidy. */
 function Points({ ordered, items, className }: { ordered: boolean; items: string[]; className?: string }) {
@@ -67,7 +67,7 @@ function Lines({ lines, className, role, quiet = false }: { lines: TaskLine[]; c
   );
 }
 
-function View({ view, heading, ui }: { view: TaskView; heading: string | null; ui: UiText }) {
+export function TaskPiece({ view, heading, ui }: { view: TaskView; heading: string | null; ui: UiText }) {
   switch (view.kind) {
     case "situation":
       // The scene, set in a soft box so it reads apart from what the candidate has to do.
@@ -189,7 +189,7 @@ function TaskText({ text, heading, ui, tableId }: { text: string; heading: strin
         {g.map((v, vi) => {
           const label = heading && !headed && v.kind === "task" ? heading : null;
           if (label) headed = true;
-          return <View key={vi} view={v} heading={label} ui={ui} />;
+          return <TaskPiece key={vi} view={v} heading={label} ui={ui} />;
         })}
       </div>
     ));

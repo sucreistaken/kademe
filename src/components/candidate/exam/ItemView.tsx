@@ -6,28 +6,23 @@ import { withPoolInstruction } from "@/lib/exam/ctest-instruction";
 import { GapTable } from "@/components/gap-table";
 import { hasGapLayout, splitGapLayout } from "@/lib/exam/gap-layout";
 import { splitInstruction, splitPromptBlocks, splitTitle, type PromptBlock } from "@/lib/exam/prompt-instruction";
-import { coverPointsFor } from "@/lib/exam/task-prompt";
 import { tfngChoices } from "@/lib/exam/tfng-labels";
 import type { ItemAnswer } from "@/lib/exam/types";
-import { writingLength, writingLengthFields, type WritingLength } from "@/lib/exam/writing-length";
-import { useT, type TypedT } from "@/i18n/candidate-client";
+import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { dialogDone } from "./answer-progress";
-import { TaskExpectations } from "./TaskExpectations";
-import { TaskPromptCard } from "./TaskPromptCard";
 import { ClozeItem } from "./ClozeItem";
-import { ExamImage, TaskImages, pictureCaption } from "./ExamImage";
-import { Instruction, radioKeys, TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
+import { ExamImage, pictureCaption } from "./ExamImage";
+import { Instruction, NO_ASSIST, radioKeys } from "./item-parts";
 import { MatchingView } from "./MatchingView";
 export { withMatch } from "./match-targets";
 import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { formLayout } from "./form-layout";
-import { PartHeader } from "./PartHeader";
 import { promptSaidByPart } from "./part-instruction";
-import { TaskSourceText } from "./TaskSource";
-import { useStickySplit } from "./SplitRow";
+import { WritingItem } from "./WritingTask";
+export { wordCounter, WritingItem } from "./WritingTask";
 
 /**
  * One question, drawn from what the server sent and nothing else. Every
@@ -321,15 +316,6 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   );
 }
 
-const NO_ASSIST = {
-  spellCheck: false,
-  autoCorrect: "off",
-  autoCapitalize: "off",
-  autoComplete: "off",
-  "data-gramm": "false",
-  "data-gramm_editor": "false",
-  "data-enable-grammarly": "false",
-} as const;
 
 /**
  * C-test pool: which pool entry sits in which gap. Rebuilt from the saved
@@ -823,67 +809,3 @@ function ShortTextItem({ item, answer, onChange, disabled }: ItemProps) {
   );
 }
 
-/**
- * The counter under the answer: the length the task asks for, and whether the count is outside it (then it is
- * quiet). A minimum alone has no upper end; "circa N" and a task without a length have no bounds to be outside of.
- */
-export function wordCounter(t: TypedT<"exam">, length: WritingLength, words: number): { target: string | null; outside: boolean } {
-  switch (length.kind) {
-    case "RANGE":
-      return { target: t("wordsRange", { min: length.min, max: length.max }), outside: words < length.min || words > length.max };
-    case "MIN":
-      return { target: t("wordsMin", { min: length.min }), outside: words < length.min };
-    case "ABOUT":
-      return { target: t("wordsAbout", { n: length.about }), outside: false };
-    case "NONE":
-      return { target: null, outside: false };
-  }
-}
-
-export function WritingItem({ item, answer, onChange, disabled }: ItemProps) {
-  const t = useT("exam");
-  const ref = useRef<HTMLTextAreaElement | null>(null);
-  const promptId = useId();
-  const expectId = useId();
-  const pointsId = useId();
-  const split = useStickySplit();
-  if (item.content.kind !== "WRITING") return null;
-  const coverShown = coverPointsFor(item.prompt, item.content.studentPoints).length > 0;
-  const words = (answer.text ?? "").trim().split(/\s+/u).filter(Boolean).length;
-  const length = writingLength(item.content);
-  const counter = wordCounter(t, length, words);
-  return (
-    <div className={TASK_SPLIT}>
-      <div {...split.start(TASK_LEFT)} data-demo-task="" {...TASK_BACK_ANCHOR}>
-        {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
-        <TaskImages sequence={item.sequence} images={item.content.images} />
-        <TaskPromptCard text={item.prompt} id={promptId} points={item.content.studentPoints} pointsId={pointsId} />
-        <TaskSourceText item={item} />
-        <TaskExpectations id={expectId} section="WRITING" {...writingLengthFields(item.content)} />
-      </div>
-      <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
-      <textarea
-        ref={ref}
-        lang="de"
-        aria-labelledby={promptId}
-        aria-describedby={coverShown ? `${pointsId} ${expectId}` : expectId}
-        value={answer.text ?? ""}
-        disabled={disabled}
-        placeholder={t("writingPlaceholder")}
-        onChange={(e) => onChange({ text: e.target.value })}
-        rows={14}
-        // On a computer the box sits beside the task and fills the visible height (top and bottom bars, the umlaut row).
-        className="w-full resize-y rounded-[10px] border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink lg:min-h-[calc(100dvh-17rem)]"
-        {...NO_ASSIST}
-      />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3" data-demo="writing-tools">
-        <UmlautBar onInsert={(ch) => onChange({ text: insertAt(ref.current, ch, answer.text ?? "") })} />
-        <span className={cn("tnum text-[13px]", counter.outside ? "text-muted" : "text-ink")}>
-          {t("words", { n: words })}
-          {counter.target ? <> · {counter.target}</> : null}
-        </span>
-      </div>
-      </div>
-    </div>
-  );
-}
