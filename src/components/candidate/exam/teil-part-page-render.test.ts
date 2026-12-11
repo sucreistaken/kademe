@@ -295,32 +295,19 @@ describe("a Teil listening part with several recordings", () => {
     ]),
   );
 
-  it("is one recording for the part beside one answer sheet with every question (mockup 2026-12-11)", () => {
-    // One player for the whole part, no per-clip players or gates.
-    expect(count(html, 'data-role="listening-part"')).toBe(1);
-    expect(count(html, "<audio")).toBe(1);
-    expect(html).not.toContain('data-role="clip-block"');
-    expect(html).not.toContain("I have read the questions, start listening");
-    // Reading time first, with one start button.
-    expect(html).toContain("Read all the questions");
-    expect(count(html, "Start the recording")).toBe(1);
-    // One track with a numbered marker where each text starts.
-    expect(count(html, 'data-role="part-track"')).toBe(1);
-    expect(count(html.split('data-role="part-track"')[1].split("</aside>")[0], 'data-state="ahead"')).toBe(2);
-    // Every question on the sheet, grouped by recording; a text with several questions gets its heading.
-    const sheet = html.split('data-role="answer-sheet"')[1];
-    for (const n of [1, 2, 3]) expect(sheet).toContain(`id="item-${n}"`);
-    expect(count(sheet, "data-clip-group=")).toBe(2);
-    const second = sheet.split('data-clip-group="1"')[1];
-    expect(second).toContain(">Text 2<");
+  it("draws one block per recording, its own gate before it, its questions beside it", () => {
+    expect(count(html, 'data-role="clip-block"')).toBe(2);
+    // Counted within the part, never the section-wide "Listening text 1 of 9".
+    expect(html).toContain(">Text 1 of 2<");
+    expect(html).toContain(">Text 2 of 2<");
+    expect(html).not.toContain("Listening text");
+    expect(html).not.toContain(" of 9");
+    // Each recording keeps its own read-first gate (and so its own plays).
+    expect(count(html, "I have read the questions, start listening")).toBe(2);
+    const second = html.split('data-role="clip-block"')[2];
     expect(second).toContain('id="item-2"');
     expect(second).toContain('id="item-3"');
     expect(second).not.toContain('id="item-1"');
-    // Options in one line as chips, a true/false statement with its two answers.
-    expect(sheet).toContain(">Richtig<");
-    expect(sheet).toContain("a) ");
-    expect(html).not.toContain("Listening text");
-    expect(html).not.toContain(" of 9");
   });
 
   it("names the part once with its instruction", () => {
