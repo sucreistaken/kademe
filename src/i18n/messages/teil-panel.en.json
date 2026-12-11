@@ -127,6 +127,14 @@
     "dialogReportNone": "(no answer)",
     "dialogReportNoTranscript": "(no transcript)",
     "placementPartsTitle": "Parts served in the Teil placement",
-    "placementCapNote": "Teil placement measures up to C1"
+    "placementCapNote": "Teil placement measures up to C1",
+    "dialogLiveSourceLIVE": "Live partner line",
+    "dialogLiveSourceSCRIPT": "Scripted line",
+    "dialogNoteAgain": "The partner asked this step again.",
+    "dialogNoteScript": "Scripted line played (the live line was not usable).",
+    "dialogNoteTextShown": "The candidate opened the text of this line.",
+    "dialogGoal_yes": "AI marker: step goal reached.",
+    "dialogGoal_partly": "AI marker: step goal partly reached.",
+    "dialogGoal_no": "AI marker: step goal not reached."
   }
 }

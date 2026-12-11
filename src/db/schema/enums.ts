@@ -118,6 +118,7 @@ export const aiPurpose = pgEnum("ai_purpose", [
   "COURSE_RUBRIC", // proposed rubric points for a course test's writing or speaking answer; a teacher confirms or changes them
   "TEIL_RUBRIC", // proposed rubric bands for a Teil exam's writing or speaking answer; a teacher confirms or changes them
   "DIALOG_BRANCH", // a dialogue turn's answer transcribed during the exam to choose the partner's next line
+  "DIALOG_PARTNER", // the live dialogue partner: one model call (next move) or one voiced line, during the exam
 ]);
 
 export const proctorEventType = pgEnum("proctor_event_type", PROCTOR_EVENT_TYPES);

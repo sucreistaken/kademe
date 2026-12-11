@@ -60,7 +60,10 @@ vi.mock("@/db", async () => {
     }
     if (op.kind === "insert" && op.table === "ai_runs") {
       h.aiRuns.push({ ...op.values });
-      return [];
+      return [{ id: `run${h.aiRuns.length}` }];
+    }
+    if (op.kind === "select" && op.table === "transcripts") {
+      return h.transcripts.map((t) => ({ id: t.mediaAssetId, text: t.text }));
     }
     throw new Error(`unexpected ${op.kind} on ${op.table}`);
   };
@@ -84,7 +87,9 @@ vi.mock("@/lib/exam-results", () => ({
   },
 }));
 
-import { DIALOG_LINE_SERVES, attachDialogRecording, closeDialogTurn, decideDialogBranch, dialogBranchBudgetMs, serveDialogTurn, updateDialogAnswer } from "./dialog-turn";
+import { DIALOG_LINE_SERVES, attachDialogRecording, closeDialogTurn, decideDialogBranch, dialogBranchBudgetMs, liveMoveText, serveDialogTurn, updateDialogAnswer } from "./dialog-turn";
+import { pilotSnapshot } from "@/lib/exam/teil/live-dialog.fixture";
+import type { LiveDeps } from "./dialog-live";
 import type { ExamCandidateContext } from "@/lib/exam-flow";
 import { candidateSafe, INTERNAL_FIELDS } from "@/lib/candidate-safe";
 
@@ -407,5 +412,96 @@ describe("attachDialogRecording and updateDialogAnswer", () => {
     h.answer = null;
     expect(await updateDialogAnswer("ir1", () => ({ text: "x" }))).toBeNull();
     expect(h.answerWrites).toBe(0);
+  });
+});
+
+describe("serveDialogTurn with the live partner (spec 2026-12-11)", () => {
+  const ON = { DIALOG_LIVE_PARTNER: "on", DIALOG_LIVE_PARTS: "A2:S3" };
+  const live = pilotSnapshot("a2/s3-dialog-abschiedsgeschenk-kollegin.set.json");
+  const liveCtx = { assessment: { orgId: "o1" }, locale: "tr" } as unknown as ExamCandidateContext;
+  const voiced: string[] = [];
+  const deps: Partial<LiveDeps> = {
+    complete: async (messages) => {
+      const user = messages[1].content;
+      const say = user.includes("There is no next step") ? "" : "Okay. Ein Buch ist gut, aber ich habe nur zehn Euro. Wie viel möchtest du ausgeben?";
+      return { text: JSON.stringify({ say, move: say ? "REACT_AND_ASK" : "CLOSE", goalMet: "yes" }), model: "gemini-test", inputTokens: 10, outputTokens: 5 };
+    },
+    speak: async (text) => {
+      voiced.push(text);
+      return { key: `dialog/live/v${voiced.length}.mp3`, durationMs: 2500, chars: text.length, cached: false, model: "eleven_flash_v2_5", voiceId: "v", costUsd: 0.001, ms: 3 };
+    },
+    budgetMs: 500,
+  };
+  const serveLive = (turn: number, env: Record<string, string> = ON) =>
+    serveDialogTurn(liveCtx, run, response(h.answer as ItemAnswer, live), turn, { transcriber: never(), live: deps, env });
+  const closeTyped = (turn: number, text: string) => closeDialogTurn(liveCtx, run, response(h.answer as ItemAnswer, live), turn, text);
+
+  beforeEach(() => {
+    h.answer = {};
+    h.aiRuns.length = 0;
+    h.transcripts.length = 0;
+    voiced.length = 0;
+  });
+
+  it("fixes the mode with the first move and serves the step, its 'Now' line and the text at A2", async () => {
+    const first = await serveLive(0);
+    expect(first).toMatchObject({ ok: true, turn: 0, turns: 5, answerSeconds: 30, src: expect.stringContaining("https://"), live: { step: 0, steps: 5, showText: true, endSilenceMs: 2200, end: false } });
+    if (!first.ok) throw new Error("refused");
+    expect(first.live?.doNow).toBe("Sandra için bir hediye önerin.");
+    expect(first.live?.say).toBe((live.key as DialogKey).turns[0].line.say);
+    const a = h.answer as ItemAnswer;
+    expect(a.dialogLive).toMatchObject({ on: true });
+    expect(a.turns?.[0]?.partner).toMatchObject({ step: 0, source: "SCRIPT", fallback: "FIRST_LINE", audioKey: "dialog/live/v1.mp3", serves: 1 });
+    // Nothing of the engine reaches the candidate: no goal, no source, no fallback, no run id, no storage key.
+    const body = JSON.stringify(candidateSafe(first));
+    for (const f of ["goalMet", "source", "fallback", "runId", "audioKey", "dialog/live/"]) expect(body).not.toContain(f);
+  });
+
+  it("writes the next move with the model, the goal marker on the answer before and DIALOG_PARTNER runs", async () => {
+    await serveLive(0);
+    expect(await closeTyped(0, "Wir kaufen ihr ein Buch.")).toEqual({ ok: true });
+    const second = await serveLive(1);
+    expect(second).toMatchObject({ ok: true, turn: 1, live: { step: 1, doNow: "Ne kadar para harcamak istediğinizi söyleyin." } });
+    const a = h.answer as ItemAnswer;
+    expect(a.turns?.[0]?.partner?.goalMet).toBe("yes");
+    expect(a.turns?.[1]?.partner).toMatchObject({ step: 1, source: "LIVE", move: "REACT_AND_ASK", runId: expect.stringMatching(/^run/) });
+    expect(h.aiRuns.every((r) => r.purpose === "DIALOG_PARTNER")).toBe(true);
+    expect(h.aiRuns.map((r) => r.model)).toEqual(["eleven_flash_v2_5", "gemini-test", "eleven_flash_v2_5"]);
+  });
+
+  it("keeps a dialogue live when the flag goes off, and scripted when it was begun without", async () => {
+    await serveLive(0);
+    await closeTyped(0, "Ein Buch.");
+    expect((await serveLive(1, {})).ok && (h.answer as ItemAnswer).turns?.[1]?.partner?.source).toBe("LIVE");
+    h.answer = {};
+    // The pilot set file carries no script audio, so the scripted path answers NO_AUDIO: it is the scripted path.
+    expect(await serveLive(0, {})).toEqual({ ok: false, code: "NO_AUDIO" });
+    expect((h.answer as ItemAnswer).dialogLive).toBeUndefined();
+    expect((h.answer as ItemAnswer).turns?.[0]?.partner?.source).toBeUndefined();
+    await closeTyped(0, "Ein Buch.");
+    expect(await serveLive(1, ON)).toEqual({ ok: false, code: "NO_AUDIO" });
+    expect((h.answer as ItemAnswer).dialogLive).toBeUndefined();
+  });
+
+  it("ends after the last step, then refuses nothing and serves no line", async () => {
+    for (let m = 0; m < 5; m++) {
+      const r = await serveLive(m);
+      expect(r).toMatchObject({ ok: true, live: { step: m, end: false } });
+      await closeTyped(m, "Ja, gut, so machen wir es am Freitag.");
+    }
+    const end = await serveLive(5);
+    expect(end).toMatchObject({ ok: true, src: null, text: null, live: { end: true } });
+    expect((h.answer as ItemAnswer).dialogLive?.ended).toBe(true);
+    expect((h.answer as ItemAnswer).turns?.[4]?.partner?.goalMet).toBe("yes");
+    expect(await serveLive(6)).toMatchObject({ ok: true, live: { end: true } });
+    expect(await serveLive(7)).toEqual({ ok: false, code: "TURN_OUT_OF_RANGE" });
+  });
+
+  it("refuses a move while the one before is open, and logs 'Show text'", async () => {
+    await serveLive(0);
+    expect(await serveLive(1)).toEqual({ ok: false, code: "TURN_NOT_READY" });
+    expect(await liveMoveText(response(h.answer as ItemAnswer, live), 0)).toEqual({ ok: true, text: (live.key as DialogKey).turns[0].line.say });
+    expect((h.answer as ItemAnswer).turns?.[0]?.partner?.textShown).toBe(true);
+    expect(await liveMoveText(response(h.answer as ItemAnswer, live), 1)).toEqual({ ok: false, code: "TURN_NOT_SERVED" });
   });
 });

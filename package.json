@@ -15,6 +15,7 @@
     "teil:dialog-blind": "tsx scripts/teil-dialog-blind.ts",
     "teil:dialog-check": "tsx scripts/teil-dialog-check.ts",
     "teil:dialog-audio": "tsx scripts/teil-dialog-audio.ts",
+    "teil:dialog-sim": "tsx scripts/teil-dialog-sim.ts",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -692,6 +692,7 @@ async function runTeilGrading(gradingId: string, row: CourseGradingContext, teil
         ? {
             exchange: exchange.map((t) => ({ partner: t.partner, answer: t.answer, typed: t.typed, empty: t.empty })),
             ...(snap.content.dialog?.partner ? { partnerName: snap.content.dialog.partner } : {}),
+            ...(answer.dialogLive?.on ? { livePartner: true } : {}),
           }
         : {}),
     };

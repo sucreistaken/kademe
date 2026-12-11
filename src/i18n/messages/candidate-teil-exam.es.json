@@ -62,6 +62,11 @@
     "sendWait": "Escriba primero su respuesta.",
     "skipTurn": "Seguir sin responder",
     "sendFailed": "No se pudo enviar. Inténtelo de nuevo.",
-    "networkFailed": "No se pudo cargar la siguiente frase."
+    "networkFailed": "No se pudo cargar la siguiente frase.",
+    "infoLive": "En el examen oficial aquí habla con una persona. En este examen una voz de ordenador ocupa ese papel y reacciona a lo que usted dice. Escuche cada frase y después responda; se graba su respuesta.",
+    "now": "Ahora: {text}",
+    "showText": "Mostrar el texto",
+    "doneAnswer": "Listo",
+    "autoEndHint": "Cuando deje de hablar, su respuesta termina sola."
   }
 }

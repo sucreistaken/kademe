@@ -1,7 +1,11 @@
 import {
   DIALOG_CLOSE_PATH,
+  DIALOG_TEXT_PATH,
   DIALOG_TURN_PATH,
   type DialogCloseRequest,
+  type DialogLiveTurn,
+  type DialogTextRequest,
+  type DialogTextResponse,
   type DialogTurnRequest,
   type DialogTurnResponse,
 } from "@/lib/exam/dialog-answer";
@@ -43,13 +47,19 @@ export type DialogFlow = {
   /** A line of this turn failed to play: every further request of the turn says so (`failedLoad`). */
   failedLoad: boolean;
   error: DialogError | null;
+  /**
+   * A live partner (spec 2026-12-11): `turn` counts moves, the server says when the conversation is over (`live.end`),
+   * and `move` is what the screen shows of the move being played or answered (step, "Now: ...", the line's text).
+   */
+  liveMode: boolean;
+  move: DialogLiveTurn | null;
 };
 
 export type DialogEvent =
   /** Begin the conversation (the button or the end of the preparation), or ask again after a failed request. */
   | { type: "START"; at: number }
   /** The turn route's answer: the line's audio, or its text after two failed plays, or neither (already heard). */
-  | { type: "LINE"; src: string | null; text: string | null; at: number }
+  | { type: "LINE"; src: string | null; text: string | null; at: number; live?: DialogLiveTurn }
   | { type: "LINE_ENDED"; at: number }
   | { type: "LINE_FAILED"; at: number }
   /** The recorder of the answer has started. */
@@ -67,17 +77,17 @@ export type DialogEvent =
 const TURN_RESET = { lineText: null, heard: false, live: false, failedLoad: false, error: null } as const;
 
 /** The flow after a reload or on first arrival: the preparation, the open turn (resume), or the end. */
-export function initialDialogFlow(view: { turns: number; next: number | null }, now: number): DialogFlow {
-  const base: DialogFlow = { phase: "PREPARE", turn: 0, turns: view.turns, since: now, ...TURN_RESET };
+export function initialDialogFlow(view: { turns: number; next: number | null; live?: boolean }, now: number): DialogFlow {
+  const base: DialogFlow = { phase: "PREPARE", turn: 0, turns: view.turns, since: now, ...TURN_RESET, liveMode: !!view.live, move: null };
   if (view.next === null) return { ...base, phase: "DONE", turn: view.turns };
   if (view.next > 0) return { ...base, phase: "LOADING", turn: view.next };
   return base;
 }
 
-/** After turn `turn` closed: the next turn's line, or the end. */
+/** After turn `turn` closed: the next turn's line, or the end (a live dialogue asks the server, which knows). */
 function nextTurn(flow: DialogFlow, at: number): DialogFlow {
   const turn = flow.turn + 1;
-  if (turn >= flow.turns) return { ...flow, phase: "DONE", turn: flow.turns, since: at, ...TURN_RESET };
+  if (!flow.liveMode && turn >= flow.turns) return { ...flow, phase: "DONE", turn: flow.turns, since: at, ...TURN_RESET };
   return { ...flow, phase: "LOADING", turn, since: at, ...TURN_RESET };
 }
 
@@ -88,10 +98,13 @@ export function dialogReducer(flow: DialogFlow, event: DialogEvent): DialogFlow 
       if (phase === "PREPARE") return { ...flow, phase: "LOADING", since: event.at, error: null };
       if (phase === "FAILED" && flow.error === "NETWORK") return { ...flow, phase: "LOADING", since: event.at, error: null };
       return flow;
-    case "LINE":
+    case "LINE": {
       if (phase !== "LOADING") return flow;
-      if (event.src) return { ...flow, phase: "LISTENING", since: event.at, lineText: null, heard: false, live: false, error: null };
-      return { ...flow, phase: "ANSWERING", since: event.at, lineText: event.text, heard: event.text === null, live: false, error: null };
+      const move = event.live ?? null;
+      if (move?.end) return { ...flow, phase: "DONE", since: event.at, ...TURN_RESET, move: null };
+      if (event.src) return { ...flow, phase: "LISTENING", since: event.at, lineText: null, heard: false, live: false, error: null, move };
+      return { ...flow, phase: "ANSWERING", since: event.at, lineText: event.text, heard: event.text === null, live: false, error: null, move };
+    }
     case "LINE_ENDED":
       return phase === "LISTENING" ? { ...flow, phase: "ANSWERING", since: event.at, live: false } : flow;
     case "LINE_FAILED":
@@ -149,7 +162,8 @@ export function dialogBarPhase(flow: DialogFlow): SpeakingPhase {
     case "PREPARE":
       return "THINKING";
     case "SAVING":
-      return flow.turn >= flow.turns - 1 ? "UPLOADING" : "RECORDING";
+      // A live dialogue does not know its last move until the server says so: it keeps waiting.
+      return !flow.liveMode && flow.turn >= flow.turns - 1 ? "UPLOADING" : "RECORDING";
     case "DONE":
       return "DONE";
     case "FAILED":
@@ -177,7 +191,7 @@ const codeOf = (err: unknown): string | undefined => (err as { code?: string } |
 export async function requestLine(send: DialogSend, flow: DialogFlow, where: DialogWhere, now: () => number): Promise<DialogEvent> {
   try {
     const res = await send<DialogTurnResponse>(DIALOG_TURN_PATH, turnRequest(flow, where));
-    return { type: "LINE", src: res.src, text: res.text, at: now() };
+    return { type: "LINE", src: res.src, text: res.text, at: now(), ...(res.live ? { live: res.live } : {}) };
   } catch (err) {
     return { type: "NETWORK_FAILED", at: now(), line: codeOf(err) === "NO_AUDIO" };
   }
@@ -224,4 +238,21 @@ export function withClosedTurn(answer: ItemAnswer, turn: number, entry: DialogTu
   const turns: DialogTurnAnswer[] = Array.from({ length: Math.max(answer.turns?.length ?? 0, turn + 1) }, (_, k) => answer.turns?.[k] ?? {});
   turns[turn] = entry;
   return { ...answer, turns };
+}
+
+/** The step bar of a dialogue: the step in progress (0 based) and how many there are, for the scripted and the live partner. */
+export function dialogStep(flow: DialogFlow): { step: number; steps: number } {
+  if (!flow.liveMode) return { step: flow.turn, steps: flow.turns };
+  if (flow.phase === "DONE") return { step: flow.turns, steps: flow.turns };
+  return { step: flow.move?.step ?? Math.min(flow.turn, flow.turns - 1), steps: flow.move?.steps ?? flow.turns };
+}
+
+/** "Show text" of the live move being played or answered (B2 and C1): its text, or null when the request failed. */
+export async function requestMoveText(send: DialogSend, flow: DialogFlow, where: DialogWhere): Promise<string | null> {
+  const body: DialogTextRequest = { sectionPosition: where.sectionPosition, sequence: where.sequence, turn: flow.turn };
+  try {
+    return (await send<DialogTextResponse>(DIALOG_TEXT_PATH, body)).text;
+  } catch {
+    return null;
+  }
 }

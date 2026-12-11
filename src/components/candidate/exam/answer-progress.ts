@@ -34,9 +34,18 @@ const filledText = (value: unknown): boolean => typeof value === "string" && val
  * the turn). The two halves add up: after a reload the page's record starts empty, and the turns before `next` are
  * closed by the server's word. On the server (no `next`): the stored answer's first open turn.
  */
-export function dialogOpenTurn(dialog: { turns: ReadonlyArray<unknown>; next?: number | null }, answer: ItemAnswer | null | undefined): number | null {
+export function dialogOpenTurn(dialog: { turns: ReadonlyArray<unknown>; next?: number | null; live?: boolean }, answer: ItemAnswer | null | undefined): number | null {
   if (dialog.next === null) return null;
+  // A live dialogue's moves are not its steps: it is over only when the server said so (the page records the end).
+  if (dialog.live) return answer?.dialogLive?.ended ? null : liveOpenMove(answer, dialog.next ?? 0);
   return nextOpenTurn(answer, dialog.turns.length, dialog.next ?? 0);
+}
+
+/** The first move from `from` on that the page has not recorded as closed (the next one to ask for when all are). */
+function liveOpenMove(answer: ItemAnswer | null | undefined, from: number): number {
+  let m = Math.max(0, from);
+  while (answer?.turns?.[m] && (answer.turns[m].mediaAssetId || answer.turns[m].text?.trim() || answer.turns[m].closedEmpty)) m++;
+  return m;
 }
 
 /** A dialogue is answered once every turn is closed (P3.4), with any mix of recorded, typed and empty turns. */

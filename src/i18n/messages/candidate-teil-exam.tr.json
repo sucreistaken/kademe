@@ -62,6 +62,11 @@
     "sendWait": "Önce cevabınızı yazın.",
     "skipTurn": "Cevap vermeden devam et",
     "sendFailed": "Gönderilemedi. Lütfen tekrar deneyin.",
-    "networkFailed": "Sonraki cümle yüklenemedi."
+    "networkFailed": "Sonraki cümle yüklenemedi.",
+    "infoLive": "Resmî sınavda bu bölümde bir kişiyle konuşursunuz. Bu sınavda bu rolü bir bilgisayar sesi üstlenir ve söylediklerinize tepki verir. Her cümleyi dinleyin, sonra cevap verin; cevabınız kaydedilir.",
+    "now": "Şimdi: {text}",
+    "showText": "Metni göster",
+    "doneAnswer": "Bitti",
+    "autoEndHint": "Konuşmayı bıraktığınızda cevabınız kendiliğinden biter."
   }
 }

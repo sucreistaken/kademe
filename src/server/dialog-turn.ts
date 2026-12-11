@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import type { Executor } from "@/db/executor";
 import { aiRuns, itemResponses, mediaAssets, sectionRuns, transcripts } from "@/db/schema";
@@ -6,9 +6,31 @@ import { candidateJson } from "@/lib/candidate-safe";
 import type { ErrorCode } from "@/lib/candidate-api";
 import type { CandidateContext } from "@/lib/candidate-context";
 import type { ExamCandidateContext } from "@/lib/exam-flow";
-import { dialogTurnClosed, withTurnClosed, withTurnPartner, withTurnRecording, type DialogErrorCode, type DialogTurnResponse } from "@/lib/exam/dialog-answer";
-import { chooseDialogLine, dialogLine } from "@/lib/exam/teil/dialog";
-import type { DialogBranchReason, DialogKey, DialogPartnerTurn, DialogTurnAnswer, DialogTurnKey, ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
+import {
+  dialogTurnClosed,
+  withMoveGoal,
+  withMoveTextShown,
+  withTurnClosed,
+  withTurnPartner,
+  withTurnRecording,
+  type DialogErrorCode,
+  type DialogTurnResponse,
+} from "@/lib/exam/dialog-answer";
+import { chooseDialogLine, dialogLine, dialogShape } from "@/lib/exam/teil/dialog";
+import {
+  dialogLevelPart,
+  isInformal,
+  LEVEL_PROFILES,
+  levelProfile,
+  liveBudgetMs,
+  liveDialogEligible,
+  liveMoveCap,
+  stepGoal,
+  type LiveLevel,
+} from "@/lib/exam/teil/live-dialog";
+import { liveDialogSteps } from "@/lib/exam/teil/live-dialog-steps";
+import type { DialogBranchReason, DialogKey, DialogLiveState, DialogPartnerTurn, DialogTurnAnswer, DialogTurnKey, ItemAnswer, ItemSnapshot } from "@/lib/exam/types";
+import { decideLiveMove, elevenLabsSpeak, geminiPartnerCall, type LiveContext, type LiveDecision, type LiveDeps, type LiveRunLog } from "@/server/dialog-live";
 import { candidateT } from "@/i18n/candidate";
 import { getStorage } from "@/lib/storage";
 import { getTranscriber, type Transcriber } from "@/lib/transcription";
@@ -65,17 +87,43 @@ export async function decideDialogBranch(input: {
   const now = input.now ?? Date.now;
   const start = now();
   const done = (line: "DEFAULT" | "ALT", reason: DialogBranchReason, from: BranchDecision["from"]): BranchDecision => ({ line, reason, from, ms: Math.max(0, now() - start) });
-  const byRule = (text: string, from: "TRANSCRIPT" | "TYPED") => {
-    if (!text.trim()) return done("DEFAULT", "NO_ANSWER", from);
-    const line = chooseDialogLine(input.turn, text);
-    return done(line, line === "ALT" ? "MATCH" : "NO_MATCH", from);
-  };
-
   if (!input.turn.alt) return done("DEFAULT", "NO_ALT", null);
+  const heard = await previousAnswerText({ ...input, now });
+  if (heard.failure) return done("DEFAULT", heard.failure, heard.from);
+  const text = heard.text ?? "";
+  if (!text.trim()) return done("DEFAULT", "NO_ANSWER", heard.from);
+  const line = chooseDialogLine(input.turn, text);
+  return done(line, line === "ALT" ? "MATCH" : "NO_MATCH", heard.from);
+}
+
+/** What the candidate said in a closed turn, as the next decision reads it (`previousAnswerText`). */
+export type HeardAnswer = {
+  /** The transcript or the typed text; null when there is none (no recording, a recording under 1 s, a failure). */
+  text: string | null;
+  from: "TRANSCRIPT" | "TYPED" | null;
+  /** NO_ANSWER: nothing to read; TIMEOUT / STT_FAILED: the transcription did not come in time. Null: `text` is it. */
+  failure: "NO_ANSWER" | "TIMEOUT" | "STT_FAILED" | null;
+};
+
+/**
+ * The previous turn's answer as text (D4): a typed answer as it is; no recording, an empty close or a recording under
+ * 1 s -> NO_ANSWER; a recording already transcribed -> its transcript, no call; budget 0 -> TIMEOUT, no call; else one
+ * direct transcription aborted at the budget (measured from the call's start). A transcript in time is stored (the
+ * batch job then skips the recording) with its `ai_runs` row; a timeout, an error or no transcriber write an
+ * `ai_runs` error row. Never throws for the provider's sake.
+ */
+export async function previousAnswerText(input: {
+  orgId: string;
+  previous: DialogTurnAnswer | undefined;
+  transcriber: Transcriber;
+  budgetMs: number;
+  now?: () => number;
+}): Promise<HeardAnswer> {
+  const heard = (text: string | null, from: HeardAnswer["from"], failure: HeardAnswer["failure"] = null): HeardAnswer => ({ text, from, failure });
   const previous = input.previous;
   const typed = previous?.text?.trim();
-  if (typed && !previous?.mediaAssetId) return byRule(typed, "TYPED");
-  if (!previous?.mediaAssetId) return done("DEFAULT", "NO_ANSWER", null);
+  if (typed && !previous?.mediaAssetId) return heard(typed, "TYPED");
+  if (!previous?.mediaAssetId) return heard(null, null, "NO_ANSWER");
 
   // One round trip: the recording and a transcript it may already have (the batch job or an earlier request).
   const [asset] = await db
@@ -84,14 +132,13 @@ export async function decideDialogBranch(input: {
     .leftJoin(transcripts, eq(transcripts.mediaAssetId, mediaAssets.id))
     .where(eq(mediaAssets.id, previous.mediaAssetId))
     .limit(1);
-  if (!asset || (asset.durationMs !== null && asset.durationMs < MIN_ANSWER_MS)) return done("DEFAULT", "NO_ANSWER", null);
-  if (asset.transcript !== null && asset.transcript !== undefined) return byRule(asset.transcript, "TRANSCRIPT");
-  if (input.budgetMs <= 0) return done("DEFAULT", "TIMEOUT", null);
+  if (!asset || (asset.durationMs !== null && asset.durationMs < MIN_ANSWER_MS)) return heard(null, null, "NO_ANSWER");
+  if (asset.transcript !== null && asset.transcript !== undefined) return heard(asset.transcript, "TRANSCRIPT");
+  if (input.budgetMs <= 0) return heard(null, null, "TIMEOUT");
 
   const failed = async (reason: "TIMEOUT" | "STT_FAILED", error: string, model: string) => {
-    const decision = done("DEFAULT", reason, null);
     await db.insert(aiRuns).values({ orgId: input.orgId, purpose: "DIALOG_BRANCH", model, inputRef: asset.storageKey, error: error.slice(0, 2000) });
-    return decision;
+    return heard(null, null, reason);
   };
   if (!input.transcriber.available) return failed("STT_FAILED", `transcriber ${input.transcriber.name} is not configured`, sttModel());
 
@@ -132,11 +179,10 @@ export async function decideDialogBranch(input: {
     outputRef: written?.id ?? null,
     costUsd: result.costUsd === null ? null : String(result.costUsd),
   });
-  const decision = byRule(result.text, "TRANSCRIPT");
   // As the batch job does after writing a transcript: the batch job then skips this recording ("already transcribed"),
   // so a grading opened meanwhile (the section ran out while this request waited) would wait for the cron's sweep.
   if (written) await gradeAfterDecision(previous.mediaAssetId);
-  return decision;
+  return heard(result.text, "TRANSCRIPT");
 }
 
 /** `gradeAfterTranscript` for a transcript the decision wrote; a failure is logged, never the candidate's turn. */
@@ -181,6 +227,232 @@ type SectionRunRow = typeof sectionRuns.$inferSelect;
 
 export type ServeTurnResult = ({ ok: true } & DialogTurnResponse) | { ok: false; code: DialogErrorCode };
 
+export type ServeOptions = {
+  failedLoad?: boolean;
+  transcriber?: Transcriber;
+  budgetMs?: number;
+  now?: () => number;
+  /** The live partner's model and voice (tests and the simulation); default Gemini and ElevenLabs. */
+  live?: Partial<LiveDeps>;
+  env?: Record<string, string | undefined>;
+};
+
+/**
+ * The bound of a turn index: the script's turns, or for a live dialogue its moves (steps plus the extra moves).
+ */
+function moveBound(dialog: NonNullable<ReturnType<typeof dialogOf>>, answer: ItemAnswer | null | undefined): number {
+  const n = turnCount(dialog);
+  return answer?.dialogLive?.on ? liveMoveCap(n) : n;
+}
+
+/**
+ * A dialogue runs with the live partner: its stored mode says so, or (no mode stored yet) this is its first turn
+ * request and the item is eligible now (`liveDialogEligible`: flag, part, set content). The mode is stored with the
+ * first move, so a reload or a flag change never switches a dialogue mid-way; a dialogue begun with the script stays
+ * scripted.
+ */
+function dialogIsLive(response: Pick<ItemResponseRow, "itemSnapshot" | "answer">, turn: number, env: Record<string, string | undefined>): boolean {
+  const stored = response.answer?.dialogLive;
+  if (stored) return stored.on;
+  return turn === 0 && !response.answer?.turns?.[0]?.partner && liveDialogEligible(response.itemSnapshot, env);
+}
+
+/** The live context of an eligible item (level profile, partner, card, register, goals, script). */
+function liveContextOf(snapshot: ItemSnapshot, key: DialogKey): LiveContext | null {
+  const lp = dialogLevelPart(snapshot);
+  const shape = lp ? dialogShape(lp.level, lp.part) : null;
+  if (!lp || !shape || !levelProfile(lp.level) || snapshot.content.kind !== "SPEAKING" || !snapshot.content.dialog) return null;
+  return {
+    level: lp.level as LiveLevel,
+    partner: snapshot.content.dialog.partner,
+    card: snapshot.prompt,
+    informal: isInformal(snapshot.rubric?.register),
+    shape,
+    goals: key.turns.map((_, k) => stepGoal(snapshot.rubric?.contentPoints, k)),
+    key,
+  };
+}
+
+/** The candidate's answers to the moves before `m` (transcripts or typed text; null when nothing or not known yet). */
+async function answersBefore(ctx: ExamCandidateContext, turns: readonly DialogTurnAnswer[], m: number, opts: ServeOptions): Promise<{ answers: (string | null)[]; typed: boolean[] }> {
+  const answers: (string | null)[] = [];
+  const typed: boolean[] = [];
+  const ids = turns.slice(0, Math.max(0, m - 1)).flatMap((t) => (t.mediaAssetId ? [t.mediaAssetId] : []));
+  const rows = ids.length ? await db.select({ id: transcripts.mediaAssetId, text: transcripts.text }).from(transcripts).where(inArray(transcripts.mediaAssetId, ids)) : [];
+  const known = new Map(rows.map((r) => [r.id, r.text]));
+  for (let k = 0; k < m; k++) {
+    const t = turns[k];
+    if (k === m - 1) {
+      // The move just answered: transcribed now if it has to be (within the branch budget), as the script does.
+      const heard = await previousAnswerText({
+        orgId: ctx.assessment.orgId,
+        previous: t,
+        transcriber: opts.transcriber ?? getTranscriber(),
+        budgetMs: opts.budgetMs ?? dialogBranchBudgetMs(),
+        now: opts.now,
+      });
+      answers.push(heard.text);
+      typed.push(heard.from === "TYPED");
+    } else if (t?.mediaAssetId) {
+      answers.push(known.get(t.mediaAssetId) ?? null);
+      typed.push(false);
+    } else {
+      answers.push(t?.text?.trim() ? t.text : null);
+      typed.push(!!t?.text?.trim());
+    }
+  }
+  return { answers, typed };
+}
+
+/** Writes the decision's `ai_runs` rows (purpose DIALOG_PARTNER); returns the model call's id, if any. */
+async function writeLiveRuns(orgId: string, responseId: string, runs: readonly LiveRunLog[]): Promise<string | undefined> {
+  let modelRun: string | undefined;
+  for (const r of runs) {
+    const [row] = await db
+      .insert(aiRuns)
+      .values({
+        orgId,
+        purpose: "DIALOG_PARTNER",
+        model: r.model,
+        promptHash: r.promptHash ?? null,
+        inputRef: `item_response:${responseId}`,
+        outputRef: r.outputRef ?? null,
+        inputTokens: r.inputTokens ?? null,
+        outputTokens: r.outputTokens ?? null,
+        costUsd: r.costUsd === null || r.costUsd === undefined ? null : String(r.costUsd),
+        error: r.error ?? null,
+      })
+      .returning({ id: aiRuns.id });
+    if (r.kind === "MODEL" && row) modelRun = row.id;
+  }
+  return modelRun;
+}
+
+/**
+ * Serves move `m` of a live dialogue (spec 2026-12-11). As the scripted turn: refused out of range (the move cap) or
+ * while an earlier move is open; the move is decided once without a lock (`decideLiveMove`: transcription of the last
+ * answer, the model, the voice, the script as fallback) and the first stored decision wins; each request below
+ * DIALOG_LINE_SERVES counts a serve and gets the audio's signed URL. A request after the last step stores the end
+ * (`dialogLive.ended`) and gets `live.end`, no line. The response adds the step, its "Now: ..." line in the candidate's
+ * language and, at A1 to B1, the line's text; never the goal, the marker, the source or a rule.
+ */
+async function serveLiveTurn(
+  ctx: ExamCandidateContext,
+  response: ItemResponseRow,
+  dialog: NonNullable<ReturnType<typeof dialogOf>>,
+  m: number,
+  opts: ServeOptions,
+): Promise<ServeTurnResult> {
+  const n = turnCount(dialog);
+  if (!inRange(m, liveMoveCap(n))) return { ok: false, code: "TURN_OUT_OF_RANGE" };
+  const live = liveContextOf(response.itemSnapshot, dialog.key);
+  if (!live) return { ok: false, code: "NOT_A_DIALOG" };
+  const profile = LEVEL_PROFILES[live.level];
+  const seen = response.answer ?? {};
+  const turnsSeen = seen.turns ?? [];
+  const now = opts.now ?? Date.now;
+  const stepLines = liveDialogSteps(response.itemSnapshot.teil?.setKey);
+  const endResponse = (): ServeTurnResult => ({
+    ok: true,
+    turn: m,
+    turns: n,
+    answerSeconds: 0,
+    src: null,
+    text: null,
+    servesLeft: 0,
+    live: { step: n, steps: n, doNow: null, say: null, showText: profile.showText, endSilenceMs: profile.endSilenceMs, end: true },
+  });
+  // Over: every later request (a reload, a second tab) hears the end again.
+  if (seen.dialogLive?.ended) return endResponse();
+  for (let k = 0; k < m; k++) if (!dialogTurnClosed(turnsSeen[k])) return { ok: false, code: "TURN_NOT_READY" };
+
+  let fresh: { decision: LiveDecision; runId?: string } | null = null;
+  if (!turnsSeen[m]?.partner) {
+    const { answers, typed } = await answersBefore(ctx, turnsSeen, m, opts);
+    const env = opts.env ?? process.env;
+    const complete = opts.live?.complete ?? geminiPartnerCall(env) ?? (async () => Promise.reject(new Error("NO_MODEL: GOOGLE_AI_API_KEY is not set")));
+    const decision = await decideLiveMove(
+      { ctx: live, turns: turnsSeen.slice(0, m), answers, typed, m },
+      { complete, speak: opts.live?.speak ?? elevenLabsSpeak, budgetMs: opts.live?.budgetMs ?? liveBudgetMs(env), now },
+    );
+    const runId = await writeLiveRuns(ctx.assessment.orgId, response.id, decision.runs);
+    fresh = { decision, runId };
+  }
+
+  const served: { stored: boolean; ended: boolean; outcome: "AUDIO" | "TEXT" | "NONE"; partner?: DialogPartnerTurn } = { stored: false, ended: false, outcome: "NONE" };
+  await updateDialogAnswer(response.id, (a) => {
+    let next: ItemAnswer = a.dialogLive ? a : { ...a, dialogLive: { on: true, at: new Date(now()).toISOString() } };
+    if (next.dialogLive?.ended) {
+      served.ended = true;
+      return next === a ? a : next;
+    }
+    if (!next.turns?.[m]?.partner && fresh) {
+      const d = fresh.decision;
+      if (d.goalMetPrev && m > 0) next = withMoveGoal(next, m - 1, d.goalMetPrev);
+      if (d.end) {
+        served.ended = true;
+        return { ...next, dialogLive: { ...(next.dialogLive as DialogLiveState), ended: true } };
+      }
+      next = withTurnPartner(next, m, { ...d.partner, ...(fresh.runId ? { runId: fresh.runId } : {}), at: new Date(now()).toISOString(), serves: 0 });
+      served.stored = true;
+    }
+    const p = next.turns?.[m]?.partner;
+    if (!p) return next === a ? a : next;
+    if (p.serves < DIALOG_LINE_SERVES) {
+      served.outcome = "AUDIO";
+      next = withTurnPartner(next, m, { ...p, serves: p.serves + 1 });
+    } else if (opts.failedLoad) {
+      served.outcome = "TEXT";
+      next = withTurnPartner(next, m, { ...p, shownAsText: true });
+    }
+    served.partner = next.turns?.[m]?.partner;
+    return next;
+  });
+  if (served.ended) {
+    console.log(`[dialog] response=${response.id} live end at move=${m}`);
+    return endResponse();
+  }
+  const p = served.partner;
+  if (!p) throw new Error(`live dialogue move ${m} of response ${response.id} has no stored decision`);
+  if (served.stored) console.log(`[dialog] response=${response.id} move=${m} step=${p.step} move=${p.move} source=${p.source}${p.fallback ? ` fallback=${p.fallback}` : ""} live_ms=${p.liveMs ?? 0}`);
+
+  const step = Math.min(n - 1, Math.max(0, p.step ?? m));
+  const scriptLine = dialogLine(dialog.key, step, p.line);
+  const say = p.say ?? scriptLine.say;
+  const audioKey = p.audioKey ?? scriptLine.audioKey;
+  const liveTurn = {
+    step,
+    steps: n,
+    doNow: stepLines?.[step]?.[ctx.locale] ?? null,
+    say: profile.showText ? say : null,
+    showText: profile.showText,
+    endSilenceMs: profile.endSilenceMs,
+    end: false,
+  };
+  const base = { ok: true as const, turn: m, turns: n, answerSeconds: dialog.turns[step].answerSeconds, servesLeft: Math.max(0, DIALOG_LINE_SERVES - p.serves), live: liveTurn };
+  if (served.outcome === "AUDIO") {
+    if (!audioKey) return { ok: false, code: "NO_AUDIO" };
+    return { ...base, src: await getStorage().getSignedUrl(audioKey, LINE_URL_SECONDS), text: null };
+  }
+  if (served.outcome === "TEXT") return { ...base, src: null, text: say };
+  return { ...base, src: null, text: null };
+}
+
+/**
+ * The text of a served live move for "Show text" (B2 and C1, the `dialog/text` route): stored as used (`textShown`,
+ * for the teacher) and returned. Refused for a scripted dialogue (NOT_A_DIALOG) and a move not served (TURN_NOT_SERVED).
+ */
+export async function liveMoveText(response: ItemResponseRow, m: number): Promise<{ ok: true; text: string } | { ok: false; code: DialogErrorCode }> {
+  const dialog = dialogOf(response.itemSnapshot);
+  if (!dialog || !response.answer?.dialogLive?.on) return { ok: false, code: "NOT_A_DIALOG" };
+  if (!inRange(m, liveMoveCap(turnCount(dialog)))) return { ok: false, code: "TURN_OUT_OF_RANGE" };
+  const after = await updateDialogAnswer(response.id, (a) => withMoveTextShown(a, m));
+  const p = after?.turns?.[m]?.partner;
+  if (!p) return { ok: false, code: "TURN_NOT_SERVED" };
+  console.log(`[dialog] response=${response.id} move=${m} textShown`);
+  return { ok: true, text: p.say ?? dialogLine(dialog.key, Math.min(turnCount(dialog) - 1, p.step ?? m), p.line).say };
+}
+
 /**
  * Serves turn `turn` of a dialogue (the `dialog/turn` route, D4 and D7). Refused for another item (NOT_A_DIALOG), a
  * turn the script lacks (TURN_OUT_OF_RANGE) and while an earlier turn is open (TURN_NOT_READY). The decision is made
@@ -194,10 +466,11 @@ export async function serveDialogTurn(
   run: SectionRunRow,
   response: ItemResponseRow,
   turn: number,
-  opts: { failedLoad?: boolean; transcriber?: Transcriber; budgetMs?: number; now?: () => number } = {},
+  opts: ServeOptions = {},
 ): Promise<ServeTurnResult> {
   const dialog = dialogOf(response.itemSnapshot);
   if (!dialog) return { ok: false, code: "NOT_A_DIALOG" };
+  if (dialogIsLive(response, turn, opts.env ?? process.env)) return serveLiveTurn(ctx, response, dialog, turn, opts);
   const n = turnCount(dialog);
   if (!inRange(turn, n)) return { ok: false, code: "TURN_OUT_OF_RANGE" };
   const seen = response.answer ?? {};
@@ -273,7 +546,7 @@ export async function closeDialogTurn(
 ): Promise<{ ok: true } | { ok: false; code: DialogErrorCode }> {
   const dialog = dialogOf(response.itemSnapshot);
   if (!dialog) return { ok: false, code: "NOT_A_DIALOG" };
-  if (!inRange(turn, turnCount(dialog))) return { ok: false, code: "TURN_OUT_OF_RANGE" };
+  if (!inRange(turn, moveBound(dialog, response.answer))) return { ok: false, code: "TURN_OUT_OF_RANGE" };
   const typed = typeof text === "string" ? text.slice(0, MAX_TURN_TEXT) : null;
   const closed: { refusal: DialogErrorCode | null } = { refusal: null };
   await updateDialogAnswer(response.id, (a) => {
@@ -299,7 +572,7 @@ export async function closeDialogTurn(
 export function dialogRecordingRefusal(response: Pick<ItemResponseRow, "itemSnapshot" | "answer">, turn: unknown): DialogErrorCode | null {
   const dialog = dialogOf(response.itemSnapshot);
   if (!dialog) return "NOT_A_DIALOG";
-  if (!inRange(turn, turnCount(dialog))) return "TURN_OUT_OF_RANGE";
+  if (!inRange(turn, moveBound(dialog, response.answer))) return "TURN_OUT_OF_RANGE";
   const t = response.answer?.turns?.[turn];
   if (!t?.partner) return "TURN_NOT_SERVED";
   if (dialogTurnClosed(t)) return "TURN_HAS_RECORDING";

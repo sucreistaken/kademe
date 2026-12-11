@@ -43,6 +43,7 @@ import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, ty
 import { preferFittingSets, resolvedTeilPlacement, teilPlacementSections, teilPlacementStage, withPlacementLabels, type PlacementTaskTimer, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilPlacementRunEstimate } from "@/lib/exam/reestimate-run";
 import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
+import { liveDialogFlagOn, liveReserveSeconds } from "@/lib/exam/teil/live-dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
@@ -892,11 +893,16 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
   const itemPlan = teilItemPlan(draws, rows);
   const taskLevels = isObjectiveSection(s.section) ? null : itemPlan.map(() => teil.level);
   if (s.section !== "SPEAKING" || itemPlan.length === 0) return { itemPlan, taskLevels, poolEmpty: false };
-  const tasks = await db.select({ content: items.content, key: items.answerKey }).from(items).where(inArray(items.id, itemPlan));
+  const tasks = await db.select({ content: items.content, key: items.answerKey, setId: items.teilSetId }).from(items).where(inArray(items.id, itemPlan));
+  const partOfSet = new Map(draws.flatMap((d) => (d.setId ? [[d.setId, d] as const] : [])));
   const timers = tasks.flatMap((t) => {
     if (t.content.kind !== "SPEAKING") return [];
     const timer = { thinkSeconds: t.content.thinkSeconds, answerSeconds: t.content.answerSeconds };
-    return [t.content.dialog && t.key?.kind === "DIALOG" ? { ...timer, extraSeconds: dialogExtraSeconds(t.key) } : timer];
+    if (!t.content.dialog || t.key?.kind !== "DIALOG") return [timer];
+    // A part the live partner may run (spec 2026-12-11): room for its extra moves and its slower turns.
+    const draw = t.setId ? partOfSet.get(t.setId) : undefined;
+    const live = !!draw && liveDialogFlagOn(process.env, draw.level, draw.part) ? liveReserveSeconds(t.content.dialog.turns) : 0;
+    return [{ ...timer, extraSeconds: dialogExtraSeconds(t.key) + live }];
   });
   return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(s.durationMinutes, timers) };
 }

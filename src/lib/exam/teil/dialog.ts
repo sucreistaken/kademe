@@ -144,10 +144,14 @@ export function dialogExchange(
   spoken: (mediaAssetId: string) => { text: string; durationMs: number } | null,
 ): { turns: DialogExchangeTurn[]; complete: boolean } {
   let complete = true;
-  const turns = key.turns.map((_, k): DialogExchangeTurn => {
+  // A live dialogue (spec 2026-12-11) is read move by move: every line the partner said, as it said it.
+  const live = !!answer?.dialogLive?.on;
+  const slots = live ? (answer?.turns ?? []).filter((t) => !!t?.partner) : key.turns;
+  const turns = slots.map((_, k): DialogExchangeTurn => {
     const t = answer?.turns?.[k] ?? undefined;
     const line = t?.partner?.line ?? null;
-    const partner = line ? dialogLine(key, k, line).say : "";
+    const step = Math.min(key.turns.length - 1, t?.partner?.step ?? k);
+    const partner = t?.partner?.say ?? (line ? dialogLine(key, step, line).say : "");
     if (t?.mediaAssetId) {
       const s = spoken(t.mediaAssetId);
       if (!s) complete = false;

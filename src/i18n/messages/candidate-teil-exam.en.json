@@ -62,6 +62,11 @@
     "sendWait": "Type your answer first.",
     "skipTurn": "Go on without an answer",
     "sendFailed": "That did not get through. Please try again.",
-    "networkFailed": "The next sentence could not be loaded."
+    "networkFailed": "The next sentence could not be loaded.",
+    "infoLive": "In the official exam you talk with a person here. In this exam a computer voice takes that role and reacts to what you say. Listen to each sentence, then answer; your answer is recorded.",
+    "now": "Now: {text}",
+    "showText": "Show text",
+    "doneAnswer": "Done",
+    "autoEndHint": "When you stop speaking, your answer ends by itself."
   }
 }

@@ -79,6 +79,8 @@ export type TeilSpeakingJob = TeilJobBase & {
   exchange?: TeilDialogTurn[];
   /** The partner's name (`content.dialog.partner`), shown on each of the partner's lines. */
   partnerName?: string;
+  /** The live computer partner (spec 2026-12-11) wrote its lines from the answers; one exchange entry per move. */
+  livePartner?: boolean;
 };
 
 export type TeilRubricJob = TeilWritingJob | TeilSpeakingJob;
@@ -201,7 +203,8 @@ function dialogueInputRules(): string[] {
  * fixed text, a line that does not fit the previous answer is not the candidate's fault, interaction is judged on how
  * the candidate reacts, and quotes come only from the candidate's lines.
  */
-function dialogueLines(): string[] {
+function dialogueLines(live = false): string[] {
+  if (live) return liveDialogueLines();
   return [
     "GESPRÄCH",
     'Die Aufgabe ist ein Gespräch. Die Partnerin oder der Partner ist keine echte Person, sondern eine Aufnahme mit festem Text: Ihre Sätze wurden nacheinander abgespielt, und nach jedem Satz hatte die lernende Person Zeit für ihre Antwort. Den Verlauf siehst du in der Nutzernachricht unter "Gesprächsverlauf".',
@@ -211,6 +214,24 @@ function dialogueLines(): string[] {
     '- "(keine Antwort)": In diesem Schritt hat die lernende Person nichts gesagt. "(getippt)": Die Aufnahme ist fehlgeschlagen und die Antwort wurde getippt; Rechtschreibung und Zeichensetzung zählen dort nicht, und es gibt dafür keine Zeiten. "(nicht erreicht)": Das Gespräch endete vor diesem Schritt; die lernende Person hat dazu nichts gesagt.',
     "- Die Zeitangaben gelten nur für die gesprochenen Antworten; die Zeit zwischen zwei Gesprächsschritten zählt nicht als Pause.",
     '- Zitate (evidence) nimmst du nur aus den Zeilen "Kandidat/in", nie aus den Sätzen der Partnerin oder des Partners.',
+  ];
+}
+
+/**
+ * A dialogue with the live computer partner (spec 2026-12-11 section 7): the partner reacted to the answers and may
+ * have rephrased or repeated a question; it is judged on nothing, only the candidate is.
+ */
+function liveDialogueLines(): string[] {
+  return [
+    "GESPRÄCH",
+    'Die Aufgabe ist ein Gespräch mit einem Computer-Gesprächspartner. Er hat auf die Antworten reagiert und dabei eine Frage manchmal umformuliert oder wiederholt; jede seiner Äußerungen steht im "Gesprächsverlauf" in der Nutzernachricht, danach die Antwort der lernenden Person.',
+    "- Beurteile nur die lernende Person, nie den Partner. Passt ein Satz des Partners nicht gut zur vorigen Antwort, senkt das kein Band.",
+    '- Bewerte nur die Zeilen "Kandidat/in". Die Sätze des Partners sind kein Nachweis für die lernende Person: Inhalt, Wortschatz und Grammatik beurteilst du nur an ihren eigenen Antworten.',
+    "- Eine Rückfrage der lernenden Person (zum Beispiel \"Wie bitte?\") ist echte Kommunikation und kein Fehler.",
+    "- interaction: Wie reagiert die lernende Person auf das, was gesagt wurde? Geht sie auf Fragen und Vorschläge ein, fragt sie zurück, macht sie eigene Vorschläge, stimmt sie zu oder lehnt sie mit einem Grund ab?",
+    '- "(keine Antwort)": In diesem Schritt hat die lernende Person nichts gesagt. "(getippt)": Die Aufnahme ist fehlgeschlagen und die Antwort wurde getippt; Rechtschreibung und Zeichensetzung zählen dort nicht, und es gibt dafür keine Zeiten.',
+    "- Die Zeitangaben gelten nur für die gesprochenen Antworten; die Zeit zwischen zwei Gesprächsschritten zählt nicht als Pause.",
+    '- Zitate (evidence) nimmst du nur aus den Zeilen "Kandidat/in", nie aus den Sätzen des Partners.',
   ];
 }
 
@@ -257,7 +278,7 @@ function systemPrompt(job: TeilRubricJob): string {
     ...(writing ? ["Tippfehler bewertest du wie Fehler der lernenden Person; du fragst nicht nach."] : []),
     "",
     ...(job.section === "SPEAKING" ? [...answerKindLines(job), ""] : []),
-    ...(dialogue ? [...dialogueLines(), ""] : []),
+    ...(dialogue ? [...dialogueLines(job.section === "SPEAKING" && !!job.livePartner), ""] : []),
     `BEWERTUNGSRASTER (${ids.length} Kriterien, je ein ganzes Band von 0 bis ${TEIL_BAND_MAX}; das System rechnet die Punkte als Band / ${TEIL_BAND_MAX} x Höchstpunkte des Kriteriums, zusammen höchstens ${de(total)} Punkte)`,
     "Bänder, für jedes Kriterium gleich:",
     ...TEIL_BAND_DESCRIPTORS_DE.map((text, band) => `   ${band} = ${text}.`),
