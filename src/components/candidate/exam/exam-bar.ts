@@ -45,7 +45,12 @@ export function speakingFooter(o: {
   t: TypedT<"exam">;
   onSkip: () => void;
   onSave: () => void;
-}): { secondary: FooterAction | null; primary: FooterAction } {
+  /**
+   * A dialogue (user 2026-12-11): while it prepares or talks the bar shows no button at all (a grey "Next task" read
+   * as broken; the conversation panel says what to do), and at the end "Next task" carries the nudge ring.
+   */
+  dialog?: boolean;
+}): { secondary: FooterAction | null; primary: FooterAction | null } {
   const { t } = o;
   if (o.mode === "answer") {
     return {
@@ -53,6 +58,7 @@ export function speakingFooter(o: {
       primary: { kind: "button", id: "save-next", label: t("saveNext"), busy: o.busy, busyLabel: t("saving"), waitReason: o.filled ? null : t("answerFirst"), onClick: o.onSave },
     };
   }
+  if (o.dialog && (o.mode === "prepare" || o.mode === "recording")) return { secondary: null, primary: null };
   const waiting = o.mode === "prepare" ? t("speakingWaitPrepare") : o.mode === "recording" ? t("speakingWaitRecording") : null;
   return {
     secondary: null,
@@ -64,6 +70,7 @@ export function speakingFooter(o: {
       busyLabel: t("saving"),
       waitReason: waiting ?? (o.filled ? null : t("answerFirst")),
       onClick: o.onSave,
+      ...(o.dialog && o.mode === "next" && o.filled ? { tone: "nudge" as const } : {}),
     },
   };
 }

@@ -162,6 +162,27 @@ describe("speakingFooter", () => {
       expect(button(speakingFooter({ ...base, mode }).primary)!.id, mode).toBe("save-next");
     }
   });
+
+  it("a dialogue: no button while it prepares or talks (user 2026-12-11), 'next task' with the nudge at the end", () => {
+    for (const mode of ["prepare", "recording"] as const) {
+      const bar = speakingFooter({ ...base, mode, dialog: true });
+      expect(bar.primary, mode).toBeNull();
+      expect(bar.secondary, mode).toBeNull();
+    }
+    const saving = button(speakingFooter({ ...base, mode: "saving", filled: true, dialog: true }).primary)!;
+    expect(saving.busy).toBe(true);
+    expect(saving.tone).toBeUndefined();
+    const next = button(speakingFooter({ ...base, mode: "next", filled: true, dialog: true }).primary)!;
+    expect(next.label).toBe("speakingNext");
+    expect(next.waitReason ?? null).toBeNull();
+    expect(next.tone).toBe("nudge");
+    // A lost connection keeps the usual pair: never a dead end.
+    const lost = speakingFooter({ ...base, mode: "answer", dialog: true });
+    expect(button(lost.secondary)!.label).toBe("skip");
+    expect(button(lost.primary)!.label).toBe("saveNext");
+    // A monologue keeps its grey 'next task' with the reason.
+    expect(button(speakingFooter({ ...base, mode: "recording" }).primary)!.waitReason).toBe("speakingWaitRecording");
+  });
 });
 
 describe("showSelfView", () => {

@@ -193,7 +193,7 @@ const StageContent = memo(function StageContent({ script, answers, marks, uiPres
       measure={false}
       wide={wide}
       secondary={speakingBar.secondary ?{ ...speakingBar.secondary, id: "tutorial-skip" } : null}
-      primary={{ ...speakingBar.primary, id: "tutorial-next" }}
+      primary={speakingBar.primary ? { ...speakingBar.primary, id: "tutorial-next" } : null}
       note={
         <div className="flex flex-wrap items-center justify-end gap-3">
           <button type="button" className="text-[13.5px] text-muted underline decoration-underline underline-offset-2">

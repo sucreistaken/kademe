@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import { Check, Info, Volume2 } from "lucide-react";
+import { Check, ChevronDown, Info, Mic, Volume2 } from "lucide-react";
+import { useLocale } from "next-intl";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { useProctor } from "@/components/candidate/proctor/ProctorProvider";
 import { buttonVariants, DisabledReason } from "@/components/ui/button";
@@ -13,8 +14,11 @@ import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { CHUNK_MS, ChunkedUploader, pickChunkedRecorderMime } from "@/lib/client/recorder";
 import type { CandidateDialog, CandidateItem } from "@/lib/exam/safe";
 import { DIALOG_EARLIEST_STOP_MS } from "@/lib/exam/teil/dialog";
+import { coverPointsFor } from "@/lib/exam/task-prompt";
 import type { DialogTurnAnswer, ItemAnswer } from "@/lib/exam/types";
-import { useT } from "@/i18n/candidate-client";
+import { formatCountdown } from "@/lib/timer";
+import { useT, type TypedT } from "@/i18n/candidate-client";
+import { dirOf, isCandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
 import {
   answerLeftMs,
@@ -36,31 +40,43 @@ import {
   type DialogWhere,
   withClosedTurn,
 } from "./dialog-flow";
+import { answerLength, dialogThread, type ThreadAnswer, type ThreadEntry, type ThreadLog } from "./dialog-thread";
 import { TaskImages } from "./ExamImage";
 import { startSilence, trackSilence, type SilenceTracker } from "./live-silence";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { PartHeader } from "./PartHeader";
-import { Clock, LevelMeter, SPEAKING_VIDEO } from "./SpeakingPanel";
-import type { SpeakingPhase } from "./speaking-flow";
+import { SPEAKING_VIDEO } from "./SpeakingPanel";
+import { litBars, timeLeftFraction, type SpeakingPhase } from "./speaking-flow";
 import { durationText } from "./TaskExpectations";
-import { TaskPromptCard } from "./TaskPromptCard";
+import { TaskPromptCard, type UiText } from "./TaskPromptCard";
 import { TaskSourceText } from "./TaskSource";
 import { useStickySplit } from "./SplitRow";
 
 /*
- * A dialogue task (plan 2026-12-04 step 6, P3.3): a scripted partner speaks one pre-made line per turn, then the
- * candidate's answer to it is recorded, turn after turn, until every turn is closed. The sibling of the speaking task
- * (MediaItems.tsx SpeakingItem): the same two columns, the same panel with the camera, the ring and one large button,
- * one step at a time.
+ * A dialogue task (plan 2026-12-04 step 6, P3.3): a partner speaks one line per turn, then the candidate's answer to it
+ * is recorded, turn after turn, until the conversation is over.
+ *
+ * The screen (user 2026-12-11: "the screen is not understood, are we sure it is a two-way conversation, the UI is bad";
+ * laid out with Sally's critique) reads as a conversation:
+ *   - the task on the start side: the scene and the task as a card, then the points to talk about; the times and what
+ *     is assessed folded under one line. Below `lg` the task stands above the conversation and folds away once the
+ *     conversation has begun (one tap opens it again);
+ *   - the conversation on the end side, one card: the partner and the step on top (the camera a small picture in the
+ *     corner), the thread in the middle (the partner's lines on the start side, the candidate's answers on the end side,
+ *     newest at the bottom), and under it one strip that says who has the word now and what to do: "Jonas is speaking",
+ *     "Your turn: answer out loud" with the microphone level, the time left and "I'm done", "Jonas is thinking".
+ * The exam's bottom bar shows no button while the conversation runs (exam-bar.ts `speakingFooter`, `dialog`).
  *
  * What the browser knows is `content.dialog` (the partner's name, each turn's seconds, the open turn) and, per turn, the
- * turn route's answer: a signed URL of the line's audio, or the line as text after two failed plays (D7). The line's
- * text is never shown otherwise; transcripts, rules and the chosen branch never reach this page. Each answer is its own
- * audio-only recording (D5) uploaded with the turn it answers; a turn that cannot be recorded is closed by a typed
- * answer or without one (DIALOG_CLOSE_PATH). The server alone writes the answer's turns; this page keeps its own record
- * of the turns the server confirmed since the page loaded (`answer.turns`); with the payload's open turn it tells the
- * bottom bar when the dialogue is over (answer-progress.ts `dialogOpenTurn`).
+ * turn route's answer: a signed URL of the line's audio, or the line as text after two failed plays (D7), and for a live
+ * partner the move (its "Now: ..." and, A1 to B1, its text). A scripted line's text is never shown otherwise;
+ * transcripts, rules and the chosen branch never reach this page, so the candidate's own bubbles say "Answer recorded"
+ * and its length, not the words. Each answer is its own audio-only recording (D5) uploaded with the turn it answers; a
+ * turn that cannot be recorded is closed by a typed answer or without one (DIALOG_CLOSE_PATH). The server alone writes
+ * the answer's turns; this page keeps its own record of the turns the server confirmed since the page loaded
+ * (`answer.turns`); with the payload's open turn it tells the bottom bar when the dialogue is over (answer-progress.ts
+ * `dialogOpenTurn`).
  */
 
 /** A load that shows no sign of playing for this long counts as a failed line. */
@@ -68,103 +84,233 @@ const LINE_STALL_MS = 15_000;
 /** A recorder that has not started this long after the answer began counts as a failed answer. */
 const RECORDER_START_MS = 15_000;
 
-/** The partner tile takes the place and size of the clock ring (SpeakingPanel `Clock`). */
-const RING_SIZE = 124;
-const BIG_BUTTON = "h-14 w-full text-[17px]";
+const BIG_BUTTON = "h-12 w-full text-[16px]";
+const METER_BARS = 18;
 
-/** The partner, where the ring sits while the partner has the word: the name's first letter, and sound bars while the line plays. */
-function PartnerTile({ partner, speaking }: { partner: string; speaking: boolean }) {
-  const td = useT("teilDialog");
+/** The partner's round picture: the first letter of the name. */
+function Avatar({ partner, size = 36 }: { partner: string; size?: number }) {
   const initial = partner.trim().charAt(0).toLocaleUpperCase("de-DE") || "?";
   return (
-    <div className="flex flex-col items-center gap-2" data-role="dialog-partner">
-      <div className="relative grid shrink-0 place-items-center rounded-full bg-accent-soft" style={{ width: RING_SIZE, height: RING_SIZE }}>
-        <span aria-hidden className="text-[46px] font-extrabold leading-none text-accent">
-          {initial}
-        </span>
-        <span className="sr-only">{`${td("partnerLabel")}: ${partner}`}</span>
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-extrabold leading-none text-accent" style={{ width: size, height: size, fontSize: Math.round(size * 0.44) }}>
+      {initial}
+    </span>
+  );
+}
+
+/** Sound bars that move while someone speaks (still when `on` is false). */
+function SoundBars({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <span aria-hidden className={cn("inline-flex h-5 items-end gap-[3px]", className)} data-speaking={on ? "" : undefined}>
+      {[8, 15, 20, 12, 7].map((h, i) => (
+        <span key={i} className={cn("w-[4px] rounded-[2px]", on ? "bg-accent motion-safe:animate-pulse" : "bg-line")} style={{ height: `${on ? h : 5}px`, animationDelay: `${i * 140}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Three dots that bounce: someone is about to say something. */
+function TypingDots() {
+  return (
+    <span aria-hidden className="inline-flex h-5 items-center gap-1">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-2 rounded-full bg-ink-3 motion-safe:animate-bounce" style={{ animationDelay: `${i * 160}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+/** The microphone level while the candidate answers: a wide row of bars, the lit ones follow the voice. */
+function VoiceMeter({ level, label }: { level: number; label: string }) {
+  const lit = litBars(level, METER_BARS);
+  return (
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex h-7 flex-1 items-end gap-[3px]" data-role="dialog-meter">
+      {Array.from({ length: METER_BARS }, (_, i) => (
+        <span key={i} aria-hidden className={cn("min-w-[3px] flex-1 rounded-[2px]", i < lit ? "bg-accent" : "bg-line")} style={{ height: `${8 + i}px` }} />
+      ))}
+    </div>
+  );
+}
+
+/** The time left as a small ring with the minutes and seconds beside it. */
+function TimeLeft({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
+  const f = timeLeftFraction(leftMs, totalMs);
+  const r = 9;
+  const len = 2 * Math.PI * r;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5" data-role="dialog-time">
+      <svg aria-hidden viewBox="0 0 24 24" className="size-6 -rotate-90">
+        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} className="stroke-line" />
+        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - f)} className="stroke-accent" />
+      </svg>
+      <span role="timer" aria-label={label} className="tnum text-[20px] font-extrabold leading-none text-ink">
+        {formatCountdown(leftMs)}
+      </span>
+    </span>
+  );
+}
+
+/** One line of the partner, on the start side. */
+function PartnerBubble({ entry, partner, onShowText }: { entry: Extract<ThreadEntry, { kind: "partner" }>; partner: string; onShowText?: () => void }) {
+  const td = useT("teilDialog");
+  return (
+    <li className="flex max-w-[88%] items-end gap-2 self-start" data-role="bubble-partner" data-state={entry.state}>
+      <Avatar partner={partner} size={30} />
+      <div className="min-w-0 rounded-[18px] rounded-es-[6px] border-2 border-line bg-surface px-3.5 py-2">
+        <p className="text-[12.5px] font-bold text-ink-2">{entry.fallback ? td("lineTextLabel", { partner }) : partner}</p>
+        {entry.state === "thinking" ? (
+          <div className="py-1">
+            <TypingDots />
+            <span className="sr-only">{td("thinking", { partner })}</span>
+          </div>
+        ) : entry.text ? (
+          <p lang="de" className="mt-0.5 text-[16px] font-semibold leading-[1.4] text-ink" data-role={entry.fallback ? "dialog-line-text" : "dialog-line"}>
+            {entry.text}
+          </p>
+        ) : (
+          <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink-2">
+            {entry.state === "speaking" ? <SoundBars on /> : <Volume2 aria-hidden className="size-4 text-accent" strokeWidth={2.25} />}
+            {entry.state === "speaking" ? td("speaking", { partner }) : td("lineHeard")}
+          </p>
+        )}
+        {entry.current && !entry.text && entry.state !== "thinking" && onShowText ? (
+          <button
+            type="button"
+            onClick={onShowText}
+            className="mt-1 min-h-8 text-[13.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink"
+            data-role="dialog-show-text"
+          >
+            {td("showText")}
+          </button>
+        ) : null}
+        {entry.state === "speaking" && entry.text ? <SoundBars on className="mt-1" /> : null}
       </div>
-      <div aria-hidden className="flex h-6 items-end gap-[4px]" data-speaking={speaking ? "" : undefined}>
-        {[10, 18, 24, 16, 9].map((h, i) => (
-          <span
-            key={i}
-            className={cn("w-[5px] rounded-[2px]", speaking ? "bg-accent motion-safe:animate-pulse" : "bg-line")}
-            style={{ height: `${speaking ? h : 6}px`, animationDelay: `${i * 140}ms` }}
-          />
+    </li>
+  );
+}
+
+function answerText(td: TypedT<"teilDialog">, a: ThreadAnswer | null): { title: string; detail: string | null; german: boolean } {
+  if (!a || a.kind === "recorded") return { title: td("answerRecorded"), detail: a?.ms != null ? answerLength(a.ms) : null, german: false };
+  if (a.kind === "typed") return { title: td("answerTyped"), detail: a.text, german: true };
+  return { title: td("answerEmpty"), detail: null, german: false };
+}
+
+/** One answer of the candidate, on the end side. */
+function YouBubble({ entry, micLevel }: { entry: Extract<ThreadEntry, { kind: "you" }>; micLevel: number | null }) {
+  const td = useT("teilDialog");
+  const t = useT("exam");
+  const done = answerText(td, entry.answer);
+  return (
+    <li className="flex max-w-[88%] flex-col items-end self-end" data-role="bubble-you" data-state={entry.state}>
+      <div className={cn("min-w-0 rounded-[18px] rounded-ee-[6px] px-3.5 py-2", entry.state === "speaking" ? "border-2 border-accent bg-accent-soft" : "bg-accent-soft")}>
+        <p className="text-[12.5px] font-bold text-accent">{td("you")}</p>
+        {entry.state === "speaking" ? (
+          <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink">
+            <Mic aria-hidden className="size-4 text-accent" strokeWidth={2.25} />
+            {td("youSpeaking")}
+            <SoundBars on={micLevel === null || micLevel > 0.06} />
+          </p>
+        ) : entry.state === "saving" ? (
+          <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink-2">
+            <Spinner aria-hidden className="size-4" role={undefined} aria-label={undefined} />
+            {t("saving")}
+          </p>
+        ) : (
+          <>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+              {entry.answer?.kind === "empty" ? null : <Check aria-hidden className="size-4 text-accent" strokeWidth={3} />}
+              {done.title}
+              {done.detail && !done.german ? <span className="tnum font-bold text-ink-2">{done.detail}</span> : null}
+            </p>
+            {done.detail && done.german ? (
+              <p lang="de" className="mt-0.5 whitespace-pre-line text-[15px] leading-[1.45] text-ink">
+                {done.detail}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** The conversation so far, newest at the bottom; it scrolls to the newest by itself. */
+function Thread({ entries, partner, micLevel, onShowText, empty }: { entries: ThreadEntry[]; partner: string; micLevel: number | null; onShowText?: () => void; empty: ReactNode }) {
+  const td = useT("teilDialog");
+  const ref = useRef<HTMLDivElement | null>(null);
+  const last = entries.at(-1);
+  const lastKey = last ? `${entries.length}:${last.kind}:${"state" in last ? last.state : ""}:${"text" in last ? (last.text ?? "") : ""}` : "";
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lastKey]);
+  return (
+    <div
+      ref={ref}
+      tabIndex={0}
+      role="region"
+      aria-label={td("conversationLabel", { partner })}
+      className="reading-scroll min-h-[180px] flex-1 overflow-y-auto px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink max-lg:max-h-[44vh] lg:min-h-0"
+      data-role="dialog-thread"
+    >
+      {entries.length === 0 ? (
+        empty
+      ) : (
+        <ol role="list" className="flex flex-col gap-3">
+          {entries.map((e, i) =>
+            e.kind === "earlier" ? (
+              <li key="earlier" className="self-center rounded-full bg-canvas px-3 py-1 text-[13px] font-semibold text-ink-2" data-role="dialog-earlier">
+                <Check aria-hidden className="me-1 inline size-3.5 text-accent" strokeWidth={3} />
+                {td("earlier")}
+              </li>
+            ) : e.kind === "partner" ? (
+              <PartnerBubble key={`p${e.turn}-${i}`} entry={e} partner={partner} onShowText={e.current ? onShowText : undefined} />
+            ) : (
+              <YouBubble key={`y${e.turn}-${i}`} entry={e} micLevel={micLevel} />
+            ),
+          )}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** "Step 2 of 5" and one segment per step: behind (accent), current (brand), ahead (line). */
+function StepBar({ flow }: { flow: DialogFlow }) {
+  const td = useT("teilDialog");
+  const { step, steps } = dialogStep(flow);
+  const label = flow.phase === "PREPARE" ? td("prepareTitle") : td("turnOf", { n: Math.min(step + 1, steps), total: steps });
+  const state = (i: number) => (flow.phase === "DONE" || i < step ? "done" : flow.phase !== "PREPARE" && i === step ? "active" : "todo");
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5" data-role="dialog-turns">
+      <p className="tnum truncate text-[13.5px] font-bold leading-none text-ink-2">{label}</p>
+      <div aria-hidden className="flex items-center gap-1">
+        {Array.from({ length: steps }, (_, i) => (
+          <span key={i} data-state={state(i)} className={cn("h-1.5 w-5 rounded-full", state(i) === "done" && "bg-accent", state(i) === "active" && "bg-brand", state(i) === "todo" && "bg-line")} />
         ))}
       </div>
     </div>
   );
 }
 
-/**
- * "Turn 2 of 5" and one segment per step: behind (accent), current (brand), ahead (line), as the speaking steps are
- * drawn. With a live partner, one line under it says what to do in this step, in the candidate's language ("Now: ...").
- */
-function TurnHeader({ flow }: { flow: DialogFlow }) {
-  const td = useT("teilDialog");
-  const { step, steps } = dialogStep(flow);
-  const label = flow.phase === "PREPARE" ? td("prepareTitle") : td("turnOf", { n: Math.min(step + 1, steps), total: steps });
-  const state = (i: number) => (flow.phase === "DONE" || i < step ? "done" : flow.phase !== "PREPARE" && i === step ? "active" : "todo");
-  const doNow = flow.phase !== "DONE" && flow.phase !== "PREPARE" ? (flow.move?.doNow ?? null) : null;
+/** The strip's head: a picture of who has the word and one big sentence. */
+function StripHead({ icon, title, side }: { icon: ReactNode; title: string; side?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2" data-role="dialog-turns">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="tnum text-[15px] font-bold leading-none text-ink">{label}</p>
-        <div aria-hidden className="flex items-center gap-1.5">
-          {Array.from({ length: steps }, (_, i) => (
-            <span
-              key={i}
-              data-state={state(i)}
-              className={cn("h-2 w-6 rounded-full", state(i) === "done" && "bg-accent", state(i) === "active" && "bg-brand", state(i) === "todo" && "bg-line")}
-            />
-          ))}
-        </div>
-      </div>
-      {doNow ? (
-        <p className="text-[15px] font-semibold leading-[1.4] text-ink" data-role="dialog-now">
-          {td("now", { text: doNow })}
-        </p>
-      ) : null}
+    <div className="flex items-center gap-3">
+      <span className="grid size-9 shrink-0 place-items-center">{icon}</span>
+      <p className="min-w-0 flex-1 text-[18px] font-extrabold leading-[1.25] text-ink" data-role="dialog-state">
+        {title}
+      </p>
+      {side}
     </div>
   );
 }
 
-/**
- * The live partner's line as text (A1 to B1, shown while it plays and while answering), or at B2 and C1 the quiet
- * "Show text" link that asks for it (logged for the teacher). Nothing for the scripted partner.
- */
-function LiveLine({ flow, partner, shown, onShow }: { flow: DialogFlow; partner: string; shown: string | null; onShow?: () => void }) {
-  const td = useT("teilDialog");
-  const move = flow.move;
-  if (!flow.liveMode || !move || (flow.phase !== "LISTENING" && flow.phase !== "ANSWERING") || flow.lineText) return null;
-  const text = move.say ?? shown;
-  if (text) {
-    return (
-      <div className="rounded-[16px] border-2 border-line bg-cream px-4 py-3" data-role="dialog-line">
-        <p className="text-[13px] font-bold text-ink-2">{partner}</p>
-        <p lang="de" className="mt-1 text-[17px] font-bold leading-[1.4] text-ink">
-          {text}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={onShow}
-      className="min-h-9 self-start text-[14px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink"
-      data-role="dialog-show-text"
-    >
-      {td("showText")}
-    </button>
-  );
-}
+const hint = (text: string) => <p className="text-[13.5px] leading-[1.45] text-ink-2">{text}</p>;
 
 /**
- * The dialogue's panel, drawn from its state alone (like SpeakingPanel): the turn counter on top, the camera and the
- * phase's picture under it (the preparation ring, the partner, the answer ring with the microphone level), and at most
- * one large button for the step the candidate is in. DialogTask drives it; the tests draw it per phase.
+ * The dialogue's panel, drawn from its state alone (like SpeakingPanel): the partner, the step and the camera on top,
+ * the conversation as a thread, and the strip that says who has the word and holds at most one filled button.
+ * DialogTask drives it; the tests draw it per phase.
  */
 export function DialogPanel({
   flow,
@@ -184,16 +330,18 @@ export function DialogPanel({
   shownText = null,
   onShowText,
   autoEnd = false,
+  log = {},
+  firstTurn,
 }: {
   flow: DialogFlow;
   partner: string;
   /** The running clock's time left (preparation or answer) and its whole length. */
   leftMs: number;
   totalMs: number;
-  /** The camera picture (a live <video> in the exam). */
+  /** The camera picture (a live <video> in the exam), drawn small in the corner. */
   video: ReactNode;
   micLevel?: number | null;
-  /** "End answer" may be pressed (DIALOG_EARLIEST_STOP_MS have passed). */
+  /** "I'm done" may be pressed (DIALOG_EARLIEST_STOP_MS have passed). */
   canEnd?: boolean;
   /** The browser refused to start the line by itself: one "Listen" button plays it. */
   blocked?: boolean;
@@ -210,125 +358,176 @@ export function DialogPanel({
   onShowText?: () => void;
   /** A live answer ends by itself after a silence (the microphone level is known). */
   autoEnd?: boolean;
+  /** What this page saw of each turn (dialog-thread.ts). */
+  log?: ThreadLog;
+  /** The turn the page opened at; earlier turns are one "saved" line. Defaults to the turn on screen. */
+  firstTurn?: number;
 }) {
   const t = useT("exam");
   const td = useT("teilDialog");
   const { phase } = flow;
   const recording = phase === "ANSWERING" && flow.live;
+  const entries = dialogThread(flow, log, firstTurn ?? flow.turn, shownText);
+  const showable = flow.liveMode && !!flow.move && !flow.move.say && !shownText && (phase === "LISTENING" || phase === "ANSWERING") && !flow.lineText;
   const announce =
-    phase === "LISTENING" ? td("speaking", { partner }) : recording ? td("yourTurn") : phase === "SAVING" ? t("saving") : phase === "DONE" ? td("doneTitle") : "";
-  const waiting = (text: string) => (
-    <p className="flex items-center gap-2 text-[16px] font-semibold text-ink-2">
-      <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} />
-      {text}
-    </p>
-  );
+    phase === "LISTENING" ? td("speaking", { partner }) : recording ? td("yourTurnLoud") : phase === "SAVING" ? td("savingAnswer") : phase === "DONE" ? td("doneTitle") : "";
+  const doNow = flow.phase !== "DONE" && flow.phase !== "PREPARE" ? (flow.move?.doNow ?? null) : null;
+  const spin = <Spinner aria-hidden className="size-6" role={undefined} aria-label={undefined} />;
+
+  let strip: ReactNode = null;
+  switch (phase) {
+    case "PREPARE":
+      strip = (
+        <>
+          <StripHead icon={<Avatar partner={partner} />} title={td("prepareTitle")} side={<TimeLeft label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} />} />
+          <button type="button" onClick={onBegin} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+            {td("begin")}
+          </button>
+          {hint(td("prepareHint"))}
+        </>
+      );
+      break;
+    case "LOADING":
+      strip = <StripHead icon={<TypingDots />} title={flow.error === "LINE" ? td("reloading") : flow.turn === 0 ? td("starting") : td("thinking", { partner })} />;
+      break;
+    case "LISTENING":
+      strip = (
+        <>
+          <StripHead icon={<SoundBars on={!blocked} />} title={td("speaking", { partner })} />
+          {blocked ? (
+            <>
+              {hint(td("listenBlocked"))}
+              <button type="button" onClick={onListen} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+                <Volume2 aria-hidden className="size-5" strokeWidth={2.25} />
+                {td("listen")}
+              </button>
+            </>
+          ) : (
+            hint(td("listenOnce"))
+          )}
+        </>
+      );
+      break;
+    case "ANSWERING":
+      strip = recording ? (
+        <>
+          <StripHead
+            icon={
+              <span className="grid size-9 place-items-center rounded-full bg-brand text-on-brand">
+                <Mic aria-hidden className="size-5" strokeWidth={2.5} />
+              </span>
+            }
+            title={td("yourTurnLoud")}
+            side={<TimeLeft label={td("yourTurn")} leftMs={leftMs} totalMs={totalMs} />}
+          />
+          {micLevel !== null ? (
+            <div className="flex items-center gap-3">
+              <VoiceMeter level={micLevel} label={t("speakingMic")} />
+              <span className="max-w-[45%] text-[12.5px] leading-[1.35] text-ink-2">{td("micHint")}</span>
+            </div>
+          ) : null}
+          <button type="button" disabled={!canEnd} onClick={onEnd} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)} data-role="dialog-done">
+            {td("doneAnswer")}
+          </button>
+          {canEnd ? (autoEnd ? <p className="-mt-1 text-center text-[13px] leading-[1.4] text-ink-2">{td("autoEndHint")}</p> : null) : (
+            <DisabledReason className="-mt-1 text-center">{td("endAnswerWait", { n: DIALOG_EARLIEST_STOP_MS / 1000 })}</DisabledReason>
+          )}
+        </>
+      ) : (
+        <StripHead icon={spin} title={td("micStarting")} />
+      );
+      break;
+    case "SAVING":
+      strip = <StripHead icon={spin} title={td("savingAnswer")} />;
+      break;
+    case "FAILED":
+      strip =
+        flow.error === "NETWORK" ? (
+          <>
+            <StripHead icon={<Info aria-hidden className="size-6 text-ink-2" strokeWidth={2.25} />} title={td("networkFailed")} />
+            <button type="button" onClick={onRetry} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+              {t("retry")}
+            </button>
+          </>
+        ) : (
+          <>
+            <StripHead icon={<Info aria-hidden className="size-6 text-ink-2" strokeWidth={2.25} />} title={td("saveFailed")} />
+            {fallback}
+          </>
+        );
+      break;
+    case "DONE":
+      strip = (
+        <>
+          <StripHead
+            icon={
+              <span className="grid size-9 place-items-center rounded-full bg-accent text-white">
+                <Check className="size-5" strokeWidth={3} />
+              </span>
+            }
+            title={td("doneTitle")}
+          />
+          {hint(td("doneHint"))}
+        </>
+      );
+      break;
+  }
+
   return (
-    <div data-dialog-phase={phase} className="flex flex-col gap-4 rounded-[22px] border-2 border-line bg-surface p-4 lg:flex-1">
-      <TurnHeader flow={flow} />
-      <LiveLine flow={flow} partner={partner} shown={shownText} onShow={onShowText} />
-
-      {phase === "ANSWERING" && flow.lineText ? (
-        <div className="rounded-[16px] border-2 border-line bg-cream px-4 py-3" data-role="dialog-line-text">
-          <p className="text-[13px] font-bold text-ink-2">{td("lineTextLabel", { partner })}</p>
-          <p lang="de" className="mt-1 text-[17px] font-bold leading-[1.4] text-ink">
-            {flow.lineText}
+    <div
+      data-dialog-phase={phase}
+      className="flex flex-col overflow-hidden rounded-[22px] border-2 border-line bg-surface lg:h-[calc(100dvh-57px-var(--step-footer-space,112px)-32px)] lg:min-h-[420px]"
+    >
+      {/* Who you talk with, where the conversation is, and the camera as a small picture. */}
+      <div className="flex flex-none items-center gap-3 border-b border-line px-4 py-2.5">
+        <Avatar partner={partner} size={40} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <p className="truncate text-[16px] font-extrabold leading-none text-ink" data-role="dialog-partner">
+            <span className="sr-only">{td("partnerLabel")}: </span>
+            {partner}
           </p>
+          <StepBar flow={flow} />
         </div>
-      ) : null}
-
-      <div className="grid flex-1 items-center gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="relative mx-auto w-full max-w-[260px]">
+        <div className="relative w-[84px] shrink-0 sm:w-[96px]" data-role="dialog-camera">
           {video}
           {recording ? (
             // The one place red is allowed: the recording dot, on the camera picture.
-            <p className="absolute start-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-2.5 py-1 text-[12.5px] font-bold text-white">
-              <span aria-hidden className="size-2.5 rounded-full bg-danger motion-safe:animate-pulse" />
-              {t("speakingRecording")}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex flex-col items-center gap-3 text-center">
-          {phase === "PREPARE" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
-          {phase === "LOADING" ? (
-            <>
-              <PartnerTile partner={partner} speaking={false} />
-              {waiting(flow.error === "LINE" ? td("reloading") : flow.turn === 0 ? td("starting") : td("thinking", { partner }))}
-            </>
-          ) : null}
-          {phase === "LISTENING" ? (
-            <>
-              <PartnerTile partner={partner} speaking={!blocked} />
-              <p className="text-[16px] font-bold text-ink">{td("speaking", { partner })}</p>
-              {blocked ? <p className="max-w-[240px] text-[13.5px] leading-[1.45] text-ink-2">{td("listenBlocked")}</p> : null}
-            </>
-          ) : null}
-          {phase === "ANSWERING" ? (
-            recording ? (
-              <>
-                <Clock label={td("yourTurn")} leftMs={leftMs} totalMs={totalMs} />
-                {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
-              </>
-            ) : (
-              waiting(td("micStarting"))
-            )
-          ) : null}
-          {phase === "ANSWERING" && flow.heard ? <p className="max-w-[240px] text-[13.5px] leading-[1.45] text-ink-2">{td("heard")}</p> : null}
-          {phase === "SAVING" ? waiting(t("saving")) : null}
-          {phase === "DONE" ? (
-            <>
-              <span aria-hidden className="grid size-14 place-items-center rounded-full bg-accent text-white">
-                <Check className="size-8" strokeWidth={3} />
-              </span>
-              <p className="text-[19px] font-extrabold text-ink">{td("doneTitle")}</p>
-              <p className="max-w-[240px] text-[14px] leading-[1.45] text-ink-2">{td("doneHint")}</p>
-            </>
-          ) : null}
-          {phase === "FAILED" ? (
-            <p className="max-w-[240px] text-[16px] font-semibold leading-[1.4] text-ink">{flow.error === "NETWORK" ? td("networkFailed") : td("saveFailed")}</p>
+            <span className="absolute start-1.5 top-1.5 inline-flex items-center rounded-full bg-ink/80 p-1">
+              <span aria-hidden className="size-2 rounded-full bg-danger motion-safe:animate-pulse" />
+              <span className="sr-only">{t("speakingRecording")}</span>
+            </span>
           ) : null}
         </div>
       </div>
+
+      <Thread
+        entries={entries}
+        partner={partner}
+        micLevel={micLevel}
+        onShowText={showable ? onShowText : undefined}
+        empty={
+          <div className="flex h-full min-h-[140px] flex-col items-center justify-center gap-3 text-center" data-role="dialog-empty">
+            <Avatar partner={partner} size={56} />
+            <p className="max-w-[300px] text-[16px] font-semibold leading-[1.45] text-ink-2">{td("emptyThread", { partner })}</p>
+          </div>
+        }
+      />
 
       <p aria-live="polite" className="sr-only">
         {announce}
       </p>
 
-      {phase === "PREPARE" ? (
-        <>
-          <button type="button" onClick={onBegin} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
-            {td("begin")}
-          </button>
-          <p className="-mt-1 text-center text-[13px] leading-[1.4] text-ink-2">{td("prepareHint")}</p>
-        </>
-      ) : null}
-      {phase === "LISTENING" && blocked ? (
-        <button type="button" onClick={onListen} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
-          <Volume2 aria-hidden className="size-5" strokeWidth={2.25} />
-          {td("listen")}
-        </button>
-      ) : null}
-      {recording ? (
-        <>
-          <button type="button" disabled={!canEnd} onClick={onEnd} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
-            {flow.liveMode ? td("doneAnswer") : td("endAnswer")}
-          </button>
-          {canEnd ? (
-            autoEnd ? (
-              <p className="-mt-2 text-center text-[13px] leading-[1.4] text-ink-2">{td("autoEndHint")}</p>
-            ) : null
-          ) : (
-            <DisabledReason className="-mt-2 text-center">{td("endAnswerWait", { n: DIALOG_EARLIEST_STOP_MS / 1000 })}</DisabledReason>
-          )}
-        </>
-      ) : null}
-      {phase === "FAILED" && flow.error === "NETWORK" ? (
-        <button type="button" onClick={onRetry} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
-          {t("retry")}
-        </button>
-      ) : null}
-      {notice}
-      {phase === "FAILED" && flow.error === "SAVE" ? fallback : null}
+      {/* Who has the word now and what to do: one strip, at most one filled button. */}
+      <div className="flex flex-none flex-col gap-2.5 border-t border-line bg-canvas px-4 py-3" data-role="dialog-strip">
+        {strip}
+        {doNow ? (
+          <p className="rounded-[12px] bg-accent-soft px-3 py-1.5 text-[14px] font-semibold leading-[1.4] text-ink" data-role="dialog-now">
+            {td("now", { text: doNow })}
+          </p>
+        ) : null}
+        {phase === "ANSWERING" && flow.heard ? hint(td("heard")) : null}
+        {notice}
+      </div>
     </div>
   );
 }
@@ -362,7 +561,7 @@ export function DialogTypedFallback({
         <span className="text-[13px] leading-[1.4] text-ink-2">{td("typeHint")}</span>
         <textarea
           lang="de"
-          rows={4}
+          rows={3}
           value={value}
           disabled={sending}
           onChange={(e) => onChange(e.target.value)}
@@ -404,7 +603,28 @@ function DialogInfo({ live = false }: { live?: boolean }) {
   );
 }
 
-/** The times and what is looked at, the quiet box under the task, as for a speaking task (TaskExpectations). */
+/** "Talk about these 4 points": the points the conversation should cover, in German, as a box like the writing checklist. */
+function DialogPoints({ points, ui }: { points: string[]; ui: UiText }) {
+  const td = useT("teilDialog");
+  if (points.length === 0) return null;
+  return (
+    <section className="mt-4 rounded-[14px] border-2 border-ink bg-surface px-4 py-3" data-role="dialog-points">
+      <h3 {...ui} className="text-[15.5px] font-black text-ink">
+        {td("pointsTitle", { n: points.length })}
+      </h3>
+      <ul role="list" lang="de" className="mt-2 flex flex-col gap-1.5">
+        {points.map((p, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-[16px] leading-[1.5] text-ink">
+            <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-accent" />
+            <span className="min-w-0">{p}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The times and what is looked at, folded behind one line: useful once, noise during the conversation. */
 function DialogExpectations({ thinkSeconds, turns }: { thinkSeconds: number; turns: ReadonlyArray<{ answerSeconds: number }> }) {
   const ti = useT("examItems");
   const te = useT("teilExam");
@@ -413,17 +633,22 @@ function DialogExpectations({ thinkSeconds, turns }: { thinkSeconds: number; tur
   const each = Math.max(0, ...turns.map((x) => x.answerSeconds));
   const criteria = [ti("assessTask"), td("assessInteraction"), ti("assessRange"), ti("assessAccuracy"), ti("assessFluency"), ti("assessPronunciation")];
   return (
-    <div className="mt-5 rounded-[12px] bg-canvas px-4 py-3" data-role="assessment">
-      <div className="text-overline uppercase text-muted">{ti("assessTitle")}</div>
-      <p className="tnum mt-1.5 text-[14px] font-semibold text-ink">
-        {td("times", { think: durationText(te, thinkSeconds), turns: turns.length, answer: durationText(te, each) })}
-      </p>
-      <ul role="list" className="mt-1.5 grid list-disc gap-x-6 gap-y-0.5 ps-4 text-[13.5px] leading-[1.5] text-ink-2 marker:text-muted sm:grid-cols-2">
-        {criteria.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ul>
-    </div>
+    <details className="group mt-4 text-[14px] text-ink-2" data-role="assessment">
+      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[8px] font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+        <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" strokeWidth={2.5} />
+        {ti("assessTitle")}
+      </summary>
+      <div className="mt-1 rounded-[12px] bg-canvas px-4 py-3">
+        <p className="tnum text-[14px] font-semibold text-ink">
+          {td("times", { think: durationText(te, thinkSeconds), turns: turns.length, answer: durationText(te, each) })}
+        </p>
+        <ul role="list" className={cn("mt-1.5 grid list-disc gap-x-6 gap-y-0.5 ps-4 text-[13.5px] leading-[1.5] text-ink-2 marker:text-muted sm:grid-cols-2")}>
+          {criteria.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      </div>
+    </details>
   );
 }
 
@@ -451,6 +676,9 @@ export function DialogTask({
 }) {
   const t = useT("exam");
   const f = useT("examFlow");
+  const td = useT("teilDialog");
+  const uiLocale = useLocale();
+  const ui: UiText = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
   const { snap } = useProctor();
   const micLevel = snap && snap.mic === "ok" ? snap.micLevel : null;
   const content = item.content.kind === "SPEAKING" ? item.content : null;
@@ -458,6 +686,14 @@ export function DialogTask({
   const [flow, dispatch] = useReducer(dialogReducer, null, () =>
     initialDialogFlow({ turns: dialog.turns.length, next: dialogResumeTurn(dialog, answer), live: dialog.live }, Date.now()),
   );
+  /** The turn the page opened at: the turns before it were closed earlier (a reload) and are one "saved" line. */
+  const [firstTurn] = useState(() => flow.turn);
+  /** What this page saw of each turn: the line's text (when it may be shown) and how the answer was closed. */
+  const [log, setLog] = useState<ThreadLog>({});
+  const logTurn = (turn: number, patch: ThreadLog[number]) => setLog((prev) => ({ ...prev, [turn]: { ...prev[turn], ...patch } }));
+  /** Below `lg` the task folds away once the conversation has begun; the candidate's own choice wins. */
+  const [taskOpenChoice, setTaskOpenChoice] = useState<boolean | null>(null);
+  const taskOpen = taskOpenChoice ?? flow.phase === "PREPARE";
   const [now, setNow] = useState(() => Date.now());
   const [blocked, setBlocked] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -560,7 +796,7 @@ export function DialogTask({
       if (fl.phase === "PREPARE" && prepareLeftMs(fl, thinkSeconds, at) === 0) dispatch({ type: "START", at });
       else if (fl.phase === "ANSWERING" && fl.live && answerLeftMs(fl, answerSecondsOf(fl), at) === 0) dispatch({ type: "TIME_UP", at });
       else if (fl.phase === "ANSWERING" && fl.live && fl.liveMode && fl.move && micRef.current !== null) {
-        // A live answer ends by itself after the level's silence, once the candidate has spoken (as "Done").
+        // A live answer ends by itself after the level's silence, once the candidate has spoken (as "I'm done").
         const tracker = silenceRef.current && silenceRef.current.startedAt === fl.since ? silenceRef.current : startSilence(fl.since);
         const r = trackSilence(tracker, micRef.current, at, fl.move.endSilenceMs);
         silenceRef.current = r.tracker;
@@ -585,10 +821,16 @@ export function DialogTask({
     const key = `${flow.turn}:${flow.since}`;
     if (inflight.current?.key !== key) inflight.current = { key, request: requestLine(send, flow, where, Date.now) };
     const request = inflight.current.request;
+    const turn = flow.turn;
     let cancelled = false;
     void request.then((event) => {
       if (cancelled) return;
-      if (event.type === "LINE") lineSrc.current = event.src;
+      if (event.type === "LINE") {
+        lineSrc.current = event.src;
+        // The thread keeps what the page may show of the line: a live line's text, or a line sent as text (D7).
+        const text = event.live?.say ?? event.text;
+        if (text && !event.live?.end) logTurn(turn, { line: text, lineIsFallback: !event.live?.say && !!event.text });
+      }
       dispatch(event);
     });
     return () => {
@@ -678,6 +920,7 @@ export function DialogTask({
         // Another tab already answered this turn: it is closed, the conversation goes on.
         window.clearTimeout(giveUp);
         markClosed(turn, { closedEmpty: true });
+        logTurn(turn, { answer: { kind: "recorded", ms: null } });
         dispatch({ type: "SAVE_FAILED", at: Date.now() });
         dispatch({ type: "CLOSED", at: Date.now() });
         return;
@@ -706,9 +949,11 @@ export function DialogTask({
     };
     recorder.onstop = async () => {
       stopTracks();
+      const ms = Date.now() - startedAt;
       try {
-        await uploader.finish(Date.now() - startedAt);
+        await uploader.finish(ms);
         markClosed(turn, { mediaAssetId: uploader.uploadRef });
+        if (mounted.current) logTurn(turn, { answer: { kind: "recorded", ms } });
         dispatch({ type: "SAVED", at: Date.now() });
       } catch (err) {
         if (!mounted.current) return;
@@ -750,6 +995,7 @@ export function DialogTask({
       return;
     }
     markClosed(flowNow.turn, closed.entry);
+    logTurn(flowNow.turn, { answer: closed.entry.text ? { kind: "typed", text: closed.entry.text } : { kind: "empty" } });
     setTyped("");
     setMediaError(null);
     dispatch(closed.event);
@@ -768,23 +1014,41 @@ export function DialogTask({
   async function showText() {
     const fl = flowRef.current;
     const text = await requestMoveText(send, fl, where);
-    if (text && mounted.current && flowRef.current.turn === fl.turn) setShown({ turn: fl.turn, text });
+    if (text && mounted.current && flowRef.current.turn === fl.turn) {
+      setShown({ turn: fl.turn, text });
+      logTurn(fl.turn, { line: text });
+    }
   }
 
   if (!content) return null;
   const answering = flow.phase === "ANSWERING";
   const leftMs = flow.phase === "PREPARE" ? prepareLeftMs(flow, thinkSeconds, now) : answering ? answerLeftMs(flow, answerSecondsOf(flow), now) : 0;
   const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow)) * 1000;
+  const points = coverPointsFor(item.prompt, content.studentPoints);
   return (
     <div className={TASK_SPLIT}>
       <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {flow.phase === "PREPARE" ? <DialogInfo live={flow.liveMode} /> : null}
-        <TaskImages sequence={item.sequence} images={content.images} />
-        <TaskPromptCard text={item.prompt} points={content.studentPoints} />
-        <TaskSourceText item={item} />
-        <DialogExpectations thinkSeconds={thinkSeconds} turns={dialog.turns} />
-        <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
+        {/* Below lg the task stands above the conversation: once it has begun, one line opens it again. */}
+        <button
+          type="button"
+          aria-expanded={taskOpen}
+          onClick={() => setTaskOpenChoice(!taskOpen)}
+          className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-accent px-3.5 py-1 text-[14px] font-extrabold text-accent lg:hidden"
+          data-role="dialog-task-toggle"
+        >
+          {taskOpen ? td("hideTask") : td("showTask")}
+          <ChevronDown aria-hidden className={cn("size-4 transition-transform", taskOpen && "rotate-180")} strokeWidth={2.75} />
+        </button>
+        <div className={cn(!taskOpen && "max-lg:hidden")} data-role="dialog-task">
+          <TaskImages sequence={item.sequence} images={content.images} />
+          <TaskPromptCard text={item.prompt} />
+          <DialogPoints points={points} ui={ui} />
+          <TaskSourceText item={item} />
+          <DialogExpectations thinkSeconds={thinkSeconds} turns={dialog.turns} />
+          <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
+        </div>
       </div>
       <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
         <DialogPanel
@@ -792,7 +1056,7 @@ export function DialogTask({
           partner={dialog.partner}
           leftMs={leftMs}
           totalMs={totalMs}
-          video={<video ref={videoRef} muted playsInline aria-label={t("speakingCamera")} className={SPEAKING_VIDEO} />}
+          video={<video ref={videoRef} muted playsInline aria-label={t("speakingCamera")} className={cn(SPEAKING_VIDEO, "rounded-[10px]")} />}
           micLevel={micLevel}
           canEnd={canEndAnswer(flow, now)}
           blocked={blocked}
@@ -803,6 +1067,8 @@ export function DialogTask({
           shownText={shown && shown.turn === flow.turn ? shown.text : null}
           onShowText={() => void showText()}
           autoEnd={flow.liveMode && micLevel !== null}
+          log={log}
+          firstTurn={firstTurn}
           notice={mediaError ? <Notice role="alert">{mediaError}</Notice> : null}
           fallback={
             <DialogTypedFallback

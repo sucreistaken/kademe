@@ -104,6 +104,15 @@ describe("a dialogue task while preparing", () => {
     expect(html).toContain(escape(t("teilDialog.assessInteraction")));
     // Five turns ahead, none begun.
     expect(html.match(/data-state="todo"/g)).toHaveLength(5);
+    // The conversation is empty and says who starts it; the points are a box of their own.
+    expect(html).toContain('data-role="dialog-empty"');
+    expect(html).toContain(escape(t("teilDialog.emptyThread", { partner: "Jonas" })));
+    expect(html).toContain(escape(t("teilDialog.pointsTitle", { n: example.rubric.studentPoints.length })));
+    // The task is open while preparing (the narrow-screen toggle says "Hide").
+    expect(html).toMatch(/<button type="button" aria-expanded="true"[^>]*data-role="dialog-task-toggle"/);
+    expect(html).toContain(escape(t("teilDialog.hideTask")));
+    // The camera is a small picture in the card's corner.
+    expect(html).toContain('data-role="dialog-camera"');
     expectClean(html, locale);
   });
 
@@ -125,6 +134,11 @@ describe("a dialogue task while preparing", () => {
     expect(resumed).toContain("Turn 3 of 5");
     expect(resumed).not.toContain('data-role="dialog-info"');
     expect(filledButtons(resumed)).toHaveLength(0);
+    // The two closed turns are one "saved" line; the task is folded on a narrow screen once the conversation runs.
+    expect(resumed).toContain("Your earlier answers are saved.");
+    expect(resumed).toContain("Jonas is thinking …");
+    expect(resumed).toMatch(/aria-expanded="false"[^>]*data-role="dialog-task-toggle"/);
+    expect(resumed).toMatch(/class="max-lg:hidden" data-role="dialog-task"/);
     const closed: ItemAnswer = { turns: [{ mediaAssetId: "a" }, { closedEmpty: true }, { text: "Ja." }, { mediaAssetId: "b" }, { mediaAssetId: "c" }] };
     const done = inLocale("en", createElement(SpeakingItem, { token: "tok", sectionPosition: 5, item: served(closed), answer: {}, onChange: () => {}, engine: null }));
     expect(done).toContain('data-dialog-phase="DONE"');
@@ -185,23 +199,62 @@ describe("the dialogue panel, one phase at a time", () => {
     expect(blocked).toContain(escape(candidateT("de")("teilDialog.listenBlocked")));
   });
 
-  it("while answering: waits for the recorder, then the ring, the recording dot and 'End answer' from 3 s on", () => {
+  it.each(CANDIDATE_LOCALES)("%s: reads as a conversation: the partner's lines and the candidate's answers, newest last", (locale) => {
+    const t = candidateT(locale);
+    const log = { 0: { answer: { kind: "recorded" as const, ms: 12_400 } }, 1: { answer: { kind: "typed" as const, text: "Am Sonntag geht es." } }, 2: { answer: { kind: "empty" as const } } };
+    const html = panel(locale, at("LISTENING", { turn: 3 }), { log, firstTurn: 0 });
+    const partner = [...html.matchAll(/data-role="bubble-partner"/g)].length;
+    const you = [...html.matchAll(/data-role="bubble-you"/g)].length;
+    expect(partner).toBe(4);
+    expect(you).toBe(3);
+    expect(html).toContain(escape(t("teilDialog.answerRecorded")));
+    expect(html).toContain(">0:12<");
+    expect(html).toMatch(/<p lang="de"[^>]*>Am Sonntag geht es\.<\/p>/);
+    expect(html).toContain(escape(t("teilDialog.answerEmpty")));
+    expect(html).toContain(escape(t("teilDialog.lineHeard")));
+    // The newest is the partner speaking, at the bottom; the strip says so too.
+    expect(html.lastIndexOf('data-role="bubble-partner"')).toBeGreaterThan(html.lastIndexOf('data-role="bubble-you"'));
+    expect(html).toMatch(/data-role="bubble-partner" data-state="speaking"/);
+    expect(html).toContain(escape(t("teilDialog.listenOnce")));
+    expect(filledButtons(html)).toHaveLength(0);
+    expectClean(html, locale);
+  });
+
+  it("a live line: its words in the partner's bubble (A1 to B1), or a quiet 'Show text' (B2 and C1), and the coach line", () => {
+    const move = { step: 1, steps: 5, doNow: "Schlagen Sie einen Termin vor.", say: "Wann hast du Zeit?", showText: true, endSilenceMs: 2200, end: false };
+    const said = panel("en", at("ANSWERING", { live: true, liveMode: true, move }), { canEnd: true, autoEnd: true });
+    expect(said).toMatch(/<p lang="de"[^>]*data-role="dialog-line">Wann hast du Zeit\?<\/p>/);
+    expect(said).toContain("Now: Schlagen Sie einen Termin vor.");
+    expect(said).toContain(escape(candidateT("en")("teilDialog.autoEndHint")));
+    expect(said).not.toContain("dialog-show-text");
+    const hidden = panel("en", at("LISTENING", { liveMode: true, move: { ...move, say: null, showText: false } }), { onShowText: () => {} });
+    expect(hidden).toContain('data-role="dialog-show-text"');
+    expect(hidden).not.toContain("Wann hast du Zeit?");
+  });
+
+  it("while answering: waits for the recorder, then the time, the recording dot and 'I'm done' from 3 s on", () => {
     const starting = panel("en", at("ANSWERING"));
     expect(starting).toContain("The recording is starting …");
     expect(allButtons(starting)).toHaveLength(0);
     expect(starting).not.toContain(escape(candidateT("en")("exam.speakingRecording")));
 
-    const early = panel("de", at("ANSWERING", { live: true }));
-    expect(early).toContain("Sie sind dran");
+    const early = panel("de", at("ANSWERING", { live: true }), { micLevel: 0.2 });
+    expect(early).toContain("Jetzt Sie: Antworten Sie laut");
     expect(early).toContain('role="timer"');
     expect(early).toContain(">0:24<");
     expect(early).toContain(escape(candidateT("de")("exam.speakingRecording")));
-    expect(early).toMatch(/<button[^>]*disabled=""[^>]*>Antwort beenden<\/button>/);
+    // The microphone level, so the candidate sees they are heard.
+    expect(early).toContain('role="meter"');
+    expect(early).toContain("Die Balken bewegen sich, wenn wir Sie hören.");
+    expect(early).toMatch(/<button[^>]*disabled=""[^>]*>Ich bin fertig<\/button>/);
     expect(early).toContain("Sie können Ihre Antwort nach 3 Sekunden beenden.");
 
     const later = panel("de", at("ANSWERING", { live: true }), { canEnd: true });
-    expect(later).toMatch(/<button type="button" class="[^"]*">Antwort beenden<\/button>/);
+    expect(later).toMatch(/<button type="button" class="[^"]*bg-brand[^"]*"[^>]*>Ich bin fertig<\/button>/);
     expect(later).not.toContain("nach 3 Sekunden");
+    // The recording dot sits on the small camera picture, nowhere else.
+    expect(later.match(/bg-danger/g)).toHaveLength(1);
+    expect(later.indexOf("bg-danger")).toBeGreaterThan(later.indexOf('data-role="dialog-camera"'));
   });
 
   it("says when the line was already heard, and shows a line as text only when the server sent it as text", () => {

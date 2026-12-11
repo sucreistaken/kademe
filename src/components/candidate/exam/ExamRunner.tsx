@@ -832,6 +832,7 @@ export function ExamRunner({
             t,
             onSkip: skip,
             onSave: save,
+            dialog: !!item.content.dialog,
           })
         : null;
     footer = (

@@ -435,7 +435,7 @@ describe("the bottom bar of a dialogue across a reload (fake fetch)", () => {
   const filled = (p: Page) => answerProgress({ kind: "SPEAKING", dialog: p.dialog }, p.answer).filled > 0;
   const bar = (p: Page) => {
     const footer = speakingFooter({ mode: speakingBarMode(dialogBarPhase(p.flow)), filled: filled(p), hasNext: true, busy: false, t, onSkip: () => {}, onSave: () => {} });
-    if (footer.primary.kind !== "button") throw new Error("the bar's primary action is a button");
+    if (!footer.primary || footer.primary.kind !== "button") throw new Error("the bar's primary action is a button");
     return { next: footer.primary.waitReason === null ? "enabled" : footer.primary.waitReason, skip: footer.secondary !== null };
   };
   const now = () => 1;
