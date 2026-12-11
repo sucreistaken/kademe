@@ -618,3 +618,34 @@ html:has([data-step-footer]) {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/*
+ * The text pane of a Teil reading page (ReadingPartPage), the one thing on that page that scrolls: a thick scrollbar
+ * that is always there, so a candidate sees at once that the text goes on (mockup approved 2026-12-11).
+ */
+.reading-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #9aa2ad #eef1f4;
+}
+.reading-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+.reading-scroll::-webkit-scrollbar-track {
+  background: #eef1f4;
+}
+.reading-scroll::-webkit-scrollbar-thumb {
+  background: #9aa2ad;
+  border-radius: 8px;
+  border: 3px solid #eef1f4;
+}
+@keyframes reading-text-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

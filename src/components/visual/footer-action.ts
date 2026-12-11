@@ -18,8 +18,11 @@ export type FooterAction =
       waitReason?: string | null;
       /** A small picture before the label. */
       icon?: ReactNode;
-      /** "marked": a toggle that is on (filled amber); the button is then aria-pressed. */
-      tone?: "marked";
+      /**
+       * "marked": a toggle that is on (filled amber); the button is then aria-pressed. "nudge": a soft ring that says
+       * this is where to go on (a reading page's Next while question pages are still unseen).
+       */
+      tone?: "marked" | "nudge";
       /** What assistive technology and the tooltip say when the visible label alone is not the action. */
       ariaLabel?: string;
     }

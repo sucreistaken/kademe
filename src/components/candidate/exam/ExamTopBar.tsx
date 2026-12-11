@@ -11,6 +11,7 @@ import { useT } from "@/i18n/candidate-client";
 import { isCandidateLocale, type CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
 import { WIDE } from "./split-layout";
+import { TEXT_SIZES, type TextSize } from "./question-pages";
 
 /**
  * Which short line the recording chip carries: the screen when it is recorded
@@ -44,6 +45,7 @@ export function ExamTopBar({
   token,
   sectionPosition,
   onWatchTutorial,
+  textSize,
 }: {
   /** A question (or the review) is open: the section, the counter and the clock show. */
   inQuestion: boolean;
@@ -68,6 +70,8 @@ export function ExamTopBar({
   sectionPosition: number;
   /** Opens the how-it-works video for the open section; the button shows only while a question is on screen. */
   onWatchTutorial?: () => void;
+  /** The "A A A" text size of a Teil reading page (its text and questions); absent elsewhere. */
+  textSize?: { value: TextSize; onChange: (size: TextSize) => void };
 }) {
   const t = useT("exam");
   const rec = useT("recordingSafety");
@@ -76,7 +80,8 @@ export function ExamTopBar({
   const recText = recLabel ? rec(recLabel) : screenShare ? t("recordingOn") : t("cameraOn");
   const chip = proctored ? <RecordingChip text={recordingChipKind(recLabel, screenShare) === "screen" ? t("recordingChipScreen") : t("recordingChipCamera")} full={recText} /> : null;
   return (
-    // A stuck column of a split page sits under this bar's measured height (SplitRow finds it by TOP_BAR_ATTR).
+    // A stuck column of a split page sits under this bar's measured height (SplitRow finds it by TOP_BAR_ATTR); a Teil
+    // reading page fills the window under it (ReadingPartPage).
     <header className="sticky top-0 z-20 border-b border-hairline bg-surface/95 backdrop-blur" data-exam-top-bar="">
       <ProctorNotice />
       <div className={cn("relative mx-auto flex h-14 items-center justify-between gap-4 px-7", wide ? WIDE : "max-w-[1000px]")}>
@@ -95,6 +100,7 @@ export function ExamTopBar({
         </div>
         <div className="flex min-w-0 max-w-[calc(50%-6rem)] items-center gap-5">
           {showLanguagePicker && isCandidateLocale(lang) ? <LanguagePicker locales={locales} current={lang} /> : null}
+          {inQuestion && textSize ? <TextSizeControl value={textSize.value} onChange={textSize.onChange} /> : null}
           {inQuestion && onWatchTutorial ? (
             <button
               type="button"
@@ -116,6 +122,39 @@ export function ExamTopBar({
       </div>
       <ProctorInfoLine />
     </header>
+  );
+}
+
+/** The three sizes' own look on the buttons: a small, a middle and a large A. */
+const SIZE_LOOK = ["text-[12px]", "text-[14.5px]", "text-[17px]"] as const;
+const SIZE_LABEL = ["textSizeNormal", "textSizeLarger", "textSizeLargest"] as const;
+
+/**
+ * "A A A": the size of a reading page's text and questions (17, 19, 21px), as the Goethe digital exam offers. A group
+ * of three pressed-or-not buttons; the page measures its question pages again when it changes.
+ */
+function TextSizeControl({ value, onChange }: { value: TextSize; onChange: (size: TextSize) => void }) {
+  const t = useT("exam");
+  return (
+    <div role="group" aria-label={t("textSize")} className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-hairline bg-surface" data-role="text-size">
+      {TEXT_SIZES.map((size, i) => (
+        <button
+          key={size}
+          type="button"
+          aria-pressed={value === size}
+          aria-label={t(SIZE_LABEL[i])}
+          title={t(SIZE_LABEL[i])}
+          onClick={() => onChange(size)}
+          className={cn(
+            "min-w-[34px] px-2.5 font-black text-ink-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
+            SIZE_LOOK[i],
+            value === size ? "bg-accent-soft text-ink" : "hover:bg-subtle",
+          )}
+        >
+          A
+        </button>
+      ))}
+    </div>
   );
 }
 

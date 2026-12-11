@@ -8,6 +8,7 @@ import { stickRoom, stickTop, stickySide, type SplitSide } from "./split-layout"
 /*
  * Two columns in one page scroll (split-layout.ts has the rule). Below `lg` the columns stack in one column; from `lg`
  * they stand side by side, both as tall as their content, and the one that fits in the view sticks under the top bar.
+ * A Teil reading part page does not use it since 2026-12-11: it has its own fixed panes (ReadingPartPage).
  */
 
 /**

@@ -25,7 +25,7 @@ import { finishSummaryParts } from "@/components/candidate/exam/finish-summary";
 import { entersByTyping } from "@/components/candidate/exam/typed-input";
 import { gateKey } from "@/components/candidate/exam/listening-gate";
 import { clearPending, readPending, sessionStore, writePending, type PendingAnswer } from "@/components/candidate/exam/pending-answer";
-import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption } from "@/components/candidate/exam/groups";
+import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup } from "@/components/candidate/exam/groups";
 import { Instruction } from "@/components/candidate/exam/item-parts";
 import { partInstructionShown } from "@/components/candidate/exam/part-instruction";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
@@ -48,6 +48,8 @@ import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
 import { BackToText } from "@/components/candidate/exam/BackToText";
 import { SplitRow } from "@/components/candidate/exam/SplitRow";
 import { HEADER_MEASURE, SPLIT_PAGE, WIDE } from "@/components/candidate/exam/split-layout";
+import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
+import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
 import { MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
@@ -133,6 +135,38 @@ export function ExamRunner({
   const activeClips = useRef(new Set<number>());
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
+  /** The question pages of a Teil reading page, for the set of questions they were made for (ReadingPartPage measures them). */
+  const [paging, setPaging] = useState<{ key: string; pages: number[][] } | null>(null);
+  /** The question whose page a Teil reading page shows, for the screen it was chosen on (else the server's item). */
+  const [pageAnchor, setPageAnchor] = useState<{ view: string; sequence: number } | null>(null);
+  /** The questions of a Teil reading page that have been on screen (a part is never left with a page unseen). */
+  const [seenPages, setSeenPages] = useState<{ key: string; sequences: number[] } | null>(null);
+  /** "You have not seen questions 5-7 yet", over the questions of the screen it was said on. */
+  const [pageNotice, setPageNotice] = useState<{ view: string; text: string } | null>(null);
+  useEffect(() => {
+    if (!pageNotice) return;
+    const id = window.setTimeout(() => setPageNotice(null), 3500);
+    return () => window.clearTimeout(id);
+  }, [pageNotice]);
+  /** The "A A A" text size of a Teil reading page, kept for this attempt in this tab. */
+  const [textSize, setTextSize] = useState<TextSize>(17);
+  useEffect(() => {
+    try {
+      // sessionStorage is only there in the browser: read once, after the server's markup.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTextSize(readTextSize(window.sessionStorage.getItem(textSizeKey(token))));
+    } catch {
+      /* storage off: the normal size */
+    }
+  }, [token]);
+  const chooseTextSize = (size: TextSize) => {
+    setTextSize(size);
+    try {
+      window.sessionStorage.setItem(textSizeKey(token), String(size));
+    } catch {
+      /* storage off: the size holds until the page reloads */
+    }
+  };
   /** The page content under the bars (the back button reads its texts and questions there). */
   const pageRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
@@ -325,8 +359,14 @@ export function ExamRunner({
       ? `${cur?.position}:${nav?.review ? "review" : item?.sequence}`
       : `intro:${cur?.position}:${warmHere.phase}${warmHere.phase === "practice" ? warmHere.step : ""}`;
   const headingRef = useStepFocus<HTMLHeadingElement>(view);
-  // A group page opens on the question that was asked for (the first one scrolls to the top).
-  const scrollTarget = group && item && !nav?.review && item.sequence !== members[0] ? item.sequence : null;
+  /**
+   * A Teil reading part page (ReadingPartPage, approved 2026-12-11): the page never scrolls, only its text does, and
+   * its questions come in pages that fit. Every other group page (a recording's, a Hören part's) keeps the one scroll.
+   */
+  const readingPaged = state.step === "ITEM" && !nav?.review && !!group && !!item && !listeningPage;
+  // A group page opens on the question that was asked for (the first one scrolls to the top). A reading part page
+  // opens that question's page instead (nothing to scroll).
+  const scrollTarget = group && item && !nav?.review && !readingPaged && item.sequence !== members[0] ? item.sequence : null;
   useEffect(() => {
     if (scrollTarget !== null) document.getElementById(`item-${scrollTarget}`)?.scrollIntoView({ block: "start" });
     else window.scrollTo({ top: 0 });
@@ -555,13 +595,49 @@ export function ExamRunner({
   // The question screens with a text, a group or a task use the computer's width (WIDE, 1280px, the bars as wide): from
   // lg two columns in the page's one scroll (owner 2026-12-10: never two scrolling panes), the text or task on the start
   // side and its questions or answer on the end side, the shorter one sticking when it fits (SplitRow). Below lg they
-  // are one column. A question without a text keeps the narrow column.
+  // are one column. A question without a text keeps the narrow column. A Teil reading part page is the exception since
+  // 2026-12-11: fixed panes, only its text scrolls, its questions in pages (ReadingPartPage).
   const clozeHere = item?.content.kind === "GAP" && !!item.content.cloze;
   // Writing and speaking: the task beside its answer box or recorder (item-parts.tsx TASK_SPLIT).
   const taskSplit = item?.content.kind === "WRITING" || item?.content.kind === "SPEAKING";
   // A reading text beside the question; a writing or speaking task keeps its source text in its own task column.
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
   const wideReading = state.step === "ITEM" && !nav?.review && (item?.stimulus?.kind === "READING" || !!group || clozeHere || taskSplit);
+
+  // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
+  // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
+  const readingOrder =
+    readingPaged && group
+      ? (blocks ?? [{ sequences: group.map((g) => g.sequence) }]).flatMap((b) => {
+          const its = group.filter((g) => b.sequences.includes(g.sequence));
+          const key = String(its[0]?.sequence ?? b.sequences[0]);
+          return its.map((g) => ({ sequence: g.sequence, block: key }));
+        })
+      : [];
+  const readingKey = readingOrder.map((b) => `${b.sequence}:${b.block}`).join(",");
+  const readingPages = readingPaged ? (paging?.key === readingKey ? paging.pages : pagesByBlock(readingOrder)) : [];
+  const pageCurrent = pageAnchor?.view === view ? pageAnchor.sequence : (item?.sequence ?? 0);
+  const pageAt = pageIndexOf(readingPages, pageCurrent);
+  const pageBefore = readingPaged && pageAt > 0 ? readingPages[pageAt - 1][0] : null;
+  const pageAfter = readingPaged && pageAt < readingPages.length - 1 ? readingPages[pageAt + 1][0] : null;
+  // What has been on screen: the pages opened before, and the one shown now.
+  const seen = new Set([...(seenPages?.key === readingKey ? seenPages.sequences : []), ...(readingPages[pageAt] ?? [])]);
+  const unseen = readingPaged ? unseenPages(readingPages, seen) : [];
+  const openPage = (sequence: number) => {
+    setSeenPages({ key: readingKey, sequences: [...seen, ...(readingPages[pageIndexOf(readingPages, sequence)] ?? [])] });
+    setPageAnchor({ view, sequence });
+  };
+  /**
+   * Leaves the part (`go`) unless a question page of it was never opened (user rule 2026-12-11): then the first such
+   * page opens instead, and a notice says which questions were not seen.
+   */
+  const leavePart = (go: () => void) => {
+    if (unseen.length === 0) return go();
+    openPage(unseen[0][0]);
+    setPageNotice({ view, text: t("unseenQuestions", { list: numbersText(unseen.flat().map(numberOf)) }) });
+  };
+  /** Next is softly ringed while a question page of the part is still unseen. */
+  const nudgeNext = unseen.length > 0;
 
   const failureLine =
     failure ? (
@@ -638,12 +714,17 @@ export function ExamRunner({
       />
     );
   } else if (state.step === "ITEM" && nav && item) {
-    // A recording's questions are one page: next and previous step over the whole group.
+    // A recording's questions are one page: next and previous step over the whole group. On a Teil reading page they
+    // first walk its question pages, and only after the last one leave the part.
     const prev = prevBeforeGroup(sequences, members);
     const next = nextAfterGroup(sequences, members);
     footer = (
       <StepFooter
-        back={{ label: n("back"), disabled: prev === null, onClick: () => (busyRef.current || prev === null ? undefined : goToGuarded(prev)) }}
+        back={{
+          label: n("back"),
+          disabled: prev === null && pageBefore === null,
+          onClick: () => (pageBefore !== null ? openPage(pageBefore) : busyRef.current || prev === null ? undefined : goToGuarded(prev)),
+        }}
         // On a group page every question carries its own mark button; its slot keeps the width.
         secondary={
           group
@@ -661,10 +742,11 @@ export function ExamRunner({
         primary={{
           kind: "button",
           id: "next-item",
-          label: nextButtonKind(next) === "next" ? n("next") : n("finish"),
+          label: pageAfter !== null || nextButtonKind(next) === "next" ? n("next") : n("finish"),
           busy,
           busyLabel: t("saving"),
-          onClick: () => goToGuarded(next ?? "REVIEW"),
+          onClick: () => (pageAfter !== null ? openPage(pageAfter) : leavePart(() => goToGuarded(next ?? "REVIEW"))),
+          tone: nudgeNext ? "nudge" : undefined,
         }}
         exam
         status={save === "saving" ? t("saving") : save === "saved" ? t("autosaved") : null}
@@ -677,12 +759,22 @@ export function ExamRunner({
             </>
           ) : null
         }
-        note={<NavStrip entries={entries} current={members} disabled={busy} compact onJump={(s) => goToGuarded(s)} onReview={null} />}
+        // On a Teil reading page the strip frames the questions on screen; a cell of the part opens its page.
+        note={
+          <NavStrip
+            entries={entries}
+            current={readingPaged ? (readingPages[pageAt] ?? members) : members}
+            disabled={busy}
+            compact
+            onJump={(s) => (readingPaged && members.includes(s) ? openPage(s) : goToGuarded(s))}
+            onReview={null}
+          />
+        }
       />
     );
   } else if (state.step === "ITEM" && item && progress) {
     const skip = () => (busyRef.current ? undefined : guarded(() => setConfirm("skip")));
-    const save = () => guarded(() => (filling === "PARTIAL" ? setConfirm("partial") : commit()));
+    const save = () => leavePart(() => guarded(() => (filling === "PARTIAL" ? setConfirm("partial") : commit())));
     // A speaking question's bar follows its recorder (nothing to skip while it prepares or records); any other one-way question keeps "save and continue".
     const speakingBar =
       item.content.kind === "SPEAKING"
@@ -700,11 +792,15 @@ export function ExamRunner({
       <StepFooter
         // As wide as the top bar and the content above it, so the button lines up with them.
         wide={wideReading}
+        // A Teil reading page in a one-way section walks its question pages before it saves the part.
+        back={pageBefore !== null ? { label: n("back"), onClick: () => openPage(pageBefore) } : null}
         secondary={speakingBar ? speakingBar.secondary : { kind: "button", id: "skip-item", label: t("skip"), onClick: skip }}
         primary={
           speakingBar
             ? speakingBar.primary
-            : {
+            : pageAfter !== null
+              ? { kind: "button", id: "next-page", label: n("next"), onClick: () => openPage(pageAfter), tone: "nudge" }
+              : {
                 kind: "button",
                 id: "save-next",
                 label: t("saveNext"),
@@ -776,19 +872,12 @@ export function ExamRunner({
    * text it is asked about, owner 2026-12-10), else in sequence.
    */
   const pageOrder = group && blocks ? blocks.flatMap(blockItems) : (group ?? []);
-  /** "Question 4", "Questions 4-6" or "Questions 1, 6" over a text of a part page. */
-  const captionOf = (sequences: readonly number[]): string | undefined => {
-    const c = questionsCaption(sequences.map(numberOf));
-    return !c ? undefined : c.kind === "one" ? t("question", { n: c.n }) : c.kind === "range" ? t("questionRange", { from: c.from, to: c.to }) : t("questionList", { list: c.list });
-  };
-
   /**
-   * A Teil reading part page in one scroll (owner 2026-12-10: "one page, one scroll"): each text of the part (a text two
-   * sets share once) with the questions asked about it beside it (under it below lg), in page order. With several texts
-   * each is named by its number within the part ("Text 2") and its questions. A question under no text is a block
-   * without one.
+   * A Teil reading part page (ReadingPartPage, approved 2026-12-11): each text of the part (a text two sets share once)
+   * with the questions asked about it, in page order; one text and its questions are on screen at a time. A question
+   * under no text is a block without one.
    */
-  const readingBlocks =
+  const readingBlocks: Array<ReadingPartBlock & { its: CandidateItem[] }> =
     group && !listeningPage
       ? (blocks ?? [{ sequences: group.map((g) => g.sequence) }]).map((b) => {
           const its = blockItems(b);
@@ -799,12 +888,25 @@ export function ExamRunner({
           return {
             key: String(first?.sequence ?? b.sequences[0]),
             its,
+            items: its,
             stimulus,
             match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
           };
         })
       : [];
-  const textCount = readingBlocks.filter((b) => b.stimulus).length;
+  /** A text's letter within the part (A, B, ...), counting texts only. */
+  const letters = new Map(readingBlocks.filter((b) => b.stimulus).map((b, i) => [b.key, textLetter(i)]));
+  const letterOf = (key: string) => letters.get(key) ?? null;
+  /**
+   * The set instruction the line over a reading page says for the text on screen: the one of the set its first
+   * question belongs to (unless that question's prompt already says it all).
+   */
+  const lineInstructionOf = (b: { items: CandidateItem[] }): string | null => {
+    const first = b.items[0];
+    const instruction = first?.part?.instruction ?? "";
+    return first?.part && partInstructionShown(first.part, first.prompt) && instruction.trim() ? instruction : null;
+  };
+  const blockOfItem = new Map(readingBlocks.flatMap((b) => b.its.map((g) => [g.sequence, b] as const)));
   /** Each set's instruction, said once above the set's first question, or above its text when the set opens there (`instructionsAbove`). */
   const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
   const instructionBlock = (opens: { instruction: string; prompt: string } | undefined, className?: string) =>
@@ -877,6 +979,8 @@ export function ExamRunner({
         token={token}
         sectionPosition={cur.position}
         onWatchTutorial={() => setReplayFor(cur.position)}
+        // The "A A A" control: only where it changes something, a Teil reading page.
+        textSize={readingPaged ? { value: textSize, onChange: chooseTextSize } : undefined}
       />
       <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
 
@@ -979,64 +1083,35 @@ export function ExamRunner({
             );
           })()
         ) : group && item ? (
-          // A Teil reading part in the page's one scroll (owner 2026-12-10): the part's header once, then one row per text,
-          // the text on the start side and the questions asked about it beside it (stacked below lg), rows separated as the
-          // Hören clip blocks are. A set's instruction stands over the row of the text the set opens with.
-          <div className={cn("mx-auto px-7 pb-24 pt-8", SPLIT_PAGE)}>
-            <MatchUiScope scope={members[0]}>
-              {groupHeader(cn("mb-8", HEADER_MEASURE))}
-              <div className="flex flex-col">
-                {readingBlocks.map((b, bi) => {
-                  const first = b.its[0];
-                  // The set opens with this text: its instruction comes before the text, as on paper.
-                  const opens = first && b.stimulus ? setInstructions.get(first.sequence) : undefined;
-                  const questions = (
-                    <div className="flex flex-col gap-8">
-                      {b.its.map((g, i) =>
-                        groupQuestion(g, i > 0, {
-                          backFor: b.stimulus ? b.key : undefined,
-                          instructionAbove: i === 0 && opens !== undefined,
-                          prev: i > 0 ? b.its[i - 1] : null,
-                        }),
-                      )}
-                    </div>
-                  );
-                  return (
-                    <div key={b.key} data-role="reading-block" className={cn(bi > 0 && "mt-10 border-t border-line pt-10")}>
-                      {instructionBlock(opens, cn("mb-5", HEADER_MEASURE))}
-                      {b.stimulus && first ? (
-                        <SplitRow
-                          start={
-                            <ReadingPane
-                              title={b.stimulus.title}
-                              text={b.stimulus.text}
-                              images={b.stimulus.images}
-                              sequence={first.sequence}
-                              token={token}
-                              sectionPosition={cur.position}
-                              match={b.match}
-                              anchor={b.key}
-                              caption={
-                                textCount > 1
-                                  ? [t("readingTextChip", { n: readingBlocks.slice(0, bi + 1).filter((x) => x.stimulus).length }), captionOf(b.its.map((g) => g.sequence))]
-                                      .filter(Boolean)
-                                      .join(" · ")
-                                  : undefined
-                              }
-                            />
-                          }
-                          end={questions}
-                        />
-                      ) : (
-                        // Questions under no text: the narrow column.
-                        <div className={HEADER_MEASURE}>{questions}</div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </MatchUiScope>
-          </div>
+          // A Teil reading part (approved 2026-12-11, ReadingPartPage): the page never scrolls, only the text does; one
+          // text and its questions at a time, the questions in pages that fit. The line over the panes says the part and
+          // the instruction of the set on screen; another set's instruction stands above its own first question.
+          <MatchUiScope scope={members[0]}>
+            <ReadingPartPage
+              token={token}
+              sectionPosition={cur.position}
+              part={group[0]?.part}
+              lineInstruction={lineInstructionOf}
+              blocks={readingBlocks}
+              letterOf={letterOf}
+              pages={readingPages}
+              onPages={(pages) => setPaging({ key: readingKey, pages })}
+              current={pageCurrent}
+              onOpen={openPage}
+              textSize={textSize}
+              notice={pageNotice?.view === view ? pageNotice.text : null}
+              numberOf={numberOf}
+              isDone={(s) => {
+                const p = progressOf.get(s);
+                return !!p && p.total > 0 && p.filled === p.total;
+              }}
+              renderQuestion={(g, prev) => {
+                const block = blockOfItem.get(g.sequence);
+                const said = block ? lineInstructionOf(block) : null;
+                return groupQuestion(g, false, { prev, instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said });
+              }}
+            />
+          </MatchUiScope>
         ) : item ? (
           (() => {
             const question = (

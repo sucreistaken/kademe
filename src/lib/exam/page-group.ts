@@ -16,6 +16,9 @@ import type { ItemContent, ItemSnapshot, StimulusSnapshot } from "./types";
  * Two sets of one part can carry the same text or recording, imported once per set (an official test prints one
  * listening clip with a true/false and a choice question). On a part page such twins are one block: the text or player
  * is shown once with both sets' questions under it, and a play counts on every twin (`twinStimulusIds`).
+ *
+ * A reading part page shows one of these blocks at a time (approved 2026-12-11, ReadingPartPage): one text and only its
+ * questions, the part's other texts as tabs, the questions in pages that fit the window.
  */
 
 /** The questions a Teil part page holds. A gap text (cloze, C-test, form) and a productive task keep their own page. */

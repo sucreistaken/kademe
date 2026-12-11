@@ -5,7 +5,8 @@
  * place they left. Pure, so the rules are tested without a browser; BackToText.tsx measures and scrolls.
  *
  * The page marks a text (or a writing or speaking task) with `data-back-anchor="<key>"` and each question under it
- * with `data-back-for="<key>"`.
+ * with `data-back-for="<key>"`. A Teil reading part page marks nothing since 2026-12-11: its text is always in view
+ * beside or above its questions (ReadingPartPage), so the button never shows there.
  */
 
 /** A vertical stretch in screen pixels. */

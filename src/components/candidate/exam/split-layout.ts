@@ -1,8 +1,13 @@
 /*
- * Two columns in ONE page scroll on a computer (owner 2026-12-10: never two panes that scroll on their own; the Hören
- * page is the model, its player on one side and its questions on the other). From the `lg` width (1024px, so a
- * 1366 x 768 laptop and a tablet held sideways get it) a reading text stands beside its questions, a writing task
- * beside its answer box, a speaking task beside its recorder. Neither column has a scroll or a fixed height of its own.
+ * Two columns in ONE page scroll on a computer (owner 2026-12-10; the Hören page is the model, its player on one side
+ * and its questions on the other). From the `lg` width (1024px, so a 1366 x 768 laptop and a tablet held sideways get
+ * it) a reading text stands beside its question, a writing task beside its answer box, a speaking task beside its
+ * recorder. Neither column has a scroll or a fixed height of its own.
+ *
+ * Not for a Teil reading part page any more: since 2026-12-11 (mockup approved by the user and the school owner) that
+ * page never scrolls, its text pane is the one thing that does and its questions come in pages that fit
+ * (ReadingPartPage, question-pages.ts). The rule here stays for every other split page: a reading question outside a
+ * Teil part, a writing or speaking task.
  *
  * The column that fits in the visible height sticks just under the top bar, so while the candidate scrolls the longer
  * one the shorter one stays in view. When both are taller than the view neither sticks (a stuck column taller than the

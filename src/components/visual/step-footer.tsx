@@ -45,6 +45,7 @@ function Action({ action, variant, compact = false, exam = false }: { action: Fo
         "aria-disabled:cursor-wait",
         // A switched-on toggle (the question flag): filled amber, still a quiet button.
         action.tone === "marked" && "border-sun-fill bg-sun-fill text-ink hover:border-sun-fill hover:bg-sun-fill",
+        action.tone === "nudge" && "ring-4 ring-brand/35 ring-offset-1 ring-offset-paper",
       )}
       disabled={state.mode === "waiting"}
       aria-disabled={state.mode === "busy" || undefined}

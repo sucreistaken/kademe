@@ -123,54 +123,100 @@ describe("a Teil reading part of two sets on one page", () => {
     ]),
   );
 
-  it("is one row per text in the page's one scroll: the text beside its questions from lg, nothing scrolling on its own", () => {
-    // Owner 2026-12-10: never two panes that scroll on their own; on a computer the page uses the width (1280px).
-    expect(html).not.toContain("overflow-y-auto");
-    expect(html).not.toContain("overflow-auto");
-    expect(html).not.toContain("max-h-");
-    // One column of the reading measure below lg (a tablet held upright), the computer's width from lg.
-    expect(html).toContain('<div class="mx-auto px-7 pb-24 pt-8 max-w-[760px] lg:max-w-[1280px]">');
-    expect(count(html, 'data-role="reading-block"')).toBe(3);
-    expect(count(html, 'data-role="reading-text"')).toBe(3);
-    // Each text and its questions are one row: the text column, then the questions column.
-    expect(count(html, 'data-role="split-row"')).toBe(3);
-    expect(count(html, READING_SPLIT)).toBe(3);
-    const rows = html.split('data-role="split-row"').slice(1);
-    expect(rows[2].indexOf("Annas Tag")).toBeLessThan(rows[2].indexOf('id="item-3"'));
-    // Rows after the first are set off by a rule, like the Hören clip blocks.
-    expect(count(html, 'data-role="reading-block" class="mt-10 border-t border-line pt-10"')).toBe(2);
-    // The bars line up with the page.
+  it("is one fixed page: the text pane scrolls, the questions page, nothing else scrolls", () => {
+    // Approved 2026-12-11 (replaces the 2026-12-10 one-scroll page): the page fills the window under the bars.
+    expect(count(html, 'data-role="reading-part"')).toBe(1);
+    expect(html).toMatch(/data-role="reading-part"[^>]*style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
+    // The only scroller is the text's.
+    expect(count(html, "overflow-y-auto")).toBe(1);
+    expect(html).toMatch(/data-role="text-scroll" class="reading-scroll absolute inset-0 overflow-y-auto/);
+    expect(html).toContain(`class="relative min-h-0 flex-1 overflow-hidden" data-role="question-list"`);
+    // Text on the start side (3fr), questions on the end side (2fr), the bars' width.
+    expect(html).toContain("grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
     expect(html).toMatch(/<header[^>]*data-exam-top-bar=""[\s\S]*?max-w-\[1280px\]/);
+    expect(html).not.toContain('data-role="split-row"');
+    expect(html).not.toContain(READING_SPLIT);
+    // There is more of the text: said plainly at its foot (it fades once the end is in view).
+    expect(html).toContain("More text below");
+  });
+
+  it("shows one text and only its questions: the text the question asked for, the others as tabs", () => {
+    // Question 3 asked for: text C (Annas Tag) and its questions 3 and 4.
+    expect(count(html, 'data-role="reading-text"')).toBe(1);
     expect(count(html, "Anna arbeitet viel.")).toBe(1);
-    const at = (needle: string) => html.indexOf(needle);
-    const order = [at("Am Bahnhof"), at('id="item-1"'), at("An der Post"), at('id="item-2"'), at("Annas Tag"), at('id="item-3"'), at('id="item-4"')];
-    expect(order.every((x) => x > 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // Each text numbered within the part, with the questions it belongs to.
-    expect(html).toContain(">Text 1 · Question 1<");
-    expect(html).toContain(">Text 2 · Question 2<");
-    expect(html).toContain(">Text 3 · Questions 3-4<");
-    expect(html).toContain('<h3 lang="de" class="text-title text-ink mt-1">Am Bahnhof</h3>');
+    expect(html).not.toContain("Rauchen ist verboten.");
+    expect(html).not.toContain("Geöffnet bis 18 Uhr.");
+    // A tab per text, lettered, the shown one current, each with its answered count.
+    expect(count(html, "data-text-tab=")).toBe(3);
+    expect(html).toMatch(/<button type="button" aria-current="true"[^>]*data-text-tab="3"/);
+    expect(html).toMatch(/data-text-tab="1"[\s\S]*?>Text A<[\s\S]*?0\/1 answered/);
+    expect(html).toContain(">Text C<");
+    expect(html).toContain(">0/2 answered<");
+    // The text names itself the same way.
+    expect(html).toContain('<p class="text-overline uppercase text-muted">Text C</p>');
+    // Every question is in the page once; only the shown text's are on screen, the others hidden and inert.
+    for (const n of [1, 2, 3, 4]) expect(count(html, `id="item-${n}"`)).toBe(1);
+    const card = (n: number) => html.match(new RegExp(`<div data-page-question="${n}"[^>]*>`))?.[0] ?? "";
+    expect(card(3)).not.toContain("inert");
+    expect(card(4)).not.toContain("inert");
+    expect(card(1)).toContain("inert");
+    expect(card(1)).toContain("invisible absolute");
+    expect(card(2)).toContain('aria-hidden="true"');
+    // The pane says which questions are on screen, of which, and about which text.
+    expect(html).toContain(">Questions 3-4 of 1-4<");
+    expect(html).toContain("about Text C");
   });
 
-  it("names the part once at the top and says each set's instruction once, before the text the set opens with", () => {
+  it("says the part and the shown set's instruction once, in the line over the panes", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
-    expect(html.split('data-role="part-header"')[1].split("</div>")[0]).not.toContain(tfInstr);
-    expect(count(html, tfInstr)).toBe(1);
+    const line = html.split('data-role="part-header"')[1].split("</div></div>")[0];
+    expect(line).toContain(mcInstr);
+    // The true/false set's instruction belongs to texts A and B: not on screen with text C, and never twice.
     expect(count(html, mcInstr)).toBe(1);
-    for (const n of [1, 2, 3, 4]) expect(html).toContain(`id="item-${n}"`);
-    // True/false before text 1; the choice set's own instruction after question 2 and before its text.
-    expect(html.indexOf(tfInstr)).toBeLessThan(html.indexOf("Am Bahnhof"));
-    expect(html.indexOf(mcInstr)).toBeGreaterThan(html.indexOf('id="item-2"'));
-    expect(html.indexOf(mcInstr)).toBeLessThan(html.indexOf("Annas Tag"));
+    expect(count(html, tfInstr)).toBe(0);
   });
 
-  it("marks each text and the questions asked about it for the back button, and has no text chips any more", () => {
+  it("has no back-to-text marks and no link from a question to its place in the text", () => {
+    expect(html).not.toContain("data-back-anchor=");
+    expect(html).not.toContain("data-back-for=");
     expect(count(html, 'data-role="text-chip"')).toBe(0);
-    expect(html).toMatch(/<article[^>]*data-back-anchor="1"/);
-    expect(html).toMatch(/<article[^>]*data-back-anchor="3"/);
-    expect(html).toMatch(/<section id="item-2" data-back-for="2"/);
-    expect(html).toMatch(/<section id="item-4" data-back-for="3"/);
+  });
+
+  it("offers the A A A text size in the top bar, the normal size pressed", () => {
+    expect(count(html, 'data-role="text-size"')).toBe(1);
+    expect(html).toMatch(/<button type="button" aria-pressed="true" aria-label="Normal text"/);
+    expect(html).toContain('aria-label="Largest text"');
+    // The text's own size follows it.
+    expect(html).toContain("--text-passage:17px");
+  });
+
+  it("opens the first text when its question is asked for, with the next text named under the questions", () => {
+    const first = render(
+      state("READING", items, 1, items, [
+        { sequences: [1], listening: null },
+        { sequences: [2], listening: null },
+        { sequences: [3, 4], listening: null },
+      ]),
+    );
+    expect(first).toContain("Rauchen ist verboten.");
+    expect(first).not.toContain("Anna arbeitet viel.");
+    expect(first).toContain(">Question 1 of 1-4<");
+    expect(first).toContain("Next: Text B and its questions");
+    // Back is still there (shown disabled at the start of the section); Next walks the question pages first.
+    expect(first).toMatch(/<button type="button" id="next-item"[^>]*>Next<\/button>/);
+    // Unseen question pages remain in the part: Next is softly ringed.
+    expect(first).toMatch(/<button type="button" id="next-item" data-slot="button" class="[^"]*ring-4 ring-brand\/35/);
+  });
+
+  it("counts the questions still to come on later pages of the same text", () => {
+    const single = [1, 2, 3].map((n) =>
+      item(n, "READING", { content: MC, prompt: `Frage ${n}?`, stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel."), teil: tag("S2", "L3", mcInstr) }),
+    );
+    const html1 = render(state("READING", single, 1, single, [{ sequences: [1, 2, 3], listening: null }]));
+    // One text: no tabs; before measuring every question of the text is one page, so nothing more to say yet.
+    expect(html1).not.toContain("data-text-tab=");
+    expect(html1).toContain(">Questions 1-3 of 1-3<");
+    expect(html1).not.toContain("more question");
   });
 
   it("keeps each text's note tools at its own top, sticking under the top bar", () => {
@@ -223,7 +269,7 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
   });
 
   it("keeps the headings as a reference list beside the text, saying where each one went, and no row list", () => {
-    const side = html.split('data-role="split-row"')[1].split('data-role="reading-text"')[1];
+    const side = html.split(`data-role="question-pane"`)[1];
     expect(side).toContain("data-card-rows");
     expect(count(side, "data-insert-sentence=")).toBe(3);
     expect(side).toContain("→ 2");
