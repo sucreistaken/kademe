@@ -449,7 +449,8 @@
     "speakingWaitRecording": "You can continue when the recording is finished.",
     "speakingNext": "Next task",
     "speakingContinue": "Continue",
-    "needComputerOrTablet": "A computer or a tablet (current browser)"
+    "needComputerOrTablet": "A computer or a tablet (current browser)",
+    "leaveUnheard": "You have not heard the whole recording yet. Leave anyway?"
   },
   "examNames": {
     "quickScreen": "Quick level screen",
@@ -1466,5 +1467,36 @@
       "next": "Your answer is saved. Now press Next task. In this section you cannot go back.",
       "timer": "The clock at the top shows the time left for the section."
     }
+  },
+  "listeningPart": {
+    "readTitle": "Read the questions for Text {n} of {total}",
+    "readTitleOther": "Read the other questions",
+    "readSub": "Reading time {time}. Then the recording starts by itself.",
+    "countdown": "The recording starts in {n} …",
+    "start": "Start the recording",
+    "nextQuestions": "Next questions: {name}",
+    "hearing": "Text {n} of {total} · {pass, select, 1 {first time} 2 {second time} other {third time}}",
+    "hearingOnce": "Text {n} of {total}",
+    "loading": "Loading the recording …",
+    "aboutQuestions": "{count, plural, one {Question {list}} other {Questions {list}}}",
+    "pauseAgain": "Pause · Text {n} plays again",
+    "pauseNext": "Pause · Text {n} comes next",
+    "pauseLast": "Pause",
+    "pauseSub": "{s} s · the recording goes on by itself",
+    "interruptedTitle": "The recording stopped",
+    "interruptedSub": "Press the button to go on with Text {n}. What you have already heard is not played again.",
+    "failed": "The recording stopped. Check your internet connection, then press the button to go on.",
+    "blocked": "The browser did not start the audio. Press the button to go on.",
+    "goOn": "Continue the recording",
+    "ended": "The recording has ended",
+    "endedSub": "Check your answers. Then press Next.",
+    "endOpen": "{count} open",
+    "textHeading": "Text {n}",
+    "otherQuestions": "Other questions",
+    "stripLabel": "Texts of this part",
+    "switchNotice": "Now Text {n}: its questions are here",
+    "aheadNotice": "The questions of Text {n} come when it plays.",
+    "peekNote": "You are looking at {name}. Text {n} is playing.",
+    "peekBack": "Back to Text {n}"
   }
 }

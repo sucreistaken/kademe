@@ -449,7 +449,8 @@
     "speakingWaitRecording": "Kayıt bitince devam edebilirsiniz.",
     "speakingNext": "Sonraki görev",
     "speakingContinue": "Devam et",
-    "needComputerOrTablet": "Bilgisayar ya da tablet (güncel tarayıcı)"
+    "needComputerOrTablet": "Bilgisayar ya da tablet (güncel tarayıcı)",
+    "leaveUnheard": "Kaydın tamamını henüz dinlemediniz. Yine de geçilsin mi?"
   },
   "examNames": {
     "quickScreen": "Hızlı seviye taraması",
@@ -1466,5 +1467,36 @@
       "next": "Cevabınız kaydedilir. Sonra Sonraki görev'e basın. Bu bölümde geri dönemezsiniz.",
       "timer": "Üstteki saat, bölüm için kalan süreyi gösterir."
     }
+  },
+  "listeningPart": {
+    "readTitle": "Metin {n} / {total} için soruları okuyun",
+    "readTitleOther": "Diğer soruları okuyun",
+    "readSub": "Okuma süresi {time}. Sonra kayıt kendiliğinden başlar.",
+    "countdown": "Kayıt {n} saniye içinde başlıyor …",
+    "start": "Kaydı başlat",
+    "nextQuestions": "Sonraki sorular: {name}",
+    "hearing": "Metin {n} / {total} · {pass, select, 1 {ilk dinleme} 2 {ikinci dinleme} other {üçüncü dinleme}}",
+    "hearingOnce": "Metin {n} / {total}",
+    "loading": "Kayıt yükleniyor …",
+    "aboutQuestions": "{count, plural, one {Soru {list}} other {Sorular {list}}}",
+    "pauseAgain": "Ara · Metin {n} bir kez daha çalacak",
+    "pauseNext": "Ara · Sırada Metin {n} var",
+    "pauseLast": "Ara",
+    "pauseSub": "{s} sn · kayıt kendiliğinden devam eder",
+    "interruptedTitle": "Kayıt durdu",
+    "interruptedSub": "Metin {n} ile devam etmek için düğmeye basın. Daha önce dinlediğiniz kısım tekrar çalınmaz.",
+    "failed": "Kayıt durdu. İnternet bağlantınızı kontrol edin, sonra devam etmek için düğmeye basın.",
+    "blocked": "Tarayıcı sesi başlatmadı. Devam etmek için düğmeye basın.",
+    "goOn": "Kayda devam et",
+    "ended": "Kayıt bitti",
+    "endedSub": "Cevaplarınızı kontrol edin. Sonra Sonraki düğmesine basın.",
+    "endOpen": "{count} boş",
+    "textHeading": "Metin {n}",
+    "otherQuestions": "Diğer sorular",
+    "stripLabel": "Bu bölümün metinleri",
+    "switchNotice": "Şimdi Metin {n}: soruları burada",
+    "aheadNotice": "Metin {n} soruları, metin çalınca gelir.",
+    "peekNote": "{name} açık. Şu an Metin {n} çalıyor.",
+    "peekBack": "Çalan metne dön: Metin {n}"
   }
 }

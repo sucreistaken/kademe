@@ -295,19 +295,29 @@ describe("a Teil listening part with several recordings", () => {
     ]),
   );
 
-  it("draws one block per recording, its own gate before it, its questions beside it", () => {
-    expect(count(html, 'data-role="clip-block"')).toBe(2);
-    // Counted within the part, never the section-wide "Listening text 1 of 9".
-    expect(html).toContain(">Text 1 of 2<");
-    expect(html).toContain(">Text 2 of 2<");
+  it("is focus mode: one recording for the part, only the first text's questions in the reading time (mockup 2026-12-11)", () => {
+    expect(count(html, 'data-role="listening-part"')).toBe(1);
+    expect(count(html, "<audio")).toBe(1);
+    // No per-clip players or gates, no notes.
+    expect(html).not.toContain('data-role="clip-block"');
+    expect(html).not.toContain("I have read the questions, start listening");
+    // Big "now" line: the text being read, counted within the part, never the section-wide "Listening text 1 of 9".
+    expect(html).toContain("Read the questions for Text 1 of 2");
+    expect(html).toContain("Then the recording starts by itself.");
     expect(html).not.toContain("Listening text");
     expect(html).not.toContain(" of 9");
-    // Each recording keeps its own read-first gate (and so its own plays).
-    expect(count(html, "I have read the questions, start listening")).toBe(2);
-    const second = html.split('data-role="clip-block"')[2];
-    expect(second).toContain('id="item-2"');
-    expect(second).toContain('id="item-3"');
-    expect(second).not.toContain('id="item-1"');
+    // One card with only Text 1's question; Text 2's questions are not on the page yet.
+    const card = html.split('data-role="question-card"')[1];
+    expect(count(html, 'data-role="question-card"')).toBe(1);
+    expect(card).toContain('id="item-1"');
+    expect(html).not.toContain('id="item-2"');
+    expect(html).not.toContain('id="item-3"');
+    // The strip names both texts; the pager goes on to Text 2's questions; the start button waits for the last text.
+    expect(count(html, "data-strip-text=")).toBe(2);
+    expect(html).toContain("Next questions: Text 2");
+    expect(html).not.toContain('data-role="start-recording"');
+    // The A A A control is in the top bar here too.
+    expect(html).toContain('data-role="text-size"');
   });
 
   it("names the part once with its instruction", () => {
@@ -315,6 +325,48 @@ describe("a Teil listening part with several recordings", () => {
     expect(count(html, instr)).toBe(1);
     expect(html).toContain("Questions 1-3 of 3");
   });
+
+  const withPlays = (left: number[]) =>
+    items.map((it, i) => (it.stimulus?.kind === "LISTENING" ? { ...it, stimulus: { ...it.stimulus, playsLeft: left[i] } } : it));
+  const blocks = [
+    { sequences: [1], listening: { index: 3, total: 9 } },
+    { sequences: [2, 3], listening: { index: 4, total: 9 } },
+  ];
+
+  it("goes on after a reload at the clip whose plays are not used up, with the button to continue", () => {
+    // Text 1 was heard once of twice: the page stops at its second play and shows Text 1's question.
+    const its = withPlays([1, 2, 2]);
+    const h = render(state("LISTENING", its, 1, its, blocks));
+    expect(h).toContain("The recording stopped");
+    expect(h).toContain("Continue the recording");
+    expect(h).toContain('id="item-1"');
+    expect(h).not.toContain('id="item-2"');
+  });
+
+  it("lists every text with what is still open once the recording has ended", () => {
+    const its = withPlays([0, 0, 0]).map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
+    const h = render(state("LISTENING", its, 1, its, blocks));
+    expect(h).toContain("The recording has ended");
+    expect(h).toContain("Check your answers. Then press Next.");
+    expect(count(h, "data-end-row=")).toBe(2);
+    // Text 1 is answered, Text 2 has two open questions and is the one opened.
+    expect(h).toMatch(/data-end-row="0"(?![^>]*data-open)/);
+    expect(h).toMatch(/data-end-row="1"[^>]*data-open=""/);
+    expect(h).toContain("2 open");
+    expect(h).toContain('id="item-2"');
+    expect(h).toContain('id="item-3"');
+    expect(h).not.toContain('id="item-1"');
+    // Next is softly ringed only from the browser on (the page reports the end after it mounts).
+  });
+
+  it("starts from the only text of a one-recording part", () => {
+    const one = [items[0]];
+    const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
+    expect(h).toContain("Read the questions for Text 1 of 1");
+    expect(count(h, 'data-role="start-recording"')).toBe(1);
+    expect(h).toContain("Start the recording");
+  });
+
 });
 
 describe("pages outside a Teil part stay as they were", () => {
