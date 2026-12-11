@@ -449,7 +449,8 @@
     "speakingWaitRecording": "Podrá continuar cuando termine la grabación.",
     "speakingNext": "Siguiente tarea",
     "speakingContinue": "Continuar",
-    "needComputerOrTablet": "Un ordenador o una tableta (navegador actualizado)"
+    "needComputerOrTablet": "Un ordenador o una tableta (navegador actualizado)",
+    "leaveUnheard": "Todavía no ha escuchado toda la grabación. ¿Salir de todos modos?"
   },
   "examNames": {
     "quickScreen": "Prueba rápida de nivel",
@@ -1466,5 +1467,36 @@
       "next": "Su respuesta está guardada. Pulse Siguiente tarea; aquí no se vuelve atrás.",
       "timer": "El reloj de arriba muestra el tiempo que queda para la sección."
     }
+  },
+  "listeningPart": {
+    "readTitle": "Lea las preguntas del texto {n} de {total}",
+    "readTitleOther": "Lea las demás preguntas",
+    "readSub": "Tiempo de lectura {time}. Después la grabación empieza sola.",
+    "countdown": "La grabación empieza en {n} …",
+    "start": "Iniciar la grabación",
+    "nextQuestions": "Siguientes preguntas: {name}",
+    "hearing": "Texto {n} de {total} · {pass, select, 1 {primera vez} 2 {segunda vez} other {tercera vez}}",
+    "hearingOnce": "Texto {n} de {total}",
+    "loading": "Cargando la grabación …",
+    "aboutQuestions": "{count, plural, one {Pregunta {list}} other {Preguntas {list}}}",
+    "pauseAgain": "Pausa · El texto {n} se repite",
+    "pauseNext": "Pausa · Ahora viene el texto {n}",
+    "pauseLast": "Pausa",
+    "pauseSub": "{s} s · la grabación sigue sola",
+    "interruptedTitle": "La grabación se detuvo",
+    "interruptedSub": "Pulse el botón para seguir con el texto {n}. Lo que ya ha escuchado no se repite.",
+    "failed": "La grabación se detuvo. Compruebe su conexión a internet y pulse el botón para seguir.",
+    "blocked": "El navegador no inició el audio. Pulse el botón para seguir.",
+    "goOn": "Continuar la grabación",
+    "ended": "La grabación ha terminado",
+    "endedSub": "Revise sus respuestas. Después pulse Siguiente.",
+    "endOpen": "{count} sin responder",
+    "textHeading": "Texto {n}",
+    "otherQuestions": "Otras preguntas",
+    "stripLabel": "Textos de esta parte",
+    "switchNotice": "Ahora el texto {n}: aquí están sus preguntas",
+    "aheadNotice": "Las preguntas del texto {n} aparecen cuando suena.",
+    "peekNote": "Está viendo {name}. Ahora suena el texto {n}.",
+    "peekBack": "Volver al texto {n}"
   }
 }

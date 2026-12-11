@@ -449,7 +449,8 @@
     "speakingWaitRecording": "Sie können weitermachen, wenn die Aufnahme beendet ist.",
     "speakingNext": "Nächste Aufgabe",
     "speakingContinue": "Weiter",
-    "needComputerOrTablet": "Einen Computer oder ein Tablet (aktueller Browser)"
+    "needComputerOrTablet": "Einen Computer oder ein Tablet (aktueller Browser)",
+    "leaveUnheard": "Sie haben die Aufnahme noch nicht ganz gehört. Seite trotzdem verlassen?"
   },
   "examNames": {
     "quickScreen": "Kurzer Einstufungstest",
@@ -1466,5 +1467,36 @@
       "next": "Ihre Antwort ist gespeichert. Drücken Sie dann Nächste Aufgabe. Zurück geht es in diesem Teil nicht.",
       "timer": "Die Uhr oben zeigt die restliche Zeit für diesen Teil."
     }
+  },
+  "listeningPart": {
+    "readTitle": "Lesen Sie die Aufgaben zu Text {n} von {total}",
+    "readTitleOther": "Lesen Sie die weiteren Aufgaben",
+    "readSub": "Lesezeit {time}. Danach startet die Aufnahme von selbst.",
+    "countdown": "Die Aufnahme startet in {n} …",
+    "start": "Aufnahme starten",
+    "nextQuestions": "Nächste Aufgaben: {name}",
+    "hearing": "Text {n} von {total} · {pass, select, 1 {zum ersten Mal} 2 {zum zweiten Mal} other {zum dritten Mal}}",
+    "hearingOnce": "Text {n} von {total}",
+    "loading": "Die Aufnahme wird geladen …",
+    "aboutQuestions": "{count, plural, one {Aufgabe {list}} other {Aufgaben {list}}}",
+    "pauseAgain": "Pause · Text {n} kommt noch einmal",
+    "pauseNext": "Pause · Als Nächstes kommt Text {n}",
+    "pauseLast": "Pause",
+    "pauseSub": "{s} s · die Aufnahme läuft von selbst weiter",
+    "interruptedTitle": "Die Aufnahme wurde unterbrochen",
+    "interruptedSub": "Drücken Sie die Taste, um mit Text {n} weiterzumachen. Was Sie schon gehört haben, wird nicht noch einmal abgespielt.",
+    "failed": "Die Aufnahme wurde unterbrochen. Prüfen Sie Ihre Internetverbindung und drücken Sie dann die Taste, um weiterzumachen.",
+    "blocked": "Der Browser hat den Ton nicht gestartet. Drücken Sie die Taste, um weiterzumachen.",
+    "goOn": "Aufnahme fortsetzen",
+    "ended": "Die Aufnahme ist zu Ende",
+    "endedSub": "Prüfen Sie Ihre Antworten. Drücken Sie dann auf Weiter.",
+    "endOpen": "{count} offen",
+    "textHeading": "Text {n}",
+    "otherQuestions": "Weitere Aufgaben",
+    "stripLabel": "Texte dieses Teils",
+    "switchNotice": "Jetzt Text {n}: hier sind seine Aufgaben",
+    "aheadNotice": "Die Aufgaben zu Text {n} kommen, wenn er abgespielt wird.",
+    "peekNote": "Sie sehen {name}. Gerade läuft Text {n}.",
+    "peekBack": "Zurück zu Text {n}"
   }
 }
