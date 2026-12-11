@@ -242,7 +242,15 @@ function Thread({ entries, partner, micLevel, onShowText, empty }: { entries: Th
   const lastKey = last ? `${entries.length}:${last.kind}:${"state" in last ? last.state : ""}:${"text" in last ? (last.text ?? "") : ""}` : "";
   useEffect(() => {
     const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    // The partner's latest line is what the candidate answers: on a short screen it must not scroll out of view.
+    const partners = el.querySelectorAll<HTMLElement>('[data-role="bubble-partner"]');
+    const line = partners[partners.length - 1];
+    if (line) {
+      const top = line.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 8;
+      if (top < el.scrollTop) el.scrollTop = Math.max(0, top);
+    }
   }, [lastKey]);
   return (
     <div
