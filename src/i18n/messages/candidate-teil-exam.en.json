@@ -8,6 +8,7 @@
     "sittingsNote": "You can take a break between the two sittings.",
     "titleFinal": "German {level} final test",
     "ruleGrammar": "Each part says how to fill its gaps: choose an option or a word.",
+    "ruleReading": "Only the text scrolls; the questions stay in view. Press Next for more questions.",
     "ruleListening": "How often a recording plays depends on the part (once or twice); the player shows how many plays you have left. You cannot skip ahead. Headphones are recommended.",
     "ruleSpeaking": "Each task has a preparation time, then the recording starts. Answer out loud in German.",
     "durSeconds": "{n} s",

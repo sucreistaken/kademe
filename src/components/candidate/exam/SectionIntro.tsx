@@ -119,7 +119,7 @@ export function SectionIntro({
                 ? te("ruleSpeaking")
                 : cur.section === "WRITING"
                   ? f(clipboardBlock ? "ruleWritingPaste" : "ruleWritingPlain")
-                  : sec("ruleREADING");
+                  : te("ruleReading");
         return (
           <>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">

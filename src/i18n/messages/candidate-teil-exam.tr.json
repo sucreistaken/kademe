@@ -8,6 +8,7 @@
     "sittingsNote": "İki oturum arasında ara verebilirsiniz.",
     "titleFinal": "Almanca {level} kurs sonu sınavı",
     "ruleGrammar": "Her kısım boşlukları nasıl dolduracağınızı söyler: bir seçenek ya da bir kelime seçin.",
+    "ruleReading": "Yalnız metin kayar, sorular hep görünür. Diğer sorular için Sonraki'ye basın.",
     "ruleListening": "Bir kaydın kaç kez çalındığı kısma göre değişir (bir ya da iki kez); oynatıcı kalan dinleme hakkını gösterir. İleri sarılamaz. Kulaklık önerilir.",
     "ruleSpeaking": "Her görevde önce hazırlık süresi var, sonra kayıt başlar. Cevabınızı Almanca ve yüksek sesle verin.",
     "durSeconds": "{n} sn",

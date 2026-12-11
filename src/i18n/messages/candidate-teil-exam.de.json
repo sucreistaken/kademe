@@ -8,6 +8,7 @@
     "sittingsNote": "Zwischen den beiden Sitzungen können Sie eine Pause machen.",
     "titleFinal": "Deutsch {level} Abschlusstest",
     "ruleGrammar": "Jeder Teil sagt, wie Sie die Lücken füllen: Wählen Sie eine Option oder ein Wort.",
+    "ruleReading": "Nur der Text scrollt, die Fragen bleiben sichtbar. Für weitere Fragen klicken Sie auf Weiter.",
     "ruleListening": "Wie oft eine Aufnahme läuft, hängt vom Teil ab (einmal oder zweimal); der Player zeigt, wie oft Sie noch hören können. Vorspulen ist nicht möglich. Kopfhörer werden empfohlen.",
     "ruleSpeaking": "Jede Aufgabe hat eine Vorbereitungszeit, danach beginnt die Aufnahme. Antworten Sie laut auf Deutsch.",
     "durSeconds": "{n} s",

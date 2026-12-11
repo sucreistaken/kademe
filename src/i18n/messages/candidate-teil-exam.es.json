@@ -8,6 +8,7 @@
     "sittingsNote": "Puede hacer una pausa entre las dos sesiones.",
     "titleFinal": "Examen final de alemán {level}",
     "ruleGrammar": "Cada parte indica cómo rellenar sus huecos: elija una opción o una palabra.",
+    "ruleReading": "Solo se desplaza el texto; las preguntas siguen a la vista. Pulse Siguiente para ver más preguntas.",
     "ruleListening": "Cuántas veces suena una grabación depende de la parte (una o dos veces); el reproductor muestra cuántas escuchas le quedan. No se puede avanzar. Se recomiendan auriculares.",
     "ruleSpeaking": "Cada tarea tiene un tiempo de preparación y después empieza la grabación. Responda en voz alta en alemán.",
     "durSeconds": "{n} s",
