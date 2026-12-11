@@ -393,6 +393,7 @@
     "textPaneLabel": "النص",
     "questionsPaneLabel": "الأسئلة",
     "scrollText": "يتابع النص في الأسفل",
+    "scrollAnswers": "المزيد في الأسفل",
     "textSwitchNotice": "الآن النص {letter}: نص جديد وأسئلة جديدة",
     "nextTextHint": "التالي: النص {letter} وأسئلته",
     "moreQuestionsHint": "{count, plural, one {سؤال واحد آخر} two {سؤالان آخران} few {# أسئلة أخرى} many {# سؤالًا آخر} other {# سؤال آخر}}: اضغط التالي",

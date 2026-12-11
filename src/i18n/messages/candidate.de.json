@@ -393,6 +393,7 @@
     "textPaneLabel": "Text",
     "questionsPaneLabel": "Fragen",
     "scrollText": "Der Text geht unten weiter",
+    "scrollAnswers": "Weiter unten",
     "textSwitchNotice": "Jetzt Text {letter}: neuer Text, neue Fragen",
     "nextTextHint": "Als Nächstes: Text {letter} und seine Fragen",
     "moreQuestionsHint": "{count, plural, one {# weitere Frage} other {# weitere Fragen}}: Klicken Sie auf Weiter",

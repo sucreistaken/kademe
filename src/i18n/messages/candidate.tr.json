@@ -393,6 +393,7 @@
     "textPaneLabel": "Metin",
     "questionsPaneLabel": "Sorular",
     "scrollText": "Metnin devamı aşağıda",
+    "scrollAnswers": "Aşağıda devamı var",
     "textSwitchNotice": "Şimdi Metin {letter}: yeni metin, yeni sorular",
     "nextTextHint": "Sırada: Metin {letter} ve soruları",
     "moreQuestionsHint": "{count} soru daha var: Sonraki'ye basın",

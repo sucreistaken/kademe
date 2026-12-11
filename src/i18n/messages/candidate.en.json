@@ -393,6 +393,7 @@
     "textPaneLabel": "Text",
     "questionsPaneLabel": "Questions",
     "scrollText": "More text below",
+    "scrollAnswers": "More below",
     "textSwitchNotice": "Now Text {letter}: new text, new questions",
     "nextTextHint": "Next: Text {letter} and its questions",
     "moreQuestionsHint": "{count, plural, one {# more question} other {# more questions}}: press Next",

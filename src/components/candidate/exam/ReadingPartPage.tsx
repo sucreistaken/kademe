@@ -134,8 +134,9 @@ export function ReadingPartPage({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [topBar, setTopBar] = useState(TOP_BAR_FALLBACK);
   const [band, setBand] = useState<number | null>(null);
-  const [overTall, setOverTall] = useState(false);
   const [atEnd, setAtEnd] = useState(true);
+  // The question list scrolls only when one question is taller than the pane; then a hint says so (user rule 2026-12-11).
+  const [listAtEnd, setListAtEnd] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
   // The page never scrolls: the window's own scroll is off while this page shows.
@@ -204,7 +205,6 @@ export function ReadingPartPage({
       const heightOf = new Map(boxes.map((b) => [b.sequence, b.height]));
       // One question taller than the whole pane: that one question scrolls rather than being cut.
       const shown = next[pageIndexOf(next, current)] ?? [];
-      setOverTall(shown.length === 1 && (heightOf.get(shown[0]) ?? 0) > room + 0.5);
       setBand(stacked ? stackedBand({ pages: next, boxes, gap, chrome, middle: middleH }) : null);
     };
     const schedule = () => {
@@ -261,6 +261,21 @@ export function ReadingPartPage({
       ro?.disconnect();
     };
   }, [shownKey, textSize]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const read = () => setListAtEnd(list.scrollTop + list.clientHeight >= list.scrollHeight - 12);
+    read();
+    list.addEventListener("scroll", read, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(list);
+    if (list.firstElementChild) ro?.observe(list.firstElementChild);
+    return () => {
+      list.removeEventListener("scroll", read);
+      ro?.disconnect();
+    };
+  });
 
   const instruction = shownBlock ? lineInstruction(shownBlock) : null;
   const letter = shownBlock ? letterOf(shownBlock.key) : null;
@@ -411,7 +426,8 @@ export function ReadingPartPage({
               </div>
             ) : null}
           </div>
-          <div ref={listRef} className={cn("relative min-h-0 flex-1", overTall ? "overflow-y-auto" : "overflow-hidden")} data-role="question-list">
+          <div className="relative min-h-0 flex-1">
+            <div ref={listRef} className="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list">
             <div className="relative flex flex-col gap-4" style={scale !== 1 ? { zoom: scale } : undefined}>
               {order.map((g) => {
                 const on = onPage.has(g.sequence);
@@ -430,6 +446,20 @@ export function ReadingPartPage({
                   </div>
                 );
               })}
+            </div>
+          </div>
+            <div
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-16 items-end justify-center bg-gradient-to-b from-transparent to-canvas pb-1.5 transition-opacity duration-200",
+                listAtEnd && "opacity-0",
+              )}
+              data-role="list-scroll-hint"
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[14px] font-black text-accent shadow-lip-soft">
+                <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
+                {t("scrollAnswers")}
+              </span>
             </div>
           </div>
           {/* Always this tall, so the room the questions are paged in does not change with it. */}
