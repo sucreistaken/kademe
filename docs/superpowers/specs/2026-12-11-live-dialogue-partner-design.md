@@ -1,6 +1,6 @@
 # Live dialogue partner for Sprechen (2026-12-11)
 
-Status: DESIGN, not implemented, not approved. Written for the user's request: "Sprechen must feel like a dialogue.
+Status: approved by the user 2026-12-11 (architecture B); implemented behind a flag, see "Implementation" at the end. Written for the user's request: "Sprechen must feel like a dialogue.
 Connect an ElevenLabs API behind it and optimise it. Design the system well. It must be understandable, and its
 difficulty must follow the exam level."
 
@@ -230,3 +230,33 @@ markers. AI only proposes; the teacher decides, as today. The full-session recor
    Recommendation: yes.
 6. **Plan**: stay on ElevenLabs Creator and watch the quota (B uses TTS characters, not agent minutes).
    Recommendation: stay; upgrade only when the alert fires.
+
+## Implementation (2026-12-11)
+
+Code: `src/lib/exam/teil/live-dialog.ts` (flag, level profiles, answer classifier, fixed lines, prompt, validator),
+`src/lib/exam/teil/live-dialog-steps.ts` ("Now: ..." lines of the six pilot sets in five languages),
+`src/server/dialog-live.ts` (one move: model, validator, voice, script fallback), `src/lib/exam/dialog-tts.ts`
+(ElevenLabs Flash, content-addressed mp3), `serveDialogTurn` / `liveMoveText` in `src/server/dialog-turn.ts`, the
+`dialog/text` route, `DialogTask.tsx` (step bar with "Now", line text at A1-B1, "Show text" at B2-C1, "Done", automatic
+end after silence), `dialog-view.ts` (moves, goal marker), migration 0039 (`ai_purpose` DIALOG_PARTNER),
+`pnpm teil:dialog-sim`.
+
+Where the build differs from the text above:
+- STT is the existing batch Scribe call on the uploaded turn recording (the fallback of section 5); Scribe Realtime is
+  not built. The browser ends a turn on the level's silence from the proctoring microphone meter, or "Done".
+- `answer.turns` holds one entry per move (a step has one move, or two with a repeat, reprompt or redirect); at most
+  `LIVE_EXTRA_MOVES` (2) extra moves per dialogue, one per step; a "Wie bitte?" repeat uses that same budget. The
+  section clock of a flagged part adds the extra moves' answer time and 4 s per step (`liveReserveSeconds`).
+- No generated or pre-voiced CLOSE line: after the last step the server answers `live.end` and the screen shows the end.
+- Sentence cap: the level's cap or the reviewed scripted line's own count, whichever is larger, and a first reaction
+  sentence of up to 7 words is not counted (the spec's 1-2 sentences at A2 rejected the reviewed script itself).
+- Register: the partner follows the set's `rubric.register`; all six pilot sets are "du", so the partner says "du".
+- "Super/toll/prima/perfekt" after "ist/sind/klingt/..." is turned into "gut" before the check; other praise fails it.
+- Scripted lines of a live dialogue are voiced with the same ElevenLabs voice on first use (cached), not re-voiced at
+  import; when ElevenLabs fails, the script's own Gemini clip plays.
+- The panel shows the moves, the goal marker and "Show text"; the partner's audio is not yet playable in the panel.
+
+Switch on: `DIALOG_LIVE_PARTNER=on` and `DIALOG_LIVE_PARTS=A2:S3,B1:S3` in the server environment, restart. Optional:
+`DIALOG_LIVE_BUDGET_MS` (default 2500), `DIALOG_LIVE_MODEL`, `ELEVENLABS_DIALOG_TTS_MODEL` (default
+`eleven_flash_v2_5`), `ELEVENLABS_DIALOG_VOICE_FEMALE` / `_MALE`. Off: remove `DIALOG_LIVE_PARTNER` (dialogues already
+begun live stay live; new ones are scripted).

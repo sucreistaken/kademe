@@ -24,10 +24,12 @@ import {
   dialogBarPhase,
   dialogReducer,
   dialogResumeTurn,
+  dialogStep,
   initialDialogFlow,
   mediaInitBody,
   prepareLeftMs,
   requestLine,
+  requestMoveText,
   type DialogEvent,
   type DialogFlow,
   type DialogSend,
@@ -35,6 +37,7 @@ import {
   withClosedTurn,
 } from "./dialog-flow";
 import { TaskImages } from "./ExamImage";
+import { startSilence, trackSilence, type SilenceTracker } from "./live-silence";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { PartHeader } from "./PartHeader";
@@ -94,27 +97,67 @@ function PartnerTile({ partner, speaking }: { partner: string; speaking: boolean
   );
 }
 
-/** "Turn 2 of 5" and one segment per turn: behind (accent), current (brand), ahead (line), as the speaking steps are drawn. */
+/**
+ * "Turn 2 of 5" and one segment per step: behind (accent), current (brand), ahead (line), as the speaking steps are
+ * drawn. With a live partner, one line under it says what to do in this step, in the candidate's language ("Now: ...").
+ */
 function TurnHeader({ flow }: { flow: DialogFlow }) {
   const td = useT("teilDialog");
-  const label =
-    flow.phase === "PREPARE"
-      ? td("prepareTitle")
-      : td("turnOf", { n: Math.min(flow.turn + 1, flow.turns), total: flow.turns });
-  const state = (i: number) => (flow.phase === "DONE" || i < flow.turn ? "done" : flow.phase !== "PREPARE" && i === flow.turn ? "active" : "todo");
+  const { step, steps } = dialogStep(flow);
+  const label = flow.phase === "PREPARE" ? td("prepareTitle") : td("turnOf", { n: Math.min(step + 1, steps), total: steps });
+  const state = (i: number) => (flow.phase === "DONE" || i < step ? "done" : flow.phase !== "PREPARE" && i === step ? "active" : "todo");
+  const doNow = flow.phase !== "DONE" && flow.phase !== "PREPARE" ? (flow.move?.doNow ?? null) : null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-role="dialog-turns">
-      <p className="tnum text-[15px] font-bold leading-none text-ink">{label}</p>
-      <div aria-hidden className="flex items-center gap-1.5">
-        {Array.from({ length: flow.turns }, (_, i) => (
-          <span
-            key={i}
-            data-state={state(i)}
-            className={cn("h-2 w-6 rounded-full", state(i) === "done" && "bg-accent", state(i) === "active" && "bg-brand", state(i) === "todo" && "bg-line")}
-          />
-        ))}
+    <div className="flex flex-col gap-2" data-role="dialog-turns">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="tnum text-[15px] font-bold leading-none text-ink">{label}</p>
+        <div aria-hidden className="flex items-center gap-1.5">
+          {Array.from({ length: steps }, (_, i) => (
+            <span
+              key={i}
+              data-state={state(i)}
+              className={cn("h-2 w-6 rounded-full", state(i) === "done" && "bg-accent", state(i) === "active" && "bg-brand", state(i) === "todo" && "bg-line")}
+            />
+          ))}
+        </div>
       </div>
+      {doNow ? (
+        <p className="text-[15px] font-semibold leading-[1.4] text-ink" data-role="dialog-now">
+          {td("now", { text: doNow })}
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * The live partner's line as text (A1 to B1, shown while it plays and while answering), or at B2 and C1 the quiet
+ * "Show text" link that asks for it (logged for the teacher). Nothing for the scripted partner.
+ */
+function LiveLine({ flow, partner, shown, onShow }: { flow: DialogFlow; partner: string; shown: string | null; onShow?: () => void }) {
+  const td = useT("teilDialog");
+  const move = flow.move;
+  if (!flow.liveMode || !move || (flow.phase !== "LISTENING" && flow.phase !== "ANSWERING") || flow.lineText) return null;
+  const text = move.say ?? shown;
+  if (text) {
+    return (
+      <div className="rounded-[16px] border-2 border-line bg-cream px-4 py-3" data-role="dialog-line">
+        <p className="text-[13px] font-bold text-ink-2">{partner}</p>
+        <p lang="de" className="mt-1 text-[17px] font-bold leading-[1.4] text-ink">
+          {text}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onShow}
+      className="min-h-9 self-start text-[14px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink"
+      data-role="dialog-show-text"
+    >
+      {td("showText")}
+    </button>
   );
 }
 
@@ -138,6 +181,9 @@ export function DialogPanel({
   onRetry,
   notice,
   fallback,
+  shownText = null,
+  onShowText,
+  autoEnd = false,
 }: {
   flow: DialogFlow;
   partner: string;
@@ -159,6 +205,11 @@ export function DialogPanel({
   notice?: ReactNode;
   /** After a failed answer: type it, or go on without one (DialogTypedFallback). */
   fallback?: ReactNode;
+  /** A live line's text asked for with "Show text" (B2 and C1). */
+  shownText?: string | null;
+  onShowText?: () => void;
+  /** A live answer ends by itself after a silence (the microphone level is known). */
+  autoEnd?: boolean;
 }) {
   const t = useT("exam");
   const td = useT("teilDialog");
@@ -175,6 +226,7 @@ export function DialogPanel({
   return (
     <div data-dialog-phase={phase} className="flex flex-col gap-4 rounded-[22px] border-2 border-line bg-surface p-4 lg:flex-1">
       <TurnHeader flow={flow} />
+      <LiveLine flow={flow} partner={partner} shown={shownText} onShow={onShowText} />
 
       {phase === "ANSWERING" && flow.lineText ? (
         <div className="rounded-[16px] border-2 border-line bg-cream px-4 py-3" data-role="dialog-line-text">
@@ -259,9 +311,15 @@ export function DialogPanel({
       {recording ? (
         <>
           <button type="button" disabled={!canEnd} onClick={onEnd} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
-            {td("endAnswer")}
+            {flow.liveMode ? td("doneAnswer") : td("endAnswer")}
           </button>
-          {canEnd ? null : <DisabledReason className="-mt-2 text-center">{td("endAnswerWait", { n: DIALOG_EARLIEST_STOP_MS / 1000 })}</DisabledReason>}
+          {canEnd ? (
+            autoEnd ? (
+              <p className="-mt-2 text-center text-[13px] leading-[1.4] text-ink-2">{td("autoEndHint")}</p>
+            ) : null
+          ) : (
+            <DisabledReason className="-mt-2 text-center">{td("endAnswerWait", { n: DIALOG_EARLIEST_STOP_MS / 1000 })}</DisabledReason>
+          )}
         </>
       ) : null}
       {phase === "FAILED" && flow.error === "NETWORK" ? (
@@ -329,15 +387,18 @@ export function DialogTypedFallback({
   );
 }
 
-/** What this part is (D14): the official exam has a person here, this one a recorded voice with a fixed conversation. */
-function DialogInfo() {
+/**
+ * What this part is (D14): the official exam has a person here, this one a recorded voice with a fixed conversation,
+ * or (live partner) a computer voice that reacts to the answers.
+ */
+function DialogInfo({ live = false }: { live?: boolean }) {
   const td = useT("teilDialog");
   return (
     <section aria-label={td("infoTitle")} className="mb-4 flex items-start gap-3 rounded-[16px] bg-accent-soft px-4 py-3" data-role="dialog-info">
       <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2.2} />
       <div>
         <p className="text-[14.5px] font-bold text-ink">{td("infoTitle")}</p>
-        <p className="mt-1 text-[14px] leading-[1.5] text-ink">{td("info")}</p>
+        <p className="mt-1 text-[14px] leading-[1.5] text-ink">{live ? td("infoLive") : td("info")}</p>
       </div>
     </section>
   );
@@ -395,7 +456,7 @@ export function DialogTask({
   const content = item.content.kind === "SPEAKING" ? item.content : null;
   const thinkSeconds = content?.thinkSeconds ?? 30;
   const [flow, dispatch] = useReducer(dialogReducer, null, () =>
-    initialDialogFlow({ turns: dialog.turns.length, next: dialogResumeTurn(dialog, answer) }, Date.now()),
+    initialDialogFlow({ turns: dialog.turns.length, next: dialogResumeTurn(dialog, answer), live: dialog.live }, Date.now()),
   );
   const [now, setNow] = useState(() => Date.now());
   const [blocked, setBlocked] = useState(false);
@@ -403,6 +464,11 @@ export function DialogTask({
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  /** "Show text" of a live move (B2 and C1): the move it was asked for and its text. */
+  const [shown, setShown] = useState<{ turn: number; text: string } | null>(null);
+  /** The live answer's silence tracking (automatic end), reset with each recording. */
+  const silenceRef = useRef<SilenceTracker | null>(null);
+  const micRef = useRef<number | null>(micLevel);
 
   const flowRef = useRef(flow);
   const answerRef = useRef(answer);
@@ -424,9 +490,11 @@ export function DialogTask({
   useEffect(() => {
     flowRef.current = flow;
     answerRef.current = answer;
+    micRef.current = micLevel;
   });
 
-  const answerSecondsOf = (turn: number) => dialog.turns[turn]?.answerSeconds ?? 30;
+  // A live move answers its step: the step's seconds (a step may have two moves).
+  const answerSecondsOf = (fl: DialogFlow) => dialog.turns[fl.liveMode ? (fl.move?.step ?? fl.turn) : fl.turn]?.answerSeconds ?? 30;
   const where: DialogWhere = { sectionPosition, sequence: item.sequence };
   const send: DialogSend = (path, body) => apiSend(token, path, body);
 
@@ -490,7 +558,14 @@ export function DialogTask({
       setNow(at);
       const fl = flowRef.current;
       if (fl.phase === "PREPARE" && prepareLeftMs(fl, thinkSeconds, at) === 0) dispatch({ type: "START", at });
-      else if (fl.phase === "ANSWERING" && fl.live && answerLeftMs(fl, answerSecondsOf(fl.turn), at) === 0) dispatch({ type: "TIME_UP", at });
+      else if (fl.phase === "ANSWERING" && fl.live && answerLeftMs(fl, answerSecondsOf(fl), at) === 0) dispatch({ type: "TIME_UP", at });
+      else if (fl.phase === "ANSWERING" && fl.live && fl.liveMode && fl.move && micRef.current !== null) {
+        // A live answer ends by itself after the level's silence, once the candidate has spoken (as "Done").
+        const tracker = silenceRef.current && silenceRef.current.startedAt === fl.since ? silenceRef.current : startSilence(fl.since);
+        const r = trackSilence(tracker, micRef.current, at, fl.move.endSilenceMs);
+        silenceRef.current = r.tracker;
+        if (r.end && canEndAnswer(fl, at)) dispatch({ type: "STOP", at });
+      }
     }, 200);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -680,15 +755,31 @@ export function DialogTask({
     dispatch(closed.event);
   }
 
+  // A live dialogue's end is the server's word: the page records it, so the bottom bar knows (answer-progress.ts).
+  useEffect(() => {
+    if (flow.phase !== "DONE" || !flow.liveMode || answerRef.current.dialogLive?.ended) return;
+    const next: ItemAnswer = { ...answerRef.current, dialogLive: { on: true, at: new Date().toISOString(), ended: true } };
+    answerRef.current = next;
+    onChange(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow.phase, flow.liveMode]);
+
+  /** "Show text" (B2 and C1): asks the server for the line of the move on screen; the use is logged there. */
+  async function showText() {
+    const fl = flowRef.current;
+    const text = await requestMoveText(send, fl, where);
+    if (text && mounted.current && flowRef.current.turn === fl.turn) setShown({ turn: fl.turn, text });
+  }
+
   if (!content) return null;
   const answering = flow.phase === "ANSWERING";
-  const leftMs = flow.phase === "PREPARE" ? prepareLeftMs(flow, thinkSeconds, now) : answering ? answerLeftMs(flow, answerSecondsOf(flow.turn), now) : 0;
-  const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow.turn)) * 1000;
+  const leftMs = flow.phase === "PREPARE" ? prepareLeftMs(flow, thinkSeconds, now) : answering ? answerLeftMs(flow, answerSecondsOf(flow), now) : 0;
+  const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow)) * 1000;
   return (
     <div className={TASK_SPLIT}>
       <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
-        {flow.phase === "PREPARE" ? <DialogInfo /> : null}
+        {flow.phase === "PREPARE" ? <DialogInfo live={flow.liveMode} /> : null}
         <TaskImages sequence={item.sequence} images={content.images} />
         <TaskPromptCard text={item.prompt} points={content.studentPoints} />
         <TaskSourceText item={item} />
@@ -709,6 +800,9 @@ export function DialogTask({
           onEnd={() => dispatch({ type: "STOP", at: Date.now() })}
           onListen={playLine}
           onRetry={() => dispatch({ type: "START", at: Date.now() })}
+          shownText={shown && shown.turn === flow.turn ? shown.text : null}
+          onShowText={() => void showText()}
+          autoEnd={flow.liveMode && micLevel !== null}
           notice={mediaError ? <Notice role="alert">{mediaError}</Notice> : null}
           fallback={
             <DialogTypedFallback

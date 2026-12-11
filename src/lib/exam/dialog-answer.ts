@@ -1,4 +1,4 @@
-import type { DialogPartnerTurn, DialogTurnAnswer, ItemAnswer } from "./types";
+import type { DialogPartnerTurn, DialogTurnAnswer, ItemAnswer, LiveGoalMet } from "./types";
 
 /*
  * A dialogue answer's turns (plan 2026-12-04 step 6, F2), shared by the server and the candidate's browser: which
@@ -55,6 +55,20 @@ export function withTurnPartner(answer: ItemAnswer, turn: number, partner: Dialo
   return withTurn(answer, turn, { ...t, partner: { ...existing, serves, ...(shownAsText ? { shownAsText: true } : {}) } });
 }
 
+/** Stores the model's goal marker on a stored move (teacher only); unchanged without a stored move or with the same marker. */
+export function withMoveGoal(answer: ItemAnswer, turn: number, goalMet: LiveGoalMet): ItemAnswer {
+  const t = turnAt(answer, turn);
+  if (!t?.partner || t.partner.goalMet === goalMet) return answer;
+  return withTurn(answer, turn, { ...t, partner: { ...t.partner, goalMet } });
+}
+
+/** Marks a live move's text as asked for ("Show text", B2 and C1); unchanged when already marked or not stored. */
+export function withMoveTextShown(answer: ItemAnswer, turn: number): ItemAnswer {
+  const t = turnAt(answer, turn);
+  if (!t?.partner || t.partner.textShown) return answer;
+  return withTurn(answer, turn, { ...t, partner: { ...t.partner, textShown: true } });
+}
+
 /**
  * Attaches a turn's recording and clears `closedEmpty`. The first recording of a turn stays: with another one already
  * attached, the answer is unchanged (one take per turn, D5).
@@ -85,6 +99,8 @@ export function withTurnClosed(answer: ItemAnswer, turn: number, text: string | 
 export const DIALOG_TURN_PATH = "/exam/dialog/turn";
 /** Candidate route (POST, below `/api/c/<token>`): close a turn without a recording. */
 export const DIALOG_CLOSE_PATH = "/exam/dialog/close";
+/** Candidate route (POST, below `/api/c/<token>`): a live move's text, for "Show text" at B2 and C1 (logged). */
+export const DIALOG_TEXT_PATH = "/exam/dialog/text";
 
 /** `failedLoad`: the line of an earlier serve could not be played (after two serves the line comes as text). */
 export type DialogTurnRequest = { sectionPosition: number; sequence: number; turn: number; failedLoad?: boolean };
@@ -94,7 +110,25 @@ export type DialogCloseRequest = { sectionPosition: number; sequence: number; tu
  * `src`: a signed URL of the line's audio, or null; `text`: the line as text only after two failed serves (D7); both
  * null when the line was already served twice (the candidate goes straight to answering).
  */
-export type DialogTurnResponse = { turn: number; turns: number; answerSeconds: number; src: string | null; text: string | null; servesLeft: number };
+export type DialogTurnResponse = {
+  turn: number;
+  turns: number;
+  answerSeconds: number;
+  src: string | null;
+  text: string | null;
+  servesLeft: number;
+  /** A live partner's move (spec 2026-12-11); absent on a scripted dialogue. */
+  live?: DialogLiveTurn;
+};
+
+/**
+ * What the candidate's screen needs of a live move: the step it asks for (0 based) of `steps`, the step's "Now: ..."
+ * line in the candidate's language, the line's text to show with its audio (A1 to B1; null at B2 and C1, where "Show
+ * text" asks for it), the silence that ends the answer by itself, and `end` once the conversation is over (no line).
+ */
+export type DialogLiveTurn = { step: number; steps: number; doNow: string | null; say: string | null; showText: boolean; endSilenceMs: number; end: boolean };
+export type DialogTextRequest = { sectionPosition: number; sequence: number; turn: number };
+export type DialogTextResponse = { text: string };
 
 export const DIALOG_ERROR_CODES = ["NOT_A_DIALOG", "TURN_OUT_OF_RANGE", "TURN_NOT_READY", "TURN_NOT_SERVED", "TURN_HAS_RECORDING", "NO_AUDIO", "NOT_AUDIO"] as const;
 export type DialogErrorCode = (typeof DIALOG_ERROR_CODES)[number];

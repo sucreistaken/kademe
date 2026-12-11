@@ -62,6 +62,11 @@
     "sendWait": "Schreiben Sie zuerst Ihre Antwort.",
     "skipTurn": "Ohne Antwort weiter",
     "sendFailed": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
-    "networkFailed": "Der nächste Satz konnte nicht geladen werden."
+    "networkFailed": "Der nächste Satz konnte nicht geladen werden.",
+    "infoLive": "In der offiziellen Prüfung sprechen Sie hier mit einer Person. In dieser Prüfung übernimmt eine Computerstimme diese Rolle und reagiert auf das, was Sie sagen. Hören Sie jeden Satz, dann antworten Sie; Ihre Antwort wird aufgenommen.",
+    "now": "Jetzt: {text}",
+    "showText": "Text anzeigen",
+    "doneAnswer": "Fertig",
+    "autoEndHint": "Wenn Sie aufhören zu sprechen, endet Ihre Antwort von selbst."
   }
 }

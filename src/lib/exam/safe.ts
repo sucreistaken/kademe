@@ -4,6 +4,7 @@ import { buildCTestPool, buildWordBankPool, seedFromText } from "./ctest-pool";
 import { FORM_SKILL_TAG, textGapKindOf, type ImageRef, type ItemAnswer, type ItemSnapshot, type Presentation, type Section, type ItemType, type StimulusImageRef } from "./types";
 import { writingLengthFields } from "./writing-length";
 import { candidateStimulusTitle } from "./teil/display-title";
+import { liveDialogEligible, liveNextOpenMove } from "./teil/live-dialog";
 
 /**
  * The only way an item reaches the student's browser.
@@ -79,8 +80,11 @@ export type CandidateContent =
       dialog?: CandidateDialog;
     };
 
-/** What the candidate may know of a dialogue (P3.1). */
-export type CandidateDialog = { partner: string; turns: Array<{ answerSeconds: number }>; next: number | null };
+/**
+ * What the candidate may know of a dialogue (P3.1). `live`: the partner reacts to the answers (spec 2026-12-11); then
+ * `next` counts moves (a step may have two), and the steps are `turns`.
+ */
+export type CandidateDialog = { partner: string; turns: Array<{ answerSeconds: number }>; next: number | null; live?: boolean };
 
 /** `images`: the pictures of the text (signs, notices, charts), in reading order, slots "s0", "s1", ... */
 export type CandidateStimulus =
@@ -272,16 +276,27 @@ const speakingSteps = (steps: Array<{ text: string; answerSeconds: number }> | u
  * A dialogue, copied field by field: the partner's name and each turn's answer time from the content, and the open turn
  * from the stored answer. The answer's turns themselves (decisions, recordings, typed text) never leave the server.
  */
-const candidateDialog = (dialog: { partner: string; turns: Array<{ answerSeconds: number }> } | undefined, answer: ItemAnswer | null) =>
+const candidateDialog = (dialog: { partner: string; turns: Array<{ answerSeconds: number }> } | undefined, answer: ItemAnswer | null, live: boolean) =>
   dialog
     ? {
         dialog: {
           partner: dialog.partner,
           turns: dialog.turns.map((t) => ({ answerSeconds: t.answerSeconds })),
-          next: nextOpenTurn(answer, dialog.turns.length),
+          next: live ? liveNextOpenMove(answer, dialog.turns.length) : nextOpenTurn(answer, dialog.turns.length),
+          ...(live ? { live: true } : {}),
         },
       }
     : {};
+
+/**
+ * A dialogue runs with the live partner: its stored mode, else (not started) whether it would start live now. Read on
+ * the server only (the flag is a server environment variable).
+ */
+const dialogLive = (snapshot: ItemSnapshot, answer: ItemAnswer | null): boolean => {
+  if (answer?.dialogLive) return answer.dialogLive.on;
+  if (answer?.turns?.[0]?.partner) return false;
+  return typeof process !== "undefined" && !!process.env && liveDialogEligible(snapshot, process.env);
+};
 
 const pickAnswer = (a: ItemAnswer | null, al: (id: string) => string): ItemAnswer | null =>
   a
@@ -374,7 +389,7 @@ export function toCandidateItem(
         ...studentPointsOf(snapshot),
         ...taskImages(c.images),
         ...speakingSteps(c.steps),
-        ...candidateDialog(c.dialog, answer),
+        ...candidateDialog(c.dialog, answer, !!c.dialog && dialogLive(snapshot, answer)),
       };
       break;
   }

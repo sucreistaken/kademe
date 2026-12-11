@@ -159,9 +159,50 @@ export type DialogPartnerTurn = {
   at: string;
   serves: number;
   shownAsText?: boolean;
+  /*
+   * A live partner's move (spec 2026-12-11, `answer.dialogLive`); all absent on a scripted dialogue. In a live dialogue
+   * `answer.turns` holds one entry per move: a step (one goal, `key.turns[step]`) has one move, or two when the partner
+   * repeats, reprompts or redirects once inside it.
+   */
+  /** The step (goal index) this move asks for. */
+  step?: number;
+  move?: LiveMove;
+  /** LIVE: written by the model and validated; SCRIPT: a scripted or fixed line, `fallback` says why. */
+  source?: "LIVE" | "SCRIPT";
+  fallback?: LiveFallbackReason;
+  /** The line as spoken (the model's or the script's), so the exchange never has to guess it. */
+  say?: string;
+  /** The line's audio as served (ElevenLabs, or the script's own clip when that failed) and its length. */
+  audioKey?: string;
+  audioMs?: number;
+  /** The `ai_runs` row of the model call that wrote or judged this move (absent: no call). */
+  runId?: string;
+  /** Milliseconds the live part of the decision took (model, validation, speech), transcription excluded. */
+  liveMs?: number;
+  /** The model's judgement of the answer to THIS move against its step's goal, written with the next move. Teacher only. */
+  goalMet?: LiveGoalMet;
+  /** B2 and C1: the candidate asked to read the line ("Show text"). */
+  textShown?: boolean;
 };
-/** One turn of a dialogue answer, written by the server only. */
+/** One turn of a dialogue answer (a move of a live dialogue), written by the server only. */
 export type DialogTurnAnswer = { partner?: DialogPartnerTurn; mediaAssetId?: string; text?: string; closedEmpty?: boolean };
+
+export type LiveMove = "ASK" | "REACT_AND_ASK" | "REPEAT" | "REPROMPT" | "REDIRECT" | "CLOSE";
+export type LiveGoalMet = "yes" | "partly" | "no";
+export type LiveFallbackReason =
+  | "FIRST_LINE"
+  | "TIMEOUT"
+  | "MODEL_FAILED"
+  | "INVALID"
+  | "NO_MODEL"
+  | "FIXED_HELP"
+  | "FIXED_INJECTION"
+  | "FIXED_AI_QUESTION"
+  | "FIXED_LANGUAGE"
+  | "FIXED_NOT_UNDERSTOOD"
+  | "TTS_FAILED";
+/** A dialogue's mode, fixed by its first turn request (spec 2026-12-11 section 8). `ended`: the last step is over. */
+export type DialogLiveState = { on: boolean; at: string; ended?: boolean };
 
 /** Server only. Guidance for the grader of a writing or speaking task. */
 export type ItemRubric = {
@@ -190,6 +231,8 @@ export type ItemAnswer = {
   usedTextAlternative?: boolean;
   /** A dialogue's turns, by turn index (written by the server only, under a row lock). */
   turns?: DialogTurnAnswer[];
+  /** A dialogue's mode (live partner or script), written by the server only with its first turn. */
+  dialogLive?: DialogLiveState;
 };
 
 /** The full item as the server knows it. Frozen into `item_responses.item_snapshot`. */

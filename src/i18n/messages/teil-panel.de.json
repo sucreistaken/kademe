@@ -127,6 +127,14 @@
     "dialogReportNone": "(keine Antwort)",
     "dialogReportNoTranscript": "(kein Transkript)",
     "placementPartsTitle": "Gestellte Teile der Teil-Einstufung",
-    "placementCapNote": "Die Teil-Einstufung misst bis C1"
+    "placementCapNote": "Die Teil-Einstufung misst bis C1",
+    "dialogLiveSourceLIVE": "Satz des Live-Partners",
+    "dialogLiveSourceSCRIPT": "Satz aus dem Skript",
+    "dialogNoteAgain": "Der Partner hat diesen Schritt noch einmal gefragt.",
+    "dialogNoteScript": "Satz aus dem Skript gespielt (der Live-Satz war nicht verwendbar).",
+    "dialogNoteTextShown": "Die Person hat den Text dieses Satzes geöffnet.",
+    "dialogGoal_yes": "KI-Markierung: Ziel des Schritts erreicht.",
+    "dialogGoal_partly": "KI-Markierung: Ziel des Schritts teilweise erreicht.",
+    "dialogGoal_no": "KI-Markierung: Ziel des Schritts nicht erreicht."
   }
 }

@@ -127,6 +127,14 @@
     "dialogReportNone": "(cevap yok)",
     "dialogReportNoTranscript": "(transkript yok)",
     "placementPartsTitle": "Teil yerleştirmesinde sunulan bölümler",
-    "placementCapNote": "Teil yerleştirmesi C1'e kadar ölçer"
+    "placementCapNote": "Teil yerleştirmesi C1'e kadar ölçer",
+    "dialogLiveSourceLIVE": "Canlı partner cümlesi",
+    "dialogLiveSourceSCRIPT": "Senaryo cümlesi",
+    "dialogNoteAgain": "Partner bu adımı yeniden sordu.",
+    "dialogNoteScript": "Senaryo cümlesi çalındı (canlı cümle kullanılamadı).",
+    "dialogNoteTextShown": "Aday bu cümlenin metnini açtı.",
+    "dialogGoal_yes": "YZ işareti: adımın hedefine ulaşıldı.",
+    "dialogGoal_partly": "YZ işareti: adımın hedefine kısmen ulaşıldı.",
+    "dialogGoal_no": "YZ işareti: adımın hedefine ulaşılmadı."
   }
 }

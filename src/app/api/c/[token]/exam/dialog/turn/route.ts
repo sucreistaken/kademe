@@ -19,7 +19,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     if (!check.ok) return conflict(ctx, check.code);
     const served = await serveDialogTurn(ctx, check.run, check.response, typeof body?.turn === "number" ? body.turn : NaN, { failedLoad: body?.failedLoad === true });
     if (!served.ok) return dialogRefusal(ctx, served.code);
-    const out: DialogTurnResponse = { turn: served.turn, turns: served.turns, answerSeconds: served.answerSeconds, src: served.src, text: served.text, servesLeft: served.servesLeft };
+    const out: DialogTurnResponse = {
+      turn: served.turn,
+      turns: served.turns,
+      answerSeconds: served.answerSeconds,
+      src: served.src,
+      text: served.text,
+      servesLeft: served.servesLeft,
+      ...(served.live ? { live: served.live } : {}),
+    };
     return candidateJson(out);
   });
 }
