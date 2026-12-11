@@ -127,10 +127,12 @@ describe("a Teil reading part of two sets on one page", () => {
     // Approved 2026-12-11 (replaces the 2026-12-10 one-scroll page): the page fills the window under the bars.
     expect(count(html, 'data-role="reading-part"')).toBe(1);
     expect(html).toMatch(/data-role="reading-part"[^>]*style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
-    // The only scroller is the text's.
-    expect(count(html, "overflow-y-auto")).toBe(1);
+    // The text scrolls; the question list is paged and scrolls only when one question is taller than the pane, with a
+    // "more below" hint then (user rule 2026-12-11).
+    expect(count(html, "overflow-y-auto")).toBe(2);
     expect(html).toMatch(/data-role="text-scroll" class="reading-scroll absolute inset-0 overflow-y-auto/);
-    expect(html).toContain(`class="relative min-h-0 flex-1 overflow-hidden" data-role="question-list"`);
+    expect(html).toContain(`class="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list"`);
+    expect(html).toContain('data-role="list-scroll-hint"');
     // Text on the start side (3fr), questions on the end side (2fr), the bars' width.
     expect(html).toContain("grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
     expect(html).toMatch(/<header[^>]*data-exam-top-bar=""[\s\S]*?max-w-\[1280px\]/);

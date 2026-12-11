@@ -202,9 +202,6 @@ export function ReadingPartPage({
         next = paginateQuestions(boxes, room, gap);
       }
       if (!samePages(next, now)) onPagesRef.current(next);
-      const heightOf = new Map(boxes.map((b) => [b.sequence, b.height]));
-      // One question taller than the whole pane: that one question scrolls rather than being cut.
-      const shown = next[pageIndexOf(next, current)] ?? [];
       setBand(stacked ? stackedBand({ pages: next, boxes, gap, chrome, middle: middleH }) : null);
     };
     const schedule = () => {
