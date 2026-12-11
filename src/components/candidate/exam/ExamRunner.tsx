@@ -13,6 +13,7 @@ import { RECOVER_PICTURE } from "@/components/candidate/proctor/block-pictures";
 import { ImageSrcContext } from "@/components/candidate/exam/ExamImage";
 import { ItemView } from "@/components/candidate/exam/ItemView";
 import { ListeningPlayer, SpeakingItem } from "@/components/candidate/exam/MediaItems";
+import { ListeningPart, type PartBlock } from "@/components/candidate/exam/ListeningPart";
 import { answerProgress, progressState } from "@/components/candidate/exam/answer-progress";
 import { nextButtonKind, showSelfView, speakingBarMode, speakingFooter } from "@/components/candidate/exam/exam-bar";
 import { initialSpeakingPhase, type SpeakingPhase } from "@/components/candidate/exam/speaking-flow";
@@ -128,9 +129,8 @@ export function ExamRunner({
   /** A move waiting for "leave anyway" while a recording still plays. */
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
   const audioActiveRef = useRef(false);
-  /** The recordings of the page that are loading or playing, by their first question; only one may play at a time. */
+  /** The recordings of the page that are loading or playing (or a Teil part's running recording), by their first question. */
   const activeClips = useRef(new Set<number>());
-  const [playingClip, setPlayingClip] = useState<number | null>(null);
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
   /** The page content under the bars (the back button reads its texts and questions there). */
@@ -372,7 +372,6 @@ export function ExamRunner({
     if (active) activeClips.current.add(clip);
     else activeClips.current.delete(clip);
     audioActiveRef.current = activeClips.current.size > 0;
-    setPlayingClip(activeClips.current.size > 0 ? [...activeClips.current][0] : null);
     if (!audioActiveRef.current) setLeave(null);
   }
 
@@ -764,8 +763,14 @@ export function ExamRunner({
 
   /** A group page's questions under one text or recording, in order. */
   const blockItems = (b: { sequences: number[] }) => (group ?? []).filter((g) => b.sequences.includes(g.sequence));
-  /** The page with several recordings: one block per recording, each with its player beside its questions. */
-  const clipBlocks = group && listeningPage && blocks && blocks.length > 1 ? blocks : null;
+  /** A Teil listening part page: its recordings in order, each with the questions asked about it (ListeningPart). */
+  const partBlocks: PartBlock[] | null =
+    group && listeningPage && blocks
+      ? blocks
+          .map((b) => blockItems(b))
+          .filter((its) => its.length > 0)
+          .map((its) => ({ items: its, clip: listeningOf(its.find((g) => listeningOf(g)) ?? its[0]) }))
+      : null;
   /**
    * The questions in the order the page shows them: by text or recording on a Teil part page (a question under the
    * text it is asked about, owner 2026-12-10), else in sequence.
@@ -917,48 +922,26 @@ export function ExamRunner({
           />
         ) : nav?.review ? (
           <ReviewScreen entries={entries} disabled={busy} onJump={(s) => goTo(s)} headingRef={headingRef} />
-        ) : clipBlocks && item ? (
-          // A Teil listening part with several recordings: one block per recording, its player beside its questions (a
-          // recording two sets share once, with both sets' questions). Every player keeps its own plays and gate; only
-          // one plays at a time (`held`).
-          <div className={cn("mx-auto px-7 pb-10 pt-8", WIDE)}>
-            {groupHeader(HEADER_MEASURE)}
-            <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
-              {clipBlocks.map((b, bi) => {
-                const its = blockItems(b);
-                const first = its[0];
-                const clip = listeningOf(first);
-                if (!first) return null;
-                return (
-                  <div key={first.sequence} className={cn("grid gap-8 lg:grid-cols-2", bi > 0 && "mt-10 border-t border-line pt-10")} data-role="clip-block">
-                    {/* The player's own words (plays left, failures) are not part of the text the stem marks count in. */}
-                    <div data-notes-skip="" className="lg:sticky lg:top-24 lg:self-start">
-                      {clip ? (
-                        <>
-                          <ListeningPlayer
-                            key={`clip-${first.sequence}`}
-                            token={token}
-                            sectionPosition={cur.position}
-                            sequence={first.sequence}
-                            stimulus={clip}
-                            engine={engine}
-                            // Counted within the part (the section-wide count says nothing on one part's page).
-                            heading={t("partClipOf", { n: bi + 1, total: clipBlocks.length })}
-                            gateKey={gateKey(token, cur.position, first.sequence)}
-                            held={playingClip !== null && playingClip !== first.sequence}
-                            onActiveChange={(active) => clipActive(first.sequence, active)}
-                          />
-                          <StimulusImages sequence={first.sequence} images={clip.images} className="mt-4" />
-                        </>
-                      ) : null}
-                      <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}-${first.sequence}`} collapsible defaultOpen={false} />
-                    </div>
-                    <div className="flex flex-col gap-8">{its.map((g, i) => groupQuestion(g, i > 0))}</div>
-                  </div>
-                );
-              })}
-            </StemNotes>
-          </div>
+        ) : partBlocks && item ? (
+          // A Teil listening part (approved mockup 2026-12-11): one continuous recording for the whole part beside every
+          // question of the part on one answer sheet; the group being heard is marked (ListeningPart).
+          <ListeningPart
+            key={`part-${members[0]}`}
+            token={token}
+            sectionPosition={cur.position}
+            blocks={partBlocks}
+            answers={answers}
+            onChange={(a, sequence) => change(a, sequence)}
+            disabled={inputsOff}
+            engine={engine}
+            onActiveChange={(active) => clipActive(members[0], active)}
+            remainingMs={cur.deadlineAt ? clock.remainingMs : null}
+            numberOf={numberOf}
+            header={groupHeader("mb-0")}
+            instructionFor={(sequence) => instructionBlock(setInstructions.get(sequence))}
+            flag={nav ? { flagged: flaggedAt, toggle: (sequence) => void toggleFlag(sequence), busy } : null}
+            storageKey={`${gateKey(token, cur.position, members[0])}.reading`}
+          />
         ) : group && item && listeningPage ? (
           // One page per recording: the player stays in view on the left, all its questions are on the right.
           (() => {
@@ -978,7 +961,7 @@ export function ExamRunner({
                       engine={engine}
                       note={t("listenGroupNote")}
                       // A Teil part page of one recording: no section-wide count.
-                      heading={blocks ? t("listenHeadingPlain") : listeningHeading}
+                      heading={listeningHeading}
                       gateKey={gateKey(token, cur.position, members[0])}
                       onActiveChange={(active) => clipActive(members[0], active)}
                     />
