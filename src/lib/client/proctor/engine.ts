@@ -5,6 +5,7 @@ import { currentDeviceKind, policyForDevice } from "@/components/candidate/devic
 import { calibrateFloor, createVad, VOICE_OPEN_MS, type Vad } from "@/lib/proctor/vad-logic";
 import { countPeople, createSignalTracker, type SignalTracker } from "@/lib/proctor/signals";
 import { yawPitchFromMatrix } from "@/lib/proctor/head-pose";
+import { classifyGaze, type GazeCategory } from "@/lib/writing-process/log";
 import { verifyDisplaySurface } from "@/lib/proctor/environment";
 import { ProctorRecording } from "@/lib/client/proctor/recording";
 import type { RecordingActivity } from "@/lib/proctor/recording-status";
@@ -163,6 +164,7 @@ export class ProctorEngine {
   private secondScreenRaised = false;
   /** Leaving the tab or the window (leave-detector.ts). */
   private leave: LeaveState = { ...INITIAL_LEAVE_STATE };
+  private gazeListener: ((cat: GazeCategory) => void) | null = null;
   /** Keeps the display awake while the exam runs, so a sleeping screen is not a "left the tab". */
   private wakeLock: { release(): Promise<void>; addEventListener(type: "release", fn: () => void): void } | null = null;
 
@@ -208,6 +210,20 @@ export class ProctorEngine {
 
   private api(path: string) {
     return `${candidateApiBase(this.token)}${path}`;
+  }
+
+  /** The server clock, as the events are stamped; the writing process log uses it too. */
+  serverNow() {
+    return this.now();
+  }
+
+  /**
+   * Receives every frame's head direction (2 per second) while set; the writing
+   * process log (src/lib/client/writing-process.ts) listens during writing
+   * items. Only with the camera on in the policy; otherwise nothing is called.
+   */
+  setGazeListener(fn: ((cat: GazeCategory) => void) | null) {
+    this.gazeListener = fn;
   }
 
   private now() {
@@ -904,6 +920,17 @@ export class ProctorEngine {
           }
         }
         if (faces !== this.snap.faces) this.set({ faces });
+        if (this.gazeListener && this.snap.policy?.camera) {
+          this.gazeListener(
+            classifyGaze({
+              faces,
+              yawDeg: yaw,
+              pitchDeg: pitch,
+              eyesLeft: score("eyeLookOutLeft") > 0.6 && score("eyeLookInRight") > 0.6,
+              eyesRight: score("eyeLookInLeft") > 0.6 && score("eyeLookOutRight") > 0.6,
+            }),
+          );
+        }
         if (this.snap.guarding && this.tracker) {
           // The object model runs every 4th frame; its count holds in between.
           const events = this.tracker.push({ t: Date.now(), faces, people, yawDeg: yaw, pitchDeg: pitch, eyesAway, phoneScore, lastKeyAt: this.lastKeyAt });

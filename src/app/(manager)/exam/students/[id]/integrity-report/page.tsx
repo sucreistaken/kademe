@@ -9,6 +9,8 @@ import { PrintButton } from "@/components/panel/report/print-button";
 import { toFlagEvents } from "@/components/panel/result/integrity-panel";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
+import { summaryValues } from "@/lib/writing-process/analysis";
+import { loadWritingProcesses } from "@/server/writing-process";
 import { resolveSigningSecret } from "@/lib/signing-secret";
 import { loadIntegrityView, loadResultView } from "@/server/panel";
 import { requireUser } from "@/server/session";
@@ -71,6 +73,13 @@ export default async function IntegrityReportPage({ params }: { params: Promise<
     if (pick && integrity.urls[pick.id]) frames.push({ id: pick.id, url: integrity.urls[pick.id], kind: pick.kind, type: g.type });
   }
 
+  // The writing answers' process logs, in task order, one sentence each.
+  const writingRuns = new Set(view.runs.filter((r) => r.section === "WRITING").map((r) => r.id));
+  const writingViews = await loadWritingProcesses(
+    user.orgId,
+    view.responses.filter((r) => writingRuns.has(r.sectionRunId)).sort((a, b) => a.sequence - b.sequence).map((r) => r.id),
+  );
+
   const headParts = [
     sum.serious > 0 ? t("integrityFlags.headSerious", { n: sum.serious }) : null,
     sum.medium > 0 ? t("integrityFlags.headMedium", { n: sum.medium }) : null,
@@ -95,6 +104,11 @@ export default async function IntegrityReportPage({ params }: { params: Promise<
     frames,
     generatedAt: new Date(),
     verificationCode: integrityVerificationCode(attempt.id, resolveSigningSecret(process.env)),
+    writing: Object.entries(writingViews).map(([, w], i) => ({
+      n: i + 1,
+      summary: t("writingProcess.summary", summaryValues(w.analysis.features)),
+      level: w.analysis.level ? t(w.analysis.level === "review" ? "writingProcess.levelReview" : "writingProcess.levelNormal") : null,
+    })),
   };
 
   return (

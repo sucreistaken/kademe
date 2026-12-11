@@ -54,6 +54,7 @@
     "verify:proctor": "tsx scripts/verify-proctor.ts",
     "prebuild": "tsx scripts/fetch-proctor-assets.ts",
     "proctor:assets": "tsx scripts/fetch-proctor-assets.ts",
+    "writing:calibrate": "tsx scripts/writing-calibrate.ts",
     "ui:normalize": "tsx scripts/shadcn-normalize.ts",
     "panel:hash": "tsx scripts/panel-password-hash.ts",
     "library:production": "tsx scripts/seed-production-library.ts"

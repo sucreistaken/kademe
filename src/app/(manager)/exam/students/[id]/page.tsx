@@ -22,6 +22,8 @@ import { isNoiseType } from "@/components/panel/integrity/groups";
 import { IntegrityPanel } from "@/components/panel/result/integrity-panel";
 import { ExamRecordingPlayer } from "@/components/panel/result/recording-player";
 import { SpeakingEvidence } from "@/components/panel/result/speaking-evidence";
+import { WritingProcessCard } from "@/components/panel/result/writing-process-card";
+import { loadWritingProcesses } from "@/server/writing-process";
 import { reportAllowed } from "@/components/panel/report/model";
 import { can } from "@/lib/authorize";
 import { isObjectiveSection, RESULT_LEVELS, type Section } from "@/lib/exam/types";
@@ -180,6 +182,8 @@ export default async function ResultPage({
   // The continuous recording, only for a role that may watch recordings.
   const canWatch = can(user, "media:view");
   const recording = integrity && attempt && canWatch ? await loadRecordingSegments(user.orgId, attempt.id) : null;
+  // The writing tab's process logs (teacher-only replay, writing-process-card.tsx); none for an exam that was not proctored.
+  const writingViews = tab === "WRITING" && cfg.proctoring.preset !== "OFF" ? await loadWritingProcesses(user.orgId, responsesFor("WRITING").map((r) => r.id)) : {};
   // False when the student accepted a consent text that does not announce the recording: nothing was recorded.
   const consentCoversRecording = integrity ? await recordingConsent(assessment.id) : null;
   const sectionSpans = view.runs
@@ -458,6 +462,7 @@ export default async function ResultPage({
                           <p className="text-[14px] text-muted">{t("result.noRecording")}</p>
                         )}
                       </div>
+                      {tab === "WRITING" ? <WritingProcessCard t={t} view={writingViews[r.id]} proctored={cfg.proctoring.preset !== "OFF"} /> : null}
                     </div>
                     {g ? <GradingCard grading={g} t={t} tab={tab} canGrade={canGrade && !final} nameOf={view.nameOf} /> : null}
                   </section>

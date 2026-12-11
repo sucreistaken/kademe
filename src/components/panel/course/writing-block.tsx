@@ -103,6 +103,7 @@ export function WritingBlock({
   tab,
   canGrade,
   nameOf,
+  writingProcess = null,
 }: {
   t: T;
   response: { id: string; answer: ItemAnswer | null; itemSnapshot: ItemSnapshot };
@@ -110,6 +111,8 @@ export function WritingBlock({
   tab: string;
   canGrade: boolean;
   nameOf: Record<string, string>;
+  /** The writing process card (writing-process-card.tsx); null when not drawn. */
+  writingProcess?: React.ReactNode;
 }) {
   const proposal = grading?.courseProposal ?? null;
   const text = response.answer?.text ?? "";
@@ -132,6 +135,7 @@ export function WritingBlock({
             <p className="text-[14px] text-muted">{t("result.noAnswer")}</p>
           )}
         </div>
+        {writingProcess}
       </div>
       {grading ? <GradingPanel t={t} grading={grading} section="WRITING" tab={tab} canGrade={canGrade} nameOf={nameOf} /> : null}
       {proposal ? (

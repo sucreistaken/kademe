@@ -36,6 +36,8 @@ import { courseBlockers, courseChecklist, courseHistory, courseThresholds, perce
 import { isDecidedStatus, type CourseGradingStatus } from "./grading-model";
 import type { PanelGrading } from "./grading-panel";
 import { shownStudentName } from "@/lib/student-name";
+import { WritingProcessCard } from "@/components/panel/result/writing-process-card";
+import { loadWritingProcesses } from "@/server/writing-process";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadResultView>>>;
 
@@ -165,6 +167,8 @@ export async function CourseResultPage({
   const integrity = tab === "integrity" && attempt ? await loadIntegrityView(attempt.id) : null;
   const canWatch = can(user, "media:view");
   const recording = integrity && attempt && canWatch ? await loadRecordingSegments(user.orgId, attempt.id) : null;
+  // The writing tab's process logs (teacher-only replay, writing-process-card.tsx); none for an exam that was not proctored.
+  const writingViews = tab === "WRITING" && cfg.proctoring.preset !== "OFF" ? await loadWritingProcesses(user.orgId, responsesFor("WRITING").map((r) => r.id)) : {};
   const consentCoversRecording = integrity ? await recordingConsent(assessment.id) : null;
   const sectionSpans = view.runs
     .filter((r) => r.startedAt)
@@ -313,7 +317,19 @@ export async function CourseResultPage({
               {responsesFor(tab).length === 0 ? <p className="text-[14px] text-muted">{runFor(tab)?.submittedAt ? t("courseResult.noTasks") : t("result.inProgress")}</p> : null}
               {responsesFor(tab).map((r, i, all) => {
                 const grading = gradingOf(r.id);
-                if (tab === "WRITING") return <WritingBlock key={r.id} t={t} response={r} grading={grading} tab={tab} canGrade={canGrade && !final} nameOf={view.nameOf} />;
+                if (tab === "WRITING")
+                  return (
+                    <WritingBlock
+                      key={r.id}
+                      t={t}
+                      response={r}
+                      grading={grading}
+                      tab={tab}
+                      canGrade={canGrade && !final}
+                      nameOf={view.nameOf}
+                      writingProcess={<WritingProcessCard t={t} view={writingViews[r.id]} proctored={cfg.proctoring.preset !== "OFF"} />}
+                    />
+                  );
                 const media = view.media.find((m) => m.id === r.answer?.mediaAssetId);
                 const transcript = view.transcripts.find((x) => x.mediaAssetId === media?.id);
                 const src = media ? view.mediaUrls[media.id] : undefined;

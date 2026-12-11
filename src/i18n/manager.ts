@@ -36,6 +36,9 @@ import linkInviteDe from "@/i18n/messages/link-invite.de.json";
 import teilEditorTr from "@/i18n/messages/teil-editor.tr.json";
 import teilEditorEn from "@/i18n/messages/teil-editor.en.json";
 import teilEditorDe from "@/i18n/messages/teil-editor.de.json";
+import writingProcessTr from "@/i18n/messages/writing-process.tr.json";
+import writingProcessEn from "@/i18n/messages/writing-process.en.json";
+import writingProcessDe from "@/i18n/messages/writing-process.de.json";
 
 /**
  * Manager-side dictionaries, mirroring `@/i18n/candidate`: the panel never ships
@@ -54,6 +57,7 @@ import teilEditorDe from "@/i18n/messages/teil-editor.de.json";
  *                     Teil exams: result screen and list, German report, invitation, the bank's Teil sets.
  *   link-invite.*.json the invite wizard's nameless links ("Link oluştur") and their name in the panel.
  *   teil-editor.*.json the Teil set editor (owner edits a set in the panel, spec 2026-12-10).
+ *   writing-process.*.json the writing process card (keystroke replay, teacher only).
  *
  * The split is not cosmetic. Several people edit this panel at once, and a
  * single dictionary file means one of them silently overwrites the other's
@@ -77,7 +81,8 @@ export type ManagerMessages = typeof baseTr &
   typeof teilInviteTr &
   typeof teilBankTr &
   typeof linkInviteTr &
-  typeof teilEditorTr;
+  typeof teilEditorTr &
+  typeof writingProcessTr;
 
 const tr: ManagerMessages = {
   ...baseTr,
@@ -92,6 +97,7 @@ const tr: ManagerMessages = {
   ...teilBankTr,
   ...linkInviteTr,
   ...teilEditorTr,
+  ...writingProcessTr,
 };
 const en: ManagerMessages = {
   ...baseEn,
@@ -106,6 +112,7 @@ const en: ManagerMessages = {
   ...teilBankEn,
   ...linkInviteEn,
   ...teilEditorEn,
+  ...writingProcessEn,
 } satisfies ManagerMessages;
 
 // German is a copy of English until the translation pass: same keys, same types.
@@ -122,6 +129,7 @@ const de: ManagerMessages = {
   ...teilBankDe,
   ...linkInviteDe,
   ...teilEditorDe,
+  ...writingProcessDe,
 } satisfies ManagerMessages;
 
 export const managerMessages: Record<PanelLocale, ManagerMessages> = { tr, en, de };

@@ -1,0 +1,29 @@
+{
+  "writingProcess": {
+    "task": "Aufgabe {n}",
+    "title": "Schreibprozess",
+    "teacherOnly": "Nur für Lehrkräfte. Wird der Person nie gezeigt und ändert die Note nicht.",
+    "none": "Für diese Antwort wurde kein Schreibprozess aufgezeichnet.",
+    "replay": "Wiedergabe",
+    "play": "Abspielen",
+    "pause": "Anhalten",
+    "empty": "(leer)",
+    "chart": "Textlänge im Zeitverlauf",
+    "legendPause": "Pause (über 5 s)",
+    "legendGlance": "Blick zur Seite oder weg",
+    "legendCycle": "Blick, danach schneller Schreibschub",
+    "legendFocus": "Fenster verlassen",
+    "legendPaste": "Einfügen",
+    "summary": "{chars} Zeichen in etwa {minutes, plural, one {# Minute} other {# Minuten}} geschrieben. {ratio, number} Anschläge je Zeichen des Endtexts; {nonLinear} % der Änderungen nicht am Textende; {boundary, select, none {keine Pausen} other {{boundary} % der Pausen an Wort- oder Satzgrenzen}}. {gaze, select, yes {{cycles, plural, =0 {Kein Blick zur Seite mit folgendem schnellem Schreibschub.} one {Einmal ein Blick zur Seite, danach ein schneller Schreibschub.} other {# Mal ein Blick zur Seite, danach ein schneller Schreibschub.}}} other {Keine Blickdaten.}} {focus, plural, =0 {} one {Einmal das Fenster verlassen.} other {# Mal das Fenster verlassen.}} {pastes, plural, =0 {Nichts eingefügt.} one {Ein eingefügter Textblock oder Einfügeversuch.} other {# eingefügte Textblöcke oder Einfügeversuche.}}",
+    "level": "Einschätzung",
+    "levelNormal": "Unauffällig",
+    "levelReview": "Prüfen",
+    "notCalibrated": "Die Schwellen sind noch nicht kalibriert; daher keine Einschätzung, nur der Prozess.",
+    "neverGrade": "Ändert die Note nie; die Lehrkraft entscheidet.",
+    "reasonglanceBursts": "Wiederholt schnelle Schreibschübe nach einem Blick zur Seite",
+    "reasonfocusBursts": "Wiederholt schnelle Schreibschübe nach der Rückkehr ins Fenster",
+    "reasonpaste": "Eingefügter Text oder Einfügeversuch",
+    "reasonlinear": "Ohne Korrekturen durchgeschrieben; Pausen mitten im Wort",
+    "reasonfastForLevel": "Viel schneller geschrieben, als das Niveau in den anderen Fertigkeiten erwarten lässt"
+  }
+}
