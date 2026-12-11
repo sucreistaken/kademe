@@ -43,6 +43,7 @@ import {
 import { answerLength, dialogThread, type ThreadAnswer, type ThreadEntry, type ThreadLog } from "./dialog-thread";
 import { TaskImages } from "./ExamImage";
 import { startSilence, trackSilence, type SilenceTracker } from "./live-silence";
+import { startMicLevel } from "./mic-level";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { PartHeader } from "./PartHeader";
@@ -680,7 +681,11 @@ export function DialogTask({
   const uiLocale = useLocale();
   const ui: UiText = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
   const { snap } = useProctor();
-  const micLevel = snap && snap.mic === "ok" ? snap.micLevel : null;
+  /** Without the proctoring meter (a test link, an unproctored sitting) the task measures its own microphone. */
+  const [ownLevel, setOwnLevel] = useState<number | null>(null);
+  const [ownStream, setOwnStream] = useState<MediaStream | null>(null);
+  const engineMic = snap && snap.mic === "ok";
+  const micLevel = engineMic ? snap.micLevel : ownLevel;
   const content = item.content.kind === "SPEAKING" ? item.content : null;
   const thinkSeconds = content?.thinkSeconds ?? 30;
   const [flow, dispatch] = useReducer(dialogReducer, null, () =>
@@ -762,7 +767,10 @@ export function DialogTask({
     const camera = followTaskCamera({
       engine,
       openOwn: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
-      onStream: (stream) => showStream(videoRef.current, stream),
+      onStream: (stream) => {
+        showStream(videoRef.current, stream);
+        setOwnStream(stream);
+      },
       onError: (err) => setMediaError(errorText.current(MEDIA_ERROR_KEY[mediaErrorKind(err)])),
     });
     cameraRef.current = camera;
@@ -771,6 +779,12 @@ export function DialogTask({
       if (cameraRef.current === camera) cameraRef.current = null;
     };
   }, [engine]);
+
+  // The task's own level when the proctoring meter does not run.
+  useEffect(() => {
+    if (engineMic || !ownStream) return;
+    return startMicLevel(ownStream, setOwnLevel);
+  }, [engineMic, ownStream]);
 
   // Leaving the task (the section's time ran out): the answer being recorded is still sent, the line stops.
   useEffect(() => {
