@@ -25,7 +25,8 @@ export type WarningKind =
   | "CLIPBOARD"
   | "DUPLICATE_TAB"
   | "WRONG_SURFACE"
-  | "NO_FACE";
+  | "NO_FACE"
+  | "MULTIPLE_FACES";
 
 /** The same kind shows at most once per this long. */
 export const WARNING_RATE_LIMIT_MS = 20_000;
@@ -39,11 +40,12 @@ export const PERSISTENT_KINDS: ReadonlySet<WarningKind> = new Set<WarningKind>([
 
 /**
  * Events that are recorded without any live message: a voice, gaze away, a
- * phone, another person. Detection, the event and its snapshot are unchanged;
- * only the student is not interrupted. A family member walking behind the
- * desk is common, so another person is silent too (the section note covers it).
+ * phone. Detection, the event and its snapshot are unchanged; only the student
+ * is not interrupted. Another person in the picture is a live warning again
+ * (user, 2026-12-11: serious things like leaving the tab or a second person
+ * warn at once).
  */
-export const SILENT_SIGNALS: ReadonlySet<ProctorEventType> = new Set<ProctorEventType>(["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED", "MULTIPLE_FACES"]);
+export const SILENT_SIGNALS: ReadonlySet<ProctorEventType> = new Set<ProctorEventType>(["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED"]);
 
 /**
  * Whether an event is worth the calm note on the next section's intro: a
@@ -74,6 +76,8 @@ export function warningKindFor(type: ProctorEventType, detail?: { shortcutKey?: 
       return "WRONG_SURFACE";
     case "NO_FACE":
       return "NO_FACE";
+    case "MULTIPLE_FACES":
+      return "MULTIPLE_FACES";
     default:
       return null;
   }
@@ -180,6 +184,7 @@ const KINDS: ReadonlySet<string> = new Set<WarningKind>([
   "DUPLICATE_TAB",
   "WRONG_SURFACE",
   "NO_FACE",
+  "MULTIPLE_FACES",
 ]);
 
 /** Reads what serializeWarnings wrote; anything else starts from zero. */

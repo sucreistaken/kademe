@@ -1354,6 +1354,8 @@
     "ruleWRONG_SURFACE": "You must share your entire screen. Sharing a window or a tab is not accepted.",
     "titleNO_FACE": "Your face is not visible to the camera",
     "ruleNO_FACE": "Your face must stay visible to the camera throughout the exam. Face the camera.",
+    "titleMULTIPLE_FACES": "Another person was seen",
+    "ruleMULTIPLE_FACES": "You must take the exam alone. Only you should be in front of the camera.",
     "recorded": "This moment was recorded and reported to your teacher.",
     "counter": "This is warning number {n} in this exam",
     "clockRuns": "The clock keeps running. Time left: {time}",

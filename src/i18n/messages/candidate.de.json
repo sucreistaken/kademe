@@ -1354,6 +1354,8 @@
     "ruleWRONG_SURFACE": "Sie müssen Ihren gesamten Bildschirm teilen. Die Freigabe eines Fensters oder Tabs wird nicht akzeptiert.",
     "titleNO_FACE": "Ihr Gesicht ist für die Kamera nicht sichtbar",
     "ruleNO_FACE": "Ihr Gesicht muss während der gesamten Prüfung für die Kamera sichtbar bleiben. Blicken Sie in die Kamera.",
+    "titleMULTIPLE_FACES": "Eine weitere Person wurde gesehen",
+    "ruleMULTIPLE_FACES": "Sie müssen die Prüfung allein ablegen. Nur Sie dürfen vor der Kamera sein.",
     "recorded": "Dieser Moment wurde aufgezeichnet und Ihrer Lehrkraft gemeldet.",
     "counter": "Dies ist Warnung Nummer {n} in dieser Prüfung",
     "clockRuns": "Die Uhr läuft weiter. Verbleibende Zeit: {time}",

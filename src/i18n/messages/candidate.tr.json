@@ -1354,6 +1354,8 @@
     "ruleWRONG_SURFACE": "Tüm ekranınızı paylaşmalısınız. Pencere ya da sekme paylaşımı kabul edilmez.",
     "titleNO_FACE": "Yüzünüz kamerada görünmüyor",
     "ruleNO_FACE": "Sınav boyunca yüzünüz kamerada görünmelidir. Kameraya dönün.",
+    "titleMULTIPLE_FACES": "Başka bir kişi görüldü",
+    "ruleMULTIPLE_FACES": "Sınavı tek başınıza girmelisiniz. Kameranın önünde yalnızca siz olmalısınız.",
     "recorded": "Bu an kaydedildi ve öğretmeninize bildirildi.",
     "counter": "Bu sınavdaki {n}. uyarınız",
     "clockRuns": "Süre işlemeye devam ediyor. Kalan süre: {time}",

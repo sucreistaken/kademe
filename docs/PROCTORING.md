@@ -31,11 +31,10 @@ Okul sahibi gerçek öğrencileri izledi: öksürürken, bir şey yerken ya da b
 
 - **Canlı uyarı yalnız düzeltilebilir, kanıtı bozan şeylerde:** kamera/mikrofon koptu, yüz uzun süre
   yok (bant hemen, büyük uyarı 10 sn sonra), ekran paylaşımı durdu, tam ekrandan çıkıldı, sekme/pencereden
-  ayrılındı, ikinci ekran, ikinci sekme, kopyala/yapıştır, yanlış paylaşım yüzeyi
-  (`warningKindFor`, `src/lib/proctor/cheat-warning.ts`). "Bu sınavdaki n. uyarınız" sayacı yalnız bunları sayar.
-- **Sessiz:** konuşma sesi, bakış, telefon ve birden fazla kişi (`SILENT_SIGNALS`). Algılama, olay ve anlık kare
-  önceki gibi; öğretmenin zaman çizelgesi değişmedi, yalnız öğrenciye canlı pencere ya da bant çıkmaz. Birden fazla
-  kişi de sessiz: arkadan geçen bir aile üyesi sık görülür, bölüm notu bunu kapsar.
+  ayrılındı, ikinci ekran, ikinci sekme, kopyala/yapıştır, yanlış paylaşım yüzeyi, **kamerada ikinci kişi**
+  (kullanıcı 2026-12-11: sekme/pencere değişimi ve ikinci kişi gibi ciddi şeyler hemen uyarır) (`warningKindFor`, `src/lib/proctor/cheat-warning.ts`). "Bu sınavdaki n. uyarınız" sayacı yalnız bunları sayar.
+- **Sessiz:** konuşma sesi, bakış ve telefon (`SILENT_SIGNALS`). Algılama, olay ve anlık kare önceki gibi;
+  öğretmenin zaman çizelgesi değişmedi, yalnız öğrenciye canlı pencere ya da bant çıkmaz.
 - **Bölüm geçişinde sakin not:** motor bir bölüm başladığından beri olan "kayda değer" olayları sayar
   (`noteworthyEvent`: sessiz sinyaller + canlı uyarılar; `notedThisPart`, sessionStorage'da). Sıradaki bölümün giriş
   ekranı açılırken sayı sıfırdan büyükse tek bir sarı-yumuşak not çıkar (`examFlow.notedNote`): yapay zekâ birkaç anı

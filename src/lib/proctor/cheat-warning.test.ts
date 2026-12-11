@@ -27,13 +27,20 @@ describe("warningKindFor", () => {
     expect(warningKindFor("SCREEN_SHARE_WRONG_SURFACE")).toBe("WRONG_SURFACE");
   });
 
-  it("never warns live for a voice, a glance away, a phone or another person (2026-12-11)", () => {
-    for (const type of ["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED", "MULTIPLE_FACES"] as const) {
+  it("never warns live for a voice, a glance away or a phone (2026-12-11)", () => {
+    for (const type of ["VOICE_DETECTED", "GAZE_AWAY", "PHONE_DETECTED"] as const) {
       expect(warningKindFor(type), type).toBeNull();
       expect(SILENT_SIGNALS.has(type), type).toBe(true);
     }
     // A face missing for a long stretch is still a "please fix" warning.
     expect(warningKindFor("NO_FACE")).toBe("NO_FACE");
+  });
+
+  it("warns at once for another person in the picture, like leaving the tab (user, 2026-12-11)", () => {
+    expect(warningKindFor("MULTIPLE_FACES")).toBe("MULTIPLE_FACES");
+    expect(SILENT_SIGNALS.has("MULTIPLE_FACES")).toBe(false);
+    expect(warningKindFor("FOCUS_LOST")).toBe("LEFT_EXAM");
+    expect(warningKindFor("TAB_HIDDEN")).toBe("LEFT_EXAM");
   });
 
   it("keeps minor events silent", () => {

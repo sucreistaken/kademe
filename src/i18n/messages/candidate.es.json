@@ -1354,6 +1354,8 @@
     "ruleWRONG_SURFACE": "Debe compartir toda su pantalla. No se acepta compartir una ventana ni una pestaña.",
     "titleNO_FACE": "Su rostro no es visible para la cámara",
     "ruleNO_FACE": "Su rostro debe permanecer visible para la cámara durante todo el examen. Mire a la cámara.",
+    "titleMULTIPLE_FACES": "Se vio a otra persona",
+    "ruleMULTIPLE_FACES": "Debe hacer el examen solo/a. Solo usted debe estar frente a la cámara.",
     "recorded": "Este momento quedó registrado y se comunicó a su profesor.",
     "counter": "Este es el aviso número {n} de este examen",
     "clockRuns": "El reloj sigue en marcha. Tiempo restante: {time}",

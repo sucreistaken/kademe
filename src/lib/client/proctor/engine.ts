@@ -948,6 +948,8 @@ export class ProctorEngine {
       this.showBanner({ kind: "act", reason: "NO_FACE" });
       this.armLong(type, id, onset, NO_FACE_WARNING_AFTER_MS);
     }
+    // Another person in the picture is serious: a warning at once (user, 2026-12-11).
+    else if (type === "MULTIPLE_FACES") this.warnFor(type, id);
   }
 
   // --------------------------------------------------------------- evidence
