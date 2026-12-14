@@ -1,4 +1,4 @@
-import { parseTaskPrompt, type TaskLine, type TaskView } from "@/lib/exam/task-prompt";
+import { isTaskLine, parseTaskPrompt, type TaskLine, type TaskView } from "@/lib/exam/task-prompt";
 import { writingCard, writingTaskLayout } from "@/lib/exam/writing-task";
 
 /**
@@ -10,6 +10,14 @@ import { writingCard, writingTaskLayout } from "@/lib/exam/writing-task";
 export type SpeakingCard = {
   /** Small lines over the headline ("Kandidat 1: von sich erzählen"); empty for most tasks. */
   kicker: string[];
+  /** The task's topic title when the prompt names one with no instruction in it ("Sich vorstellen"), German. */
+  title: string | null;
+  /**
+   * What the screen says in the UI language over a list of topic words when nothing in German says what to do (user
+   * 2026-12-14, "is this understandable?"): "introduce" (talk about yourself), "topic" (speak about the topic), or null
+   * when the German prompt has its own instruction.
+   */
+  say: "introduce" | "topic" | null;
   /** The task sentence(s), the card's headline; empty only when the prompt and the part say no task at all. */
   headline: TaskLine[];
   /** The part's instruction as scene lines: what the prompt does not already say. */
@@ -58,7 +66,24 @@ export function listColumns(items: readonly string[]): 1 | 2 {
   return items.length >= 3 && items.every((i) => i.trim().length <= SHORT_ITEM) ? 2 : 1;
 }
 
-const lastLine =(v: TaskView | undefined): string | null => {
+const ADDRESS = /(?<!\p{L})(?:Sie|Ihr\p{L}*|du|dich|dir|dein\p{L}*|euch|euer\p{L}*)(?!\p{L})/u;
+
+/**
+ * A topic title rather than an instruction: one short phrase (up to five words, a closing full stop allowed) with no
+ * imperative, no question, no colon and no "Sie" or "du" in it: "Sich vorstellen.", "Mein Tag", "Freizeit".
+ */
+export function isTopicTitle(line: string): boolean {
+  const t = line.trim().replace(/\.$/u, "").trim();
+  if (!t || /[.?!:;…]/u.test(t) || words(t) > 5) return false;
+  return !isTaskLine(t) && !ADDRESS.test(t);
+}
+
+/** A task about the student themselves: "Sich vorstellen", "über sich sprechen", "von sich erzählen". */
+export function isIntroduction(text: string): boolean {
+  return /vorstellen|über\s+(?:sich|dich)|von\s+(?:sich|dir)\s+erzählen/iu.test(text);
+}
+
+const lastLine = (v: TaskView | undefined): string | null => {
   if (!v || v.kind === "points") return null;
   const l = v.lines[v.lines.length - 1];
   return l === undefined ? null : typeof l === "string" ? l : l.text;
@@ -125,10 +150,38 @@ export function speakingCard(prompt: string, studentPoints: string[] | undefined
 
   // writingCard moves length rules and requirements out of the task lines; a spoken task keeps them, after the list.
   if (card.rules.length > 0) after = [...after, { kind: "note", lines: card.rules.map((text) => ({ text })) }];
+  // A task said in one or two plain sentences with no imperative ("Sie halten einen Kurzvortrag ..."): the headline,
+  // before the part's instruction can take that place. A topic the instruction introduces ("das folgende Thema" over
+  // "Ein Film, den Sie gesehen haben (...)") stays under the instruction.
+  const only = more.length === 1 && more[0].kind === "text" ? more[0] : null;
+  if (headline.length === 0 && !list && only?.kind === "text" && only.lines.length <= 2 && (scene.length === 0 || /^Sie\s/u.test(only.lines[0].trim()))) {
+    headline = only.lines.map((text) => ({ text }));
+    more = [];
+  }
   // A prompt that is only a list of topics: the part's instruction says the task.
   if (headline.length === 0 && scene.length > 0) {
     headline = scene.map((text) => ({ text }));
     scene = [];
   }
-  return { kicker, headline, scene, material: card.material, more, lead, list, after };
+
+  // The prompt's own "Thema: Lesen" line is the title (the general layout lifts it out of the text); failing that, a
+  // topic title over the task ("Sich vorstellen." over "Sagen Sie etwas über sich: ...") is the card's small title.
+  let title: string | null = layout.topic ? `Thema: ${layout.topic}` : null;
+  let say: SpeakingCard["say"] = null;
+  const keywords = list !== null && list.fromPrompt && list.items.every(isKeywordLine);
+  if (!title && headline.length > 0 && !headline[0].example && isTopicTitle(headline[0].text)) {
+    if (headline.length > 1) {
+      title = headline[0].text.trim();
+      headline = headline.slice(1);
+    } else if (keywords) {
+      title = headline[0].text.trim();
+      headline = [];
+    }
+  }
+  // Topic words with nothing in German that says what to do: the screen says it in the UI language.
+  if (keywords && headline.length === 0 && more.length === 0 && !(lead && isTaskLine(lead))) {
+    const about = [title ?? "", ...kicker, lead ?? ""].join(" ");
+    say = isIntroduction(about) || /^Name\b/u.test(list!.items[0].trim()) ? "introduce" : "topic";
+  }
+  return { kicker, title, say, headline, scene, material: card.material, more, lead, list, after };
 }

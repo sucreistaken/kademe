@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isKeywordLine, listColumns, speakingCard } from "./speaking-task";
+import { isIntroduction, isKeywordLine, isTopicTitle, listColumns, speakingCard } from "./speaking-task";
 
 const PICTURE =
   "Sehen Sie das Bild an. Beschreiben Sie das Bild in einfachen Sätzen. Diese Fragen helfen Ihnen:\n\n- Wo sind die Menschen?\n- Wer ist auf dem Bild?\n- Was machen die Personen?";
@@ -100,6 +100,97 @@ describe("speakingCard", () => {
       const shown = words(speakingCard(p, undefined, null)!);
       for (const w of p.replace(/^[-•]\s*/gmu, "").split(/\s+/u).filter(Boolean)) expect(shown).toContain(w);
     }
+  });
+});
+
+describe("a topic title over topic words (user 2026-12-14, 'is this understandable?')", () => {
+  const KEYWORDS = "Name?\nAlter?\nLand?\nWohnort?\nSchule?\nSprachen?\nHobby?";
+
+  it("makes 'Sich vorstellen' the small title and asks the screen to say 'talk about yourself'", () => {
+    // The part's instruction names the topic, the prompt is only the words (the A1 card the user asked about).
+    const fromPart = speakingCard(KEYWORDS, undefined, "Sich vorstellen")!;
+    expect(fromPart.title).toBe("Sich vorstellen");
+    expect(fromPart.headline).toEqual([]);
+    expect(fromPart.say).toBe("introduce");
+    expect(fromPart.list?.items).toEqual(["Name?", "Alter?", "Land?", "Wohnort?", "Schule?", "Sprachen?", "Hobby?"]);
+
+    // The prompt names it itself, with a full stop.
+    const inPrompt = speakingCard(`Sich vorstellen.\n\n${KEYWORDS}`, undefined, "Sich vorstellen.")!;
+    expect(inPrompt.title).toBe("Sich vorstellen.");
+    expect(inPrompt.headline).toEqual([]);
+    expect(inPrompt.say).toBe("introduce");
+  });
+
+  it("asks for the generic line for any other topic", () => {
+    const card = speakingCard("Mein Tag\n\nAufstehen?\nFrühstück?\nArbeit?\nAbend?", undefined, null)!;
+    expect(card.title).toBe("Mein Tag");
+    expect(card.say).toBe("topic");
+    expect(speakingCard("Freizeit\n\nSport?\nMusik?\nFreunde?", undefined, null)!.say).toBe("topic");
+  });
+
+  it("says nothing extra when the German prompt has its own instruction", () => {
+    const card = speakingCard(`Stellen Sie sich bitte kurz vor.\n\n${KEYWORDS}`, undefined, null)!;
+    expect(card.headline).toEqual([{ text: "Stellen Sie sich bitte kurz vor." }]);
+    expect(card.title).toBeNull();
+    expect(card.say).toBeNull();
+    // A picture task's questions are not topic words.
+    expect(speakingCard(PICTURE, undefined, null)!.say).toBeNull();
+  });
+
+  it("splits a topic title off an instruction under it, and adds no line then", () => {
+    const card = speakingCard(KEYWORDS, undefined, "Sich vorstellen.\nSagen Sie etwas über sich: Wie heißen Sie? Wie alt sind Sie? …")!;
+    expect(card.title).toBe("Sich vorstellen.");
+    expect(card.headline).toEqual([{ text: "Sagen Sie etwas über sich: Wie heißen Sie? Wie alt sind Sie? …" }]);
+    expect(card.say).toBeNull();
+  });
+
+  it("keeps the prompt's 'Thema:' line as the title, and its plain task sentence as the headline", () => {
+    const card = speakingCard(
+      "Thema: UNICEF\n\nSie halten einen Kurzvortrag von ca. 5 Minuten zum Thema des Textes.",
+      undefined,
+      "Sie halten einen Kurzvortrag von ca. 5 Minuten zum Thema des Textes. Sie haben eine Vorbereitungszeit von 15 Minuten.",
+    )!;
+    expect(card.title).toBe("Thema: UNICEF");
+    expect(card.headline).toEqual([{ text: "Sie halten einen Kurzvortrag von ca. 5 Minuten zum Thema des Textes." }]);
+    expect(card.scene).toEqual(["Sie haben eine Vorbereitungszeit von 15 Minuten."]);
+    expect(card.more).toEqual([]);
+  });
+
+  it("keeps a topic the instruction introduces under the instruction", () => {
+    const card = speakingCard(
+      "Ein Film, den Sie gesehen haben (Thema und Handlung, Schauspieler, Ihre Meinung usw.)",
+      undefined,
+      "Sie sollen kurz Ihrem Partner das folgende Thema präsentieren.",
+    )!;
+    expect(card.headline).toEqual([{ text: "Sie sollen kurz Ihrem Partner das folgende Thema präsentieren." }]);
+    expect(card.more).toEqual([{ kind: "text", lines: ["Ein Film, den Sie gesehen haben (Thema und Handlung, Schauspieler, Ihre Meinung usw.)"] }]);
+  });
+});
+
+describe("isTopicTitle", () => {
+  it("takes a short phrase with no instruction in it", () => {
+    for (const t of ["Sich vorstellen", "Sich vorstellen.", "Mein Tag", "Freizeit", "Über sich sprechen"]) expect(isTopicTitle(t), t).toBe(true);
+  });
+  it("refuses instructions, questions, lead-ins and long sentences", () => {
+    for (const t of [
+      "Stellen Sie sich bitte kurz vor.",
+      "Stell dich vor.",
+      "Was machen Sie am Feierabend?",
+      "Sprechen Sie über das Bild:",
+      "Kandidat 1: von sich erzählen",
+      "Auf eine vorgegebene Situation sprachlich reagieren.",
+      "Sich vorstellen. Sagen Sie etwas.",
+    ])
+      expect(isTopicTitle(t), t).toBe(false);
+  });
+});
+
+describe("isIntroduction", () => {
+  it("knows the words of a task about the student", () => {
+    expect(isIntroduction("Sich vorstellen")).toBe(true);
+    expect(isIntroduction("Über sich sprechen")).toBe(true);
+    expect(isIntroduction("Erzähl über dich")).toBe(true);
+    expect(isIntroduction("Mein Tag")).toBe(false);
   });
 });
 
