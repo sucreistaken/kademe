@@ -14,3 +14,12 @@ export const PickNoteAbove = createContext(false);
 export function onePickNote(items: ReadonlyArray<Pick<CandidateItem, "content">>): boolean {
   return items.length > 0 && items.every((it) => it.content.kind === "CHOICE" && !it.content.multiple);
 }
+
+/**
+ * The part's own instruction already says how to pick ("Wählen Sie die richtige Antwort A, B oder C.", "Entscheiden Sie,
+ * welche Lösung (a, b oder c) richtig ist."): then "Choose one option" is not said a second time.
+ */
+export function instructionSaysPick(instruction: string | null | undefined): boolean {
+  const t = instruction ?? "";
+  return /\b(?:w[äa]hlen|kreuzen|markieren|entscheiden)\s+sie\b/iu.test(t) || /\(?\b[a-c]\s*,\s*[a-c]\s+oder\s+[a-c]\b/iu.test(t);
+}

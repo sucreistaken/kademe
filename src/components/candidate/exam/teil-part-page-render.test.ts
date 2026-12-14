@@ -850,12 +850,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(row.split("data-match-card=")[2]).toContain('data-state-mark="done"');
   });
 
-  it("shows a picked option ink with a check and turns its row blue", () => {
+  it("shows a picked option blue with a check and turns its row blue", () => {
     const its = items.map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));
     const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
     expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-statement="s1" data-state="done">/);
-    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-ink[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
+    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-done[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
     expect(count(card, "data-picked=")).toBe(1);
   });
 

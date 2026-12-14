@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { tfngChoices } from "@/lib/exam/tfng-labels";
 import type { ItemAnswer } from "@/lib/exam/types";
-import { ANSWER_CARD, slotTone } from "./exam-look";
+import { ANSWER_CARD, OPTION_ON, slotTone } from "./exam-look";
 import { radioKeys } from "./item-parts";
 import { targetViews, withMatch } from "./match-targets";
 import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
@@ -40,10 +40,10 @@ const ROW_UNDER = "grid-cols-[minmax(0,1fr)_auto]";
 const OPTS_TF = "col-span-full lg:col-span-1";
 const OPTS_SIDE = "col-span-full min-[1241px]:col-span-1";
 
-/** A plain option button (`.op`): white with a warm border, ink-filled with a check once picked. */
+/** A plain option button (`.op`): white with a warm border, the answered blue with a check once picked (OPTION_ON). */
 const OPTION = "flex min-h-[38px] min-w-0 items-center gap-2.5 rounded-[12px] border px-4 py-[5px] text-start leading-[1.35] disabled:cursor-not-allowed";
 const OPTION_FREE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
-const OPTION_PICKED = "border-ex-ink bg-ex-ink font-semibold text-white";
+const OPTION_PICKED = OPTION_ON;
 
 export function ListeningQuestion({
   item,

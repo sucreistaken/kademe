@@ -38,8 +38,11 @@ export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-e
 /** An option of a question still open (listening true/false rows): the small control itself is yellow, the row stays white. */
 export const OPTION_OPEN = "border-ex-empty-line bg-ex-empty text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] motion-safe:enabled:hover:-translate-y-px";
 
-/** The picked option: filled with ink, white text. */
-export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";
+/**
+ * The picked option: the answered blue with ink text and its check, the same look everywhere (user 2026-12-15: "bu siyah
+ * olmasın, başta ne kullandıysak burada da olsun"; it used to be filled with ink, white text).
+ */
+export const OPTION_ON = "border-ex-done-line bg-ex-done font-semibold text-ex-ink";
 
 /**
  * A heading chosen for the text on screen (UX review 2026-12-14): the answered blue with ink text and an ink check, so

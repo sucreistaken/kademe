@@ -7,9 +7,8 @@ import { useT } from "@/i18n/candidate-client";
 import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { apiSend } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
-import { onePickNote, PickNoteAbove } from "./pick-note";
+import { instructionSaysPick, onePickNote, PickNoteAbove } from "./pick-note";
 import type { CandidateItem, CandidateStimulus } from "@/lib/exam/safe";
-import { Instruction } from "./item-parts";
 import { EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
 import { ScratchPad } from "./notes/ScratchPad";
 import { sessionStore } from "./pending-answer";
@@ -901,6 +900,8 @@ export function ListeningFocusPage({
   const listed = shownBlock ? (ended ? blocks : [shownBlock]) : [];
   /** Every question on screen is a one-answer choice: "Choose one option" is said once in the header (pick-note.ts). */
   const pickOnce = onePickNote(listed.flatMap((b) => b.items));
+  // The instruction already says how to pick: no second line (the questions still leave theirs out).
+  const pickLine = pickOnce && !instructionSaysPick(instruction);
   const card = shownBlock ? (
     <PickNoteAbove.Provider value={pickOnce}>
     <div className="relative flex min-h-0 flex-[0_1_auto] flex-col">
@@ -956,12 +957,13 @@ export function ListeningFocusPage({
         {!ended ? <h2 lang={titleOf(shown).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="focus-heading">
           {titleOf(shown).text}
         </h2> : null}
+        {/* The instruction in the reading page's look (user 2026-12-15: the small grey lines were hard to read). */}
         {instruction ? (
-          <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
-            <Instruction text={instruction} />
+          <div lang="de" className="mt-1 min-w-0 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
+            {instruction}
           </div>
         ) : null}
-        {pickOnce ? (
+        {pickLine ? (
           <p className="mt-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
             {ex("pickOne")}
           </p>

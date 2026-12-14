@@ -260,7 +260,6 @@ function CardSlot({
               setOpen(false);
               onPick(targetId);
             }}
-            doneLook
           />
         </PopoverContent>
       </Popover>

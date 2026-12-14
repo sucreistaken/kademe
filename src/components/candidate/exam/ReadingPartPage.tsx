@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
-import { onePickNote, PickNoteAbove } from "./pick-note";
+import { instructionSaysPick, onePickNote, PickNoteAbove } from "./pick-note";
 import { ReadingPane } from "./ReadingPane";
 import { fillHeight } from "./split-layout";
 import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_COLUMNS_HEADINGS, READING_COLUMNS_SLIM, READING_GUTTER, textCardsClass } from "./reading-width";
@@ -394,7 +394,7 @@ export function ReadingPartPage({
             {pages.length > 1 ? `, ${t("questionPageOf", { n: pageAt + 1, total: pages.length })}` : ""}
           </p>
           {/* "Choose one option" once over the page's questions when they are all one-answer choices (pick-note.ts). */}
-          {pickOnce ? (
+          {pickOnce && !instructionSaysPick(instruction) ? (
             <p className="flex-none pb-2 ps-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
               {t("pickOne")}
             </p>

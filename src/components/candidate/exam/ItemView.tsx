@@ -248,7 +248,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center font-exam-head text-[13px] font-semibold",
                       multiple ? "rounded-[5px]" : "rounded-full",
-                      on ? "bg-ex-ink text-white" : "border border-[#bfb490] text-ex-soft",
+                      on ? "border border-ex-done-line bg-ex-done text-ex-ink" : "border border-[#bfb490] text-ex-soft",
                     )}
                   >
                     {on ? <Check className="size-3.5" strokeWidth={3} /> : String.fromCharCode(65 + i)}
