@@ -746,6 +746,8 @@ describe("a Teil listening part with several recordings", () => {
     expect(count(row, 'data-state-mark="done"')).toBe(1);
     // The a/b/c question of Text 2 is a choice row with its options open.
     expect(h).toContain('data-listen-row="choice"');
+    // The question on top, its options one under the other below it (user 2026-12-15).
+    expect(h).toMatch(/class="col-span-full flex flex-col gap-1\.5" data-role="choice-options"/);
     // No tab strip of texts: every text is on screen under its own name, with every question.
     expect(count(h, "data-end-row=")).toBe(0);
     expect(count(h, 'data-role="end-block-name"')).toBe(2);

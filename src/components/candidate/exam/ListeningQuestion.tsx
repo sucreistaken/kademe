@@ -131,13 +131,13 @@ export function ListeningQuestion({
     const options = item.content.options;
     const picked = answer.choiceIds?.[0];
     const textId = `${uid}-stem`;
-    const side = sideBySide(options.map((o) => o.text));
+    // The question on top and its options one under the other below it, never beside it (user 2026-12-15).
     return (
-      <div className={cn(ROW, ROW_SIDE, slotTone(!!picked))} data-listen-row="choice" data-state={picked ? "done" : "empty"}>
+      <div className={cn(ROW, ROW_UNDER, slotTone(!!picked))} data-listen-row="choice" data-state={picked ? "done" : "empty"}>
         {heading}
         <Stem id={textId} label={String(number)} text={item.prompt} />
         <State done={done} flagged={flagged} />
-        <div role="radiogroup" aria-labelledby={textId} className={cn(side ? "grid grid-flow-col auto-cols-fr gap-2 max-sm:grid-flow-row" : "flex flex-col gap-1.5", OPTS_SIDE)}>
+        <div role="radiogroup" aria-labelledby={textId} className="col-span-full flex flex-col gap-1.5" data-role="choice-options">
           {options.map((o, i) => (
             <Option
               key={o.id}
