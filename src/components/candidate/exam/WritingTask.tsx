@@ -34,7 +34,8 @@ import { UmlautBar, insertAt } from "./umlaut-bar";
  * behind a small "How it is assessed" disclosure.
  *
  * On the exam page (`fill`) from READING_WIDE_MIN (1000px) the page is two fixed panes like a Teil reading page: the
- * scene, the text, the task and the tickable points on the start side, scrolling on their own, and only the box (with
+ * scene, the task and the tickable points, then the text they work from (lead 2026-12-14: a long letter first hid what
+ * to write) and the folded assessment on the start side, scrolling on their own, and only the box (with
  * the umlaut keys and the word count) on the end side, filling its height (user 2026-12-14, the prototype), so the box
  * is always in view and never squeezed by the task. Narrower, and anywhere else (a group page, the tutorial), it is one column in the page's scroll:
  * scene, task, points, notes, the text (folded, one tap to open), box. A task with nothing to read beside it stays one
@@ -134,14 +135,14 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
           {ticks.length}/{items.length}
         </span>
       </div>
-      <ul role="list" className="mt-2 flex flex-col gap-2">
+      <ul role="list" className="mt-1.5 flex flex-col gap-1.5">
         {items.map((item, i) => {
           const on = ticks.includes(i);
           return (
             <li key={i}>
               <label
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-[14px] px-4 py-2.5 hover:shadow-[0_0_0_1px_var(--color-ex-ink)]",
+                  "flex cursor-pointer items-start gap-3 rounded-[14px] px-4 py-2 hover:shadow-[0_0_0_1px_var(--color-ex-ink)]",
                   on ? EX_DONE : EX_EMPTY,
                   disabled && "cursor-default hover:shadow-none",
                 )}
@@ -165,7 +166,7 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
           );
         })}
       </ul>
-      <p {...ui} className="mt-2 text-[14px] text-ex-soft">
+      <p {...ui} className="mt-1.5 text-[14px] text-ex-soft">
         {w("checklistHint")}
       </p>
     </section>
@@ -196,7 +197,7 @@ function Assessment() {
         <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" strokeWidth={2.5} />
         {t("assessTitle")}
       </summary>
-      <ul role="list" className="mt-1 list-disc ps-9 leading-[1.6] marker:text-muted">
+      <ul role="list" className="mt-1 list-disc ps-9 leading-[1.6] marker:text-ex-soft">
         {CRITERIA.WRITING.map((k) => (
           <li key={k}>{t(k)}</li>
         ))}
@@ -507,10 +508,11 @@ function WritingPanes({
             data-role="material-scroll"
             className="reading-scroll absolute inset-0 overflow-y-auto pb-12 pe-1 pt-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal"
           >
-            <div className="mx-auto flex max-w-[720px] flex-col gap-5" data-demo-task="">
+            <div className="mx-auto flex max-w-[720px] flex-col gap-4" data-demo-task="">
+              {/* What to write comes first; the text it works from follows (it can be long). */}
               {material}
-              <Source item={item} folded={false} />
               {doing}
+              <Source item={item} folded={false} />
               <Assessment />
             </div>
           </div>

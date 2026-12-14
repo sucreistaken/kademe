@@ -59,12 +59,12 @@ describe("the writing task page on a computer (two fixed panes)", () => {
   const material = html.slice(at(html, 'data-role="material-scroll"'), at(html, 'data-role="task-pane"'));
   const task = html.slice(at(html, 'data-role="task-pane"'));
 
-  it("puts the scene, the advert, the task, the four points as boxes to tick and the notes in the start pane, in that order", () => {
+  it("puts the scene, the task, the four points as boxes to tick, the notes, then the advert in the start pane, in that order", () => {
     expect(html).toContain('data-role="writing-page"');
     expect(html).toMatch(/data-role="writing-page" class="[^"]*flex-col" style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
     expect(material).toContain("overflow-y-auto");
     expect(material).not.toContain("<textarea");
-    const order = ["Sie suchen für einen Monat ein Zimmer in Zürich.", "Anzeige: Wohnungsservice Zürich", "Your task", "Schreiben Sie an den Wohnungsservice.", "Cover these 4 points", "Preise und Kosten?", "Vergessen Sie Datum und Anrede nicht", "How it is assessed"].map((s) => at(material, s));
+    const order = ["Sie suchen für einen Monat ein Zimmer in Zürich.", "Your task", "Schreiben Sie an den Wohnungsservice.", "Cover these 4 points", "Preise und Kosten?", "Vergessen Sie Datum und Anrede nicht", "Anzeige: Wohnungsservice Zürich", "How it is assessed"].map((s) => at(material, s));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(material.match(/<input type="checkbox"/g)).toHaveLength(4);
     expect(material).toContain("0/4");
