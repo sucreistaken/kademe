@@ -6,7 +6,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatCountdown } from "@/lib/timer";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { EX_DONE, EX_GO_LG, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
+import { EX_DONE, EX_EMPTY, EX_GO_LG, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
 import { litBars, SPEAKING_STEPS, speakingStepState, timeLeftFraction, type SpeakingPhase } from "./speaking-flow";
 import type { VoiceWarning } from "./voice-warning";
 
@@ -61,6 +61,36 @@ function Steps({ phase }: { phase: SpeakingPhase }) {
   );
 }
 
+/**
+ * The state of the panel in one small pill (colour rule 2026-12-14): yellow "Prepare" while thinking, the red dot (the
+ * one red on the screen) with "Recording" while recording, blue "Saved" once done. The panel itself stays white.
+ */
+function StatusPill({ phase }: { phase: SpeakingPhase }) {
+  const t = useT("exam");
+  const base = "inline-flex items-center gap-2 self-center rounded-full border px-3.5 py-1 font-exam-head text-[15px] font-semibold text-ex-ink";
+  if (phase === "THINKING")
+    return (
+      <p data-role="status-pill" data-state="prepare" className={cn(base, EX_EMPTY)}>
+        {t("speakingStepPrepare")}
+      </p>
+    );
+  if (phase === "RECORDING")
+    return (
+      <p data-role="status-pill" data-state="recording" className={cn(base, "border-ex-line bg-white")}>
+        <span aria-hidden className="size-3 rounded-full bg-danger motion-safe:animate-pulse" />
+        {t("speakingRecording")}
+      </p>
+    );
+  if (phase === "DONE")
+    return (
+      <p data-role="status-pill" data-state="saved" className={cn(base, EX_DONE)}>
+        <Check aria-hidden className="size-4" strokeWidth={3} />
+        {t("speakingStepSaved")}
+      </p>
+    );
+  return null;
+}
+
 /** The clock: what the time is for, the time left in big digits, and a slim bar that empties as it runs out. */
 export function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
   const fraction = timeLeftFraction(leftMs, totalMs);
@@ -70,7 +100,7 @@ export function Clock({ label, leftMs, totalMs }: { label: string; leftMs: numbe
       <span role="timer" aria-label={label} className="tnum font-exam-head text-[64px] [@media(max-height:760px)]:text-[44px] font-semibold leading-none text-ex-ink max-sm:text-[48px]">
         {formatCountdown(leftMs)}
       </span>
-      <span aria-hidden className="mt-1 [@media(max-height:760px)]:mt-0.5 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-white" data-role="clock-bar">
+      <span aria-hidden className="mt-1 [@media(max-height:760px)]:mt-0.5 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-ex-bg" data-role="clock-bar">
         <span className="block h-full rounded-full bg-ex-ink motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-linear" style={{ width: `${Math.round(fraction * 1000) / 10}%` }} />
       </span>
     </div>
@@ -236,8 +266,9 @@ export function SpeakingPanel({
     // Beside the task from lg, under it below (item-parts.tsx): as tall as its content, the page scrolls.
     <div
       data-speaking-phase={phase}
-      className={cn("flex flex-col gap-4 [@media(max-height:760px)]:gap-2.5 rounded-[28px] rounded-ee-none p-5 [@media(max-height:760px)]:p-3.5 font-exam-body text-ex-ink lg:flex-1", phase === "DONE" ? EX_DONE : "border border-ex-empty-line bg-ex-empty")}
+      className="flex flex-col gap-4 [@media(max-height:760px)]:gap-2.5 rounded-[28px] rounded-ee-none bg-white p-5 [@media(max-height:760px)]:p-3.5 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f] lg:flex-1"
     >
+      <StatusPill phase={phase} />
       <Steps phase={phase} />
 
       {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
@@ -247,11 +278,6 @@ export function SpeakingPanel({
         {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
         {recording ? (
           <>
-            {/* The one place red is allowed: the recording dot. */}
-            <p className="inline-flex items-center gap-2 font-exam-head text-[18px] font-semibold text-ex-ink">
-              <span aria-hidden className="size-3 rounded-full bg-danger motion-safe:animate-pulse" />
-              {t("speakingRecording")}
-            </p>
             <RecordingWave level={micLevel} />
             {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
             <VoiceNote warning={voiceWarning} />

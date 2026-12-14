@@ -424,6 +424,8 @@
     "writingPlaceholder": "Escriba su respuesta en alemán",
     "shortPlaceholder": "Su respuesta",
     "clozeKeys": "También puede elegir con las teclas 1-{max} del teclado.",
+    "tfngCue": "Elija una respuesta para cada afirmación.",
+    "gapCue": "Haga clic en un hueco y luego elija una palabra.",
     "speakingTextAlt": "Si la grabación no funciona, puede escribir su respuesta; su profesor lo verá.",
     "thinkTime": "Tiempo para pensar",
     "startNow": "Empezar ahora",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { ABOVE_FOOTER, FOOTER_SPACE_VAR, footerButtonState, footerSpace, NOTICE_SPACE_VAR, noticeSpace, type FooterAction } from "@/components/visual/footer-action";
 import { useT } from "@/i18n/candidate-client";
@@ -45,7 +45,7 @@ function ActionPill({ action, look }: { action: FooterAction & { kind: "button" 
 }
 
 /**
- * One chip per Teil of the section (prototype `.tab`): its name and "answered/total", yellow while a question of it is
+ * One chip per Teil of the section (prototype `.tab`): its name and "answered/total", a white chip whose small count is yellow while a question of it is
  * not fully answered, blue once all are; the Teil on screen has the ink edge. A click goes to the Teil's first question.
  * Below lg only the current chip keeps its name.
  */
@@ -68,14 +68,19 @@ export function TeilChips({ chips, disabled, onJump }: { chips: TeilChip[]; disa
                 data-teil-chip={c.part}
                 className={cn(
                   "inline-flex h-[34px] items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[15px] text-ex-ink hover:border-ex-ink disabled:cursor-not-allowed",
-                  done ? "border-ex-done-line bg-ex-done" : "border-ex-empty-line bg-ex-empty",
+                  "border-ex-line bg-white",
                   c.current && "border-ex-ink font-semibold shadow-[0_0_0_1px_var(--color-ex-ink)]",
                 )}
               >
                 <span lang="de" className={cn(!c.current && "hidden lg:inline")}>
                   {c.label}
                 </span>
-                <span aria-hidden className="tnum">
+                <span
+                  aria-hidden
+                  data-teil-count={done ? "done" : "open"}
+                  className={cn("tnum inline-flex items-center gap-1 rounded-full px-2 text-[13px] font-semibold", done ? "bg-ex-done" : "bg-ex-empty")}
+                >
+                  {done ? <Check className="size-3" strokeWidth={3.5} /> : null}
                   {c.answered}/{c.total}
                 </span>
               </button>

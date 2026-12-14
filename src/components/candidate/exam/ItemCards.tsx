@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import type { CandidateItem } from "@/lib/exam/safe";
@@ -11,14 +11,25 @@ import { readingMatch } from "./match-targets";
 import { currentRow, useMatchUi } from "./match-ui";
 
 /**
- * The answer-state look of the redesign (2026-12-14): an empty slot is yellow, an answered one blue, a partly filled
- * one white with the blue edge. It says answered or not, never right or wrong.
+ * The colour rule of 2026-12-14: a card is white; only its small status carries the answer state (a yellow dot while
+ * empty or partly filled, a blue check once answered). It says answered or not, never right or wrong.
  */
 export const CARD_STATE = {
-  EMPTY: "border-ex-empty-line bg-ex-empty",
-  PARTIAL: "border-ex-done-line bg-white",
-  COMPLETE: "border-ex-done-line bg-ex-done",
+  EMPTY: "border-ex-line bg-white",
+  PARTIAL: "border-ex-line bg-white",
+  COMPLETE: "border-ex-done-line bg-white",
 } as const;
+
+/** The small state mark at the start of a card's second line: a yellow dot (open) or a blue check (answered). */
+export function StateMark({ done }: { done: boolean }) {
+  return done ? (
+    <span aria-hidden data-state-mark="done" className="grid size-4 shrink-0 place-items-center rounded-full bg-ex-done-line text-ex-ink">
+      <Check className="size-3" strokeWidth={3.5} />
+    </span>
+  ) : (
+    <span aria-hidden data-state-mark="empty" className="size-3 shrink-0 rounded-full border border-ex-empty-line bg-ex-yellow" />
+  );
+}
 
 /** The small bookmark a marked question carries on its card. */
 export function MarkTag({ className }: { className?: string }) {
@@ -53,7 +64,7 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
       data-card-state={card.state}
       data-flagged={card.flagged || undefined}
       className={cn(
-        "relative flex h-12 min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink transition-shadow hover:border-ex-ink disabled:cursor-not-allowed",
+        "relative flex h-12 min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
         CARD_STATE[card.state],
         card.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
         className,
@@ -63,8 +74,11 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
         <span className="tnum truncate">{e("question", { n: card.number })}</span>
         {card.flagged ? <MarkTag className="ms-auto size-4" /> : null}
       </span>
-      <span lang={card.preview && card.state === "COMPLETE" ? "de" : undefined} className="truncate text-[14px]">
-        {second}
+      <span className="flex min-w-0 items-center gap-1.5 text-[14px]">
+        <StateMark done={card.state === "COMPLETE"} />
+        <span lang={card.preview && card.state === "COMPLETE" ? "de" : undefined} className="truncate">
+          {second}
+        </span>
       </span>
     </button>
   );
@@ -180,7 +194,7 @@ export function MatchCardRow({
               data-card-state={c.preview ? "COMPLETE" : "EMPTY"}
               data-match-card={c.rowId}
               className={cn(
-                "relative flex h-12 w-full min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink transition-shadow hover:border-ex-ink disabled:cursor-not-allowed",
+                "relative flex h-12 w-full min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
                 CARD_STATE[c.preview ? "COMPLETE" : "EMPTY"],
                 c.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
               )}
@@ -188,8 +202,11 @@ export function MatchCardRow({
               <span lang={c.label ? "de" : undefined} className="tnum truncate font-exam-body text-[15px] font-semibold">
                 {name}
               </span>
-              <span lang={c.preview ? "de" : undefined} className="truncate text-[14px]">
-                {status}
+              <span className="flex min-w-0 items-center gap-1.5 text-[14px]">
+                <StateMark done={Boolean(c.preview)} />
+                <span lang={c.preview ? "de" : undefined} className="truncate">
+                  {status}
+                </span>
               </span>
             </button>
           </li>

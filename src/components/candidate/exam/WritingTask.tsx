@@ -13,7 +13,6 @@ import { cn } from "@/lib/cn";
 import { ImageSrcContext, TaskImages } from "./ExamImage";
 import { NO_ASSIST, TASK_BACK_ANCHOR, taskBackFor } from "./item-parts";
 import { imagesAboveText, PassageBody } from "./PassageBody";
-import { EX_DONE, EX_EMPTY } from "./media-look";
 import { partInstructionShown } from "./part-instruction";
 import { READING_WIDE_MIN } from "./question-pages";
 import { fillHeight } from "./split-layout";
@@ -143,8 +142,8 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
             <li key={i}>
               <label
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-[14px] px-4 py-2 hover:shadow-[0_0_0_1px_var(--color-ex-ink)]",
-                  on ? EX_DONE : EX_EMPTY,
+                  "flex cursor-pointer items-start gap-3 rounded-[14px] border bg-white px-4 py-2 shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink",
+                  on ? "border-ex-done-line" : "border-ex-line",
                   disabled && "cursor-default hover:shadow-none",
                 )}
               >
@@ -153,7 +152,7 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
                   aria-hidden
                   className={cn(
                     "mt-[3px] grid size-5 shrink-0 place-items-center rounded-[5px] border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ex-teal",
-                    on ? "border-ex-ink bg-ex-ink text-white" : "border-ex-ink/60 bg-white",
+                    on ? "border-ex-done-line bg-ex-done-line text-ex-ink" : "border-ex-ink/60 bg-white",
                   )}
                 >
                   {on ? <Check className="size-3" strokeWidth={3.5} /> : null}

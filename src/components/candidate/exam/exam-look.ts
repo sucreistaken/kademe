@@ -33,7 +33,10 @@ export function slotTone(done: boolean): string {
 }
 
 /** An option nobody picked yet: a white pill with a warm border, ink on hover. */
-export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
+export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] motion-safe:enabled:hover:-translate-y-px";
+
+/** An option of a question still open (listening true/false rows): the small control itself is yellow, the row stays white. */
+export const OPTION_OPEN = "border-ex-empty-line bg-ex-empty text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] motion-safe:enabled:hover:-translate-y-px";
 
 /** The picked option: filled with ink, white text. */
 export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";

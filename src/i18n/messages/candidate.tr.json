@@ -424,6 +424,8 @@
     "writingPlaceholder": "Cevabınızı Almanca yazın",
     "shortPlaceholder": "Cevabınız",
     "clozeKeys": "Klavyede 1-{max} tuşlarıyla da seçebilirsiniz.",
+    "tfngCue": "Her ifade için bir cevap seçin.",
+    "gapCue": "Bir boşluğa tıklayın, sonra bir sözcük seçin.",
     "speakingTextAlt": "Kayıt yapılamıyorsa cevabınızı yazabilirsiniz; öğretmeniniz bunu görecek.",
     "thinkTime": "Düşünme süresi",
     "startNow": "Şimdi başla",

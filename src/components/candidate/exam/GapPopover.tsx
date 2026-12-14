@@ -110,7 +110,7 @@ export const GAP_WORD_USED = "border border-dashed border-[#98a2ab] bg-transpare
 /** A gap in the text: a numbered pill, yellow while empty, blue with its word, ringed while its words are open. */
 export function gapPill(filled: boolean, open: boolean): string {
   return cn(
-    "mx-0.5 inline-flex h-[1.9em] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 align-baseline font-semibold leading-none text-ex-ink transition-shadow disabled:cursor-not-allowed",
+    "mx-0.5 inline-flex h-[1.9em] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 align-baseline font-semibold leading-none text-ex-ink transition-shadow disabled:cursor-not-allowed motion-safe:enabled:hover:-translate-y-px",
     filled ? "border-ex-done-line bg-ex-done" : "border-ex-empty-line bg-ex-empty",
     open ? "shadow-[0_0_0_2px_var(--color-ex-ink)]" : "hover:shadow-[0_0_0_2px_var(--color-ex-ink)]",
   );
