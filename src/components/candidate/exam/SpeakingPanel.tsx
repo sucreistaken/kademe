@@ -30,7 +30,7 @@ export const SPEAKING_VIDEO = "aspect-[4/3] w-full rounded-[14px] bg-ink object-
 const METER_BARS = 12;
 
 /** The panel's one button: wide, but not wider than a hand's reach on a large screen. */
-const BIG_BUTTON = "h-14 [@media(max-height:760px)]:h-11 w-full max-w-[380px] self-center text-[17px]";
+const BIG_BUTTON = "h-14 w-full max-w-[380px] self-center text-[17px] [@media(max-height:760px)]:h-11";
 
 function Steps({ phase }: { phase: SpeakingPhase }) {
   const t = useT("exam");

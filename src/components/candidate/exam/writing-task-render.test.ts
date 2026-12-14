@@ -59,36 +59,34 @@ describe("the writing task page on a computer (two fixed panes)", () => {
   const material = html.slice(at(html, 'data-role="material-scroll"'), at(html, 'data-role="task-pane"'));
   const task = html.slice(at(html, 'data-role="task-pane"'));
 
-  it("puts the scene and the advert in the start pane, scrolling on its own, and nothing else", () => {
+  it("puts the scene, the advert, the task, the four points as boxes to tick and the notes in the start pane, in that order", () => {
     expect(html).toContain('data-role="writing-page"');
     expect(html).toMatch(/data-role="writing-page" class="[^"]*flex-col" style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
-    expect(material).toContain("Sie suchen für einen Monat ein Zimmer in Zürich.");
-    expect(material).toContain("Anzeige: Wohnungsservice Zürich");
     expect(material).toContain("overflow-y-auto");
     expect(material).not.toContain("<textarea");
-    expect(material).not.toContain("Preise und Kosten?");
+    const order = ["Sie suchen für einen Monat ein Zimmer in Zürich.", "Anzeige: Wohnungsservice Zürich", "Your task", "Schreiben Sie an den Wohnungsservice.", "Cover these 4 points", "Preise und Kosten?", "Vergessen Sie Datum und Anrede nicht", "How it is assessed"].map((s) => at(material, s));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(material.match(/<input type="checkbox"/g)).toHaveLength(4);
+    expect(material).toContain("0/4");
     // The text size of the top bar's A A A reaches the advert.
     expect(html).toContain("--text-passage:19px");
     // The scene is said once: not again in a part header over the task.
     expect(html.split("Sie suchen für einen Monat").length).toBe(2);
   });
 
-  it("puts the task, the four points as boxes to tick, the notes and the box in the end pane, in that order", () => {
-    const order = ["Your task", "Schreiben Sie an den Wohnungsservice.", "Cover these 4 points", "Preise und Kosten?", "Vergessen Sie Datum und Anrede nicht", "<textarea"].map((s) => at(task, s));
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(task.match(/<input type="checkbox"/g)).toHaveLength(4);
-    expect(task).toContain("0/4");
+  it("puts only the box in the end pane, filling its height, with the keys and the count under it", () => {
+    expect(task).not.toContain("Cover these 4 points");
+    expect(task).not.toContain("Your task");
     // The box takes the room left in the pane and is never resized by hand there.
     expect(task).toMatch(/<textarea[^>]*class="[^"]*min-h-0 flex-1 resize-none"/);
     expect(task).not.toMatch(/<textarea[^>]*rows=/);
-    // On a short window the box docks at the pane's foot at its smallest height and the points scroll above it.
-    expect(task).toMatch(/<div class="sticky bottom-0 [^"]*min-h-\[13\.5rem\] flex-1[^"]*" data-role="answer-dock">[^]*<textarea/);
+    expect(task).toMatch(/data-role="answer-dock">[^]*<textarea[^]*data-demo="writing-tools"/);
     // The part's name and the heading stay put over both panes.
     expect(html.indexOf("Schreiben 1")).toBeLessThan(html.indexOf('data-role="material-scroll"'));
     expect(html.indexOf("HEADING")).toBeLessThan(html.indexOf('data-role="material-scroll"'));
   });
 
-  it("folds the assessment criteria into one line and keeps the count beside the box", () => {
+  it("folds the assessment criteria into one line and keeps the count under the box", () => {
     expect(material).toMatch(/<details[^>]*data-role="assessment">/);
     expect(html).not.toMatch(/<details[^>]*open/);
     expect(plain(task)).toContain("0 words");

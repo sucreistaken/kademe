@@ -76,8 +76,8 @@ export function SectionIntro({
   const [watching, setWatching] = useState(false);
   useTutorialSuppression(watching);
   return (
-    <div className="mx-auto grid w-full max-w-[1180px] gap-x-10 gap-y-6 px-7 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]">
-      <div className="min-w-0 lg:pt-4">
+    <div className="mx-auto grid w-full max-w-[1180px] gap-x-10 gap-y-6 px-7 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] [@media(max-height:760px)]:gap-y-3 [@media(max-height:760px)]:py-4">
+      <div className="min-w-0 lg:pt-4 [@media(max-height:760px)]:lg:pt-0">
         {sections.some((x) => x.position === cur.position - 1 && x.skipped) ? (
           <p role="status" className="mb-4 rounded-[12px] border border-ex-empty-line bg-ex-empty px-4 py-3 text-[15px] leading-[1.5] text-ex-ink">
             {f("skippedNote")}
@@ -90,7 +90,7 @@ export function SectionIntro({
         ) : null}
         <SectionCheer sections={sections} current={cur.section} position={cur.position} />
       </div>
-      <div className="min-w-0 rounded-[18px] bg-white p-6 shadow-[0_1px_3px_#1d23291f] sm:p-8">
+      <div className="min-w-0 rounded-[18px] bg-white p-6 shadow-[0_1px_3px_#1d23291f] sm:p-8 [@media(max-height:760px)]:p-5 [@media(max-height:760px)]:sm:p-5">
       <div className="tnum text-[14px] font-semibold uppercase tracking-[0.04em] text-ex-soft">
         {t("sectionOf", { n: cur.position, total: cur.total })}
         {teil?.sittings === 2 ? ` · ${te("sittingOf", { n: currentSitting({ teil }, cur.section), total: 2 })}` : null}
@@ -121,21 +121,21 @@ export function SectionIntro({
                   : te("ruleReading");
         return (
           <>
-            <h1 ref={headingRef} tabIndex={-1} className="mt-1 font-exam-head text-[30px] leading-[1.2] font-semibold text-ex-ink outline-none">
+            <h1 ref={headingRef} tabIndex={-1} className="mt-1 font-exam-head text-[30px] [@media(max-height:760px)]:text-[26px] leading-[1.2] font-semibold text-ex-ink outline-none">
               {sec(cur.section)}
             </h1>
-            <div className="tnum mt-3 flex flex-wrap gap-2">
-              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
+            <div className="tnum mt-3 [@media(max-height:760px)]:mt-2 flex flex-wrap gap-2">
+              <span className="inline-flex h-9 [@media(max-height:760px)]:h-8 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
                 <Clock aria-hidden className="size-4 text-ex-soft" strokeWidth={2.25} />
                 {t("minutes", { n: s.minutes })}
               </span>
-              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
+              <span className="inline-flex h-9 [@media(max-height:760px)]:h-8 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
                 <ListChecks aria-hidden className="size-4 text-ex-soft" strokeWidth={2.25} />
                 {count}
               </span>
             </div>
             {teil && s.parts?.length ? (
-              <div className="mt-4">
+              <div className="mt-4 [@media(max-height:760px)]:mt-2.5">
                 <h2 className="sr-only">{te("partsTitle")}</h2>
                 <ol lang="de" className="flex flex-wrap gap-2" data-role="teil-parts">
                   {s.parts.map((p) => {
@@ -164,7 +164,7 @@ export function SectionIntro({
                 ) : null}
               </div>
             ) : null}
-            <ul className="mt-4 flex flex-col gap-2 text-[17px] leading-[1.5] text-ex-ink">
+            <ul className="mt-4 [@media(max-height:760px)]:mt-3 flex flex-col gap-2 [@media(max-height:760px)]:gap-1 text-[17px] [@media(max-height:760px)]:text-[15px] leading-[1.5] [@media(max-height:760px)]:leading-[1.4] text-ex-ink">
               {[
                 teilRule ??
                 (s.textOnly
@@ -184,7 +184,7 @@ export function SectionIntro({
                 t("ruleClock"),
               ].map((rule) => (
                 <li key={rule} className="flex items-start gap-3">
-                  <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-ex-yellow" />
+                  <span aria-hidden className="mt-[9px] [@media(max-height:760px)]:mt-[7px] size-2 shrink-0 rounded-full bg-ex-yellow" />
                   {rule}
                 </li>
               ))}
@@ -193,7 +193,7 @@ export function SectionIntro({
         );
       })()}
       {/* The get-ready row (practice question, how-it-works video, skip) as the yellow card; Warmup.tsx's own cream row is overridden here. */}
-      <div className="[&>*]:rounded-[14px]! [&>*]:border! [&>*]:border-ex-empty-line! [&>*]:bg-ex-empty!">
+      <div className="[@media(max-height:760px)]:[&>*]:mt-2.5! [&>*]:rounded-[14px]! [&>*]:border! [&>*]:border-ex-empty-line! [&>*]:bg-ex-empty!">
         <WarmupOffer
           state={warmHere}
           onTry={() => warmDo({ type: "try" })}
@@ -207,7 +207,7 @@ export function SectionIntro({
         type="button"
         disabled={busy}
         onClick={onStart}
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-ex-yellow px-8 font-exam-head text-[17px] font-semibold text-ex-ink transition-colors hover:bg-[#ffe04f] disabled:cursor-not-allowed disabled:bg-[#e6e2d8] disabled:text-[#59626a] sm:w-auto"
+        className="mt-6 [@media(max-height:760px)]:mt-3 inline-flex h-12 [@media(max-height:760px)]:h-11 w-full items-center justify-center rounded-full bg-ex-yellow px-8 font-exam-head text-[17px] font-semibold text-ex-ink transition-colors hover:bg-[#ffe04f] disabled:cursor-not-allowed disabled:bg-[#e6e2d8] disabled:text-[#59626a] sm:w-auto"
       >
         {busy ? t("saving") : t("startSection")}
       </button>

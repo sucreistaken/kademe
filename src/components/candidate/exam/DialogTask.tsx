@@ -529,7 +529,7 @@ export function DialogPanel({
       </p>
 
       {/* Who has the word now and what to do: one strip, at most one filled button. */}
-      <div className="flex flex-none flex-col gap-2.5 border-t border-ex-empty-line bg-ex-empty px-5 py-4" data-role="dialog-strip">
+      <div className="flex flex-none flex-col gap-2.5 border-t border-ex-empty-line bg-ex-empty px-5 py-4 [@media(max-height:760px)]:py-3" data-role="dialog-strip">
         {strip}
         {doNow ? (
           <p className="rounded-[12px] bg-white px-3 py-1.5 text-[15px] font-semibold leading-[1.4] text-ex-ink" data-role="dialog-now">

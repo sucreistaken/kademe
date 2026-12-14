@@ -32,8 +32,8 @@ const HINT_KEY = {
 } as const;
 
 /** The offer on the intro: "Try" is secondary and "Skip" a text button, so "Start the section" stays the only primary. */
-const trySecondary = cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-11 px-5");
-const skipText = cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-11 px-4 text-ink");
+const trySecondary = cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-11 [@media(max-height:760px)]:h-9 px-5 [@media(max-height:760px)]:px-3.5 [@media(max-height:760px)]:text-[14px]");
+const skipText = cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-11 [@media(max-height:760px)]:h-9 px-4 [@media(max-height:760px)]:px-2.5 text-ink [@media(max-height:760px)]:text-[14px]");
 const solid = cn(buttonVariants({ variant: "primary", size: "lg" }), "h-11 px-5");
 
 /**
@@ -55,13 +55,13 @@ export function WarmupOffer({
   videoLead?: string;
 }) {
   const t = useT("examFlow");
-  const row = "mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-cream px-5 py-3";
-  const line = "min-w-0 flex-1 basis-64 text-[15px] font-medium leading-[1.5] text-ink";
+  const row = "mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-cream px-5 py-3 [@media(max-height:760px)]:gap-y-1.5 [@media(max-height:760px)]:px-3.5 [@media(max-height:760px)]:py-2";
+  const line = "min-w-0 flex-1 basis-64 text-[15px] [@media(max-height:760px)]:basis-40 [@media(max-height:760px)]:text-[13.5px] font-medium leading-[1.5] [@media(max-height:760px)]:leading-[1.35] text-ink";
   if (state.phase === "offer") {
     return (
       <div className={row}>
         <p className={line}>{t("warmOffer")}</p>
-        <div className="flex gap-3">
+        <div className="flex gap-3 [@media(max-height:760px)]:gap-1.5">
           {video}
           <button type="button" onClick={onTry} className={trySecondary}>
             {t("warmTry")}

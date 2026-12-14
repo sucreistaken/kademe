@@ -47,7 +47,7 @@ export function SectionRows({
           <li
             key={s.section}
             aria-current={isCurrent ? "step" : undefined}
-            className="flex items-center gap-4 border-b border-ex-line py-3 text-[18px] leading-[1.3] text-ex-ink last:border-b-0"
+            className="flex items-center gap-4 border-b border-ex-line py-3 [@media(max-height:760px)]:py-2 text-[18px] [@media(max-height:760px)]:text-[17px] leading-[1.3] text-ex-ink last:border-b-0"
           >
             <span
               aria-hidden
@@ -94,14 +94,14 @@ export function SectionCheer({
   const line = kind === "start" ? t("startFirst", { section: sec(current) }) : kind === "first" ? t("cheerFirst") : kind === "more" ? t("cheerMore") : null;
   return (
     <div className="flex flex-col">
-      {pose === "wave" ? <Mascot pose="wave" size="small" className="mb-4 w-16" /> : pose ? <Mascot pose={pose} size="small" className="mb-4" /> : null}
-      <p className="font-exam-head text-[34px] leading-[1.15] font-semibold tracking-[-0.01em] text-ex-ink">
+      {pose === "wave" ? <Mascot pose="wave" size="small" className="mb-4 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:w-12" /> : pose ? <Mascot pose={pose} size="small" className="mb-4 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:w-16" /> : null}
+      <p className="font-exam-head text-[34px] [@media(max-height:760px)]:text-[28px] leading-[1.15] font-semibold tracking-[-0.01em] text-ex-ink">
         {done === 0 ? f("introWelcome") : f("introSaved")}
       </p>
-      <p className="tnum mt-3 text-[18px] leading-[1.5] text-ex-soft">
+      <p className="tnum mt-3 [@media(max-height:760px)]:mt-2 text-[18px] [@media(max-height:760px)]:text-[16px] leading-[1.5] [@media(max-height:760px)]:leading-[1.4] text-ex-soft">
         {done === 0 ? f("introSummary", { sections: sections.length, minutes: total }) : `${line} ${t("cheerProgress", { done, total: sections.length })}`}
       </p>
-      <div className="mt-6">
+      <div className="mt-6 [@media(max-height:760px)]:mt-3">
         <SectionRows sections={sections} current={current} />
       </div>
     </div>
