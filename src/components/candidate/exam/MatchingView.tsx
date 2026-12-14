@@ -145,7 +145,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
           <h3 id={`${uid}-for`} className="font-exam-head text-[1.15em] font-semibold text-ex-ink">
             {ti("cardRowsTitle", { label: rowText(cardNow) })}
           </h3>
-          <ol role="group" aria-labelledby={`${uid}-for`} dir="ltr" className="mt-2.5 flex flex-col gap-2">
+          <ol role="group" aria-labelledby={`${uid}-for`} dir="ltr" data-card-list="" className="mt-2.5 flex flex-col gap-2">
             {views.map((v) => {
               const holders = rows.filter((l) => l.id !== cardNow && matches[l.id] === v.id).map((l) => l.id);
               const on = matches[cardNow] === v.id;

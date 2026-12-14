@@ -13,6 +13,7 @@ import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
 import { adTitle, printedLetter, readingMatch, withMatch } from "./match-targets";
 import type { PassageMatch } from "./PassageBody";
 import { StimulusImages } from "./StimulusImages";
+import { ADS_GRID_COLUMNS } from "./reading-width";
 
 /**
  * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). On the
@@ -191,7 +192,7 @@ export function AdsMatch({
             <div
               role="group"
               aria-label={ti("matchTargets")}
-              className="grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[46rem]:grid-cols-3"
+              className={ADS_GRID_COLUMNS}
               style={{ fontSize: "calc(var(--text-passage) * 0.82)" }}
               data-role="ad-grid"
             >

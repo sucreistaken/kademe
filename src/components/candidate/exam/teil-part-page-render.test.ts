@@ -134,8 +134,10 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toContain(`class="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list"`);
     expect(html).toContain('data-role="list-scroll-hint"');
     // Text on the start side, questions on the end side, about half each (2026-12-14 prototype), the bars' width.
-    expect(html).toContain("grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]");
-    expect(html).toMatch(/<header[^>]*data-exam-top-bar=""[\s\S]*?max-w-\[1280px\]/);
+    expect(html).toContain("grid-cols-[minmax(0,55fr)_minmax(0,45fr)]");
+    // The page has no content max-width: it fills the window between 24px gutters (32px from 1600px).
+    expect(html).not.toContain("max-w-[1280px]");
+    expect(html).toContain("gap-x-6 px-6 min-[1600px]:px-8");
     expect(html).not.toContain('data-role="split-row"');
     expect(html).not.toContain(READING_SPLIT);
     // There is more of the text: said plainly at its foot (it fades once the end is in view).
@@ -366,7 +368,7 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
   });
 
   it("has the prototype's look: three advert columns from about 1280px, 'fits nobody' a white pill, the current number ink-ringed", () => {
-    expect(html).toMatch(/class="grid grid-cols-1 gap-3 @min-\[30rem\]:grid-cols-2 @min-\[46rem\]:grid-cols-3" style="font-size:calc\(var\(--text-passage\) \* 0.82\)" data-role="ad-grid"/);
+    expect(html).toMatch(/class="grid grid-cols-1 gap-3 @min-\[30rem\]:grid-cols-2 @min-\[46rem\]:grid-cols-3 min-\[1500px\]:@min-\[46rem\]:grid-cols-4" style="font-size:calc\(var\(--text-passage\) \* 0.82\)" data-role="ad-grid"/);
     const none = html.split("data-ad-choice=")[1]?.split(">")[0] ?? "";
     expect(none).toContain("border-[#bfb490] bg-white");
     expect(html).toMatch(/aria-current="step"[^>]*data-situation="l2" class="[^"]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\]/);

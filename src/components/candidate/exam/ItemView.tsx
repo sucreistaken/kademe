@@ -289,7 +289,7 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   return (
     <div>
       {noPrompt ? null : <Prompt text={item.prompt} mode="whole" />}
-      <ol className={cn("flex flex-col gap-2.5", noPrompt ? "mt-1" : "mt-4")}>
+      <ol data-tfng-list="" className={cn("flex flex-col gap-2.5", noPrompt ? "mt-1" : "mt-4")}>
         {item.content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;

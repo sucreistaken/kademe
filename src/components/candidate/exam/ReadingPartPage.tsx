@@ -10,7 +10,8 @@ import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
 import { ReadingPane } from "./ReadingPane";
-import { WIDE, fillHeight } from "./split-layout";
+import { fillHeight } from "./split-layout";
+import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_GUTTER, textCardsClass } from "./reading-width";
 import {
   numbersText,
   pageIndexOf,
@@ -302,16 +303,15 @@ export function ReadingPartPage({
 
       {adsMatch && shownBlock?.stimulus ? (
         // Situations to adverts (lead review 2026-12-14): the situation and its numbers beside a grid of advert cards.
-        <div ref={middleRef} className={cn("mx-auto flex min-h-0 w-full flex-1", WIDE, stacked ? "px-4" : "px-7")}>
+        <div ref={middleRef} className={cn("flex min-h-0 w-full flex-1", stacked ? "px-4" : READING_GUTTER)}>
           <AdsMatch match={adsMatch} stimulus={shownBlock.stimulus} textSize={textSize} stacked={stacked} />
         </div>
       ) : (
       <div
         ref={middleRef}
         className={cn(
-          "mx-auto grid min-h-0 w-full flex-1",
-          WIDE,
-          stacked ? "grid-cols-1 gap-y-3 px-4" : "grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] gap-x-6 px-7",
+          "grid min-h-0 w-full flex-1",
+          stacked ? "grid-cols-1 gap-y-3 px-4" : cn(READING_COLUMNS, "gap-x-6", READING_GUTTER),
         )}
         style={gridStyle}
       >
@@ -329,7 +329,7 @@ export function ReadingPartPage({
               className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal"
             >
               {shownBlock?.stimulus ? (
-                <div key={shownBlock.key} className="motion-safe:animate-[reading-text-in_.45s_ease]">
+                <div key={shownBlock.key} className={cn("motion-safe:animate-[reading-text-in_.45s_ease]", textCardsClass(1))}>
                   <ReadingPane
                     title={shownBlock.stimulus.title}
                     text={shownBlock.stimulus.text}
@@ -381,7 +381,7 @@ export function ReadingPartPage({
           </p>
           <div className="relative min-h-0 flex-1">
             <div ref={listRef} className="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list">
-              <div className="relative flex flex-col gap-4 p-[3px]" style={scale !== 1 ? { zoom: scale } : undefined}>
+              <div className={cn("relative flex flex-col gap-4 p-[3px]", QUESTION_LIST_COLUMNS)} style={scale !== 1 ? { zoom: scale } : undefined}>
                 {order.map((g) => {
                   const on = onPage.has(g.sequence);
                   const at = page.indexOf(g.sequence);
@@ -494,8 +494,8 @@ function InstructionStrip({ label, instruction }: { label: string | null; instru
       <div
         ref={boxRef}
         className={cn(
-          "mx-auto flex items-start gap-3 px-7 py-2.5",
-          WIDE,
+          "flex items-start gap-3 py-2.5",
+          READING_GUTTER,
           open && "absolute inset-x-0 top-0 z-30 rounded-b-[18px] bg-ex-bg pb-4 shadow-[0_14px_34px_#1d232938]",
         )}
         data-role="part-header"
