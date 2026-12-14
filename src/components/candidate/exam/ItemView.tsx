@@ -362,7 +362,7 @@ export function poolPlacement(pool: string[], gapIds: string[], gaps: Record<str
 /**
  * A word bank (Sprachbausteine with a list of words, 2026-12-14 look): the German text as one white letter card with
  * numbered gaps, yellow while empty and blue with their word. A click on a gap opens the whole list of words in a small
- * dark panel right under it (GapPopover); nothing is dragged. A word another gap holds is dashed and says which gap; a
+ * white panel floating over the text under it (GapPopover); nothing is dragged. A word another gap holds is dashed and says which gap; a
  * pick moves it here (every word is used once), and clicking the gap's own word takes it back. A pick opens the next
  * empty gap; clicking the open gap, Escape or a click elsewhere closes the panel.
  */
@@ -488,7 +488,7 @@ function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
         </p>
         {open ? (
           <GapPopover card={card} gap={`[data-gap-slot="${open}"]`} id={panelId}>
-            <h3 {...ui} id={headingId} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc]">
+            <h3 {...ui} id={headingId} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-ex-soft">
               {gapLabel(open)}
             </h3>
             <div role="group" aria-labelledby={headingId} lang="de" className="flex flex-wrap gap-2" data-role="word-pool">

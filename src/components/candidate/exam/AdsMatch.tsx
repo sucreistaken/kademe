@@ -7,7 +7,13 @@ import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
+import { CARD_SHADOW, CUE, OPTION_IDLE, OPTION_USED, slotTone } from "./exam-look";
+
+/**
+ * The chosen advert (and a chosen "fits nobody"): the answered tint with an accent rim and a check, Kademe's look for a
+ * pick (lead 2026-12-14: no new dark surfaces), never a whole card in ink.
+ */
+const PICKED = "border-ex-done-line bg-ex-done text-ex-ink shadow-[0_0_0_1px_var(--color-ex-done-line)]";
 import { LetterDisc } from "./MatchPicker";
 import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
 import { adTitle, readingMatch, withMatch } from "./match-targets";
@@ -99,7 +105,7 @@ export function AdsMatch({
         <div className={cn("rounded-[28px_28px_28px_0] border px-6 pb-5 pt-4", slotTone(!!chosen))} data-role="situation-card" data-row={now}>
           <div className="flex items-center justify-between gap-3 text-[15px]">
             <span className="tnum font-exam-head font-semibold text-ex-ink">{s("situationOf", { n: at + 1, total: rows.length })}</span>
-            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-[#07505f]" : "text-[#5c4800]")}>
+            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-ex-teal" : "text-ex-soft")}>
               {chosen ? (
                 <>
                   <Check aria-hidden className="size-4" strokeWidth={3} />
@@ -122,7 +128,7 @@ export function AdsMatch({
               data-ad-choice={none.id}
               className={cn(
                 "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] disabled:cursor-not-allowed",
-                matches[now] === none.id ? OPTION_ON : OPTION_IDLE,
+                matches[now] === none.id ? cn(PICKED, "font-semibold") : OPTION_IDLE,
               )}
             >
               <span lang="de" className="min-w-0 flex-1">
@@ -171,7 +177,7 @@ export function AdsMatch({
                     {p.lines.join("\n")}
                   </p>
                 ) : p.kind === "example" ? (
-                  <div key={`e${i}`} className="rounded-[16px] border border-dashed border-[#8c815f] px-5 py-3 text-[0.94em] text-ex-soft" data-role="passage-example">
+                  <div key={`e${i}`} className="rounded-[16px] border border-dashed border-line-strong px-5 py-3 text-[0.94em] text-ex-soft" data-role="passage-example">
                     <span className="me-2 rounded-full bg-ex-line px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
                     {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
                     <span className="whitespace-pre-line">{p.block.lines.join("\n")}</span>
@@ -196,7 +202,7 @@ export function AdsMatch({
                 if (!p.target) {
                   // An advert no situation can take (the worked example's): shown, not pickable.
                   return (
-                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-[#c9bf9c] bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
+                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-ex-line bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
                       {body}
                     </div>
                   );
@@ -214,11 +220,11 @@ export function AdsMatch({
                     data-role="ad-card"
                     className={cn(
                       "relative flex flex-col items-stretch rounded-[16px] border px-[18px] py-[13px] text-start transition-colors disabled:cursor-not-allowed",
-                      on ? cn(OPTION_ON, "font-normal") : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
+                      on ? PICKED : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
                     )}
                   >
                     {body}
-                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4" strokeWidth={3} /> : null}
+                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4 text-ex-teal" strokeWidth={3} /> : null}
                     {held.length && !on ? (
                       <small lang={uiLocale} className="mt-2 block text-[14px] font-semibold">
                         {ti("adChosenFor", { n: held.join(", ") })}

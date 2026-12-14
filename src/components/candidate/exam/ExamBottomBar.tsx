@@ -9,10 +9,10 @@ import { cn } from "@/lib/cn";
 import type { TeilChip } from "./exam-shell";
 
 /** The prototype's `.go` (yellow, ink text) and `.sec` (outlined ink) pills. */
-const GO = "bg-ex-yellow text-ex-ink hover:bg-[#ffe04f]";
+const GO = "bg-ex-yellow text-ex-ink hover:bg-ex-yellow/90";
 const SEC = "border-[1.5px] border-ex-ink bg-white text-ex-ink hover:bg-ex-bg";
 const PILL =
-  "inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-5 font-exam-head text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-default disabled:border-transparent disabled:bg-[#e6e2d8] disabled:text-[#59626a]";
+  "inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-5 font-exam-head text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-default disabled:border-transparent disabled:bg-disabled disabled:text-muted";
 
 function ActionPill({ action, look }: { action: FooterAction & { kind: "button" }; look: "go" | "sec" }) {
   const state = footerButtonState(action);
@@ -167,7 +167,7 @@ export function ExamBottomBar({
             <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 px-4 pb-3 sm:px-7 [&>*]:pointer-events-auto">{notice}</div>
           </div>
         ) : null}
-        <div className="flex h-16 items-center gap-3 border-t border-[#e4e0d6] bg-white px-4 text-[16px] text-ex-ink sm:gap-4 sm:px-7">
+        <div className="flex h-16 items-center gap-3 border-t border-ex-line bg-white px-4 text-[16px] text-ex-ink sm:gap-4 sm:px-7">
           {back ? (
             <button type="button" disabled={back.disabled} onClick={back.onClick} className={cn(PILL, SEC, "px-4")}>
               <ChevronLeft className="size-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden />

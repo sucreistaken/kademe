@@ -290,6 +290,82 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
   });
 });
 
+describe("a Teil reading part of one matching question: the card row has a card per row (lead review 2026-12-14)", () => {
+  const MATCH: ItemContent = {
+    kind: "MATCHING",
+    left: [
+      { id: "l1", text: "Text 1" },
+      { id: "l2", text: "Text 2" },
+    ],
+    right: [
+      { id: "a", text: "A: Neue Buslinie zum Bahnhof" },
+      { id: "b", text: "B: Bibliothek länger geöffnet" },
+      { id: "c", text: "C: Konzert im Stadtpark" },
+    ],
+  };
+  const body = "Text 1\nDie Linie 7 fährt ab Mai bis zum Bahnhof.\n\nText 2\nDie Bibliothek öffnet donnerstags bis 20 Uhr.";
+  const one = item(1, "READING", { content: MATCH, prompt: "Welche Überschrift passt?", stimulus: stimulus("t1", "READING", "Kurzmeldungen", body), teil: tag("S1", "L1", "Lesen Sie die Texte.") });
+  const items = [one];
+  const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
+
+  it("shows Text 1 and Text 2 as cards, the first empty one current, with Mark beside them", () => {
+    const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "data-match-card=")).toBe(2);
+    expect(row).toMatch(/aria-current="step"[^>]*data-card-state="EMPTY" data-match-card="l1"/);
+    expect(row).toContain(">Text 2<");
+    expect(count(html, 'id="flag-item"')).toBe(1);
+    // No page title row, no question header, no hint line under a part of one question.
+    expect(html).not.toContain('data-role="question-page-hint"');
+    expect(html).not.toContain("0/2");
+  });
+});
+
+describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead review 2026-12-14)", () => {
+  const MATCH: ItemContent = {
+    kind: "MATCHING",
+    left: [
+      { id: "l1", text: "Juan kann nur am Abend einen Kurs besuchen." },
+      { id: "l2", text: "Giovanna sucht Hörbücher." },
+    ],
+    right: [
+      { id: "ra", text: "Anzeige A" },
+      { id: "rb", text: "Anzeige B" },
+      { id: "r0", text: "Keine Anzeige passt" },
+    ],
+  };
+  const body = "Anzeige A\nSprachkurse am Abend\nDienstags ab 18 Uhr.\n\nAnzeige B\nHörbücher für Lernende\nLeichte Romane zum Hören.";
+  const one = item(1, "READING", { content: MATCH, prompt: "Welche Anzeige passt?", stimulus: stimulus("t2", "READING", "Anzeigen", body), teil: tag("S2", "L2", "Lesen Sie die Situationen und die Anzeigen.") });
+  const right = one.content.kind === "MATCHING" ? one.content.right : [];
+  const aId = right.find((r) => r.text === "Anzeige A")!.id;
+  const items = [{ ...one, answer: { matches: { l1: aId } } }];
+  const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
+
+  it("shows the first empty situation big, with 'fits nobody' and a button per situation", () => {
+    const card = html.split('data-role="situation-card"')[1]?.split("<h3")[0] ?? "";
+    expect(card).toContain("Situation 2/2");
+    expect(card).toContain("Giovanna sucht Hörbücher.");
+    expect(card).toContain("Keine Anzeige passt");
+    expect(count(html, "data-situation=")).toBe(2);
+    expect(html).toMatch(/aria-current="step"[^>]*data-situation="l2"/);
+  });
+
+  it("draws the adverts as clickable cards, the one situation 1 holds saying so", () => {
+    expect(count(html, 'data-role="ad-card"')).toBe(2);
+    expect(html).toContain("Sprachkurse am Abend");
+    expect(html).toContain("Chosen for no. 1");
+    // No reading pane, no row list.
+    expect(html).not.toContain('data-role="question-pane"');
+    expect(html).not.toContain("data-match-row=");
+  });
+
+  it("has a card per situation in the top bar, the answered one naming its advert", () => {
+    const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "data-match-card=")).toBe(2);
+    expect(row).toContain("A: Sprachkurse am Abend");
+    expect(row).toContain("Situation 2");
+  });
+});
+
 describe("a Teil listening part with several recordings", () => {
   const instr = "Sie hören fünf kurze Texte. Richtig oder falsch?";
   const items = [

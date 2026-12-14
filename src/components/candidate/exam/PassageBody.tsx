@@ -82,7 +82,7 @@ function AdCard({
       className={cn(
         "min-w-0 break-words",
         examLook
-          ? cn("overflow-hidden rounded-[16px] border bg-white p-5 text-ex-ink", chosenFor ? "border-dashed border-[#8c815f]" : "border-[#bfb490]")
+          ? cn("overflow-hidden rounded-[16px] border bg-white p-5 text-ex-ink", chosenFor ? "border-dashed border-line-strong" : "border-ex-empty-line")
           : cn("rounded-[22px] border-2 p-5 text-ink", tone.card),
       )}
       data-role="passage-card"

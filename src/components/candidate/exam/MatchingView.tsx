@@ -194,7 +194,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 onClick={() => place(v.id)}
                 className={cn(
                   "flex items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[16px] leading-[1.45]",
-                  used ? "border-dashed border-[#8c815f] bg-transparent text-ink-3" : "border-[#bfb490] bg-white text-ex-ink",
+                  used ? "border-dashed border-line-strong bg-transparent text-ink-3" : "border-ex-empty-line bg-white text-ex-ink",
                   ui.openRow && !disabled && "cursor-pointer hover:border-ex-ink",
                 )}
               >

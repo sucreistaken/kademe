@@ -18,13 +18,13 @@ export function slotTone(done: boolean): string {
 }
 
 /** An option nobody picked yet: a white pill with a warm border, ink on hover. */
-export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
+export const OPTION_IDLE = "border-ex-empty-line bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
 
 /** The picked option: filled with ink, white text. */
 export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";
 
 /** An option another slot holds (a heading used for another text): dashed and dimmed, still pickable. */
-export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-ex-soft hover:border-ex-ink";
+export const OPTION_USED = "border-dashed border-line-strong bg-transparent text-ex-soft hover:border-ex-ink";
 
 /** The ring of the slot that is open or current. */
 export const CURRENT_RING = "shadow-[0_0_0_2px_var(--color-ex-ink)]";
