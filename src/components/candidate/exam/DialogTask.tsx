@@ -14,6 +14,8 @@ import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { CHUNK_MS, ChunkedUploader, pickChunkedRecorderMime } from "@/lib/client/recorder";
 import type { CandidateDialog, CandidateItem } from "@/lib/exam/safe";
 import { DIALOG_EARLIEST_STOP_MS } from "@/lib/exam/teil/dialog";
+import { redemittelFor } from "@/lib/exam/teil/redemittel";
+import { PAPER } from "./exam-look";
 import { coverPointsFor } from "@/lib/exam/task-prompt";
 import type { DialogTurnAnswer, ItemAnswer } from "@/lib/exam/types";
 import { formatCountdown } from "@/lib/timer";
@@ -640,6 +642,34 @@ function DialogPoints({ points, ui }: { points: string[]; ui: UiText }) {
   );
 }
 
+/**
+ * "Redemittel" (B1 and B2 dialogue parts): phrases to build sentences from, a help to look at while preparing and while
+ * talking. German in every interface language, plain text lines (not clickable); a long list scrolls inside the card.
+ */
+function DialogRedemittel({ level, part }: { level: string | undefined; part: string | undefined }) {
+  const groups = redemittelFor(level, part);
+  if (!groups) return null;
+  return (
+    <section lang="de" className={cn(PAPER, "mt-5 px-4 py-3")} data-role="dialog-redemittel">
+      <h3 className="font-exam-head text-[17px] font-semibold text-ex-ink">Redemittel</h3>
+      <div tabIndex={0} aria-label="Redemittel" className="mt-2 max-h-[28vh] overflow-y-auto sm:columns-2 sm:gap-6">
+        {groups.map((g) => (
+          <div key={g.label} className="mb-2.5 break-inside-avoid">
+            <p className="text-[13px] font-semibold text-ex-soft">{g.label}</p>
+            <ul role="list" className="mt-0.5 space-y-0.5">
+              {g.phrases.map((p) => (
+                <li key={p} className="text-[15px] leading-[1.4] text-ex-ink">
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** The times and what is looked at, folded behind one line: useful once, noise during the conversation. */
 function DialogExpectations({ thinkSeconds, turns }: { thinkSeconds: number; turns: ReadonlyArray<{ answerSeconds: number }> }) {
   const ti = useT("examItems");
@@ -1109,6 +1139,7 @@ export function DialogTask({
           <TaskImages sequence={item.sequence} images={content.images} />
           <TaskPromptCard text={item.prompt} />
           <DialogPoints points={points} ui={ui} />
+          <DialogRedemittel level={item.part?.level} part={item.part?.id} />
           <TaskSourceText item={item} />
           <DialogExpectations thinkSeconds={thinkSeconds} turns={dialog.turns} />
           <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />

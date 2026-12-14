@@ -95,7 +95,7 @@ export type CandidateStimulus =
  * The part of a Teil exam an item belongs to: the part id ("L2"), its German label ("Lesen 2") and the set's German
  * title and instruction. Never the set's id, key or source.
  */
-export type CandidatePart = { id: string; label: string; title: string; instruction: string };
+export type CandidatePart = { id: string; label: string; title: string; instruction: string; level?: string };
 
 export type CandidateItem = {
   sequence: number;
@@ -256,7 +256,9 @@ const partOf = (snapshot: ItemSnapshot): { part: CandidatePart } | Record<string
   if (!teil) return {};
   if (teil.candidateLabel) return { part: { id: teil.candidateLabel, label: teil.candidateLabel, title: "", instruction: teil.instruction } };
   // The set's title names the source book's part ("Lesen Teil 3: ..."), so it stays out of the payload like the placement view.
-  return { part: { id: teil.part, label: teilPartLabelOf(teil.part), title: "", instruction: teil.instruction } };
+  const base = { id: teil.part, label: teilPartLabelOf(teil.part), title: "", instruction: teil.instruction };
+  // A dialogue part also names its level (never in a placement exam, which returned above): the Redemittel card keys on it.
+  return { part: teil.format === "DIALOG" ? { ...base, level: teil.level ?? snapshot.level } : base };
 };
 
 /** The student's view of a picture: the slot instead of the key. Nothing else of the reference is copied. */

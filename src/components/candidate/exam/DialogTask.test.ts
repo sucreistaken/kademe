@@ -39,11 +39,11 @@ const inLocale = (locale: CandidateLocale, node: ReactElement) =>
 const example = DIALOG_SET_EXAMPLE.items[0];
 const key = example.key as DialogKey;
 
-function served(answer: ItemAnswer | null = null): CandidateItem {
+function served(answer: ItemAnswer | null = null, level: "A2" | "B1" = "A2"): CandidateItem {
   const snap: ItemSnapshot = {
     id: "item-x",
     section: "SPEAKING",
-    level: "A2",
+    level,
     difficulty: 0,
     type: "SPEAKING_PROMPT",
     skillTag: example.skillTag,
@@ -114,6 +114,18 @@ describe("a dialogue task while preparing", () => {
     // The camera is a small picture in the card's corner.
     expect(html).toContain('data-role="dialog-camera"');
     expectClean(html, locale);
+  });
+
+  it("shows the Redemittel card on a B1 dialogue and not on an A2 one", () => {
+    const render = (level: "A2" | "B1") =>
+      inLocale("tr", createElement(SpeakingItem, { token: "tok", sectionPosition: 5, item: served(null, level), answer: {}, onChange: () => {}, engine: null }));
+    const b1 = render("B1");
+    expect(b1).toContain('data-role="dialog-redemittel"');
+    expect(b1).toContain("Ich schlage vor, dass wir …");
+    expect(b1).toContain("Vorschlagen");
+    expect(langAt(b1, "Ich schlage vor")).toBe("de");
+    expect(b1.indexOf('data-role="dialog-redemittel"')).toBeGreaterThan(b1.indexOf('data-role="dialog-points"'));
+    expect(render("A2")).not.toContain('data-role="dialog-redemittel"');
   });
 
   it("puts the German card in German and the explanation in the candidate's language", () => {
