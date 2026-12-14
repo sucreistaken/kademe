@@ -1,8 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ItemSnapshot } from "../types";
 
-/* Test fixture: a live dialogue pilot set read from its set file. Not a test. */
+/* Test fixture: a live dialogue set read from its set file. Not a test. */
+
+/** Every dialogue set file of the repository (`<level>/<part>-dialog-<name>.set.json` under content/teil-sets/ai). */
+export function dialogSetFiles(): string[] {
+  const root = join(process.cwd(), "content/teil-sets/ai");
+  return readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) => readdirSync(join(root, d.name)).filter((f) => /-dialog-.*\.set\.json$/.test(f)).map((f) => `${d.name}/${f}`))
+    .sort();
+}
 
 /** A pilot set as the exam serves it (the set file's one item, tagged with its set key). */
 export function pilotSnapshot(file: string): ItemSnapshot {

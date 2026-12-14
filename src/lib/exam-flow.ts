@@ -43,7 +43,7 @@ import { resolvedTeil, sittingOfSection, skillOfSection, teilSpeakingMinutes, ty
 import { preferFittingSets, resolvedTeilPlacement, teilPlacementSections, teilPlacementStage, withPlacementLabels, type PlacementTaskTimer, type ResolvedTeilPlacement } from "@/lib/exam/teil/placement";
 import { teilPlacementRunEstimate } from "@/lib/exam/reestimate-run";
 import { dialogExtraSeconds } from "@/lib/exam/teil/dialog";
-import { liveDialogFlagOn, liveReserveSeconds } from "@/lib/exam/teil/live-dialog";
+import { liveClockReserveSeconds } from "@/lib/exam/teil/live-dialog";
 import { drawTeilSets, teilItemPlan } from "@/lib/exam/teil/draw";
 import { teilPartLabel } from "@/lib/exam/teil/labels";
 import { studentTeilResult, type StudentTeilResult } from "@/lib/exam/teil/student-view";
@@ -901,7 +901,7 @@ async function planTeilSection(ctx: ExamCandidateContext, s: SectionConfig, teil
     if (!t.content.dialog || t.key?.kind !== "DIALOG") return [timer];
     // A part the live partner may run (spec 2026-12-11): room for its extra moves and its slower turns.
     const draw = t.setId ? partOfSet.get(t.setId) : undefined;
-    const live = !!draw && liveDialogFlagOn(process.env, draw.level, draw.part) ? liveReserveSeconds(t.content.dialog.turns) : 0;
+    const live = draw ? liveClockReserveSeconds(process.env, draw.level, draw.part, t.content.dialog.turns) : 0;
     return [{ ...timer, extraSeconds: dialogExtraSeconds(t.key) + live }];
   });
   return { itemPlan, taskLevels, poolEmpty: false, minutes: teilSpeakingMinutes(s.durationMinutes, timers) };

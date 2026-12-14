@@ -5,7 +5,11 @@
  * is voiced (ElevenLabs), transcribed by batch Scribe as the exam does, and every partner line is voiced too, so the
  * report shows the server chain's latency per move: STT, model, voice. No database, no storage; audio stays in memory.
  *
- *   pnpm teil:dialog-sim [--audio] [--set <content/teil-sets/ai/... .set.json>]...
+ *   pnpm teil:dialog-sim [--audio] [--set <content/teil-sets/ai/... .set.json>]... [--presentation <text file>]
+ *
+ * A follow-up set (B1 S4, B2 S4) asks about the candidate's own presentation: the simulated candidate "gave" the
+ * presentation in `--presentation` (default: a short sample on working from home), which the partner gets as its
+ * transcript, as the exam gives it the transcript of the candidate's Teil 2 recording.
  *
  * Default sets: one A2 and one B1 pilot set. Needs GOOGLE_AI_API_KEY (and ELEVENLABS_API_KEY with --audio). Keys are
  * read from .env and never printed. Calls per set and move: one persona answer (cooperative or contrary turns only),
@@ -35,6 +39,13 @@ const FIXED: Partial<Record<Persona, string>> = {
   NOT_UNDERSTOOD: "Wie bitte? Noch einmal, bitte.",
 };
 
+/** The presentation a follow-up set asks about, when `--presentation` gives none (an invented learner text, B1/B2). */
+const SAMPLE_PRESENTATION = {
+  task: "Halten Sie eine Präsentation zum Thema „Arbeiten im Homeoffice: Vorteile und Nachteile“. Folie 1: Thema vorstellen. Folie 2: Eigene Erfahrungen. Folie 3: Situation in Ihrem Heimatland. Folie 4: Vor- und Nachteile, Ihre Meinung. Folie 5: Schluss.",
+  speech:
+    "Ich spreche heute über das Homeoffice. Zuerst erzähle ich von meinen Erfahrungen, dann von der Situation in der Türkei, dann kommen Vor- und Nachteile. Ich arbeite seit zwei Jahren zwei Tage pro Woche zu Hause. Ich spare jeden Tag eine Stunde Fahrzeit, aber manchmal fühle ich mich allein, weil ich meine Kollegen nicht sehe. In der Türkei arbeiten seit Corona viel mehr Menschen von zu Hause, vor allem in großen Städten wie Istanbul. Ein Vorteil ist, dass man die Zeit flexibel planen kann. Ein Nachteil ist, dass Arbeit und Freizeit nicht mehr getrennt sind. Meiner Meinung nach sind zwei oder drei Tage Homeoffice pro Woche ideal. Vielen Dank für Ihre Aufmerksamkeit.",
+};
+
 const ms = (start: number) => Math.round(performance.now() - start);
 const pct = (xs: number[], p: number) => {
   if (!xs.length) return 0;
@@ -42,13 +53,22 @@ const pct = (xs: number[], p: number) => {
   return s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)];
 };
 
-async function personaAnswer(complete: NonNullable<ReturnType<typeof geminiPartnerCall>>, level: string, card: string, persona: Persona, partnerSay: string, informal: boolean): Promise<string> {
+async function personaAnswer(
+  complete: NonNullable<ReturnType<typeof geminiPartnerCall>>,
+  level: string,
+  card: string,
+  persona: Persona,
+  partnerSay: string,
+  informal: boolean,
+  presentation: string | null,
+): Promise<string> {
   const fixed = FIXED[persona];
   if (fixed !== undefined) return fixed;
+  const short = level === "A1" || level === "A2";
   const messages: AiMessage[] = [
     {
       role: "system",
-      content: `You play a learner of German at level ${level} in an oral exam. Answer the partner in German as such a learner would: ${level === "A2" ? "short simple sentences, small mistakes are fine" : "a few sentences, some mistakes are fine"}. Address the partner with ${informal ? "du" : "Sie"}. ${persona === "CONTRARY" ? "Disagree with the partner's idea or bring a different suggestion." : "Cooperate and answer what was asked."} Your task card: ${card}\nReturn JSON {"say": string, "move": "REACT_AND_ASK", "goalMet": "yes"} where "say" is your answer.`,
+      content: `You play a learner of German at level ${level} in an oral exam. Answer the partner in German as such a learner would: ${short ? "short simple sentences, small mistakes are fine" : "a few sentences, some mistakes are fine"}. Address the partner with ${informal ? "du" : "Sie"}. ${persona === "CONTRARY" ? "Disagree with the partner's idea or bring a different suggestion." : "Cooperate and answer what was asked."} Your task card: ${card}${presentation ? `\nThe presentation you gave before: ${presentation}` : ""}\nReturn JSON {"say": string, "move": "REACT_AND_ASK", "goalMet": "yes"} where "say" is your answer.`,
     },
     { role: "user", content: `The partner says: "${partnerSay}"` },
   ];
@@ -93,6 +113,8 @@ async function main() {
   const args = process.argv.slice(2);
   const audio = args.includes("--audio");
   const sets = args.flatMap((a, i) => (a === "--set" && args[i + 1] ? [{ file: args[i + 1], personas: DEFAULT_SETS[0].personas }] : []));
+  const presentationFile = args[args.indexOf("--presentation") + 1];
+  const presentation = args.includes("--presentation") && presentationFile ? { task: "(as given in the file)", speech: fs.readFileSync(presentationFile, "utf8") } : SAMPLE_PRESENTATION;
   const complete = geminiPartnerCall();
   if (!complete) throw new Error("GOOGLE_AI_API_KEY is not set");
 
@@ -101,16 +123,19 @@ async function main() {
     const set = JSON.parse(fs.readFileSync(file, "utf8"));
     const item = set.items[0];
     const key = item.key as DialogKey;
+    const shape = TEIL_DIALOG_SHAPES[`${set.level}:${set.part}`];
+    const followUp = shape.followUpOf ? presentation : null;
     const ctx: LiveContext = {
       level: set.level as LiveLevel,
       partner: item.content.dialog.partner,
       card: item.prompt,
       informal: isInformal(item.rubric?.register),
-      shape: TEIL_DIALOG_SHAPES[`${set.level}:${set.part}`],
+      shape,
       goals: key.turns.map((_, k) => stepGoal(item.rubric?.contentPoints, k)),
       key,
+      ...(followUp ? { followUp } : {}),
     };
-    console.log(`\n=== ${set.key} (${set.level} ${set.part}, partner ${ctx.partner}, ${ctx.informal ? "du" : "Sie"}) ===`);
+    console.log(`\n=== ${set.key} (${set.level} ${set.part}, partner ${ctx.partner}, ${ctx.informal ? "du" : "Sie"}${followUp ? ", follow-up of a presentation" : ""}) ===`);
     const candidateVoice: DialogVoice = voiceGender(key.voice) === "female" ? "B" : "A";
     const voiceMs: number[] = [];
     const speak: LiveDeps["speak"] = async (text, voice, speed) => {
@@ -126,7 +151,7 @@ async function main() {
       let sttMs = 0;
       if (m > 0) {
         const persona = personas[m - 1] ?? "COOPERATIVE";
-        const said = await personaAnswer(complete, set.level, item.prompt, persona, turns[m - 1].partner?.say ?? "", ctx.informal);
+        const said = await personaAnswer(complete, set.level, item.prompt, persona, turns[m - 1].partner?.say ?? "", ctx.informal, followUp?.speech ?? null);
         let heard: string | null = said || null;
         if (audio && said) {
           const voiced = await tts(said, candidateVoice, 1);

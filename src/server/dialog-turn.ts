@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
 import type { Executor } from "@/db/executor";
 import { aiRuns, itemResponses, mediaAssets, sectionRuns, transcripts } from "@/db/schema";
@@ -25,7 +25,10 @@ import {
   liveBudgetMs,
   liveDialogEligible,
   liveMoveCap,
+  pickFollowUpSource,
   stepGoal,
+  withDialogVoice,
+  type FollowUpContext,
   type LiveLevel,
 } from "@/lib/exam/teil/live-dialog";
 import { liveDialogSteps } from "@/lib/exam/teil/live-dialog-steps";
@@ -304,6 +307,48 @@ async function answersBefore(ctx: ExamCandidateContext, turns: readonly DialogTu
   return { answers, typed };
 }
 
+/** A presentation's recording is transcribed in the background within this budget (ms); about three minutes of speech. */
+const PRESENTATION_STT_BUDGET_MS = 90_000;
+
+/**
+ * The presentation a follow-up part (B1 S4, B2 S4) asks about: the item response of the part it follows (`followUpOf`,
+ * the same level) served earlier in the same section run, its task card and what the candidate said in it (the
+ * recording's transcript, or the typed answer of a speaking task answered in writing). Null when no such task was
+ * served. A recording without a transcript yet gives `speech: null`; with `transcribe` (the dialogue's first move) its
+ * transcription starts in the background, stored like the batch job's (which then skips it), so the later moves have
+ * it while the candidate answers the first question.
+ */
+async function followUpContext(
+  ctx: ExamCandidateContext,
+  response: Pick<ItemResponseRow, "sectionRunId" | "sequence">,
+  level: string,
+  followUpOf: string,
+  opts: ServeOptions,
+  transcribe: boolean,
+): Promise<FollowUpContext | null> {
+  const rows = await db
+    .select({ sequence: itemResponses.sequence, itemSnapshot: itemResponses.itemSnapshot, answer: itemResponses.answer })
+    .from(itemResponses)
+    .where(and(eq(itemResponses.sectionRunId, response.sectionRunId), lt(itemResponses.sequence, response.sequence)));
+  const source = pickFollowUpSource(rows, level, followUpOf);
+  if (!source) return null;
+  const answer = source.answer ?? {};
+  const typed = answer.text?.trim() && !answer.mediaAssetId ? answer.text.trim() : null;
+  if (typed || !answer.mediaAssetId) return { task: source.itemSnapshot.prompt, speech: typed };
+  const [row] = await db.select({ text: transcripts.text }).from(transcripts).where(eq(transcripts.mediaAssetId, answer.mediaAssetId)).limit(1);
+  if (row) return { task: source.itemSnapshot.prompt, speech: row.text };
+  if (transcribe) {
+    const mediaAssetId = answer.mediaAssetId;
+    void previousAnswerText({
+      orgId: ctx.assessment.orgId,
+      previous: { mediaAssetId },
+      transcriber: opts.transcriber ?? getTranscriber(),
+      budgetMs: PRESENTATION_STT_BUDGET_MS,
+    }).catch((error) => console.error(`[dialog] media=${mediaAssetId} presentation transcription for the follow-up failed`, error));
+  }
+  return { task: source.itemSnapshot.prompt, speech: null };
+}
+
 /** Writes the decision's `ai_runs` rows (purpose DIALOG_PARTNER); returns the model call's id, if any. */
 async function writeLiveRuns(orgId: string, responseId: string, runs: readonly LiveRunLog[]): Promise<string | undefined> {
   let modelRun: string | undefined;
@@ -371,8 +416,23 @@ async function serveLiveTurn(
     const { answers, typed } = await answersBefore(ctx, turnsSeen, m, opts);
     const env = opts.env ?? process.env;
     const complete = opts.live?.complete ?? geminiPartnerCall(env) ?? (async () => Promise.reject(new Error("NO_MODEL: GOOGLE_AI_API_KEY is not set")));
+    const followUpOf = dialogShape(live.level, response.itemSnapshot.teil?.part ?? "")?.followUpOf ?? null;
+    // The presentation is context only: a failed lookup leaves the partner with its scripted questions as the plan.
+    const followUp = followUpOf
+      ? await followUpContext(ctx, response, live.level, followUpOf, opts, m === 0).catch((error) => {
+          console.error(`[dialog] response=${response.id} follow-up context failed`, error);
+          return null;
+        })
+      : null;
     const decision = await decideLiveMove(
-      { ctx: live, turns: turnsSeen.slice(0, m), answers, typed, m },
+      {
+        ctx: followUp ? { ...live, followUp } : live,
+        turns: turnsSeen.slice(0, m),
+        answers,
+        typed,
+        m,
+        voice: { mode: seen.dialogLive?.voice === "SCRIPT" ? "SCRIPT" : "LIVE", ...(seen.dialogLive?.voiceId ? { voiceId: seen.dialogLive.voiceId } : {}) },
+      },
       { complete, speak: opts.live?.speak ?? elevenLabsSpeak, budgetMs: opts.live?.budgetMs ?? liveBudgetMs(env), now },
     );
     const runId = await writeLiveRuns(ctx.assessment.orgId, response.id, decision.runs);
@@ -395,6 +455,8 @@ async function serveLiveTurn(
       }
       next = withTurnPartner(next, m, { ...d.partner, ...(fresh.runId ? { runId: fresh.runId } : {}), at: new Date(now()).toISOString(), serves: 0 });
       served.stored = true;
+      // One conversation, one voice: the live voice of the first line stays, and once it fails the script's stays.
+      next = { ...next, dialogLive: withDialogVoice(next.dialogLive as DialogLiveState, d) };
     }
     const p = next.turns?.[m]?.partner;
     if (!p) return next === a ? a : next;

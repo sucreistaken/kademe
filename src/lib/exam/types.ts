@@ -172,7 +172,7 @@ export type DialogPartnerTurn = {
   fallback?: LiveFallbackReason;
   /** The line as spoken (the model's or the script's), so the exchange never has to guess it. */
   say?: string;
-  /** The line's audio as served (ElevenLabs, or the script's own clip when that failed) and its length. */
+  /** The line's audio as served (ElevenLabs, or the script's own clip once that failed) and its length. */
   audioKey?: string;
   audioMs?: number;
   /** The `ai_runs` row of the model call that wrote or judged this move (absent: no call). */
@@ -200,9 +200,15 @@ export type LiveFallbackReason =
   | "FIXED_AI_QUESTION"
   | "FIXED_LANGUAGE"
   | "FIXED_NOT_UNDERSTOOD"
-  | "TTS_FAILED";
-/** A dialogue's mode, fixed by its first turn request (spec 2026-12-11 section 8). `ended`: the last step is over. */
-export type DialogLiveState = { on: boolean; at: string; ended?: boolean };
+  | "TTS_FAILED"
+  /** The live voice failed earlier in this dialogue, so the rest of it is the script with the script's own clips. */
+  | "SCRIPT_VOICE";
+/**
+ * A dialogue's mode, fixed by its first turn request (spec 2026-12-11 section 8). `ended`: the last step is over.
+ * One conversation, one voice: `voiceId` is the live voice that spoke its first line, and every later line uses it;
+ * `voice: "SCRIPT"` once that voice failed, after which every line is the script's own clip (never the two alternating).
+ */
+export type DialogLiveState = { on: boolean; at: string; ended?: boolean; voiceId?: string; voice?: "SCRIPT" };
 
 /** Server only. Guidance for the grader of a writing or speaking task. */
 export type ItemRubric = {

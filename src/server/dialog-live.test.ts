@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { DialogTtsResult } from "@/lib/exam/dialog-tts";
 import type { AiMessage } from "@/lib/ai";
 import { TEIL_DIALOG_SHAPES } from "@/lib/exam/teil/dialog";
-import { stepGoal } from "@/lib/exam/teil/live-dialog";
+import { stepGoal, withDialogVoice } from "@/lib/exam/teil/live-dialog";
 import { pilotSnapshot } from "@/lib/exam/teil/live-dialog.fixture";
-import type { DialogKey, DialogTurnAnswer } from "@/lib/exam/types";
-import { decideLiveMove, type LiveContext, type LiveDeps, type ModelAnswer } from "./dialog-live";
+import type { DialogKey, DialogLiveState, DialogTurnAnswer } from "@/lib/exam/types";
+import { decideLiveMove, type LiveContext, type LiveDeps, type LiveMoveDecision, type ModelAnswer } from "./dialog-live";
 
 vi.mock("@/lib/storage", () => ({ getStorage: () => ({}) }));
 
@@ -177,5 +177,164 @@ describe("decideLiveMove", () => {
       answers.push(script[m] || null);
     }
     expect(steps).toEqual([0, 1, 1, 2, 3, 4]);
+  });
+});
+
+describe("one conversation, one voice (user 2026-12-15)", () => {
+  /** The script with its own (Gemini) clips, as the bank stores it. */
+  const withClips: LiveContext = {
+    ...ctx,
+    key: {
+      ...key,
+      turns: key.turns.map((t, k) => ({
+        ...t,
+        line: { ...t.line, audioKey: `bank/audio/s${k}.mp3`, audioMs: 3000 },
+        ...(t.alt ? { alt: { ...t.alt, line: { ...t.alt.line, audioKey: `bank/audio/s${k}alt.mp3`, audioMs: 3000 } } } : {}),
+      })),
+    },
+  };
+  const isLive = (audioKey: string | undefined) => !!audioKey?.startsWith("dialog/live/");
+  const isScript = (audioKey: string | undefined) => !!audioKey?.startsWith("bank/audio/");
+
+  /**
+   * Runs a whole conversation the way `serveDialogTurn` does: each move is decided with the voice the stored moves
+   * left (`withDialogVoice`), and every move's audio, model and voice calls are recorded.
+   */
+  async function converse(opts: { speakFailsAt?: number[]; answers: (string | null)[]; complete?: LiveDeps["complete"] }) {
+    let state: DialogLiveState = { on: true, at: "" };
+    const voices: (string | undefined)[] = [];
+    const calls: number[] = [];
+    let n = 0;
+    const speak: LiveDeps["speak"] = async (text, _voice, speed, voiceId) => {
+      const m = n;
+      calls.push(m);
+      voices.push(voiceId);
+      if (opts.speakFailsAt?.includes(m)) throw new Error("DIALOG_TTS 503");
+      return { key: `dialog/live/${m}.mp3`, durationMs: 2000, chars: text.length, cached: false, model: "eleven_flash_v2_5", voiceId: voiceId ?? "german-voice", costUsd: 0, ms: 1 };
+    };
+    const complete = opts.complete ?? model(good);
+    const turns: DialogTurnAnswer[] = [];
+    const answers: (string | null)[] = [];
+    const moves: LiveMoveDecision[] = [];
+    for (let m = 0; m < 12; m++) {
+      n = m;
+      const d = await decideLiveMove(
+        { ctx: withClips, turns, answers, m, voice: { mode: state.voice === "SCRIPT" ? "SCRIPT" : "LIVE", ...(state.voiceId ? { voiceId: state.voiceId } : {}) } },
+        deps(complete, { speak }),
+      );
+      if (d.end) break;
+      state = withDialogVoice(state, d);
+      moves.push(d.partner);
+      turns.push({ partner: { ...d.partner, at: "", serves: 1 }, closedEmpty: true });
+      answers.push(opts.answers[m] ?? "Ja, gut.");
+    }
+    return { moves, voices, calls, state };
+  }
+
+  it("voices every line of a live dialogue, scripted fallbacks included, with the one voice of its first line", async () => {
+    // Move 2's model line fails the check, so the script's line is said: still in the live voice, not the script's clip.
+    let call = 0;
+    const complete: LiveDeps["complete"] = async () => {
+      call++;
+      const say = call === 2 ? "Super, du bist toll! Wann?" : good.say;
+      return { text: JSON.stringify({ say, move: "REACT_AND_ASK", goalMet: "yes" }), model: "g", inputTokens: 1, outputTokens: 1 };
+    };
+    const { moves, voices, state } = await converse({ answers: ["Ein Buch.", "Zehn Euro.", "Am Freitag.", "Ja.", "Am Montag."], complete });
+    expect(moves.map((p) => p.source)).toEqual(["SCRIPT", "LIVE", "SCRIPT", "LIVE", "LIVE"]);
+    expect(moves[2].fallback).toBe("INVALID");
+    expect(moves.every((p) => isLive(p.audioKey))).toBe(true);
+    // The first line has no stored voice yet; every later line asks for the voice the first one used.
+    expect(voices).toEqual([undefined, "german-voice", "german-voice", "german-voice", "german-voice"]);
+    expect(state).toMatchObject({ voiceId: "german-voice" });
+    expect(state.voice).toBeUndefined();
+  });
+
+  it("switches the whole rest of the dialogue to the script's own clips once the live voice fails, never back", async () => {
+    const { moves, calls, state } = await converse({ speakFailsAt: [2], answers: ["Ein Buch.", "Zehn Euro.", "Am Donnerstag.", "Ja.", "Am Montag."] });
+    expect(moves.map((p) => (isLive(p.audioKey) ? "live" : isScript(p.audioKey) ? "script" : "none"))).toEqual(["live", "live", "script", "script", "script"]);
+    expect(moves[2]).toMatchObject({ source: "SCRIPT", fallback: "TTS_FAILED", step: 2, say: key.turns[2].line.say, audioKey: "bank/audio/s2.mp3" });
+    expect(moves.slice(3).map((p) => p.fallback)).toEqual(["SCRIPT_VOICE", "SCRIPT_VOICE"]);
+    // After the failure the live voice is never asked again (no alternating line by line), nor the model.
+    expect(calls).toEqual([0, 1, 2]);
+    expect(state.voice).toBe("SCRIPT");
+    expect(moves.map((p) => p.step)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("plays the whole dialogue from the script's clips when the voice fails on the first line", async () => {
+    const complete = model(good);
+    const { moves, calls } = await converse({ speakFailsAt: [0], answers: [], complete });
+    expect(moves.map((p) => p.audioKey)).toEqual(["bank/audio/s0.mp3", "bank/audio/s1.mp3", "bank/audio/s2.mp3", "bank/audio/s3.mp3", "bank/audio/s4.mp3"]);
+    expect(moves.map((p) => p.say)).toEqual(key.turns.map((t) => t.line.say));
+    expect(calls).toEqual([0]);
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("keeps the script's voice for a repeat, a help request and the alternative line after the switch", async () => {
+    const voice = { mode: "SCRIPT" as const };
+    const opening = move(0, key.turns[0].line.say, { audioKey: "bank/audio/s0.mp3", fallback: "TTS_FAILED" });
+    const speakSpy = vi.fn(speak);
+    const repeat = await decideLiveMove({ ctx: withClips, turns: [opening], answers: ["Wie bitte?"], m: 1, voice }, deps(model(good), { speak: speakSpy }));
+    if (repeat.end) throw new Error("ended");
+    expect(repeat.partner).toMatchObject({ step: 0, move: "REPEAT", audioKey: "bank/audio/s0.mp3", say: key.turns[0].line.say });
+    const help = await decideLiveMove({ ctx: withClips, turns: [opening], answers: ["Was soll ich sagen?"], m: 1, voice }, deps(model(good), { speak: speakSpy }));
+    if (help.end) throw new Error("ended");
+    // No fixed line: it could not be said in the script's voice. The next step's scripted line instead.
+    expect(help.partner).toMatchObject({ step: 1, audioKey: "bank/audio/s1.mp3", fallback: "SCRIPT_VOICE" });
+    const alt = await decideLiveMove({ ctx: withClips, turns: [opening], answers: ["Ich weiß nicht, mir ist alles egal."], m: 1, voice }, deps(model(good), { speak: speakSpy }));
+    if (alt.end) throw new Error("ended");
+    expect(alt.partner).toMatchObject({ line: "ALT", audioKey: "bank/audio/s1alt.mp3", say: key.turns[1].alt!.line.say });
+    expect(speakSpy).not.toHaveBeenCalled();
+    const last = [0, 1, 2, 3, 4].map((s) => move(s));
+    expect(await decideLiveMove({ ctx: withClips, turns: last, answers: ["a", "b", "c", "d", "e"], m: 5, voice }, deps(model(good), { speak: speakSpy }))).toMatchObject({ end: true });
+  });
+});
+
+describe("a follow-up part (questions on the candidate's presentation)", () => {
+  const s4 = pilotSnapshot("b2/s4-dialog-rueckfragen-1.set.json");
+  const s4key = s4.key as DialogKey;
+  const s4ctx: LiveContext = {
+    level: "B2",
+    partner: "Herr Lorenz",
+    card: s4.prompt,
+    informal: false,
+    shape: TEIL_DIALOG_SHAPES["B2:S4"],
+    goals: s4key.turns.map((_, k) => stepGoal(s4.rubric?.contentPoints, k)),
+    key: s4key,
+    followUp: {
+      task: "Halten Sie eine Präsentation zum Thema Homeoffice.",
+      speech: "Ich spreche heute über Homeoffice. Ich arbeite zwei Tage pro Woche zu Hause und spare so viel Zeit, aber mir fehlen die Kollegen.",
+    },
+  };
+  const opener = "Danke für Ihren Vortrag. Sie sagen, Ihnen fehlen zu Hause die Kollegen. Welche Lösung aus Ihrem Vortrag würden Sie wählen, und warum?";
+
+  it("opens with the model's question on the presentation, its transcript in the prompt as data", async () => {
+    const complete = model({ say: opener, move: "REACT_AND_ASK", goalMet: "no" });
+    const d = await decideLiveMove({ ctx: s4ctx, turns: [], answers: [], m: 0 }, deps(complete));
+    if (d.end) throw new Error("ended");
+    expect(d.partner).toMatchObject({ step: 0, move: "REACT_AND_ASK", source: "LIVE", say: opener });
+    const [system, user] = (complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as AiMessage[];
+    expect(system.content).toContain("<learner_presentation>Ich spreche heute über Homeoffice.");
+    expect(system.content).toContain("<presentation_task>Halten Sie eine Präsentation zum Thema Homeoffice.</presentation_task>");
+    expect(user.content).toContain("You open it");
+  });
+
+  it("opens with the scripted question when the model fails, and without a transcript calls no model", async () => {
+    const bad = await decideLiveMove({ ctx: s4ctx, turns: [], answers: [], m: 0 }, deps(model({ say: "Okay.", move: "REACT_AND_ASK", goalMet: "no" })));
+    if (bad.end) throw new Error("ended");
+    expect(bad.partner).toMatchObject({ step: 0, move: "ASK", source: "SCRIPT", fallback: "INVALID", say: s4key.turns[0].line.say });
+    const complete = model({ say: opener, move: "REACT_AND_ASK", goalMet: "no" });
+    const plain = await decideLiveMove({ ctx: { ...s4ctx, followUp: { task: "Homeoffice", speech: null } }, turns: [], answers: [], m: 0 }, deps(complete));
+    if (plain.end) throw new Error("ended");
+    expect(plain.partner).toMatchObject({ fallback: "FIRST_LINE", say: s4key.turns[0].line.say });
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("carries the presentation into every later move", async () => {
+    const complete = model({ say: "Verstehe. Viele sagen aber, zu Hause arbeitet man weniger. Was antworten Sie diesen Leuten?", move: "REACT_AND_ASK", goalMet: "yes" });
+    const first = move(0, opener);
+    const d = await decideLiveMove({ ctx: s4ctx, turns: [first], answers: ["Ich würde zwei Tage Homeoffice wählen."], m: 1 }, deps(complete));
+    if (d.end) throw new Error("ended");
+    expect(d.partner).toMatchObject({ step: 1, source: "LIVE" });
+    expect(((complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as AiMessage[])[0].content).toContain("<learner_presentation>");
   });
 });

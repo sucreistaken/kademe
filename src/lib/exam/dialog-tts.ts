@@ -9,13 +9,18 @@ import type { DialogVoice } from "@/lib/exam/types";
  * file; the API key stays here and is never logged.
  *
  * Voices: the script's Gemini voices A (Kore) and D (Leda) are female, B (Charon) and C (Puck) male. The defaults are
- * premade ElevenLabs voices whose verified languages include German (checked with GET /v1/voices on 2026-12-11; not
- * yet chosen by ear): Matilda (female) and Daniel (male). `ELEVENLABS_DIALOG_VOICE_FEMALE` / `_MALE` replace them.
+ * native German voices of the ElevenLabs voice library (GET /v1/shared-voices?language=de, 2026-12-15: accent
+ * "standard", locale de-DE, German verified on eleven_flash_v2_5, no custom rate, 730-day notice period), which this
+ * account's text-to-speech endpoint resolves without adding them to the account; not yet chosen by ear:
+ *   female "Susi - Effortless and Confident" (middle-aged, calm, conversational),
+ *   male "Mark - Interesting and Fun" (middle-aged, crisp, conversational).
+ * They replace the premade Matilda (American) and Daniel (British), whose German had an English accent and is verified
+ * on Multilingual v2 only. `ELEVENLABS_DIALOG_VOICE_FEMALE` / `_MALE` replace the defaults.
  */
 
 export const DIALOG_TTS_DEFAULT_MODEL = "eleven_flash_v2_5";
-const DEFAULT_FEMALE = "XrExE9yKIg1WjnnlVkGX";
-const DEFAULT_MALE = "onwK4e9ZLuTAKqWW03F9";
+export const DIALOG_VOICE_DEFAULT_FEMALE = "v3V1d2rk6528UrLKRuy8";
+export const DIALOG_VOICE_DEFAULT_MALE = "fzqS9sNPYJhLlhsfDm0l";
 /** mp3 at 44.1 kHz and 64 kbit/s: small enough for a phone, and its length is its size. */
 const OUTPUT_FORMAT = "mp3_44100_64";
 const BITRATE_KBPS = 64;
@@ -31,14 +36,17 @@ export function dialogTtsConfig(env: Record<string, string | undefined> = proces
   return {
     apiKey,
     model: env.ELEVENLABS_DIALOG_TTS_MODEL?.trim() || DIALOG_TTS_DEFAULT_MODEL,
-    female: env.ELEVENLABS_DIALOG_VOICE_FEMALE?.trim() || DEFAULT_FEMALE,
-    male: env.ELEVENLABS_DIALOG_VOICE_MALE?.trim() || DEFAULT_MALE,
+    female: env.ELEVENLABS_DIALOG_VOICE_FEMALE?.trim() || DIALOG_VOICE_DEFAULT_FEMALE,
+    male: env.ELEVENLABS_DIALOG_VOICE_MALE?.trim() || DIALOG_VOICE_DEFAULT_MALE,
     usdPer1kChars: Number.isFinite(price) && price >= 0 ? price : DEFAULT_USD_PER_1K_CHARS,
   };
 }
 
 /** The partner's gender by the script's voice: A and D female, B and C male. */
 export const voiceGender = (voice: DialogVoice): "female" | "male" => (voice === "A" || voice === "D" ? "female" : "male");
+
+/** The live voice of a partner: the configured voice of the script voice's gender. */
+export const liveVoiceId = (config: Pick<DialogTtsConfig, "female" | "male">, voice: DialogVoice) => (voiceGender(voice) === "female" ? config.female : config.male);
 
 /** ElevenLabs takes speeds 0.7 to 1.2. */
 export const clampSpeed = (speed: number) => Math.min(1.2, Math.max(0.7, Math.round(speed * 100) / 100));
@@ -62,11 +70,13 @@ async function stored(key: string): Promise<number | null> {
 }
 
 /**
- * The stored mp3 of one partner line, made now when it does not exist yet. Throws on a missing key, an HTTP error or a
- * timeout (`timeoutMs`); the caller then plays the script's own clip.
+ * The stored mp3 of one partner line, made now when it does not exist yet. `voiceId`: the voice the dialogue began
+ * with (one conversation, one voice, even when the configured voice changed meanwhile); without it, the configured
+ * voice of the partner's gender. Throws on a missing key, an HTTP error or a timeout (`timeoutMs`); the caller then
+ * switches the rest of the dialogue to the script's own clips.
  */
 export async function synthesizeDialogLine(
-  input: { text: string; voice: DialogVoice; speed: number; timeoutMs?: number },
+  input: { text: string; voice: DialogVoice; speed: number; timeoutMs?: number; voiceId?: string },
   config: DialogTtsConfig | null = dialogTtsConfig(),
   fetcher: typeof fetch = fetch,
 ): Promise<DialogTtsResult> {
@@ -74,7 +84,7 @@ export async function synthesizeDialogLine(
   if (!config) throw new Error("DIALOG_TTS_UNAVAILABLE: ELEVENLABS_API_KEY is not set");
   const text = input.text.trim();
   if (!text) throw new Error("DIALOG_TTS: empty text");
-  const voiceId = voiceGender(input.voice) === "female" ? config.female : config.male;
+  const voiceId = input.voiceId?.trim() || liveVoiceId(config, input.voice);
   const speed = clampSpeed(input.speed);
   const key = dialogLineKey(text, voiceId, config.model, speed);
   const size = await stored(key);

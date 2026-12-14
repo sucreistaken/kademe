@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   lockedReads: 0,
   /** The recording the next media lookup answers. */
   selectAsset: "",
+  /** The section run's earlier item responses, as an unlocked read lists them (a follow-up part's presentation). */
+  sectionRows: null as Array<Record<string, unknown>> | null,
 }));
 
 vi.mock("@/db", async () => {
@@ -37,6 +39,7 @@ vi.mock("@/db", async () => {
   };
   const run = (op: { kind: string; table: string; values?: Record<string, unknown>; forUpdate: boolean }): unknown[] => {
     if (op.kind === "select" && op.table === "item_responses") {
+      if (!op.forUpdate && h.sectionRows) return structuredClone(h.sectionRows);
       if (op.forUpdate) h.lockedReads += 1;
       return h.answer === null ? [] : [{ answer: structuredClone(h.answer) }];
     }
@@ -154,6 +157,7 @@ beforeEach(() => {
   h.answerWrites = 0;
   h.lockedReads = 0;
   h.selectAsset = "m0";
+  h.sectionRows = null;
   graded.ids = [];
 });
 
@@ -495,6 +499,75 @@ describe("serveDialogTurn with the live partner (spec 2026-12-11)", () => {
     expect((h.answer as ItemAnswer).turns?.[4]?.partner?.goalMet).toBe("yes");
     expect(await serveLive(6)).toMatchObject({ ok: true, live: { end: true } });
     expect(await serveLive(7)).toEqual({ ok: false, code: "TURN_OUT_OF_RANGE" });
+  });
+
+  it("keeps one voice per dialogue: the first line's live voice, then the script's clips for good once it fails", async () => {
+    const lk = live.key as DialogKey;
+    const clipped: ItemSnapshot = { ...live, key: { ...lk, turns: lk.turns.map((t, k) => ({ ...t, line: { ...t.line, audioKey: `bank/audio/p${k}.mp3`, audioMs: 3000 } })) } };
+    const asked: Array<string | undefined> = [];
+    let failFrom = 2;
+    const speak: LiveDeps["speak"] = async (text, _voice, _speed, voiceId) => {
+      asked.push(voiceId);
+      if (asked.length > failFrom) throw new Error("DIALOG_TTS 503");
+      return { key: `dialog/live/x${asked.length}.mp3`, durationMs: 2000, chars: text.length, cached: false, model: "eleven_flash_v2_5", voiceId: voiceId ?? "german-female", costUsd: 0, ms: 1 };
+    };
+    const serve = (turn: number) => serveDialogTurn(liveCtx, run, response(h.answer as ItemAnswer, clipped), turn, { transcriber: never(), live: { ...deps, speak }, env: ON });
+    const close = (turn: number) => closeDialogTurn(liveCtx, run, response(h.answer as ItemAnswer, clipped), turn, "Ein Buch, ich gebe zehn Euro.");
+    await serve(0);
+    expect((h.answer as ItemAnswer).dialogLive).toMatchObject({ on: true, voiceId: "german-female" });
+    await close(0);
+    await serve(1);
+    await close(1);
+    // The third line's live voice fails: its script clip plays and the dialogue stays with the script from here on.
+    await serve(2);
+    let a = h.answer as ItemAnswer;
+    expect(a.dialogLive).toMatchObject({ voiceId: "german-female", voice: "SCRIPT" });
+    expect(a.turns?.[2]?.partner).toMatchObject({ source: "SCRIPT", fallback: "TTS_FAILED", audioKey: "bank/audio/p2.mp3" });
+    expect(asked).toEqual([undefined, "german-female", "german-female"]);
+    failFrom = 99;
+    await close(2);
+    await serve(3);
+    a = h.answer as ItemAnswer;
+    expect(a.turns?.[3]?.partner).toMatchObject({ source: "SCRIPT", fallback: "SCRIPT_VOICE", audioKey: "bank/audio/p3.mp3" });
+    // The live voice works again, yet it is not asked: no alternating voices inside one dialogue.
+    expect(asked).toHaveLength(3);
+    expect(a.turns?.slice(0, 2).every((t) => t.partner?.audioKey?.startsWith("dialog/live/"))).toBe(true);
+  });
+
+  it("asks a follow-up part (B2 S4) about the candidate's own presentation, transcribing it in the background when needed", async () => {
+    const s4 = pilotSnapshot("b2/s4-dialog-rueckfragen-1.set.json");
+    const s2: ItemSnapshot = { ...s4, id: "i-s2", prompt: "Halten Sie eine Präsentation zum Thema Homeoffice.", teil: { ...s4.teil!, part: "S2", format: "AUDIO" } };
+    h.sectionRows = [{ sequence: 2, itemSnapshot: s2, answer: { mediaAssetId: "pres" } }];
+    h.assets.set("pres", { storageKey: "media/o1/a1/sr1/pres.webm", mime: "audio/webm", durationMs: 120_000 });
+    h.selectAsset = "pres";
+    const prompts: string[] = [];
+    const opener = "Danke für Ihren Vortrag. Sie arbeiten zwei Tage zu Hause. Welche Lösung aus Ihrem Vortrag würden Sie wählen, und warum?";
+    const s4deps: Partial<LiveDeps> = {
+      ...deps,
+      complete: async (messages) => {
+        prompts.push(messages[0].content);
+        return { text: JSON.stringify({ say: opener, move: "REACT_AND_ASK", goalMet: "no" }), model: "gemini-test", inputTokens: 1, outputTokens: 1 };
+      },
+    };
+    const env = { DIALOG_LIVE_PARTNER: "on", DIALOG_LIVE_PARTS: "B2:S4" };
+    const stt = transcriber(async () => said("Ich arbeite zwei Tage pro Woche zu Hause."));
+    const serveS4 = (tr: Transcriber) =>
+      serveDialogTurn(liveCtx, run, { ...(response(h.answer as ItemAnswer, s4) as object), sectionRunId: "sr1", sequence: 4 } as never, 0, { transcriber: tr, live: s4deps, env });
+
+    // No transcript yet: the scripted opening question, no model call; the presentation is transcribed meanwhile.
+    expect(await serveS4(stt)).toMatchObject({ ok: true, live: { step: 0, steps: 3, showText: false } });
+    expect((h.answer as ItemAnswer).turns?.[0]?.partner).toMatchObject({ source: "SCRIPT", fallback: "FIRST_LINE" });
+    expect(prompts).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(stt.calls).toHaveLength(1);
+    expect(h.transcripts.map((t) => t.mediaAssetId)).toEqual(["pres"]);
+
+    // With the transcript: the model opens with a question on what the candidate said.
+    h.answer = {};
+    expect(await serveS4(never())).toMatchObject({ ok: true, live: { step: 0, doNow: expect.any(String) } });
+    expect((h.answer as ItemAnswer).turns?.[0]?.partner).toMatchObject({ source: "LIVE", move: "REACT_AND_ASK", say: opener });
+    expect(prompts[0]).toContain("<learner_presentation>Ich arbeite zwei Tage pro Woche zu Hause.</learner_presentation>");
+    expect(prompts[0]).toContain("Thema Homeoffice");
   });
 
   it("refuses a move while the one before is open, and logs 'Show text'", async () => {

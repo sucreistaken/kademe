@@ -260,3 +260,37 @@ Switch on: `DIALOG_LIVE_PARTNER=on` and `DIALOG_LIVE_PARTS=A2:S3,B1:S3` in the s
 `DIALOG_LIVE_BUDGET_MS` (default 2500), `DIALOG_LIVE_MODEL`, `ELEVENLABS_DIALOG_TTS_MODEL` (default
 `eleven_flash_v2_5`), `ELEVENLABS_DIALOG_VOICE_FEMALE` / `_MALE`. Off: remove `DIALOG_LIVE_PARTNER` (dialogues already
 begun live stay live; new ones are scripted).
+
+### All nine parts, one voice (2026-12-15)
+
+User: "hepsi dinamik olsun, sorunları düzelt" (every dialogue part live, fix the problems; the owner heard "a woman
+speaks, then a man comes").
+
+- **One conversation, one voice.** Before, a line whose ElevenLabs call failed played the script's Gemini clip and the
+  next line went back to ElevenLabs, so one dialogue could alternate engines line by line. Now every line of a live
+  dialogue, scripted fallbacks and fixed lines included, is voiced by the one live voice its first line used
+  (`dialogLive.voiceId`, kept even when the configured voice changes mid-dialogue). When that voice fails, the failing
+  line plays the script's own clip and the dialogue switches for good (`dialogLive.voice = "SCRIPT"`): every later move
+  is the script's line of its step with its own clip (alternative by the old rule; a "Wie bitte?" replays the clip; no
+  model call and no fixed lines, which could not be voiced in the script's voice; fallback reason `SCRIPT_VOICE`). A
+  dialogue is heard in one voice, or in the live voice and then the script's, never alternating. The browser has no
+  audio of its own: a failed or slow turn request is asked again and gets the stored move, as does a reload.
+- **German voices.** Defaults are two native German voices of the ElevenLabs library (labels: accent standard, de-DE,
+  German verified on Flash v2.5, no custom rate): "Susi - Effortless and Confident" (`v3V1d2rk6528UrLKRuy8`, female)
+  and "Mark - Interesting and Fun" (`fzqS9sNPYJhLlhsfDm0l`, male). The account's text-to-speech endpoint resolves both
+  without adding them (checked with a request that makes no audio); not yet chosen by ear. Matilda and Daniel were
+  English voices with German verified only on Multilingual v2.
+- **All parts.** The "Now: ..." lines are no condition for going live any more (written for all 26 dialogue sets now);
+  the flag alone decides. The validator lets B2/C1 topic words through ("Modell", "Punkte", "Noten", "Bewertung",
+  "System" alone; grading phrases such as "gute Punkte" or "Ihre Note" still fail), accepts a closing request in place
+  of a question ("Fassen Sie bitte ... zusammen."), and refuses "richtig" only as a verdict. Every scripted line of the
+  26 sets passes it.
+- **Follow-up parts (B1 S4, B2 S4).** The partner gets the presentation the part follows: the task card of the S2 item
+  served earlier in the same section run and its transcript (or typed answer). With a transcript the model opens the
+  dialogue with a question tied to it and every later prompt carries it. Without one yet (the batch job had no time),
+  the first question is the scripted one and the S2 recording is transcribed in the background (stored like the batch
+  job's), so the later questions usually have it. What the partner does not get: the presentation's slides beyond the
+  task text, anything said in S3, and the transcript when it is still not done by the second move (then only the task).
+
+Switch on all parts: `DIALOG_LIVE_PARTNER=on` and
+`DIALOG_LIVE_PARTS=A1:S3,A2:S3,B1:S3,B1:S4,B2:S1,B2:S3,B2:S4,C1:S1,C1:S4`.
