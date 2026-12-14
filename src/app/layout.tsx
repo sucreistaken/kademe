@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { Nunito, Noto_Sans_Arabic } from "next/font/google";
+import { Nunito, Noto_Sans_Arabic, Outfit, Source_Sans_3 } from "next/font/google";
 import { arabicFontStack } from "@/lib/font-stack";
 import "./globals.css";
 
@@ -28,6 +28,21 @@ const notoArabic = Noto_Sans_Arabic({
   adjustFontFallback: false,
 });
 
+// The candidate exam surface (2026-12-14 redesign, `.exam-theme` in globals.css) follows campusgerman.com:
+// Outfit headings, Source Sans 3 text. Not preloaded, so panel pages never download them.
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700"],
+  preload: false,
+});
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "600", "700"],
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Kademe | Campus German",
   description: "Placement exams and candidate evaluation for language schools, by Campus German",
@@ -40,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${nunito.variable} ${notoArabic.variable} h-full antialiased`}
+      className={`${nunito.variable} ${notoArabic.variable} ${outfit.variable} ${sourceSans.variable} h-full antialiased`}
       style={{ "--font-arabic": arabicFontStack(nunito.style.fontFamily, notoArabic.style.fontFamily) } as CSSProperties}
     >
       <body className="min-h-full">{children}</body>
