@@ -1,6 +1,9 @@
-import type { CandidateItem } from "@/lib/exam/safe";
+import { matchingTargets, type CandidateItem } from "@/lib/exam/safe";
 import { gapRowNumber } from "@/lib/exam/insertion-gaps";
-import { promptSaidByPart } from "./part-instruction";
+import type { ItemAnswer } from "@/lib/exam/types";
+import { partInstructionShown, promptSaidByPart } from "./part-instruction";
+import { withMatch, type TargetView } from "./match-targets";
+import { nextEmptyRow } from "./match-ui";
 
 /*
  * The plain question rows of a Teil listening page (prototype 2026-12-14, `.box.lq`): one row per statement or
@@ -11,10 +14,11 @@ import { promptSaidByPart } from "./part-instruction";
 
 /**
  * How a listening question is drawn: true/false rows, a one-answer choice row, "who says what" rows (matching whose
- * targets are words, every target a button), picture matching (a strip of the pictures and a row of letters per person,
+ * targets are words, every target a button), people to statements (the people as slots, the statements once as one
+ * list, `speakersToStatements`), picture matching (a strip of the pictures and a row of letters per person,
  * ListeningPictureMatch), or the full question view.
  */
-export type ListenRowKind = "tf" | "choice" | "match" | "picture" | "other";
+export type ListenRowKind = "tf" | "choice" | "match" | "speakers" | "picture" | "other";
 
 export function listenRowKind(item: Pick<CandidateItem, "content">): ListenRowKind {
   const c = item.content;
@@ -22,11 +26,102 @@ export function listenRowKind(item: Pick<CandidateItem, "content">): ListenRowKi
   if (c.kind === "CHOICE" && !c.multiple && !c.options.some((o) => o.image)) return "choice";
   // Pictures keep their gallery; gap rows ("Lücke 1") are a text insertion, which uses each sentence once.
   if (c.kind === "MATCHING" && c.left.length > 0 && c.right.length > 0 && !c.right.some((r) => r.image) && !c.left.every((l) => gapRowNumber(l.text) !== null))
-    return "match";
+    return speakersToStatements(c) ? "speakers" : "match";
   // Pictures to people (A2 Hören "Gespräch"): every target a picture, rows that are not gaps.
   if (c.kind === "MATCHING" && c.left.length > 0 && c.right.length > 0 && c.right.every((r) => r.image) && !c.left.every((l) => gapRowNumber(l.text) !== null))
     return "picture";
   return "other";
+}
+
+/** A target that is a statement to read, not a name or a few words: this many words or more ("Im Moment ist alles günstiger."). */
+const STATEMENT_WORDS = 4;
+
+/**
+ * People to statements (B2 Hören 1 "Welche Aussage (a bis j) passt zu welcher Person?", C1 Hören 1 and 2B, B1 Hören 2
+ * "Welche Aussage passt zu welcher Ansage?"): more targets than rows, most of them whole statements. As buttons on every
+ * row the same ten sentences stood under each person, so each person read as a new question with the same options
+ * (owner 2026-12-15: "inanılmaz soft, no-brainer olmalı"); they are listed once instead. Measured on the bank
+ * (2026-12-15), the other listening matching keeps its buttons: three speakers for many statements (B1 Hören 4, B2
+ * Hören 3), three verdicts for four people (C1 Hören 2A), tasks of a word or two (B1 Hören 2 "Dekoration", "Grill").
+ */
+export function speakersToStatements(c: { left: ReadonlyArray<unknown>; right: ReadonlyArray<{ text: string; image?: unknown }> }): boolean {
+  if (c.right.length <= c.left.length || c.right.some((r) => r.image)) return false;
+  // A target's words after the set's own letter: "a: Meine Frau ist froh ..." is counted without the "a:".
+  const statements = matchingTargets([...c.right]).filter((r) => r.label.split(/\s+/u).filter(Boolean).length >= STATEMENT_WORDS).length;
+  return statements * 2 > c.right.length;
+}
+
+/** The letter and the words of a statement as the list shows them: the set's own letter when the label prints it ("e) ..."). */
+export function statementParts(v: Pick<TargetView, "badge" | "label" | "ownLetter" | "numbered">): { letter: string; text: string } {
+  const own = v.ownLetter && !v.numbered ? /^([A-Za-z])(?:[).:]\s*|\s+)(\S[\s\S]*)$/u.exec(v.label.trim()) : null;
+  return own ? { letter: own[1], text: own[2] } : { letter: v.badge, text: v.label };
+}
+
+/** A person (or a speaker) named by a role and a number: "Person 3", "Sprecher/in 1", "Teilnehmerin 2". */
+const PERSON = /^(?:person|sprecher|sprecherin|teilnehmer|teilnehmerin|hörer|hörerin|anrufer|anruferin|gast)(?:\/-?in)?(?![\p{L}])/iu;
+/** A row that names a numbered thing: "Ansage 2", "Text 3", "Nachricht 1" (or a person, see PERSON). */
+const NUMBERED = /^\p{L}+\s+\d{1,2}$/u;
+
+/** The line over the statements: "Was sagt Person 3?", or "Was passt zu Ansage 2?" when the rows are not people. */
+export function speakerTitleKey(rowText: string): "speakerRowsTitle" | "cardRowsTitle" {
+  const t = rowText.trim();
+  return NUMBERED.test(t) && !PERSON.test(t) ? "cardRowsTitle" : "speakerRowsTitle";
+}
+
+/**
+ * Whether a people-to-statements question says its own prompt over its people. The slots and "Was sagt Person 3?" say
+ * what to do and the set's instruction over the page says the rules ("zwei Aussagen passen zu keiner Person"), so a
+ * prompt such as "Aufnahme 2: Welche Aussage passt zu Person 3, welche zu Person 4?" only repeats them. It stays when the
+ * page shows no instruction of the set: then it is the only place the rules are said.
+ */
+export function speakerPromptShown(item: Pick<CandidateItem, "part" | "prompt">): boolean {
+  if (!item.prompt.trim()) return false;
+  const part = item.part;
+  return !(part && part.instruction.trim() && partInstructionShown(part, item.prompt));
+}
+
+/**
+ * A statement clicked while `now` is the current person (people to statements): the answer after it and the person
+ * current after it. The statement goes to `now` (their own pick clicked again takes it back) and the next person of the
+ * question without one becomes current; `now` stays current after taking a statement back, or when every other person
+ * has one. A statement another person holds stays theirs too: the answer keeps one statement per person, nothing more.
+ */
+export function pickStatement(
+  matches: Readonly<Record<string, string>>,
+  rowIds: readonly string[],
+  now: string,
+  targetId: string,
+): { matches: Record<string, string>; current: string } {
+  const next = matches[now] === targetId ? null : targetId;
+  const after = withMatch({ ...matches }, now, next);
+  return { matches: after, current: next === null ? now : nextEmptyRow(rowIds, after, now) };
+}
+
+/** A statement's own words, folded, to find it in another question of the part: target ids are aliased per question. */
+export const statementKey = (text: string): string => text.replace(/\s+/gu, " ").trim().toLocaleLowerCase("de");
+
+/**
+ * Who holds each statement in the other people-to-statements questions of the part (B2 Hören 1: one question per
+ * recording, all with the same statements a to j; Person 1 of Aufnahme 1 holds c while Aufnahme 2 is answered): the
+ * statement's key (`statementKey`) to the words of the rows that hold it ("Person 1"), in page order.
+ */
+export function heldInOthers(
+  item: Pick<CandidateItem, "sequence" | "part">,
+  others: ReadonlyArray<{ item: Pick<CandidateItem, "sequence" | "content" | "part">; answer: ItemAnswer | null | undefined }>,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const o of others) {
+    const c = o.item.content;
+    if (o.item.sequence === item.sequence || c.kind !== "MATCHING" || o.item.part?.id !== item.part?.id || listenRowKind(o.item) !== "speakers") continue;
+    const matches = o.answer?.matches ?? {};
+    for (const row of c.left) {
+      const target = c.right.find((r) => r.id === matches[row.id]);
+      if (!target) continue;
+      const key = statementKey(target.text);
+      out.set(key, [...(out.get(key) ?? []), row.text.trim()]);
+    }
+  }
+  return out;
 }
 
 /** Options short enough (up to four, each 20 letters or fewer) to stand side by side; longer ones are stacked. */
@@ -59,6 +154,6 @@ export function statementLabel(number: number, index: number, count: number): st
  */
 export function matchRowLabel(item: Pick<CandidateItem, "content">, number: number, index: number): string | null {
   const kind = listenRowKind(item);
-  if (item.content.kind !== "MATCHING" || (kind !== "match" && kind !== "picture")) return null;
+  if (item.content.kind !== "MATCHING" || (kind !== "match" && kind !== "speakers" && kind !== "picture")) return null;
   return kind === "picture" ? String(index + 1) : statementLabel(number, index, item.content.left.length);
 }

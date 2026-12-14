@@ -1232,6 +1232,7 @@
     "expectLengthAbout": "Uzunluk: yaklaşık {n} kelime",
     "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn",
     "cardRowsTitle": "{label} için hangisi uyuyor?",
+    "speakerRowsTitle": "{label} ne diyor?",
     "cardPickPlaceholder": "Başlık seçin",
     "cardAnswerCue": "Cevabınız",
     "cardAnswerHint": "Her metnin üst kısmında cevaplayın.",

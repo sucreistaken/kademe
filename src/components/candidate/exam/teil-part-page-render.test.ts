@@ -14,6 +14,8 @@ import type { ItemContent, ItemKey, ItemSnapshot, Section, StimulusSnapshot } fr
 import { PRESETS } from "@/lib/proctor/policy";
 import { ExamRunner } from "./ExamRunner";
 import { ItemCardRow, MatchCardRow } from "./ItemCards";
+import { ListeningSpeakers } from "./ListeningSpeakers";
+import { MatchUiProvider } from "./match-ui";
 import { READING_SPLIT } from "./SplitRow";
 
 /*
@@ -889,6 +891,190 @@ describe("a Teil listening part of one long recording with several questions (B1
     // Its one text: every question on screen, no pager to another text.
     for (const n of [1, 2, 3]) expect(html).toContain(`id="item-${n}"`);
     expect(html).not.toContain('data-role="next-questions"');
+  });
+});
+
+describe("people to statements on a Teil listening part (B2 Hören 1 shape, owner 2026-12-15: 'no-brainer')", () => {
+  const words = [
+    "Ich gehe jeden Morgen mit dem Hund spazieren.",
+    "Mein Garten ist mir wichtiger als mein Auto.",
+    "Ohne Musik kann ich nicht gut arbeiten.",
+    "Am Wochenende koche ich gern für Freunde.",
+    "Ich habe das Rauchen schon zweimal aufgegeben.",
+    "Mit dem Fahrrad bin ich schneller als mit dem Bus.",
+    "Meine Kinder rufen mich fast jeden Tag an.",
+    "Ich lese lieber Zeitung als Nachrichten im Internet.",
+    "Im Urlaub fahre ich immer an denselben See.",
+    "Neue Sprachen lerne ich am besten mit Filmen.",
+  ];
+  const letters = "abcdefghij".split("");
+  const statements = letters.map((l, i) => ({ id: l, text: `${l}: ${words[i]}` }));
+  const people = (...n: number[]): ItemContent => ({ kind: "MATCHING", left: n.map((k) => ({ id: `p${k}`, text: `Person ${k}` })), right: statements });
+  const instruction =
+    "Sie hören vier Personen. Sie hören jede Aufnahme nur einmal. Welche Aussage (a bis j) passt zu welcher Person? Jede Aussage passt höchstens zu einer Person. Lesen Sie zuerst die Aussagen a bis j.";
+  const recording = (n: number, a: number, b: number) =>
+    item(n, "LISTENING", {
+      content: people(a, b),
+      prompt: `Aufnahme ${n}: Welche Aussage passt zu Person ${a}, welche zu Person ${b}?`,
+      stimulus: stimulus(`r${n}`, "LISTENING", `Aufnahme ${n}: Person ${a} und Person ${b}`, `Person ${a}: Hallo.`),
+      teil: tag("R", "H1", instruction),
+    });
+  const base = [recording(1, 1, 2), recording(2, 3, 4)];
+  const blocks = [
+    { sequences: [1], listening: { index: 1, total: 2 } },
+    { sequences: [2], listening: { index: 2, total: 2 } },
+  ];
+  /** The statement of `it` with its own letter (ids are aliased per question). */
+  const idOf = (it: CandidateItem, letter: string) => (it.content.kind === "MATCHING" ? it.content.right.find((r) => r.text.startsWith(`${letter}: `))!.id : "");
+  const answered = (its: CandidateItem[], picks: Record<number, Record<string, string>>) =>
+    its.map((it) => (picks[it.sequence] ? { ...it, answer: { matches: Object.fromEntries(Object.entries(picks[it.sequence]).map(([row, l]) => [row, idOf(it, l)])) } } : it));
+  const ended = (its: CandidateItem[]) => its.map((it) => (it.stimulus?.kind === "LISTENING" ? { ...it, stimulus: { ...it.stimulus, playsLeft: 0 } } : it));
+  const cardOf = (h: string) => h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
+  /** The opening tag and content of the button that carries `attr`. */
+  const buttonWith = (h: string, attr: string) => {
+    const at = h.indexOf(attr);
+    expect(at).toBeGreaterThan(-1);
+    return h.slice(h.lastIndexOf("<button", at), h.indexOf("</button>", at));
+  };
+  const listOf = (h: string) => h.split('data-role="speaker-statements"')[1].split("</ol>")[0];
+
+  it("puts the people as slots on top, one line that says what to do, and the statements once (no pills under every person)", () => {
+    const card = cardOf(render(state("LISTENING", base, 1, base, blocks)));
+    expect(card).toContain('data-listen-row="speakers"');
+    expect(card).not.toContain('data-listen-row="match"');
+    // The two people of the recording as slots, the first without an answer current with the ink ring.
+    expect([...card.matchAll(/data-match-row="([^"]+)"/g)].map((m) => m[1])).toEqual(["p1", "p2"]);
+    const first = buttonWith(card, 'data-match-row="p1"');
+    expect(first).toContain('aria-label="Person 1, Leer"');
+    expect(first).toContain("data-current=");
+    expect(first).toContain("shadow-[0_0_0_2px_var(--color-ex-ink)]");
+    expect(first).toContain(">Person 1</span>");
+    // The slot is white: only its small box is yellow, with "?".
+    expect(first.split(">")[0]).toContain("bg-white");
+    expect(first.split(">")[0]).not.toContain("bg-ex-empty");
+    expect(first).toMatch(/<span aria-hidden="true" class="[^"]*bg-ex-empty[^"]*" data-role="speaker-letter">\?<\/span>/);
+    expect(buttonWith(card, 'data-match-row="p2"')).not.toContain("data-current=");
+    // One line that says what to do, in German like the rest of the screen.
+    expect(count(card, 'data-role="speaker-title"')).toBe(1);
+    expect(card).toMatch(/data-role="speaker-title">Was sagt Person 1\?<\/h3>/);
+    // Slots and line stay at the top of the question card while the statements scroll.
+    expect(card).toMatch(/class="sticky top-0 [^"]*" data-role="speaker-head"/);
+    // The ten statements once, one under the other, each with its own letter a to j and its whole text.
+    const list = listOf(card);
+    expect(count(list, "data-statement-option=")).toBe(10);
+    expect([...list.matchAll(/data-statement-option="[^"]+"[^>]*><span class="[^"]*">([a-z])<\/span>/g)].map((m) => m[1]).join("")).toBe("abcdefghij");
+    for (const w of words) expect(count(card, `>${w}</span>`)).toBe(1);
+    expect(list).not.toContain(">a: ");
+    expect(count(list, "w-full")).toBe(10);
+    // No radio pills per person, no dropdown; nothing answered: no blue, no yellow wash on the list.
+    expect(card).not.toContain('role="radio"');
+    expect(card).not.toContain("<select");
+    expect(list).not.toContain("bg-ex-empty");
+    expect(list).not.toContain("bg-ex-done");
+    // The question's own prompt says nothing the slots, the line and the set's instruction do not.
+    expect(card).not.toContain("Welche Aussage passt zu Person 1");
+  });
+
+  it("shows a pick as the letter in the person's blue slot, with an x to clear it, and makes the next person current", () => {
+    const its = answered(base, { 1: { p1: "c" } });
+    const card = cardOf(render(state("LISTENING", its, 1, its, blocks)));
+    const first = buttonWith(card, 'data-match-row="p1"');
+    expect(first).toContain('data-state="done"');
+    expect(first).toContain(`aria-label="Person 1, c: ${words[2]}"`);
+    expect(first).toMatch(/<span aria-hidden="true" class="[^"]*bg-ex-done[^"]*" data-role="speaker-letter">c<\/span>/);
+    expect(first).not.toContain("data-current=");
+    expect(card).toMatch(/aria-label="Person 1: Auswahl löschen"[^>]*data-gap-clear=""/);
+    expect(count(card, "data-gap-clear=")).toBe(1);
+    // Person 2 has no statement yet: current, and the line asks for them.
+    expect(buttonWith(card, 'data-match-row="p2"')).toContain("data-current=");
+    expect(card).toMatch(/data-role="speaker-title">Was sagt Person 2\?<\/h3>/);
+    // Statement c is Person 1's: dashed, it names them, and it can still be picked.
+    const c = buttonWith(card, `data-statement-option="${idOf(its[0], "c")}"`);
+    expect(c).toContain('data-held-by="Person 1"');
+    expect(c).toContain("border-dashed");
+    expect(c).toContain(">(Person 1)</span>");
+    expect(c).toContain('aria-pressed="false"');
+    expect(c).not.toContain(' disabled=""');
+    expect(count(listOf(card), "data-held-by=")).toBe(1);
+  });
+
+  it("answers the current person's pick blue with a check (the person clicked is current)", () => {
+    const [one] = answered(base, { 1: { p1: "c" } });
+    const h = renderToStaticMarkup(
+      createElement(
+        CandidateIntl,
+        { locale: "de", timeZone: "UTC" } as ComponentProps<typeof CandidateIntl>,
+        createElement(MatchUiProvider, { openRow: "p1" }, createElement(ListeningSpeakers, { item: one, answer: one.answer!, onChange: () => {}, flagged: false })),
+      ),
+    );
+    expect(buttonWith(h, 'data-match-row="p1"')).toContain("data-current=");
+    expect(h).toMatch(/data-role="speaker-title">Was sagt Person 1\?<\/h3>/);
+    const c = buttonWith(h, `data-statement-option="${idOf(one, "c")}"`);
+    expect(c).toContain('aria-pressed="true"');
+    expect(c).toContain("data-picked=");
+    expect(c).toContain("border-ex-done-line bg-ex-done font-semibold text-ex-ink");
+    expect(c).toContain("<svg");
+    expect(c).not.toContain("(Person 1)");
+    expect(count(h, "data-picked=")).toBe(1);
+    expect(count(h, "data-held-by=")).toBe(0);
+  });
+
+  it("names the person of another recording who holds a statement (cross-question), and the same recording's other person", () => {
+    const its = ended(answered(base, { 1: { p1: "c", p2: "f" }, 2: { p3: "a" } }));
+    const h = render(state("LISTENING", its, 1, its, blocks));
+    const second = h.split('id="item-2"')[1];
+    // Aufnahme 2: Person 4 is current; c and f are held in Aufnahme 1, a by Person 3 of this recording.
+    expect(second).toMatch(/data-role="speaker-title">Was sagt Person 4\?<\/h3>/);
+    expect(buttonWith(second, `data-statement-option="${idOf(its[1], "c")}"`)).toContain('data-held-by="Person 1"');
+    expect(buttonWith(second, `data-statement-option="${idOf(its[1], "f")}"`)).toContain(">(Person 2)</span>");
+    expect(buttonWith(second, `data-statement-option="${idOf(its[1], "a")}"`)).toContain('data-held-by="Person 3"');
+    expect(count(listOf(second), "data-held-by=")).toBe(3);
+    // Aufnahme 1, both people answered: Person 1 is current with c picked; f is Person 2's, a is Person 3's (Aufnahme 2).
+    const first = h.split('id="item-1"')[1].split('id="item-2"')[0];
+    expect(buttonWith(first, `data-statement-option="${idOf(its[0], "c")}"`)).toContain("data-picked=");
+    expect(buttonWith(first, `data-statement-option="${idOf(its[0], "f")}"`)).toContain('data-held-by="Person 2"');
+    expect(buttonWith(first, `data-statement-option="${idOf(its[0], "a")}"`)).toContain('data-held-by="Person 3"');
+  });
+
+  it("draws one question of eight speakers (C1 Hören 1 shape) the same way, with a card per speaker in the top bar", () => {
+    const content: ItemContent = { kind: "MATCHING", left: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ id: `s${k}`, text: `Sprecher/in ${k}` })), right: statements };
+    const c1 = "Sie hören die Meinungen von acht Personen. Entscheiden Sie beim Hören, welche Aussage (a bis j) zu welcher Person passt. Zwei Aussagen passen nicht.";
+    const one = [
+      item(1, "LISTENING", {
+        content,
+        prompt: "Welche Aussage (a–j) passt zu welcher Person? Zwei Aussagen passen nicht.",
+        stimulus: stimulus("m1", "LISTENING", "Meinungen", "Sprecher 1: Hallo."),
+        teil: tag("M", "H1", c1),
+      }),
+    ];
+    const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
+    const card = cardOf(h);
+    expect(card).toContain('data-listen-row="speakers"');
+    expect(count(card, "data-match-row=")).toBe(8);
+    // Eight slots wrap onto a second line in a narrow column; they never push the page wider.
+    expect(card).toMatch(/class="[^"]*flex-wrap[^"]*" data-role="speaker-slots"/);
+    expect(card).toMatch(/data-role="speaker-title">Was sagt Sprecher\/in 1\?<\/h3>/);
+    expect(count(listOf(card), "data-statement-option=")).toBe(10);
+    expect(card).not.toContain("Zwei Aussagen passen nicht.</p>");
+    // The top bar keeps a card per speaker; a click there makes that speaker current (the shared open row).
+    const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "data-match-card=")).toBe(8);
+  });
+
+  it("asks what fits a numbered announcement (B1 Hören 2, Text 2)", () => {
+    const content: ItemContent = { kind: "MATCHING", left: [1, 2, 3, 4, 5].map((k) => ({ id: `l${k}`, text: `Ansage ${k}` })), right: statements.slice(0, 7) };
+    const [one] = [item(1, "LISTENING", { content, prompt: "Welche Aussage passt zu welcher Ansage?", stimulus: stimulus("a1", "LISTENING", "Ansagen", "A: Hallo."), teil: tag("A", "H2", "Ordnen Sie zu.") })];
+    const h = renderToStaticMarkup(
+      createElement(
+        CandidateIntl,
+        { locale: "de", timeZone: "UTC" } as ComponentProps<typeof CandidateIntl>,
+        createElement(ListeningSpeakers, { item: one, answer: {}, onChange: () => {}, flagged: true }),
+      ),
+    );
+    expect(h).toMatch(/data-role="speaker-title">Was passt zu Ansage 1\?<\/h3>/);
+    expect(count(h, "data-match-row=")).toBe(5);
+    // Marked for review: a small bookmark at the end of the slots.
+    expect(h.split('data-role="speaker-slots"')[1].split('data-role="speaker-title"')[0]).toContain('data-role="question-marked"');
   });
 });
 

@@ -1232,6 +1232,7 @@
     "expectLengthAbout": "Length: about {n} words",
     "expectTimes": "{think} s to think, {answer} s to speak",
     "cardRowsTitle": "Which one fits {label}?",
+    "speakerRowsTitle": "What does {label} say?",
     "cardPickPlaceholder": "Choose a heading",
     "cardAnswerCue": "Your answer",
     "cardAnswerHint": "Answer at the top of each text.",

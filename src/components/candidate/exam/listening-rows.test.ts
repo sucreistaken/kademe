@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateItem } from "@/lib/exam/safe";
-import { listenRowKind, matchRowLabel, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
+import {
+  heldInOthers,
+  listenRowKind,
+  matchRowLabel,
+  pickStatement,
+  sideBySide,
+  speakerPromptShown,
+  speakerTitleKey,
+  statementKey,
+  statementLabel,
+  statementParts,
+  tfPromptShown,
+} from "./listening-rows";
 
 const content = (c: unknown) => ({ content: c }) as Pick<CandidateItem, "content">;
 const prompted = (prompt: string, instruction = "") => ({ prompt, part: instruction ? { instruction } : undefined }) as Pick<CandidateItem, "part" | "prompt">;
@@ -46,5 +58,103 @@ describe("listening rows", () => {
     expect(matchRowLabel(content({ kind: "MATCHING", left: rows, right: people }), 1, 1)).toBe("1.2");
     expect(matchRowLabel(content({ kind: "MATCHING", left: rows, right: [{ id: "a", text: "Bild 1", image: { key: "k" } }] }), 3, 1)).toBe("2");
     expect(matchRowLabel(content({ kind: "TFNG", twoWay: true, statements: [] }), 1, 0)).toBeNull();
+  });
+});
+
+describe("people to statements (B2 Hören 1, C1 Hören 1 and 2B shapes, owner 2026-12-15)", () => {
+  const statements = (n: number, lettered = true) =>
+    Array.from({ length: n }, (_, i) => {
+      const letter = String.fromCharCode(97 + i);
+      return { id: letter, text: `${lettered ? `${letter}: ` : ""}Ich arbeite gern mit ${i + 1} anderen Leuten zusammen.` };
+    });
+  const persons = (...n: number[]) => n.map((k) => ({ id: `p${k}`, text: `Person ${k}` }));
+  const matching = (left: unknown[], right: unknown[]) => content({ kind: "MATCHING", left, right });
+
+  it("lists the statements once when there are more of them than people and most are whole statements", () => {
+    // B2 Hören 1: two people of one recording, the ten statements a to j.
+    expect(listenRowKind(matching(persons(3, 4), statements(10)))).toBe("speakers");
+    // C1 Hören 1: eight speakers, ten statements; C1 Hören 2B: four people, six statements without letters of their own.
+    expect(listenRowKind(matching(persons(1, 2, 3, 4, 5, 6, 7, 8), statements(10)))).toBe("speakers");
+    expect(listenRowKind(matching(persons(1, 2, 3, 4), statements(6, false)))).toBe("speakers");
+    // B1 Hören 2, Text 2: five announcements, seven statements.
+    const ansagen = [1, 2, 3, 4, 5].map((k) => ({ id: `l${k}`, text: `Ansage ${k}` }));
+    expect(listenRowKind(matching(ansagen, statements(7)))).toBe("speakers");
+  });
+
+  it("keeps the buttons for a few speakers, three verdicts for four people and tasks of a word or two", () => {
+    // B1 Hören 4, B2 Hören 3: the statements are the rows, three speakers the targets.
+    const rows = [1, 2, 3, 4, 5, 6].map((k) => ({ id: `s${k}`, text: `Aussage ${k} ist ein ganzer Satz mit vielen Wörtern.` }));
+    const speakers = [{ id: "a", text: "a: Moderatorin" }, { id: "b", text: "b: Studentin" }, { id: "c", text: "c: Mitglied des Tierschutzbundes" }];
+    expect(listenRowKind(matching(rows, speakers))).toBe("match");
+    // C1 Hören 2A: three sentences for four people (one sentence can fit several people).
+    const verdicts = [
+      { id: "a", text: "A: Die Person ist grundsätzlich dagegen." },
+      { id: "b", text: "B: Die Person betont die Vorteile." },
+      { id: "c", text: "C: Die Person zieht eine andere Art des Reisens vor." },
+    ];
+    expect(listenRowKind(matching(persons(1, 2, 3, 4), verdicts))).toBe("match");
+    // B1 Hören 2, Text 1: five people, seven tasks of a word or two.
+    const tasks = ["Dekoration", "Grill", "Spiele für Kinder", "Getränke", "Einladungen", "Musik", "Fotos"].map((t, i) => ({ id: String(i), text: `${String.fromCharCode(65 + i)}: ${t}` }));
+    expect(listenRowKind(matching([1, 2, 3, 4, 5].map((k) => ({ id: `l${k}`, text: `Name ${k}` })), tasks))).toBe("match");
+    // People to statements keep their card per row in the top bar, numbered as before.
+    expect(matchRowLabel(matching(persons(1, 2), statements(10)), 1, 1)).toBe("1.2");
+  });
+
+  it("shows each statement with the set's own letter and the words after it", () => {
+    expect(statementParts({ badge: "c", label: "Meine Rente ist so niedrig." })).toEqual({ letter: "c", text: "Meine Rente ist so niedrig." });
+    expect(statementParts({ badge: "A", label: "e) Durch Sport lernt man Leute kennen.", ownLetter: true })).toEqual({ letter: "e", text: "Durch Sport lernt man Leute kennen." });
+    expect(statementParts({ badge: "3", label: "Anzeige 3", ownLetter: true, numbered: true })).toEqual({ letter: "3", text: "Anzeige 3" });
+  });
+
+  it("asks what a person says, and what fits a numbered thing that is not a person", () => {
+    expect(speakerTitleKey("Person 3")).toBe("speakerRowsTitle");
+    expect(speakerTitleKey("Sprecher/in 1")).toBe("speakerRowsTitle");
+    expect(speakerTitleKey("Teilnehmerin 2")).toBe("speakerRowsTitle");
+    expect(speakerTitleKey("Frau Lindner")).toBe("speakerRowsTitle");
+    expect(speakerTitleKey("Ansage 2")).toBe("cardRowsTitle");
+    expect(speakerTitleKey("Text 4")).toBe("cardRowsTitle");
+  });
+
+  it("leaves out the question's own prompt when the set's instruction is over the page", () => {
+    const instruction = "Sie hören acht Personen. Welche Aussage (a bis j) passt zu welcher Person? Zwei Aussagen passen zu keiner Person.";
+    expect(speakerPromptShown(prompted("Aufnahme 2: Welche Aussage passt zu Person 3, welche zu Person 4?", instruction))).toBe(false);
+    // No instruction of the set on the page: the prompt is the only place that says the rules.
+    expect(speakerPromptShown(prompted("Welche Aussage passt zu welcher Person? Zwei Aussagen passen nicht."))).toBe(true);
+    // The prompt says all of the instruction and more: the page shows the prompt's question, not the instruction.
+    expect(speakerPromptShown(prompted("Sie hören Personen. Welche Aussage passt? Zwei passen nicht.", "Sie hören Personen."))).toBe(true);
+    expect(speakerPromptShown(prompted(""))).toBe(false);
+  });
+
+  it("gives a statement to the current person, then makes the next person without one current", () => {
+    const rows = ["p1", "p2", "p3"];
+    expect(pickStatement({}, rows, "p1", "c")).toEqual({ matches: { p1: "c" }, current: "p2" });
+    // From the last person it goes round to the first one still empty.
+    expect(pickStatement({ p2: "a" }, rows, "p3", "b")).toEqual({ matches: { p2: "a", p3: "b" }, current: "p1" });
+    // A statement another person holds stays theirs too: one statement per person, nothing taken away.
+    expect(pickStatement({ p1: "c" }, rows, "p2", "c")).toEqual({ matches: { p1: "c", p2: "c" }, current: "p3" });
+    // The person's own pick clicked again takes it back; that person stays current.
+    expect(pickStatement({ p1: "c", p2: "d" }, rows, "p1", "c")).toEqual({ matches: { p2: "d" }, current: "p1" });
+    // Everyone answered: the person just answered stays current.
+    expect(pickStatement({ p1: "c", p2: "d", p3: "e" }, rows, "p2", "f")).toEqual({ matches: { p1: "c", p2: "f", p3: "e" }, current: "p2" });
+  });
+
+  it("finds who holds a statement in the part's other questions by its words, their ids being aliased per question", () => {
+    const tagged = (sequence: number, left: unknown[], right: Array<{ id: string; text: string }>, part = "H1") =>
+      ({ sequence, part: { id: part, label: "Hören 1", title: "", instruction: "x" }, content: { kind: "MATCHING", left, right } }) as Pick<CandidateItem, "sequence" | "content" | "part">;
+    const alias = (prefix: string) => statements(10).map((s) => ({ ...s, id: `${prefix}${s.id}` }));
+    const first = tagged(1, persons(1, 2), alias("x"));
+    const second = tagged(2, persons(3, 4), alias("y"));
+    const otherPart = tagged(3, persons(5, 6), alias("z"), "H2");
+    const held = heldInOthers(second, [
+      { item: first, answer: { matches: { p1: "xc", p2: "xf" } } },
+      { item: second, answer: { matches: { p3: "ya" } } },
+      { item: otherPart, answer: { matches: { p5: "zd" } } },
+    ]);
+    expect(held.get(statementKey("c: Ich arbeite gern mit 3 anderen Leuten zusammen."))).toEqual(["Person 1"]);
+    // Folded: spacing and case do not matter.
+    expect(held.get(statementKey("F:  Ich arbeite gern mit 6 anderen Leuten   zusammen."))).toEqual(["Person 2"]);
+    // Its own rows and another part's question are not counted here.
+    expect(held.has(statementKey("a: Ich arbeite gern mit 1 anderen Leuten zusammen."))).toBe(false);
+    expect(held.has(statementKey("d: Ich arbeite gern mit 4 anderen Leuten zusammen."))).toBe(false);
   });
 });

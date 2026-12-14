@@ -51,7 +51,7 @@ import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
-import { listenRowKind, matchRowLabel } from "@/components/candidate/exam/listening-rows";
+import { heldInOthers, listenRowKind, matchRowLabel } from "@/components/candidate/exam/listening-rows";
 import { pictureLine } from "@/components/candidate/exam/listening-picture-match";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
@@ -957,6 +957,9 @@ export function ExamRunner({
             done={!!p && p.total > 0 && p.filled === p.total}
             flagged={!!nav && flaggedAt(g.sequence)}
             hidePrompt={!!prev && prev.prompt === g.prompt}
+            // People to statements (B2 Hören 1, one question per recording, the same statements in each): a statement a
+            // person of another recording holds is dashed and names them.
+            heldElsewhere={listenRowKind(g) === "speakers" ? heldInOthers(g, pageOrder.map((x) => ({ item: x, answer: answers[x.sequence] }))) : undefined}
             fallback={
               <ItemView
                 key={g.sequence}

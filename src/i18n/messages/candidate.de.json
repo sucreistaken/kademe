@@ -1232,6 +1232,7 @@
     "expectLengthAbout": "Länge: circa {n} Wörter",
     "expectTimes": "{think} s zum Nachdenken, {answer} s zum Sprechen",
     "cardRowsTitle": "Was passt zu {label}?",
+    "speakerRowsTitle": "Was sagt {label}?",
     "cardPickPlaceholder": "Überschrift wählen",
     "cardAnswerCue": "Ihre Antwort",
     "cardAnswerHint": "Antworten Sie oben in jedem Text.",

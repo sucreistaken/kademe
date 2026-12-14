@@ -10,8 +10,9 @@ import type { ItemAnswer } from "@/lib/exam/types";
 import { ANSWER_CARD, OPTION_ON, slotTone } from "./exam-look";
 import { radioKeys } from "./item-parts";
 import { targetViews, withMatch } from "./match-targets";
-import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
+import { listenRowKind, sideBySide, speakerPromptShown, statementLabel, tfPromptShown } from "./listening-rows";
 import { ListeningPictureMatch } from "./ListeningPictureMatch";
+import { ListeningSpeakers } from "./ListeningSpeakers";
 
 /*
  * One question of a Teil listening page as plain rows (prototype 2026-12-14 `.box.lq`; user 2026-12-14: "very simple,
@@ -26,6 +27,8 @@ import { ListeningPictureMatch } from "./ListeningPictureMatch";
  *  - "Who says what" matching: one row per statement with every person (target) as a button, by its own words (and its
  *    letter when the bank prints one). Up to four short names sit in the end column like a choice; more or longer ones
  *    wrap under the statement. No dropdown.
+ *  - People to statements (more targets than rows, most of them whole statements: B2 Hören 1, C1 Hören 1): the people
+ *    as slots and the statements once as one list (ListeningSpeakers).
  *  - Picture matching (pictures to people): the pictures and the people side by side, the letters as small buttons in
  *    each person's row (ListeningPictureMatch).
  *  - Any other kind (a choice with pictures or several answers, short text) keeps its own view
@@ -57,6 +60,7 @@ export function ListeningQuestion({
   done,
   flagged,
   hidePrompt,
+  heldElsewhere,
   fallback,
 }: {
   item: CandidateItem;
@@ -75,6 +79,8 @@ export function ListeningQuestion({
   flagged: boolean;
   /** The question before it on the page has the same prompt: it is not said again. */
   hidePrompt?: boolean;
+  /** People to statements: who holds each statement in the part's other questions (heldInOthers). */
+  heldElsewhere?: ReadonlyMap<string, readonly string[]>;
   /** The question's own view, for a kind the rows do not draw. */
   fallback: ReactNode;
 }) {
@@ -192,6 +198,30 @@ export function ListeningQuestion({
             </div>
           );
         })}
+      </div>
+    );
+  }
+
+  if (kind === "speakers") {
+    // People to statements: the people as slots, the statements once (ListeningSpeakers).
+    return (
+      <div className="flex flex-col">
+        {heading}
+        <ListeningSpeakers
+          item={item}
+          answer={answer}
+          onChange={onChange}
+          disabled={disabled}
+          flagged={flagged}
+          heldElsewhere={heldElsewhere}
+          prompt={
+            !hidePrompt && speakerPromptShown(item) ? (
+              <p lang="de" className="px-1 text-[16px] text-ex-soft">
+                {item.prompt}
+              </p>
+            ) : null
+          }
+        />
       </div>
     );
   }
