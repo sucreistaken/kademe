@@ -459,7 +459,8 @@
     "leaveUnheard": "You have not heard the whole recording yet. Leave anyway?",
     "leaveWait": "Please wait until the recording has finished.",
     "leaveWaitStopped": "Continue the recording first. You can go on once it has finished.",
-    "leaveWaitOk": "OK"
+    "leaveWaitOk": "OK",
+    "imageZoom": "Enlarge picture"
   },
   "examNames": {
     "quickScreen": "Quick level screen",

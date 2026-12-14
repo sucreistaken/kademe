@@ -459,7 +459,8 @@
     "leaveUnheard": "Kaydın tamamını henüz dinlemediniz. Yine de geçilsin mi?",
     "leaveWait": "Lütfen kayıt bitene kadar bekleyin.",
     "leaveWaitStopped": "Önce kayda devam edin. Kayıt bitince ilerleyebilirsiniz.",
-    "leaveWaitOk": "Tamam"
+    "leaveWaitOk": "Tamam",
+    "imageZoom": "Resmi büyüt"
   },
   "examNames": {
     "quickScreen": "Hızlı seviye taraması",

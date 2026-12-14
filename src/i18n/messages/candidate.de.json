@@ -459,7 +459,8 @@
     "leaveUnheard": "Sie haben die Aufnahme noch nicht ganz gehört. Seite trotzdem verlassen?",
     "leaveWait": "Bitte warten Sie, bis die Aufnahme zu Ende ist.",
     "leaveWaitStopped": "Setzen Sie zuerst die Aufnahme fort. Sie können weitergehen, wenn sie zu Ende ist.",
-    "leaveWaitOk": "OK"
+    "leaveWaitOk": "OK",
+    "imageZoom": "Bild vergrößern"
   },
   "examNames": {
     "quickScreen": "Kurzer Einstufungstest",

@@ -315,7 +315,8 @@ function Source({ item, folded, letter }: { item: CandidateItem; folded: boolean
       ) : null}
     </>
   );
-  const frame = "rounded-[20px] border-s-4 border-[#d9cfb3] bg-white shadow-[0_1px_3px_#1d23291f]";
+  // A plain white card like the task card (user 2026-12-15: no line down its start edge).
+  const frame = "rounded-[20px] bg-white shadow-[0_1px_3px_#1d23291f]";
   const sender = (
     <span className="min-w-0 flex-1">
       <span className={cn(LABEL, "block")}>{te("sourceText")}</span>

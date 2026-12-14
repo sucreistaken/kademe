@@ -459,7 +459,8 @@
     "leaveUnheard": "Todavía no ha escuchado toda la grabación. ¿Salir de todos modos?",
     "leaveWait": "Espere hasta que termine la grabación, por favor.",
     "leaveWaitStopped": "Primero continúe la grabación. Podrá avanzar cuando termine.",
-    "leaveWaitOk": "Entendido"
+    "leaveWaitOk": "Entendido",
+    "imageZoom": "Ampliar la imagen"
   },
   "examNames": {
     "quickScreen": "Prueba rápida de nivel",
