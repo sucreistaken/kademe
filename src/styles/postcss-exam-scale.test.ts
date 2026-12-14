@@ -40,7 +40,7 @@ describe("the exam scale in code and CSS", () => {
 
   it("runs the plugin after Tailwind in the PostCSS config", () => {
     const config = readFileSync(path.resolve(__dirname, "../../postcss.config.mjs"), "utf8");
-    expect(config.indexOf("@tailwindcss/postcss")).toBeLessThan(config.indexOf("./src/styles/postcss-exam-scale.cjs"));
+    expect(config.indexOf("\"@tailwindcss/postcss\"")).toBeLessThan(config.indexOf("    examScale,"));
   });
 
   it("derives the header fallback and the text size from the scale", () => {
