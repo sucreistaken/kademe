@@ -159,9 +159,9 @@ function CardSlot({
       data-card-picker={rowId}
       dir="ltr"
       className={cn(
-        "-mx-5 -mt-5 mb-3 flex min-h-[56px] items-center gap-3 border-b px-5 py-2 text-[16px] font-semibold text-ex-ink",
-        slotTone(!!chosen),
-        current && "shadow-[inset_0_0_0_2px_var(--color-ex-ink)]",
+        // The head stays white like the prototype's text card; only the field carries the answer state (yellow empty,
+        // blue chosen, ink ring on the text being matched), so the page is not one wash of yellow (user 2026-12-14).
+        "-mx-5 -mt-5 mb-3 flex min-h-[56px] items-center gap-3 rounded-t-[17px] border-b border-ex-line bg-white px-5 py-2 text-[16px] font-semibold text-ex-ink",
       )}
     >
       <span id={`${uid}-label`} lang="de" className="shrink-0">
@@ -182,7 +182,11 @@ function CardSlot({
               e.preventDefault();
               change(true);
             }}
-            className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-ex-line bg-white px-3 py-1.5 text-start text-[16px] font-normal text-ex-ink hover:border-ex-ink focus-visible:border-ex-ink disabled:cursor-not-allowed"
+            className={cn(
+              "flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 py-1.5 text-start text-[16px] font-normal text-ex-ink hover:border-ex-ink focus-visible:border-ex-ink disabled:cursor-not-allowed",
+              slotTone(!!chosen),
+              current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
+            )}
           >
             {chosen ? (
               <>
