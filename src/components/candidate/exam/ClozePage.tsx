@@ -10,6 +10,7 @@ const TOP_BAR_ATTR = "data-exam-top-bar";
  * A multiple-choice cloze on its own page (user 2026-12-14: "with a dropdown the student does not understand what to
  * do"). Like the Teil reading page the page itself never scrolls: it fills the window between the bars (fillHeight), the
  * part's header stays put and the cloze below it (ClozeItem: the letter and its answer sheet) scrolls inside its panes.
+ * A word bank uses the same page (WordBankItem: its letter, its box of words and, when it has one, its reading text).
  */
 export function ClozePage({ header, answerId, children }: { header: ReactNode; answerId: string; children: ReactNode }) {
   const [topBar, setTopBar] = useState(EXAM_TOP_BAR_FALLBACK);

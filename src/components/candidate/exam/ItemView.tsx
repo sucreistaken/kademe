@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { useLocale } from "next-intl";
-import { dirOf, isCandidateLocale } from "@/i18n/locale";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { withPoolInstruction } from "@/lib/exam/ctest-instruction";
 import { GapTable } from "@/components/gap-table";
@@ -16,10 +14,10 @@ import { cn } from "@/lib/cn";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { dialogDone } from "./answer-progress";
 import { ClozeItem } from "./ClozeItem";
-import { nextAfterPick } from "./cloze-model";
-import { OPTION_IDLE, OPTION_ON, OPTION_OPEN, PAPER, slotTone } from "./exam-look";
+import { poolPlacement } from "./bank-model";
+import { WordBankItem } from "./WordBankItem";
+import { OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
 import { ExamImage, pictureCaption } from "./ExamImage";
-import { GAP_WORD, GAP_WORD_IDLE, GAP_WORD_ON, GAP_WORD_USED, GapPopover, gapPill } from "./GapPopover";
 import { Instruction, NO_ASSIST, radioKeys } from "./item-parts";
 import { MatchingView } from "./MatchingView";
 export { withMatch } from "./match-targets";
@@ -55,6 +53,11 @@ export type ItemProps = {
    * the question pane then holds only the question and a compact list of the answers so far (StatementOverview).
    */
   answersInText?: boolean;
+  /**
+   * Word bank on its own page (ExamRunner `bankPage`): the reading text the gaps belong to (an advert), drawn by the
+   * page so its note tools work; the bank lays it out beside its letter and its box (WordBankItem).
+   */
+  textPane?: ReactNode;
 };
 
 export function hasAnyAnswer(item: CandidateItem, a: ItemAnswer): boolean {
@@ -411,194 +414,7 @@ function StatementOverview({ item, answer }: { item: CandidateItem; answer: Item
   );
 }
 
-/**
- * C-test pool: which pool entry sits in which gap. Rebuilt from the saved
- * strings on every render (the first unused equal entry wins, so duplicates
- * work); a saved string that is in no pool entry, such as an answer typed
- * before the pool existed, stays in its gap as plain text.
- */
-export function poolPlacement(pool: string[], gapIds: string[], gaps: Record<string, string> | undefined) {
-  const used = new Set<number>();
-  const at = new Map<string, number>();
-  for (const id of gapIds) {
-    const v = gaps?.[id];
-    if (!v || !v.trim()) continue;
-    const idx = pool.findIndex((p, i) => p === v && !used.has(i));
-    if (idx >= 0) {
-      used.add(idx);
-      at.set(id, idx);
-    }
-  }
-  return { used, at };
-}
-
-/**
- * A word bank (Sprachbausteine with a list of words, 2026-12-14 look): the German text as one white letter card with
- * numbered gaps, yellow while empty and blue with their word. A click on a gap opens the whole list of words in a small
- * dark panel floating over the text under it (GapPopover); nothing is dragged. A word another gap holds is dashed and says which gap; a
- * pick moves it here (every word is used once), and clicking the gap's own word takes it back. A pick opens the next
- * empty gap; clicking the open gap, Escape or a click elsewhere closes the panel.
- */
-function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
-  const t = useT("exam");
-  const ti = useT("examItems");
-  const uiLocale = useLocale();
-  const ui = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
-  const root = useRef<HTMLDivElement | null>(null);
-  const card = useRef<HTMLDivElement | null>(null);
-  const panelId = useId();
-  const headingId = useId();
-  // The gap the student opened (null: they closed the panel), on this question; until then the first empty gap is open,
-  // as in the multiple-choice cloze.
-  const [openAt, setOpenAt] = useState<{ sequence: number; gapId: string | null } | null>(null);
-  const chosenOpen = openAt?.sequence === item.sequence ? openAt.gapId : undefined;
-  const content = item.content.kind === "GAP" ? item.content : null;
-  const firstEmpty = content
-    ? ([...item.prompt.matchAll(/\{\{([A-Za-z0-9_-]+)\}\}/g)].map((m) => m[1]).find((id) => content.gaps.some((g) => g.id === id) && !answer.gaps?.[id]?.trim()) ?? null)
-    : null;
-  const open = chosenOpen === undefined ? firstEmpty : chosenOpen;
-  const close = () => setOpenAt({ sequence: item.sequence, gapId: null });
-  // A panel the student opened takes the focus: the gap's word, else the first word (never on arrival).
-  const touched = chosenOpen !== undefined;
-  useEffect(() => {
-    if (!open || !touched) return;
-    const panel = card.current?.querySelector<HTMLElement>("[data-gap-pop]");
-    (panel?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? panel?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
-  }, [open, touched]);
-  // A click outside the panel and the gaps closes the panel.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      const el = e.target instanceof Element ? e.target : null;
-      if (!el || el.closest("[data-gap-pop], [data-gap-slot]")) return;
-      setOpenAt({ sequence: item.sequence, gapId: null });
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [open, item.sequence]);
-  if (!content?.pool) return null;
-  const pool = content.pool;
-  const known = new Map(content.gaps.map((g) => [g.id, g]));
-  const { instruction, content: lead } = splitInstruction(item.prompt, "stem");
-  // The German title is the text's second paragraph: it heads the text, it is not its first line.
-  const { title, text: passage } = splitTitle(lead);
-  const parts = passage.split(/(\{\{[A-Za-z0-9_-]+\}\})/g);
-  const marker = (part: string | undefined) => part?.match(/^\{\{([A-Za-z0-9_-]+)\}\}$/) ?? null;
-  const order = [...new Set(parts.flatMap((p) => marker(p)?.[1] ?? []))].filter((id) => known.has(id));
-  const gapNo = new Map(order.map((id, i) => [id, i + 1]));
-  const gapLabel = (id: string) => ti("gapLabel", { n: gapNo.get(id) ?? 0 });
-  const placement = poolPlacement(pool, order, answer.gaps);
-  const holderOf = (idx: number) => order.find((id) => placement.at.get(id) === idx) ?? null;
-  // Every slot as wide as the longest word, so the width says nothing about the answer.
-  const slotWidth = `${Math.max(4, ...pool.map((c) => c.length)) + 3}ch`;
-  const focusGap = (id: string) => root.current?.querySelector<HTMLElement>(`[data-gap-slot="${id}"]`)?.focus({ preventScroll: true });
-
-  const pick = (idx: number) => {
-    if (disabled || !open) return;
-    const next = { ...(answer.gaps ?? {}) };
-    if (placement.at.get(open) === idx) {
-      // Its own word again: the gap is emptied (never stored as "").
-      delete next[open];
-      onChange({ gaps: next });
-      return;
-    }
-    const holder = holderOf(idx);
-    if (holder && holder !== open) delete next[holder];
-    next[open] = pool[idx];
-    onChange({ gaps: next });
-    const after = nextAfterPick(order, next, open);
-    if (after === open) {
-      close();
-      focusGap(open);
-    } else setOpenAt({ sequence: item.sequence, gapId: after });
-  };
-  const clickGap = (id: string) => {
-    if (disabled) return;
-    setOpenAt({ sequence: item.sequence, gapId: open === id ? null : id });
-  };
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Escape" || !open) return;
-    e.preventDefault();
-    close();
-    focusGap(open);
-  };
-
-  return (
-    <div ref={root} onKeyDown={onKeyDown}>
-      {instruction ? (
-        <div lang="de" className="mb-4 w-full max-w-[90ch]">
-          <Instruction text={instruction} />
-        </div>
-      ) : null}
-      <p {...ui} className="mb-2 text-[14px] text-ex-soft">
-        {t("gapCue")}
-      </p>
-      <div ref={card} lang="de" className={cn(PAPER, "relative w-full rounded-[28px_28px_0_28px] px-6 py-6 sm:px-14")} data-role="word-bank-letter">
-        {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
-        <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">
-          {parts.map((part, i) => {
-            const m = marker(part);
-            if (!m) return part ? <span key={i}>{part}</span> : null;
-            if (!known.has(m[1])) return <span key={i}>____</span>;
-            const id = m[1];
-            const value = answer.gaps?.[id] ?? "";
-            return (
-              <button
-                key={i}
-                type="button"
-                disabled={disabled}
-                aria-label={`${gapLabel(id)}: ${value || ti("gapEmpty")}`}
-                aria-expanded={open === id}
-                aria-controls={open === id ? panelId : undefined}
-                data-gap-slot={id}
-                onClick={() => clickGap(id)}
-                style={{ minWidth: slotWidth }}
-                className={gapPill(!!value.trim(), open === id)}
-              >
-                <span aria-hidden className="tnum text-[0.75em] font-normal text-ex-soft">
-                  {gapNo.get(id)}
-                </span>
-                {value ? <span lang="de">{value}</span> : null}
-              </button>
-            );
-          })}
-        </p>
-        {open ? (
-          <GapPopover card={card} gap={`[data-gap-slot="${open}"]`} id={panelId}>
-            <h3 {...ui} id={headingId} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc]">
-              {gapLabel(open)}
-            </h3>
-            <div role="group" aria-labelledby={headingId} lang="de" className="flex flex-wrap gap-2" data-role="word-pool">
-              {pool.map((word, idx) => {
-                const own = placement.at.get(open) === idx;
-                const holder = own ? null : holderOf(idx);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    aria-pressed={own}
-                    disabled={disabled}
-                    data-demo-option={`${open}:${idx}`}
-                    onClick={() => pick(idx)}
-                    className={cn(GAP_WORD, own ? GAP_WORD_ON : holder ? GAP_WORD_USED : GAP_WORD_IDLE)}
-                  >
-                    <span lang="de">{word}</span>
-                    {holder ? (
-                      <span {...ui} className="text-[13px]">
-                        {ti("insertUsedIn", { n: gapNo.get(holder) ?? 0 })}
-                      </span>
-                    ) : null}
-                    {own ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </GapPopover>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+export { poolPlacement } from "./bank-model";
 
 function GapItem({ item, answer, onChange, disabled }: ItemProps) {
   const t = useT("exam");

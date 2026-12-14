@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { matchRowCards } from "./exam-shell";
-import { popPlacement } from "./GapPopover";
 import { AD_GRID_MAX_WORDS, adGrid, adTitle, cardScrollTop, cardTitles, matchLayout, readingMatch, targetViews } from "./match-targets";
 
 /*
  * The lead review of 2026-12-14 (reading and grammar fit at 1366 x 650): the advert grid of situations to adverts, the
- * card row of a one-matching Teil, the current text brought into view, the word panel floating over the text.
+ * card row of a one-matching Teil, the current text brought into view. (The word panel that floated over a word-bank
+ * text is gone since 2026-12-14: the box of words stays in view, WordBankItem.)
  */
 
 const ADS =
@@ -120,27 +120,5 @@ describe("cardScrollTop: the current text comes into view in the text pane", () 
     expect(cardScrollTop({ cardTop: 900, scrollTop: 300, viewHeight: 400, topClear: 56 })).toBe(1144);
     expect(cardScrollTop({ cardTop: -200, scrollTop: 300, viewHeight: 400, topClear: 56 })).toBe(44);
     expect(cardScrollTop({ cardTop: -500, scrollTop: 300, viewHeight: 400, topClear: 56 })).toBe(0);
-  });
-});
-
-describe("popPlacement: the word panel floats under its gap, or above it", () => {
-  const view = { viewTop: -1000, viewBottom: 5000 };
-
-  it("opens under the gap when it fits in the card and the window", () => {
-    expect(popPlacement({ gapTop: 100, gapBottom: 130, popHeight: 120, boxHeight: 600, ...view })).toBe(138);
-  });
-
-  it("opens above the gap near the card's end", () => {
-    expect(popPlacement({ gapTop: 500, gapBottom: 530, popHeight: 120, boxHeight: 600, ...view })).toBe(372);
-  });
-
-  it("opens above the gap when the bottom bar would cover it", () => {
-    expect(popPlacement({ gapTop: 300, gapBottom: 330, popHeight: 120, boxHeight: 900, viewTop: -100, viewBottom: 400 })).toBe(172);
-  });
-
-  it("stays inside the card when neither side has room", () => {
-    const top = popPlacement({ gapTop: 60, gapBottom: 90, popHeight: 150, boxHeight: 200, ...view });
-    expect(top).toBeGreaterThanOrEqual(8);
-    expect(top + 150).toBeLessThanOrEqual(200);
   });
 });

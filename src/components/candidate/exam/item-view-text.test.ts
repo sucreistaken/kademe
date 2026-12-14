@@ -268,18 +268,95 @@ describe("cloze item with three words per gap (a/b/c, course tests)", () => {
 
 describe("word-bank item", () => {
   const panelOf = (html: string) => html.slice(html.indexOf('data-role="word-pool"'));
-  const words = (html: string) => [...panelOf(html).matchAll(/<button[^>]*><span lang="de">([^<]+)<\/span>/g)].map((m) => m[1]);
+  const words = (html: string) => [...panelOf(html).matchAll(/<button[^>]*>(?:<span class="[^"]*">[a-z]<span aria-hidden="true">\)<\/span><\/span>)?<span lang="de">([^<]+)<\/span>/g)].map((m) => m[1]);
+  /** A box word's button, found by its word. */
+  const wordButton = (html: string, word: string) => panelOf(html).match(new RegExp(`<button[^>]*>(?:(?!</button>).)*<span lang="de">${word}</span>(?:(?!</button>).)*</button>`))?.[0] ?? "";
 
-  it("draws numbered slots without stems and opens the first empty one with every word in a panel under it (no tray, nothing to drag)", () => {
+  it("draws numbered slots without stems and the box with every word always in view, no floating panel (user 2026-12-14)", () => {
     const html = render(wordBank());
     expect((html.match(/data-gap-slot=/g) ?? []).length).toBe(3);
     expect(html).not.toContain("ctestPool");
     expect(html).not.toContain("<input");
     expect(html).not.toContain("<select");
     expect(html).not.toContain("cursor-grab");
-    expect(html).toContain("gapLabel(1)");
-    expect(html).toMatch(/aria-expanded="true"[^>]*data-gap-slot="g1"/);
+    expect(html).not.toContain("data-gap-pop");
+    expect(html).not.toContain("aria-expanded");
+    expect(html).toContain('data-role="word-box"');
     expect(words(html).sort()).toEqual(["Hund", "Straßenbahnhaltestelle", "blau", "gehe", "gestern", "heiße", "wohne"]);
+  });
+
+  it("makes the first empty gap current (ink ring) and names what to do in one line above the words", () => {
+    const html = render(wordBank(), { gaps: { g1: "heiße" } });
+    expect(html).toMatch(/aria-current="true"[^>]*data-gap-slot="g2"/);
+    expect(html).not.toMatch(/aria-current="true"[^>]*data-gap-slot="g1"/);
+    expect(html).toContain("gapOf(2,3)");
+    const box = html.slice(html.indexOf('data-role="word-box"'));
+    expect(box.indexOf("gapCue")).toBeLessThan(box.indexOf('data-role="word-pool"'));
+  });
+
+  it("says 'each word once' only when the instruction does not already say it", () => {
+    expect(render(wordBank())).toContain("bankOnce");
+    const said = toCandidateItem(
+      snapshot(
+        WORD_BANK_SKILL_TAG,
+        "Setzen Sie die passenden Wörter ein. Jedes Wort passt nur in eine Lücke, einige Wörter bleiben übrig.\n\nIch {{g1}} Anna.",
+        { kind: "GAP", gaps: [{ id: "g1" }] },
+        { kind: "GAP", answers: { g1: ["heiße"] }, distractors: ["Hund", "blau"] },
+      ),
+      {},
+      null,
+      1,
+      { maxPlays: 0 },
+    );
+    expect(render(said)).not.toContain("bankOnce");
+  });
+
+  it("gives the box words their letters when the instruction names the box by letters (Kasten a-o)", () => {
+    const lettered = toCandidateItem(
+      snapshot(
+        WORD_BANK_SKILL_TAG,
+        "Entscheiden Sie, welches Wort aus dem Kasten (a-o) in die Lücken passt.\n\nIch {{g1}} Anna und {{g2}} in Berlin.",
+        { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }] },
+        { kind: "GAP", answers: { g1: ["heiße"], g2: ["wohne"] }, distractors: ["Hund"] },
+      ),
+      {},
+      null,
+      1,
+      { maxPlays: 0 },
+    );
+    const html = render(lettered);
+    expect(panelOf(html)).toMatch(/>a<span aria-hidden="true">\)<\/span>/);
+    expect(panelOf(html)).toMatch(/>c<span aria-hidden="true">\)<\/span>/);
+    expect(panelOf(render(wordBank()))).not.toContain('<span aria-hidden="true">)</span>');
+  });
+
+  it("is a group of buttons: a used word says its gap, the current gap's own word is pressed", () => {
+    const html = render(wordBank(), { gaps: { g1: "heiße", g3: "gehe" } });
+    // Gap 2 is current; heiße and gehe are used, white and quieter, each with a small blue tag of its gap's number.
+    const heisse = wordButton(html, "heiße");
+    expect(heisse).toContain('aria-pressed="false"');
+    expect(heisse).toContain("text-ex-soft");
+    expect(heisse).toMatch(/bg-ex-done[^>]*><span aria-hidden="true">1<\/span><span class="sr-only">insertUsedIn\(1\)<\/span>/);
+    expect(wordButton(html, "gehe")).toContain("insertUsedIn(3)");
+    // A free word: white, ink text, no tag.
+    const hund = wordButton(html, "Hund");
+    expect(hund).toContain("bg-white text-ex-ink");
+    expect(hund).not.toContain("insertUsedIn");
+    // With gap 1 current (nothing empty before it), its own word is pressed and blue.
+    const own = render(wordBank(), { gaps: { g1: "heiße", g2: "wohne", g3: "gehe" } });
+    expect(wordButton(own, "heiße")).toContain('aria-pressed="true"');
+    expect(wordButton(own, "heiße")).toContain("bg-ex-done");
+  });
+
+  it("lays a bank with a reading text out as text, box and letter; one without as letter and box", () => {
+    const plain = render(wordBank());
+    expect(plain).toContain('data-layout="letter-box"');
+    expect(plain).not.toContain('data-role="bank-text-scroll"');
+    const withText = renderToStaticMarkup(
+      createElement(ItemView, { item: wordBank(), answer: {}, onChange: () => {}, textPane: createElement("p", null, "ANZEIGE") }),
+    );
+    expect(withText).toContain('data-layout="text-letter-box"');
+    expect(withText).toMatch(/data-role="bank-text-scroll"[^>]*><p>ANZEIGE<\/p>/);
   });
 
   it("keeps the text next to a slot as it is: no word stem is cut off the text before a gap", () => {
@@ -300,13 +377,11 @@ describe("word-bank item", () => {
     expect(html).not.toContain("Wortteile");
   });
 
-  it("shows a placed word in its blue slot and, in the next gap's panel, as dashed with the gap that holds it", () => {
+  it("shows a placed word in its blue slot and, in the box, still there with the gap that holds it", () => {
     const html = render(wordBank(), { gaps: { g1: "heiße" } });
     expect(html).toMatch(/data-gap-slot="g1"[^>]*bg-ex-done[^>]*>(?:(?!<\/button>).)*<span lang="de">heiße<\/span><\/button>/);
-    // Gap 2 is open now; heiße is still in the list, marked as used in gap 1.
-    expect(html).toContain("gapLabel(2)");
     expect(words(html)).toContain("heiße");
-    expect(panelOf(html)).toMatch(/border-dashed[^>]*><span lang="de">heiße<\/span><span[^>]*>insertUsedIn\(1\)<\/span>/);
+    expect(wordButton(html, "heiße")).toContain("insertUsedIn(1)");
   });
 
   it("a word that fits two gaps is two identical words; each placed copy says its gap", () => {
@@ -345,9 +420,9 @@ describe("German answer groups in the cloze and the word bank (left to right on 
     expect(tagOf(html, 'data-role="cloze-sheet"')).toMatch(/lang="en" dir="ltr"/);
   });
 
-  it("the word-bank words sit in a German group whose heading is the interface's", () => {
+  it("the word-bank words sit in a German group inside a box that says the interface's language and direction", () => {
     const html = render(wordBank());
-    expect(html).toMatch(/role="group" aria-labelledby="[^"]+" lang="de"[^>]*data-role="word-pool"/);
-    expect(html).toMatch(/<h3 lang="en" dir="ltr"[^>]*>gapLabel\(1\)<\/h3>/);
+    expect(html).toMatch(/role="group" aria-label="wordPool" lang="de"[^>]*data-role="word-pool"/);
+    expect(tagOf(html, 'data-role="word-box"')).toMatch(/lang="en" dir="ltr"/);
   });
 });

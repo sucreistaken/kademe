@@ -21,8 +21,7 @@ import {
   tabStop,
   type ClickedGap,
 } from "./cloze-model";
-import { CURRENT_RING, OPTION_DONE, OPTION_IDLE, PAPER, slotTone } from "./exam-look";
-import { gapPill } from "./GapPopover";
+import { CURRENT_RING, OPTION_DONE, OPTION_IDLE, PAPER, gapPill, slotTone } from "./exam-look";
 import { Instruction } from "./item-parts";
 import type { ItemProps } from "./ItemView";
 

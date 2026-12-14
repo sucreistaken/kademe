@@ -654,7 +654,11 @@ export function ExamRunner({
   // The pages that fill the window between the bars themselves (fillHeight): the bottom bar draws no spacer under them.
   // A multiple-choice cloze without a text of its own on its own page: the letter beside its answer sheet (ClozePage).
   const clozePage = state.step === "ITEM" && !nav?.review && !group && clozeHere && !item?.stimulus;
-  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage;
+  // A word bank (one box of words, each used once) on the same kind of page: its letter and its box always in view, and
+  // its reading text (an advert) beside them when it has one (WordBankItem). One with a recording keeps the old page.
+  const bankHere = item?.content.kind === "GAP" && !!item.content.pool && !item.content.attached && !item.content.cloze && item.content.layout !== "FORM";
+  const bankPage = state.step === "ITEM" && !nav?.review && !group && bankHere && (!item?.stimulus || item.stimulus.kind === "READING");
+  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -1350,8 +1354,10 @@ export function ExamRunner({
             if (writingPage) {
               return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={heading} textSize={textSize} />;
             }
-            // A multiple-choice cloze (user 2026-12-14): the page fills the window, the letter and its answer sheet scroll inside.
-            if (clozePage) {
+            // A multiple-choice cloze or a word bank (user 2026-12-14): the page fills the window; the letter, its answer
+            // sheet or word box and a word bank's reading text scroll inside.
+            if (clozePage || bankPage) {
+              const text = bankPage && item.stimulus?.kind === "READING" ? item.stimulus : null;
               return (
                 <ClozePage
                   key={item.sequence}
@@ -1363,7 +1369,26 @@ export function ExamRunner({
                     </>
                   }
                 >
-                  <ItemView item={item} answer={answer} onChange={change} disabled={inputsOff} />
+                  <ItemView
+                    item={item}
+                    answer={answer}
+                    onChange={change}
+                    disabled={inputsOff}
+                    textPane={
+                      text ? (
+                        <ReadingPane
+                          title={text.title}
+                          text={text.text}
+                          images={text.images}
+                          sequence={item.sequence}
+                          token={token}
+                          sectionPosition={cur.position}
+                          anchor={`text-${item.sequence}`}
+                          inPane
+                        />
+                      ) : undefined
+                    }
+                  />
                 </ClozePage>
               );
             }

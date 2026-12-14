@@ -70,3 +70,12 @@ export function statePill(done: boolean): string {
 
 /** A calm cue that there is more ("More text below", "2 more questions"): yellow-soft with ink text, never red. */
 export const CUE = "inline-flex items-center gap-2 rounded-full border border-ex-empty-line bg-ex-empty px-3.5 py-1 text-[15px] font-semibold text-ex-ink";
+
+/** A gap in a cloze or word-bank text: a numbered pill, yellow while empty, blue with its word, ringed while it is current. */
+export function gapPill(filled: boolean, current: boolean): string {
+  return cn(
+    "mx-0.5 inline-flex h-[1.9em] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 align-baseline font-semibold leading-none text-ex-ink transition-shadow disabled:cursor-not-allowed motion-safe:enabled:hover:-translate-y-px",
+    filled ? "border-ex-done-line bg-ex-done" : "border-ex-empty-line bg-ex-empty",
+    current ? "shadow-[0_0_0_2px_var(--color-ex-ink)]" : "hover:shadow-[0_0_0_2px_var(--color-ex-ink)]",
+  );
+}
