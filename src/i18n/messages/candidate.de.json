@@ -456,7 +456,10 @@
     "speakingNext": "Nächste Aufgabe",
     "speakingContinue": "Weiter",
     "needComputerOrTablet": "Einen Computer oder ein Tablet (aktueller Browser)",
-    "leaveUnheard": "Sie haben die Aufnahme noch nicht ganz gehört. Seite trotzdem verlassen?"
+    "leaveUnheard": "Sie haben die Aufnahme noch nicht ganz gehört. Seite trotzdem verlassen?",
+    "leaveWait": "Bitte warten Sie, bis die Aufnahme zu Ende ist.",
+    "leaveWaitStopped": "Setzen Sie zuerst die Aufnahme fort. Sie können weitergehen, wenn sie zu Ende ist.",
+    "leaveWaitOk": "OK"
   },
   "examNames": {
     "quickScreen": "Kurzer Einstufungstest",
@@ -513,6 +516,7 @@
     "statusPartial": "teilweise beantwortet",
     "statusEmpty": "leer",
     "statusFlagged": "markiert",
+    "statusPlaying": "läuft gerade",
     "legendComplete": "Beantwortet",
     "legendPartial": "Teilweise beantwortet",
     "legendEmpty": "Leer",
@@ -1546,6 +1550,7 @@
     "switchNotice": "Jetzt Teil {n}: hier sind seine Aufgaben",
     "aheadNotice": "Die Aufgaben zu Teil {n} kommen, wenn er abgespielt wird.",
     "peekNote": "Sie sehen {name}. Gerade läuft Teil {n}.",
-    "peekBack": "Zurück zu Teil {n}"
+    "peekBack": "Zurück zu Teil {n}",
+    "totalLabel": "Gesamt"
   }
 }

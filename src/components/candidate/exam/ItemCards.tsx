@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Bookmark, Check } from "lucide-react";
+import { AudioLines, Bookmark, Check } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import type { CandidateItem } from "@/lib/exam/safe";
@@ -28,6 +28,18 @@ export function StateMark({ done }: { done: boolean }) {
     </span>
   ) : (
     <span aria-hidden data-state-mark="empty" className="size-3 shrink-0 rounded-full border border-ex-empty-line bg-ex-yellow" />
+  );
+}
+
+/**
+ * The small ink sound mark on the cards of the text whose recording is playing (user 2026-12-15: "while it plays, show
+ * it on the buttons"). Its own small element, never a colour wash: the card's answer state stays yellow or blue.
+ */
+export function PlayingMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden data-playing-mark="" className={cn("grid size-4 shrink-0 place-items-center text-ex-ink", className)}>
+      <AudioLines className="size-4 motion-safe:animate-pulse" strokeWidth={2.5} />
+    </span>
   );
 }
 
@@ -73,7 +85,9 @@ export function ItemCardButton({
         ? s("cardPartial", { filled: card.progress.filled, total: card.progress.total })
         : (card.preview ?? s("cardAnswered"));
   const status = card.state === "EMPTY" ? n("statusEmpty") : card.state === "PARTIAL" ? n("statusPartial") : n("statusComplete");
-  const label = [e("question", { n: card.number }), status, card.preview, card.flagged ? n("statusFlagged") : null].filter(Boolean).join(", ");
+  const label = [e("question", { n: card.number }), card.playing ? n("statusPlaying") : null, status, card.preview, card.flagged ? n("statusFlagged") : null]
+    .filter(Boolean)
+    .join(", ");
   return (
     <button
       type="button"
@@ -84,6 +98,7 @@ export function ItemCardButton({
       onClick={() => onJump(card.sequence)}
       data-card-state={card.state}
       data-flagged={card.flagged || undefined}
+      data-playing={card.playing || undefined}
       className={cn(
         "relative flex min-w-0 flex-col justify-center border text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
         compact ? ROW_CARD : "h-12 rounded-[14px] px-3.5",
@@ -94,7 +109,8 @@ export function ItemCardButton({
     >
       <span className={cn("flex items-center gap-1.5 font-exam-body font-semibold", compact ? ROW_NAME : "text-[15px]")}>
         <span className="tnum truncate">{e("question", { n: card.number })}</span>
-        {card.flagged ? <MarkTag className="ms-auto size-4" /> : null}
+        {card.playing ? <PlayingMark className="ms-auto" /> : null}
+        {card.flagged ? <MarkTag className={cn("size-4", !card.playing && "ms-auto")} /> : null}
       </span>
       <span className={cn("flex min-w-0 items-center gap-1.5", compact ? ROW_STATUS : "text-[14px]")}>
         <StateMark done={card.state === "COMPLETE"} />
@@ -178,20 +194,33 @@ export function ItemCardRow({
  * current (the reading page brings its text into view, or shows that situation; a row with its own list is scrolled
  * into view and its list opens). It reads and sets the open row the page shares
  * (MatchUiProvider), so it must stand inside the same provider as the page.
+ *
+ * A Teil listening part of one matching question (user 2026-12-15: the card row on every listening part) names its
+ * cards as its rows are numbered (`rowName`), brings the row clicked into view (`onPick`) and marks every card while
+ * the question's recording plays (`playing`).
  */
 export function MatchCardRow({
   item,
   answer,
   disabled,
   mark,
+  playing = false,
+  rowName,
+  onPick,
 }: {
   item: CandidateItem;
   answer: ItemAnswer | undefined;
   disabled: boolean;
   mark?: MarkProps | null;
+  playing?: boolean;
+  /** The card's name for row `index` (0-based), instead of "Question 1" ... */
+  rowName?: (index: number) => string;
+  /** Also called with the row clicked. */
+  onPick?: (rowId: string) => void;
 }) {
   const s = useT("examShell");
   const e = useT("exam");
+  const nv = useT("examNav");
   const ui = useMatchUi();
   const model = item.content.kind === "MATCHING" ? readingMatch(item) : null;
   // Rows that each have their own list (situations to "Anzeige 1" ... 6): a card per row too, named "Question 1" ...
@@ -208,20 +237,25 @@ export function MatchCardRow({
   const cards = matchRowCards({ rows, layout: model?.layout ?? "rows", targets, matches, current });
   return (
     <CardRowFrame currentKey={current ?? ""} mark={mark}>
-      {cards.map((c) => {
-        const name = c.label ?? (model ? s("situationCard", { n: c.number }) : e("question", { n: c.number }));
+      {cards.map((c, i) => {
+        const name = c.label ?? (model ? s("situationCard", { n: c.number }) : rowName ? rowName(i) : e("question", { n: c.number }));
         const status = c.preview ? c.preview : s("cardEmpty");
+        const label = [name, playing ? nv("statusPlaying") : null, status].filter(Boolean).join(", ");
         return (
           <li key={c.rowId} className={ROW_SLOT}>
             <button
               type="button"
-              aria-label={`${name}, ${status}`}
-              title={`${name}, ${status}`}
+              aria-label={label}
+              title={label}
               aria-current={c.current ? "step" : undefined}
               disabled={disabled}
-              onClick={() => ui.setOpenRow(c.rowId)}
+              onClick={() => {
+                ui.setOpenRow(c.rowId);
+                onPick?.(c.rowId);
+              }}
               data-card-state={c.preview ? "COMPLETE" : "EMPTY"}
               data-match-card={c.rowId}
+              data-playing={playing || undefined}
               className={cn(
                 "relative flex w-full min-w-0 flex-col justify-center border text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
                 ROW_CARD,
@@ -229,8 +263,11 @@ export function MatchCardRow({
                 c.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
               )}
             >
-              <span lang={c.label ? "de" : undefined} className={cn("tnum truncate font-exam-body font-semibold", ROW_NAME)}>
-                {name}
+              <span className={cn("flex items-center gap-1.5 font-exam-body font-semibold", ROW_NAME)}>
+                <span lang={c.label ? "de" : undefined} className="tnum truncate">
+                  {name}
+                </span>
+                {playing ? <PlayingMark className="ms-auto" /> : null}
               </span>
               <span className={cn("flex min-w-0 items-center gap-1.5", ROW_STATUS)}>
                 <StateMark done={Boolean(c.preview)} />

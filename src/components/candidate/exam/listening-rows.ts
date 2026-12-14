@@ -51,3 +51,14 @@ export function tfPromptShown(item: Pick<CandidateItem, "part" | "prompt">): boo
 export function statementLabel(number: number, index: number, count: number): string {
   return count > 1 ? `${number}.${index + 1}` : String(number);
 }
+
+/**
+ * The number a row of a listening matching question shows (row `index`, 0-based), so the card row of a part of one
+ * matching question names its cards as the rows are numbered: a person of picture matching by their place ("2",
+ * ListeningPictureMatch), a "who says what" statement as statementLabel ("1.2"). Null for a question drawn otherwise.
+ */
+export function matchRowLabel(item: Pick<CandidateItem, "content">, number: number, index: number): string | null {
+  const kind = listenRowKind(item);
+  if (item.content.kind !== "MATCHING" || (kind !== "match" && kind !== "picture")) return null;
+  return kind === "picture" ? String(index + 1) : statementLabel(number, index, item.content.left.length);
+}

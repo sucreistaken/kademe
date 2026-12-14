@@ -13,6 +13,7 @@ import type { TeilItemTag } from "@/lib/exam/teil/types";
 import type { ItemContent, ItemKey, ItemSnapshot, Section, StimulusSnapshot } from "@/lib/exam/types";
 import { PRESETS } from "@/lib/proctor/policy";
 import { ExamRunner } from "./ExamRunner";
+import { ItemCardRow, MatchCardRow } from "./ItemCards";
 import { READING_SPLIT } from "./SplitRow";
 
 /*
@@ -596,7 +597,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).toMatch(/data-role="question-state">Empty<\/span>/);
     expect(count(card, 'role="radio" aria-checked="false"')).toBe(2);
     expect(card).not.toContain("data-picked=");
-    // No Mark on the row: it is one outlined button in the bottom bar.
+    // No Mark on the row: it is one outlined button beside the item cards in the top bar.
     expect(count(card, "data-demo-mark=")).toBe(0);
     expect(count(html, 'id="flag-item"')).toBe(1);
     // One yellow Next on the page: the next text's questions are an outlined button.
@@ -604,12 +605,46 @@ describe("a Teil listening part with several recordings", () => {
     expect(html.split('data-role="next-questions"')[0].split("<button").pop()).not.toContain("bg-ex-yellow");
   });
 
-  it("heads the page with the recording's title and its instruction, with no part pill and no card row", () => {
+  it("heads the page with the recording's title and its instruction, with no part pill; the item card row stands over it (user 2026-12-15)", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(count(html, instr)).toBe(1);
     expect(html).toMatch(/data-role="focus-heading">Part 1<\/h2>/);
     expect(html).not.toContain(">Hören 1<");
-    expect(html).not.toContain('data-role="item-cards"');
+    expect(count(html, 'data-role="item-cards"')).toBe(1);
+  });
+
+  it("has a card per question of the part top right (1 to 3 over both texts), each a button, Mark beside them, no sound mark before the recording", () => {
+    const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    // One click target per question, numbered within the part, yellow dot while empty.
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1, blank", "Question 2, blank", "Question 3, blank"]);
+    expect(count(row, 'data-state-mark="empty"')).toBe(3);
+    expect(row).not.toContain("data-playing-mark");
+    expect(row).not.toContain("data-playing=");
+    // Mark stands at the row's end in the top bar, not in the bottom bar.
+    expect(html.split('data-role="item-cards"')[1].split("</header>")[0]).toContain('id="flag-item"');
+    expect(count(html, 'id="flag-item"')).toBe(1);
+  });
+
+  it("puts the player and the notes on the start side and the questions beside them (user 2026-12-15)", () => {
+    const page = html.split('data-role="listening-part"')[1];
+    const at = (s: string) => page.indexOf(s);
+    expect(at('data-role="player-column"')).toBeGreaterThan(0);
+    expect(at('data-role="player-column"')).toBeLessThan(at('data-role="focus-column"'));
+    // The fixed column is the first one of the grid on a computer; no order classes, so below lg the player is on top.
+    expect(page).toContain("lg:grid-cols-[290px_minmax(0,1fr)]");
+    expect(page).toContain("min-[1241px]:grid-cols-[370px_minmax(0,1fr)]");
+    expect(page.split('data-role="player-column"')[0].split("<div").pop()).not.toContain("order-");
+    expect(page.split('data-role="focus-column"')[0].split("<div").pop()).not.toContain("order-");
+    // The notes stay with the player, under it.
+    const column = page.split('data-role="player-column"')[1].split('data-role="focus-column"')[0];
+    expect(column.indexOf('data-role="player-card"')).toBeLessThan(column.indexOf('data-role="notes-plain"'));
+    expect(column).toContain('data-role="notes-plain"');
+  });
+
+  it("counts the whole part as one track in the player: every text, its repeats and the pauses (user 2026-12-15)", () => {
+    const player = html.split('data-role="player-card"')[1].split("</section>")[0];
+    // Two texts of 30 s, each played twice: 30 + 5 + 30 + 8 s each, 146 s in all.
+    expect(player).toMatch(/data-role="total-clock"><span>Total<\/span><span class="[^"]*" data-role="total-time">0:00 \/ 2:26<\/span>/);
   });
 
   it("keeps the player and the notes plain: no Draw mode, no umlaut keys, a short not-graded line", () => {
@@ -681,6 +716,11 @@ describe("a Teil listening part with several recordings", () => {
     expect(player).toMatch(/font-bold text-white underline[^"]*">1<\/span>/);
     expect(h).toContain('id="item-1"');
     expect(h).not.toContain('id="item-2"');
+    // The whole part's clock stands at the same head: 35 s of 146 s.
+    expect(player).toMatch(/data-role="total-time">0:35 \/ 2:26</);
+    // Stopped after a reload: the item cards are still there, and nothing sounds, so no card wears the sound mark.
+    expect(count(h, 'data-role="item-cards"')).toBe(1);
+    expect(h).not.toContain("data-playing-mark");
   });
 
   it("lists every text with all its questions once the recording has ended", () => {
@@ -696,7 +736,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(player).not.toContain('data-role="volume"');
     expect(player).not.toContain('data-role="sound-check"');
     expect(player).not.toContain('data-role="start-recording"');
+    expect(player).not.toContain('data-role="total-clock"');
     expect(player).toContain("No plays left");
+    // The cards stay to jump through the texts: the answered one has its blue check.
+    const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "<button")).toBe(3);
+    expect(count(row, 'data-state-mark="done"')).toBe(1);
     // The a/b/c question of Text 2 is a choice row with its options open.
     expect(h).toContain('data-listen-row="choice"');
     // No tab strip of texts: every text is on screen under its own name, with every question.
@@ -738,6 +783,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).not.toContain("<select");
     expect(card).not.toContain("data-match-trigger");
     expect(card).not.toContain("Choose");
+    // A part of this one question still has its card row (user 2026-12-15): a card per statement, named as the rows.
+    const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect([...row.matchAll(/data-match-card="([^"]+)"/g)].map((m) => m[1])).toEqual(["l1", "l2"]);
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1.1, Empty", "Question 1.2, Empty"]);
+    expect(row).not.toContain("data-playing-mark");
+    expect(h.split('data-role="item-cards"')[1].split("</header>")[0]).toContain('id="flag-item"');
   });
 
   it("draws picture matching as pictures beside one row of letters per person, no dropdown and no number heading", () => {
@@ -789,6 +840,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(line).toContain("Warum können die Freunde nicht in den Park gehen? Wähle zu jeder Person ein passendes Bild aus A bis I. Wähle jeden Buchstaben nur einmal.");
     expect(line).not.toContain("Du hörst");
     expect(line).not.toContain("Beispiel");
+    // A card per person top right, numbered as the rows (1 to 3); Milana's card has the blue check.
+    const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "data-match-card=")).toBe(3);
+    expect([...row.matchAll(/aria-label="(Question \d)/g)].map((m) => m[1])).toEqual(["Question 1", "Question 2", "Question 3"]);
+    expect(count(row, 'data-state-mark="done"')).toBe(1);
+    expect(row.split("data-match-card=")[2]).toContain('data-state-mark="done"');
   });
 
   it("shows a picked option ink with a check and turns its row blue", () => {
@@ -806,8 +863,77 @@ describe("a Teil listening part with several recordings", () => {
     expect(h).toContain("Read the questions for Part 1 of 1");
     expect(count(h, 'data-role="start-recording"')).toBe(1);
     expect(h).toContain("Start the recording");
+    // The same page as a part of several recordings: the player on the start side, the part's whole length.
+    const page = h.split('data-role="listening-part"')[1];
+    expect(page.indexOf('data-role="player-column"')).toBeLessThan(page.indexOf('data-role="focus-column"'));
+    expect(page).toMatch(/data-role="total-time">0:00 \/ 1:13</);
+  });
+});
+
+describe("a Teil listening part of one long recording with several questions (B1 Hören 3 shape, user 2026-12-15)", () => {
+  const talk = stimulus("c5", "LISTENING", "Interview", "A: Hallo.");
+  const its = [1, 2, 3].map((n) => item(n, "LISTENING", { content: MC, prompt: `Frage ${n}?`, stimulus: talk, teil: tag("I", "H3", "Sie hören ein Interview.") }));
+  const html = render(state("LISTENING", its, 1, its, [{ sequences: [1, 2, 3], listening: null }]));
+
+  it("has the same page as every listening part: the card row 1 to 3, the player and notes on the start side, the whole length", () => {
+    const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1, blank", "Question 2, blank", "Question 3, blank"]);
+    const page = html.split('data-role="listening-part"')[1];
+    expect(page.indexOf('data-role="player-column"')).toBeLessThan(page.indexOf('data-role="focus-column"'));
+    // One recording of 30 s played twice: 30 + 5 + 30 + 8 s.
+    expect(page).toMatch(/data-role="total-time">0:00 \/ 1:13</);
+    // Its one text: every question on screen, no pager to another text.
+    for (const n of [1, 2, 3]) expect(html).toContain(`id="item-${n}"`);
+    expect(html).not.toContain('data-role="next-questions"');
+  });
+});
+
+describe("the sound mark on the item cards of the text being played (user 2026-12-15)", () => {
+  const intl = (el: ReturnType<typeof createElement>) =>
+    renderToStaticMarkup(createElement(CandidateIntl, { locale: "en", timeZone: "UTC" } as ComponentProps<typeof CandidateIntl>, el));
+  const card = (sequence: number, playing: boolean, done = false) => ({
+    sequence,
+    number: sequence,
+    state: done ? ("COMPLETE" as const) : ("EMPTY" as const),
+    progress: { filled: done ? 1 : 0, total: 1 },
+    preview: done ? "Richtig" : null,
+    flagged: false,
+    current: sequence === 1,
+    ...(playing ? { playing: true } : {}),
   });
 
+  it("marks only the cards of the text playing with a small ink sound icon and says so; the answer colour stays", () => {
+    const h = intl(createElement(ItemCardRow, { cards: [card(1, false), card(2, true), card(3, true, true)], disabled: false, onJump: () => {} }));
+    const cards = h.split("<li").slice(1);
+    expect(cards.map((c) => c.includes("data-playing-mark"))).toEqual([false, true, true]);
+    expect(cards[1]).toContain('aria-label="Question 2, playing now, blank"');
+    expect(cards[2]).toContain('aria-label="Question 3, playing now, answered, Richtig"');
+    // A separate small ink element, never a wash: the card stays white, its dot yellow or its check blue.
+    expect(cards[1]).toMatch(/data-playing-mark="" class="[^"]*text-ex-ink[^"]*"><svg[^>]*motion-safe:animate-pulse/);
+    expect(cards[1]).toMatch(/<button[^>]*class="[^"]*bg-white/);
+    expect(cards[1]).not.toMatch(/<button[^>]*class="[^"]*bg-ex-(empty|done)\b/);
+    expect(cards[1]).toContain('data-state-mark="empty"');
+    expect(cards[2]).toContain('data-state-mark="done"');
+  });
+
+  it("marks every row card of a part of one matching question while its recording plays", () => {
+    const who: ItemContent = {
+      kind: "MATCHING",
+      left: [
+        { id: "l1", text: "Kinder brauchen feste Zeiten." },
+        { id: "l2", text: "Ein Verbot macht das Handy interessanter." },
+      ],
+      right: [
+        { id: "a", text: "Moderatorin" },
+        { id: "b", text: "Herr Kunz" },
+      ],
+    };
+    const it1 = item(1, "LISTENING", { content: who, prompt: "Wer sagt was?", stimulus: stimulus("c9", "LISTENING", "Diskussion", "A: Hallo."), teil: tag("W", "H4", "Wer sagt was?") });
+    const h = intl(createElement(MatchCardRow, { item: it1, answer: undefined, disabled: false, playing: true, rowName: (i: number) => `Question 1.${i + 1}` }));
+    expect(count(h, "data-match-card=")).toBe(2);
+    expect(count(h, "data-playing-mark")).toBe(2);
+    expect(h).toContain('aria-label="Question 1.1, playing now, Empty"');
+  });
 });
 
 describe("pages outside a Teil part (pool level check and placement, course tests)", () => {

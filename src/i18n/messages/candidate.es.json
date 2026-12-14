@@ -456,7 +456,10 @@
     "speakingNext": "Siguiente tarea",
     "speakingContinue": "Continuar",
     "needComputerOrTablet": "Un ordenador o una tableta (navegador actualizado)",
-    "leaveUnheard": "Todavía no ha escuchado toda la grabación. ¿Salir de todos modos?"
+    "leaveUnheard": "Todavía no ha escuchado toda la grabación. ¿Salir de todos modos?",
+    "leaveWait": "Espere hasta que termine la grabación, por favor.",
+    "leaveWaitStopped": "Primero continúe la grabación. Podrá avanzar cuando termine.",
+    "leaveWaitOk": "Entendido"
   },
   "examNames": {
     "quickScreen": "Prueba rápida de nivel",
@@ -513,6 +516,7 @@
     "statusPartial": "respondida en parte",
     "statusEmpty": "en blanco",
     "statusFlagged": "marcada",
+    "statusPlaying": "sonando ahora",
     "legendComplete": "Respondida",
     "legendPartial": "Respondida en parte",
     "legendEmpty": "En blanco",
@@ -1546,6 +1550,7 @@
     "switchNotice": "Ahora el texto {n}: aquí están sus preguntas",
     "aheadNotice": "Las preguntas del texto {n} aparecen cuando suena.",
     "peekNote": "Está viendo {name}. Ahora suena el texto {n}.",
-    "peekBack": "Volver al texto {n}"
+    "peekBack": "Volver al texto {n}",
+    "totalLabel": "Total"
   }
 }

@@ -27,7 +27,8 @@ import {
   type Timeline,
 } from "./listening-sequence";
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
-import { TEST_TONE_MS, clipClock, countdownClock, isLowVolume, litBars, playFraction, playTestTone, playerControls, recordingTrack } from "./listening-player-look";
+import { TEST_TONE_MS, clipClock, countdownClock, isLowVolume, litBars, playFraction, playTestTone, playerControls, recordingTrack, soundingClip, totalClock } from "./listening-player-look";
+import type { PartAudio } from "./groups";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
@@ -45,17 +46,21 @@ import { TEST_TONE_MS, clipClock, countdownClock, isLowVolume, litBars, playFrac
  *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the questions keep their room.
  *  - The page itself never scrolls (as the reading part page): only the question list does, with a "More below" hint,
  *    when it is taller than the window.
- *  - Look (prototype 2026-12-14 `#main.lis`; user 2026-12-14: "very simple, like the prototype"): the main column is
- *    one h2 (the recording's title), the set's instruction as a soft line, then each question as plain rows
+ *  - Look (prototype 2026-12-14 `#main.lis`; user 2026-12-14: "very simple, like the prototype"): the questions column
+ *    is one h2 (the recording's title), the set's instruction as a soft line, then each question as plain rows
  *    (ListeningQuestion: the row yellow while open and blue once answered, the options white buttons, the picked one
- *    ink). No card row above, no part pill, no per-row Mark (Mark is in the bottom bar). A fixed end column (290px,
- *    370px from 1241px) holds a plain dark player card (one line saying where the recording is, the yellow button when
- *    there is something to press, a wave, the plays left, the volume) and a plain notes box filling the rest. Once the
- *    recording is under way (user 2026-12-14: "nothing moves, I want to see where I am and when Text 2 comes") the wave
- *    fills yellow with the play heard, a clock says "0:23 / 0:48", a slim track shows every text of the part filling as
- *    it is heard, and a pause counts down to what comes next ("Pause · Text 2 starts in 0:08"). The
- *    next text's questions in the reading time are an outlined button: the one yellow Next is the bottom bar's. Below
- *    lg the player is on top and the notes are left out.
+ *    ink). No part pill, no per-row Mark. A fixed column (290px, 370px from 1241px) holds a plain dark player card (one
+ *    line saying where the recording is, the yellow button when there is something to press, a wave, the plays left,
+ *    the volume) and a plain notes box filling the rest. Once the recording is under way (user 2026-12-14: "nothing
+ *    moves, I want to see where I am and when Text 2 comes") the wave fills yellow with the play heard, a clock says
+ *    "0:23 / 0:48", a slim track shows every text of the part filling as it is heard, and a pause counts down to what
+ *    comes next ("Pause · Text 2 starts in 0:08"). The next text's questions in the reading time are an outlined
+ *    button: the one yellow Next is the bottom bar's. Below lg the player is on top and the notes are left out.
+ *  - User 2026-12-15: the player and the notes stand on the start side (left), the questions on the end side; the
+ *    exam's item card row is in the top bar here too (ExamRunner), its cards of the text being played wearing a small
+ *    sound mark (`onPlaying`), a click opening that question's text as the pager does (never touching the audio); the
+ *    player also counts the whole part as one track ("Total 1:42 / 6:30"); the part cannot be left before its recording
+ *    has ended (`onStatus`, groups.ts `leaveListening`), unless the recording is broken.
  *
  * The audio is a playlist over the clips' own audio behind one <audio> element (listening-sequence.ts): each clip
  * `maxPlays` times, 5 s between two plays, 8 s after the clip. The server counts every play (`/exam/listening-audio`,
@@ -68,8 +73,11 @@ type ListeningStimulus = Extract<CandidateStimulus, { kind: "LISTENING" }>;
 /** One recording of the part (or questions under none) with the questions asked about it, in page order. */
 export type PartBlock = { items: CandidateItem[]; clip: ListeningStimulus | null };
 
-/** What the screen can ask of the page: open the text a question belongs to (a cell of the bottom strip). */
-export type ListeningFocusHandle = { open: (sequence: number) => void };
+/**
+ * What the screen can ask of the page: open the text a question belongs to and bring that question into view (a card
+ * of the top bar, a cell of the bottom strip), or bring a matching row into view (a row's card).
+ */
+export type ListeningFocusHandle = { open: (sequence: number) => void; showRow: (rowId: string) => void };
 
 /** The signed audio URL lives 120 s on the server; reuse it a little less than that. */
 const SRC_REUSE_MS = 100_000;
@@ -131,6 +139,7 @@ export function ListeningFocusPage({
   onActiveChange,
   onStatus,
   onShown,
+  onPlaying,
   handle,
   textSize,
   numberOf,
@@ -146,10 +155,15 @@ export function ListeningFocusPage({
   engine: ProctorEngine | null;
   /** True while the recording runs (countdown, plays and pauses), so the screen asks before leaving it. */
   onActiveChange: (active: boolean) => void;
-  /** Whether the recording of the part has ended (the bottom bar's Next is ringed then). */
-  onStatus: (s: { ended: boolean }) => void;
-  /** The questions on screen, for the bottom strip. */
+  /**
+   * Where the recording of the part is (groups.ts `PartAudio`): the part is not left before it has ended, unless it is
+   * broken; the bottom bar's Next is ringed once it has ended.
+   */
+  onStatus: (s: { audio: PartAudio }) => void;
+  /** The questions on screen, for the item cards and the bottom strip. */
   onShown: (sequences: number[]) => void;
+  /** The questions of the text whose recording sounds now (none in a pause), for the item cards' sound mark. */
+  onPlaying: (sequences: number[]) => void;
   handle: RefObject<ListeningFocusHandle | null>;
   textSize: TextSize;
   numberOf: (sequence: number) => number;
@@ -441,21 +455,25 @@ export function ListeningFocusPage({
   // Report the running recording upward; stop everything when the page goes.
   const running = phase.k === "countdown" || phase.k === "run";
   const ended = phase.k === "ended";
-  const report = useRef({ onActiveChange, onStatus, onShown });
+  /** For a move off the part (groups.ts `leaveListening`): a stop after a reload waits for a click, a failed or blocked play is broken. */
+  const audio: PartAudio = ended ? "ended" : phase.k === "halted" ? (phase.reason === "interrupted" ? "stopped" : "broken") : "waiting";
+  const report = useRef({ onActiveChange, onStatus, onShown, onPlaying });
   const engineRef = useRef(engine);
-  useEffect(() => {
-    report.current = { onActiveChange, onStatus, onShown };
+  // Before the reports below, so a report made in a layout effect calls the screen's newest callbacks.
+  useLayoutEffect(() => {
+    report.current = { onActiveChange, onStatus, onShown, onPlaying };
     engineRef.current = engine;
   });
   useEffect(() => {
     report.current.onActiveChange(running);
   }, [running]);
   useEffect(() => {
-    report.current.onStatus({ ended });
-  }, [ended]);
+    report.current.onStatus({ audio });
+  }, [audio]);
   useEffect(
     () => () => {
       report.current.onActiveChange(false);
+      report.current.onPlaying([]);
       window.clearTimeout(watchdog.current);
       window.clearTimeout(pauseTimer.current);
       window.clearTimeout(voiceTimer.current);
@@ -488,34 +506,67 @@ export function ListeningFocusPage({
     if (atClip !== null && was !== null && was !== atClip) setToast(t("switchNotice", { n: atClip + 1 }));
   }, [atClip, t]);
 
-  // The questions on screen go to the bottom strip.
+  // The questions on screen go to the item cards and the bottom strip; the ones whose recording sounds now get the
+  // cards' sound mark (user 2026-12-15: "while it plays, show it on the buttons"). Reported before the paint, so the
+  // cards never show a wrong edge or mark for a frame.
   const shownKey = shownBlock ? shownBlock.items.map((it) => it.sequence).join(",") : "";
-  useEffect(() => {
+  useLayoutEffect(() => {
     report.current.onShown(shownKey ? shownKey.split(",").map(Number) : []);
   }, [shownKey]);
+  const sounding = soundingClip(phase.k, seg);
+  const playingKey = sounding !== null ? (blocks[blockOfClip(sounding)]?.items.map((it) => it.sequence).join(",") ?? "") : "";
+  useLayoutEffect(() => {
+    report.current.onPlaying(playingKey ? playingKey.split(",").map(Number) : []);
+  }, [playingKey]);
 
-  /** Opens a text (block index), as far as the phase allows. */
-  function openBlock(bi: number) {
+  /**
+   * What a card of the top bar asked to see (`at`, a selector inside the question list): brought into view once its
+   * text is on screen. `top`: always to the top of the list (after the recording, where every text is listed); else
+   * only when it is not in full view. Only the list scrolls, never the page.
+   */
+  const [jump, setJump] = useState<{ at: string; top: boolean } | null>(null);
+  useEffect(() => {
+    const box = cardRef.current;
+    const el = jump ? box?.querySelector<HTMLElement>(jump.at) : null;
+    if (!jump || !box || !el) return;
+    const a = box.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    if (!jump.top && b.top >= a.top && b.bottom <= a.bottom) return;
+    box.scrollBy({ top: b.top - a.top, behavior: "smooth" });
+  }, [jump]);
+  const questionAt = (sequence: number) => `[data-focus-question="${sequence}"]`;
+
+  /**
+   * Opens a text (block index), as far as the phase allows, and brings `sequence` (a question of it) into view. While
+   * the recording runs this is the peek: the audio is never touched.
+   */
+  function openBlock(bi: number, sequence?: number) {
     if (bi < 0 || bi >= blocks.length) return;
     const p = phaseRef.current;
-    if (p.k === "reading" || p.k === "countdown") return setReadView(bi);
     if (p.k === "ended") {
       setEndView(bi);
-      // After the recording every text is on screen: bring the one asked for into view.
-      cardRef.current?.querySelector<HTMLElement>(`[data-end-block="${bi}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+      // After the recording every text is on screen: its title to the top, or the later question of it asked for.
+      const first = blocks[bi].items[0]?.sequence;
+      setJump({ at: sequence !== undefined && sequence !== first ? questionAt(sequence) : `[data-end-block="${bi}"]`, top: true });
       return;
     }
-    const c = clipOfBlock(bi);
-    const state = c >= 0 ? states[c] : "none";
-    if (!canOpenClip(state, true)) {
-      setToast(t("aheadNotice", { n: c + 1 }));
-      return;
+    if (p.k === "reading" || p.k === "countdown") setReadView(bi);
+    else {
+      const c = clipOfBlock(bi);
+      const state = c >= 0 ? states[c] : "none";
+      if (!canOpenClip(state, true)) {
+        setToast(t("aheadNotice", { n: c + 1 }));
+        return;
+      }
+      setPeek(atClip === null || bi === followed ? null : { block: bi, clip: atClip });
     }
-    setPeek(atClip === null || bi === followed ? null : { block: bi, clip: atClip });
+    if (sequence !== undefined) setJump({ at: questionAt(sequence), top: false });
   }
   useEffect(() => {
     handle.current = {
-      open: (sequence) => openBlock(blocks.findIndex((b) => b.items.some((it) => it.sequence === sequence))),
+      open: (sequence) => openBlock(blocks.findIndex((b) => b.items.some((it) => it.sequence === sequence)), sequence),
+      // A matching row of the question on screen (a part of one matching question has a card per row).
+      showRow: (rowId) => setJump({ at: `[data-match-row="${rowId.replace(/["\\]/g, "\\$&")}"]`, top: false }),
     };
   });
 
@@ -544,10 +595,11 @@ export function ListeningFocusPage({
   // The card scrolls only when its questions are taller than the room; then a hint says so.
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardAtEnd, setCardAtEnd] = useState(true);
+  // Another text on screen starts at its top; after the recording the one list stays where it is (a card scrolls it).
   useLayoutEffect(() => {
     const el = cardRef.current;
-    if (el) el.scrollTop = 0;
-  }, [shown]);
+    if (el && !ended) el.scrollTop = 0;
+  }, [shown, ended]);
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -644,6 +696,9 @@ export function ListeningFocusPage({
   const clipTime = controls.progress && atSeg ? clipClock(atHeard, atLength) : null;
   const head = atSeg ? trackAt(timeline, index, phase.k === "run" ? intoMs : heardMs) : 0;
   const trackParts = controls.progress ? recordingTrack(timeline, head, atClip) : [];
+  // The whole part as one track (user 2026-12-15): every text with its repeats and pauses, from the reading time on
+  // ("Total 0:00 / 6:30"), once every text's length is known.
+  const totalTime = controls.wave ? totalClock(head, timeline.totalMs, initial.map((c, i) => ({ maxPlays: c.maxPlays, durationMs: durations[i] }))) : null;
 
   // The card's one button: start (on any text of the reading time, as the time running out would) or go on after a stop.
   let action: ReactNode = null;
@@ -744,6 +799,15 @@ export function ListeningFocusPage({
           {playsLeft > 0 && !ended ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
         </p>
       </div>
+      {totalTime ? (
+        // The part's whole length heard so far, over the track of its texts.
+        <p className="flex items-baseline justify-between gap-3 text-[15px] text-[#d5d9dc]" data-role="total-clock">
+          <span>{t("totalLabel")}</span>
+          <span className="tnum font-semibold text-white" data-role="total-time">
+            {totalTime}
+          </span>
+        </p>
+      ) : null}
       {trackParts.length > 1 ? (
         // The whole recording: one segment per text (as wide as its plays), the pause after a text as the thin gap,
         // finished texts full yellow, the current one filling with a small white playhead. Its number under it is bold.
@@ -898,24 +962,17 @@ export function ListeningFocusPage({
     <div data-role="listening-part" className="flex min-h-[360px] flex-col bg-ex-bg font-exam-body text-ex-ink" style={{ height }}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {/*
-         * Prototype 2026-12-14 (`#main.lis`): the questions in the main column, a fixed end column with the player and
-         * the notes. On a very wide screen the two columns stay together in the middle instead of stretching the rows.
+         * A fixed start column with the player and the notes (user 2026-12-15: the player on the left), the questions
+         * beside it. On a very wide screen the two columns stay together in the middle instead of stretching the rows.
          */}
         <div
           className={cn(
-            "mx-auto flex h-full w-full max-w-[1760px] flex-col gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_290px] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:py-4 min-[1241px]:grid-cols-[minmax(0,1fr)_370px] min-[1241px]:gap-6 min-[1600px]:px-8",
+            "mx-auto flex h-full w-full max-w-[1760px] flex-col gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[290px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:py-4 min-[1241px]:grid-cols-[370px_minmax(0,1fr)] min-[1241px]:gap-6 min-[1600px]:px-8",
             "[@media(max-height:760px)]:lg:py-3",
           )}
         >
-          {/* The questions of the text heard: the start side on a computer, under the player below lg. */}
-          <div className={cn("flex min-h-0 flex-1 flex-col gap-3 lg:order-none", "[@media(max-height:760px)]:gap-2")} data-role="focus-column">
-            {header}
-            {peekBar}
-            {card}
-            {pager}
-          </div>
-          {/* The player and the notes: the end side on a computer, on top below lg (the notes only on a computer). */}
-          <div className="order-first flex min-h-0 flex-none flex-col gap-3 lg:order-none" data-role="player-column">
+          {/* The player and the notes: the start side on a computer, on top below lg (the notes only on a computer). */}
+          <div className="flex min-h-0 flex-none flex-col gap-3" data-role="player-column">
             {player}
             <ScratchPad
               token={token}
@@ -924,6 +981,13 @@ export function ListeningFocusPage({
               plain
               className="min-h-0 flex-1 max-lg:hidden"
             />
+          </div>
+          {/* The questions of the text heard: the end side on a computer, under the player below lg. */}
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-3", "[@media(max-height:760px)]:gap-2")} data-role="focus-column">
+            {header}
+            {peekBar}
+            {card}
+            {pager}
           </div>
         </div>
         <div

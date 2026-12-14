@@ -456,7 +456,10 @@
     "speakingNext": "Sonraki görev",
     "speakingContinue": "Devam et",
     "needComputerOrTablet": "Bilgisayar ya da tablet (güncel tarayıcı)",
-    "leaveUnheard": "Kaydın tamamını henüz dinlemediniz. Yine de geçilsin mi?"
+    "leaveUnheard": "Kaydın tamamını henüz dinlemediniz. Yine de geçilsin mi?",
+    "leaveWait": "Lütfen kayıt bitene kadar bekleyin.",
+    "leaveWaitStopped": "Önce kayda devam edin. Kayıt bitince ilerleyebilirsiniz.",
+    "leaveWaitOk": "Tamam"
   },
   "examNames": {
     "quickScreen": "Hızlı seviye taraması",
@@ -513,6 +516,7 @@
     "statusPartial": "yarım",
     "statusEmpty": "boş",
     "statusFlagged": "işaretli",
+    "statusPlaying": "şu an çalıyor",
     "legendComplete": "Cevaplandı",
     "legendPartial": "Yarım",
     "legendEmpty": "Boş",
@@ -1546,6 +1550,7 @@
     "switchNotice": "Şimdi Metin {n}: soruları burada",
     "aheadNotice": "Metin {n} soruları, metin çalınca gelir.",
     "peekNote": "{name} açık. Şu an Metin {n} çalıyor.",
-    "peekBack": "Çalan metne dön: Metin {n}"
+    "peekBack": "Çalan metne dön: Metin {n}",
+    "totalLabel": "Toplam"
   }
 }

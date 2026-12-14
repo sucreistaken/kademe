@@ -456,7 +456,10 @@
     "speakingNext": "Next task",
     "speakingContinue": "Continue",
     "needComputerOrTablet": "A computer or a tablet (current browser)",
-    "leaveUnheard": "You have not heard the whole recording yet. Leave anyway?"
+    "leaveUnheard": "You have not heard the whole recording yet. Leave anyway?",
+    "leaveWait": "Please wait until the recording has finished.",
+    "leaveWaitStopped": "Continue the recording first. You can go on once it has finished.",
+    "leaveWaitOk": "OK"
   },
   "examNames": {
     "quickScreen": "Quick level screen",
@@ -513,6 +516,7 @@
     "statusPartial": "partly answered",
     "statusEmpty": "blank",
     "statusFlagged": "marked",
+    "statusPlaying": "playing now",
     "legendComplete": "Answered",
     "legendPartial": "Partly answered",
     "legendEmpty": "Blank",
@@ -1546,6 +1550,7 @@
     "switchNotice": "Now Part {n}: its questions are here",
     "aheadNotice": "The questions of Part {n} come when it plays.",
     "peekNote": "You are looking at {name}. Part {n} is playing.",
-    "peekBack": "Back to Part {n}"
+    "peekBack": "Back to Part {n}",
+    "totalLabel": "Total"
   }
 }

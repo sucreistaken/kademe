@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipClock, clock, countdownClock, isLowVolume, litBars, playFraction, playerControls, recordingTrack } from "./listening-player-look";
+import { clipClock, clock, countdownClock, isLowVolume, litBars, playFraction, playerControls, recordingTrack, soundingClip, totalClock } from "./listening-player-look";
 import { buildTimeline, trackAt } from "./listening-sequence";
 
 describe("clock", () => {
@@ -25,6 +25,46 @@ describe("clock", () => {
     expect(clipClock(60_000, 48_000)).toBe("0:48 / 0:48");
     expect(clipClock(0, null)).toBeNull();
     expect(clipClock(0, 0)).toBeNull();
+  });
+});
+
+describe("totalClock (user 2026-12-15: the whole part as one track)", () => {
+  // Text 1: 20 s twice (45 s, then 8 s pause); Text 2: 30 s once (then 8 s pause): 91 s in all.
+  const lengths = [
+    { durationMs: 20_000, maxPlays: 2 },
+    { durationMs: 30_000, maxPlays: 1 },
+  ];
+  const tl = buildTimeline(lengths);
+
+  it("counts every text with its repeats and the pauses, the pause after the last one included", () => {
+    expect(tl.totalMs).toBe(91_000);
+    expect(totalClock(0, tl.totalMs, lengths)).toBe("0:00 / 1:31");
+    // Second play of Text 1, 10 s in: 35 s into the part.
+    expect(totalClock(trackAt(tl, 2, 10_000), tl.totalMs, lengths)).toBe("0:35 / 1:31");
+    expect(totalClock(tl.totalMs + 5_000, tl.totalMs, lengths)).toBe("1:31 / 1:31");
+  });
+
+  it("shows nothing while the length of a text that plays is unknown, never a made-up total", () => {
+    const unknown = [lengths[0], { durationMs: null, maxPlays: 1 }];
+    expect(totalClock(0, buildTimeline(unknown).totalMs, unknown)).toBeNull();
+    // A clip with no play does not count, known or not.
+    const skipped = [...lengths, { durationMs: null, maxPlays: 0 }];
+    expect(totalClock(0, buildTimeline(skipped).totalMs, skipped)).toBe("0:00 / 1:31");
+    expect(totalClock(0, 0, [])).toBeNull();
+  });
+});
+
+describe("soundingClip", () => {
+  it("is the clip of a play segment while the recording runs, loading or playing", () => {
+    expect(soundingClip("run", { kind: "play", clip: 2 })).toBe(2);
+  });
+
+  it("is none in a pause, before the start, when stopped and after the end", () => {
+    expect(soundingClip("run", { kind: "pause", clip: 2 })).toBeNull();
+    expect(soundingClip("reading", null)).toBeNull();
+    expect(soundingClip("countdown", null)).toBeNull();
+    expect(soundingClip("halted", { kind: "play", clip: 1 })).toBeNull();
+    expect(soundingClip("ended", null)).toBeNull();
   });
 });
 

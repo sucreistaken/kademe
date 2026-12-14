@@ -35,6 +35,26 @@ export function leavesGroup(members: readonly number[], to: MoveTo): boolean {
   return to === "REVIEW" || !members.includes(to);
 }
 
+/**
+ * Where a Teil listening part's recording is (ListeningFocusPage), for a move that would leave the part: `waiting` in
+ * the reading time, the countdown, a play or a pause (the audio goes on by itself); `stopped` when it waits for the
+ * student's "Continue the recording" after a reload; `broken` when a play failed or the browser will not play it;
+ * `ended` once every play is over.
+ */
+export type PartAudio = "waiting" | "stopped" | "broken" | "ended";
+
+/**
+ * What a move off a listening page does (user 2026-12-15: "never leave before the audio has finished; once it has
+ * started it goes on anyway"). `hold`: a calm notice and no way out, while a recording loads or plays (`playing`) or
+ * while a Teil listening part's recording has not ended, its reading time included (the audio starts by itself after
+ * it). `ask` ("leave anyway" or stay) only when the part's recording is broken, so a file that cannot play never traps
+ * the student. Otherwise the move goes. A jump between the part's own questions never comes here.
+ */
+export function leaveListening(playing: boolean, part: PartAudio | null): "go" | "hold" | "ask" {
+  if (playing || part === "waiting" || part === "stopped") return "hold";
+  return part === "broken" ? "ask" : "go";
+}
+
 /** The first and last number shown in the header, e.g. questions 5 to 8. */
 export function memberRange(members: readonly number[]): { from: number; to: number } {
   return { from: Math.min(...members), to: Math.max(...members) };

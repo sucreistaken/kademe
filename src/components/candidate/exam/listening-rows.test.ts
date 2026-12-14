@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateItem } from "@/lib/exam/safe";
-import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
+import { listenRowKind, matchRowLabel, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
 
 const content = (c: unknown) => ({ content: c }) as Pick<CandidateItem, "content">;
 const prompted = (prompt: string, instruction = "") => ({ prompt, part: instruction ? { instruction } : undefined }) as Pick<CandidateItem, "part" | "prompt">;
@@ -38,5 +38,13 @@ describe("listening rows", () => {
   it("numbers a statement by its question, and by its place when the question has several", () => {
     expect(statementLabel(3, 0, 1)).toBe("3");
     expect(statementLabel(3, 1, 4)).toBe("3.2");
+  });
+
+  it("names a matching row's card as the row is numbered: a person by place, a statement by question and place", () => {
+    const people = [{ id: "a", text: "Moderatorin" }, { id: "b", text: "Herr Kunz" }];
+    const rows = [{ id: "1", text: "x" }, { id: "2", text: "y" }];
+    expect(matchRowLabel(content({ kind: "MATCHING", left: rows, right: people }), 1, 1)).toBe("1.2");
+    expect(matchRowLabel(content({ kind: "MATCHING", left: rows, right: [{ id: "a", text: "Bild 1", image: { key: "k" } }] }), 3, 1)).toBe("2");
+    expect(matchRowLabel(content({ kind: "TFNG", twoWay: true, statements: [] }), 1, 0)).toBeNull();
   });
 });

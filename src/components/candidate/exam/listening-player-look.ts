@@ -102,6 +102,27 @@ export function clipClock(heardMs: number, durationMs: number | null): string | 
   return `${clock(Math.min(Math.max(0, heardMs), durationMs))} / ${clock(durationMs)}`;
 }
 
+/**
+ * "1:42 / 6:30" for the whole part as one track (user 2026-12-15): every text with its repeats and the pauses, the
+ * pause after the last text included, as the page plays them (the timeline's `totalMs`). Null while the length of a
+ * text that plays is not known yet (`lengths`: per clip, its plays and its length or null), so the total never shows
+ * a made-up number; it appears once every length is known.
+ */
+export function totalClock(headMs: number, totalMs: number, lengths: ReadonlyArray<{ maxPlays: number; durationMs: number | null }>): string | null {
+  const known = lengths.every((c) => c.maxPlays <= 0 || (c.durationMs !== null && c.durationMs > 0));
+  if (!known || !(totalMs > 0)) return null;
+  return `${clock(Math.min(Math.max(0, headMs), totalMs))} / ${clock(totalMs)}`;
+}
+
+/**
+ * The clip whose sound is on now (user 2026-12-15: the cards of the text being played are marked while it plays): a
+ * play segment, loading or playing. Null in a pause, in the reading time and the countdown, when stopped and after
+ * the end.
+ */
+export function soundingClip(phase: PlayerPhase, segment: { kind: "play" | "pause"; clip: number } | null): number | null {
+  return phase === "run" && segment?.kind === "play" ? segment.clip : null;
+}
+
 /** How far through the play heard the playhead is, 0 to 1 (0 for an unknown length). */
 export function playFraction(heardMs: number, durationMs: number | null): number {
   if (!durationMs || durationMs <= 0 || !Number.isFinite(heardMs)) return 0;

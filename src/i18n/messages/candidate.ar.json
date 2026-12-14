@@ -456,7 +456,10 @@
     "speakingNext": "المهمة التالية",
     "speakingContinue": "المتابعة",
     "needComputerOrTablet": "جهاز كمبيوتر أو جهاز لوحي (بمتصفح حديث)",
-    "leaveUnheard": "لم تستمع إلى التسجيل كاملًا بعد. المغادرة على أي حال؟"
+    "leaveUnheard": "لم تستمع إلى التسجيل كاملًا بعد. المغادرة على أي حال؟",
+    "leaveWait": "يُرجى الانتظار حتى ينتهي التسجيل.",
+    "leaveWaitStopped": "تابع التسجيل أولًا. يمكنك المتابعة عندما ينتهي.",
+    "leaveWaitOk": "حسناً"
   },
   "examNames": {
     "quickScreen": "فحص سريع للمستوى",
@@ -513,6 +516,7 @@
     "statusPartial": "إجابة جزئية",
     "statusEmpty": "فارغ",
     "statusFlagged": "عليه علامة",
+    "statusPlaying": "يُشغَّل الآن",
     "legendComplete": "تمت الإجابة",
     "legendPartial": "إجابة جزئية",
     "legendEmpty": "فارغ",
@@ -1546,6 +1550,7 @@
     "switchNotice": "الآن النص {n}: أسئلته هنا",
     "aheadNotice": "تظهر أسئلة النص {n} عندما يُشغَّل.",
     "peekNote": "أنت تنظر إلى {name}. يُشغَّل الآن النص {n}.",
-    "peekBack": "العودة إلى النص {n}"
+    "peekBack": "العودة إلى النص {n}",
+    "totalLabel": "المجموع"
   }
 }

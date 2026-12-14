@@ -26,7 +26,7 @@ import { finishSummaryParts } from "@/components/candidate/exam/finish-summary";
 import { entersByTyping } from "@/components/candidate/exam/typed-input";
 import { gateKey } from "@/components/candidate/exam/listening-gate";
 import { clearPending, readPending, sessionStore, writePending, type PendingAnswer } from "@/components/candidate/exam/pending-answer";
-import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup } from "@/components/candidate/exam/groups";
+import { instructionsAbove, leaveListening, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, type PartAudio } from "@/components/candidate/exam/groups";
 import { Instruction } from "@/components/candidate/exam/item-parts";
 import { partInstructionShown } from "@/components/candidate/exam/part-instruction";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
@@ -51,7 +51,7 @@ import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
-import { listenRowKind } from "@/components/candidate/exam/listening-rows";
+import { listenRowKind, matchRowLabel } from "@/components/candidate/exam/listening-rows";
 import { pictureLine } from "@/components/candidate/exam/listening-picture-match";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
@@ -138,16 +138,21 @@ export function ExamRunner({
   const [finishState, setFinishing] = useState<{ position: number; left: number } | null>(null);
   const [warm, setWarm] = useState<Record<number, WarmupState>>({});
   const [confirm, setConfirm] = useState<Confirm>(null);
-  /** A move waiting for "leave anyway" while a recording still plays. */
-  const [leave, setLeave] = useState<{ go: () => void; text?: string } | null>(null);
+  /**
+   * A move off a listening page that was stopped (groups.ts `leaveListening`): `go` null while it must wait for the
+   * recording (one OK), else the move waiting for "leave anyway" when the recording is broken.
+   */
+  const [leave, setLeave] = useState<{ go: (() => void) | null; text?: string } | null>(null);
   const audioActiveRef = useRef(false);
   /** The recordings of the page that are loading or playing (or a Teil part's running recording), by their first question. */
   const activeClips = useRef(new Set<number>());
-  /** A Teil listening part page (ListeningFocusPage): the questions it shows, and whether its recording has ended. */
+  /** A Teil listening part page (ListeningFocusPage): the questions it shows, and where its recording is. */
   const [listenShown, setListenShown] = useState<{ view: string; sequences: number[] } | null>(null);
-  const [listenEnded, setListenEnded] = useState<{ view: string; ended: boolean } | null>(null);
+  const [listenAudio, setListenAudio] = useState<{ view: string; audio: PartAudio } | null>(null);
+  /** The questions whose recording sounds now (a listening page), for the item cards' sound mark. */
+  const [listenPlaying, setListenPlaying] = useState<{ view: string; sequences: number[] } | null>(null);
   const listenHandle = useRef<ListeningFocusHandle | null>(null);
-  /** The listening question the student last touched (its rows), which the bottom bar's Mark marks. */
+  /** The listening question the student last touched (its rows), which Mark marks. */
   const [listenTouched, setListenTouched] = useState<number | null>(null);
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
@@ -462,12 +467,16 @@ export function ExamRunner({
   }
 
   /**
-   * Runs `go`, or first asks (in the bottom bar, never a browser dialog) when a recording is still playing, or when a
-   * Teil listening part is left before its recording was heard to the end.
+   * Runs `go` unless it would leave a recording before its end (user 2026-12-15, groups.ts `leaveListening`): while a
+   * recording plays, or a Teil listening part's recording has not ended (its reading time included), a calm notice
+   * says to wait and nothing leaves; only a broken recording asks "leave anyway" (in the bottom bar, never a browser
+   * dialog). The section's time running out does not come here.
    */
   function guarded(go: () => void) {
-    if (audioActiveRef.current) setLeave({ go });
-    else if (listeningFocus && listenEnded?.view === view && !listenEnded.ended) setLeave({ go, text: t("leaveUnheard") });
+    const part = listeningFocus && listenAudio?.view === view ? listenAudio.audio : null;
+    const rule = leaveListening(audioActiveRef.current, part);
+    if (rule === "hold") setLeave({ go: null, text: t(part === "stopped" ? "leaveWaitStopped" : "leaveWait") });
+    else if (rule === "ask") setLeave({ go, text: t("leaveUnheard") });
     else go();
   }
 
@@ -710,7 +719,7 @@ export function ExamRunner({
     setPageNotice({ view, text: t("unseenQuestions", { list: numbersText(unseen.flat().map(numberOf)) }) });
   };
   /** Next is softly ringed while a question page of the part is still unseen, or once a listening part's recording has ended. */
-  const nudgeNext = unseen.length > 0 || (listeningFocus && listenEnded?.view === view && listenEnded.ended);
+  const nudgeNext = unseen.length > 0 || (listeningFocus && listenAudio?.view === view && listenAudio.audio === "ended");
   /** The questions a Teil listening part page shows now (the bottom strip frames them). */
   const listenCurrent = listeningFocus && listenShown?.view === view && listenShown.sequences.length > 0 ? listenShown.sequences : null;
 
@@ -746,16 +755,24 @@ export function ExamRunner({
       </button>
     </Notice>
   ) : null;
-  // Asked just above the bar, where the student pressed: a recording still plays.
-  const leaveNotice = leave ? (
+  // Said just above the bar, where the student pressed: wait for the recording (one OK, calm), or, only for a broken
+  // recording, leave anyway or stay.
+  const leaveGo = leave?.go ?? null;
+  const leaveNotice = !leave ? null : leaveGo === null ? (
+    <Notice role="status" className="max-w-[640px] shadow-panel">
+      {leave.text ?? t("leaveWait")}
+      <button type="button" onClick={() => setLeave(null)} className={noticeAction}>
+        {t("leaveWaitOk")}
+      </button>
+    </Notice>
+  ) : (
     <Notice role="alert" className="max-w-[640px] shadow-panel">
       {leave.text ?? t("leavePlaying")}
       <button
         type="button"
         onClick={() => {
-          const go = leave.go;
           setLeave(null);
-          go();
+          leaveGo();
         }}
         className={noticeAction}
       >
@@ -765,7 +782,7 @@ export function ExamRunner({
         {t("leaveStay")}
       </button>
     </Notice>
-  ) : null;
+  );
   const timeUpNotice = timeUp ? (
     <Notice role="status" className="max-w-[640px] shadow-panel">
       {n("timeUpSaving")}
@@ -1036,8 +1053,11 @@ export function ExamRunner({
   const entryOf = (sequence: number | null) => entries.find((e) => e.sequence === sequence);
   const partLabel = (id: string) => sectionHere?.parts?.find((p) => p.id === id)?.label ?? teilPartLabelOf(id);
   const questionScreen = state.step === "ITEM" && !nav?.review && !!item;
-  // A Teil listening page has no card row (user 2026-12-14, "very simple, like the prototype"): its rows say their state.
-  const cards = questionScreen && !listeningFocus
+  /** The questions whose recording sounds now (a listening page): their cards wear the small sound mark. */
+  const playingHere = listenPlaying?.view === view ? listenPlaying.sequences : [];
+  // A Teil listening page has the card row too (user 2026-12-15, over the 2026-12-14 "no card row"): a click opens that
+  // question's text, and the cards of the text being played wear a sound mark.
+  const cards = questionScreen
     ? itemCards({
         entries,
         sequence: item?.sequence ?? null,
@@ -1046,6 +1066,7 @@ export function ExamRunner({
         progressOf: (sq) => progressOf.get(sq),
         previewOf,
         numberOf,
+        playing: playingHere,
       })
     : [];
   const chips = nav ? teilChips(entries, nav.review ? null : (item?.sequence ?? null), sectionHere?.parts) : [];
@@ -1073,12 +1094,28 @@ export function ExamRunner({
   // A Teil that is one matching question (headings to texts, situations to adverts) has a card per row instead (lead
   // review 2026-12-14): its texts or situations, the current one the row being answered.
   // A matching question whose rows each have their own list gets a card per row too (user 2026-12-15).
-  const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && (readingMatch(group[0]) || rowsMatch(group[0])) ? group[0] : null;
+  // A Teil listening part of one matching question (who says what, pictures to people) gets a card per row as well
+  // (user 2026-12-15: the card row on every listening part), named as its rows are numbered; a click brings the row into view.
+  const listenMatch =
+    listeningFocus && cards.length === 0 && group?.length === 1 && rowsMatch(group[0]) && matchRowLabel(group[0], 1, 0) !== null ? group[0] : null;
+  const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && (readingMatch(group[0]) || rowsMatch(group[0])) ? group[0] : listenMatch;
   const itemRow =
     cards.length > 0 ? (
       <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} />
     ) : matchItem ? (
-      <MatchCardRow item={matchItem} answer={answers[matchItem.sequence]} disabled={busy} mark={singleMark} />
+      <MatchCardRow
+        item={matchItem}
+        answer={answers[matchItem.sequence]}
+        disabled={busy}
+        mark={singleMark}
+        {...(listenMatch
+          ? {
+              playing: playingHere.includes(listenMatch.sequence),
+              rowName: (i: number) => t("question", { n: matchRowLabel(listenMatch, numberOf(listenMatch.sequence), i) ?? String(i + 1) }),
+              onPick: (rowId: string) => listenHandle.current?.showRow(rowId),
+            }
+          : {})}
+      />
     ) : null;
   const notices =
     failureNotice || leaveNotice || timeUpNotice ? (
@@ -1181,7 +1218,8 @@ export function ExamRunner({
             <button
               type="button"
               disabled={busy || finishing !== null}
-              onClick={() => setFinishing({ position: cur.position, left: 8 })}
+              // Finishing the section early leaves a listening page too: never before its recording has ended.
+              onClick={() => guarded(() => setFinishing({ position: cur.position, left: 8 }))}
               className="shrink-0 whitespace-nowrap text-[14px] text-ex-soft underline underline-offset-2 hover:text-ex-ink disabled:cursor-not-allowed"
             >
               {t("finishEarly")}
@@ -1292,8 +1330,9 @@ export function ExamRunner({
               blocks={partBlocks}
               engine={engine}
               onActiveChange={(active) => clipActive(members[0], active)}
-              onStatus={({ ended }) => setListenEnded({ view, ended })}
+              onStatus={({ audio }) => setListenAudio({ view, audio })}
               onShown={(sequences) => setListenShown({ view, sequences })}
+              onPlaying={(sequences) => setListenPlaying({ view, sequences })}
               handle={listenHandle}
               textSize={textSize}
               numberOf={numberOf}
@@ -1335,7 +1374,11 @@ export function ExamRunner({
                       // A Teil part page of one recording: no section-wide count.
                       heading={blocks ? t("listenHeadingPlain") : listeningHeading}
                       gateKey={gateKey(token, cur.position, members[0])}
-                      onActiveChange={(active) => clipActive(members[0], active)}
+                      onActiveChange={(active) => {
+                        clipActive(members[0], active);
+                        // Its questions' cards wear the sound mark while the recording loads or plays.
+                        setListenPlaying(active ? { view, sequences: members } : null);
+                      }}
                     />
                     <StimulusImages sequence={holder.sequence} images={clip.images} className="mt-4" />
                     <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}`} />

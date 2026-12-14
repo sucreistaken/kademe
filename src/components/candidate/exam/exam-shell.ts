@@ -77,6 +77,8 @@ export type ItemCard = {
   preview: string | null;
   flagged: boolean;
   current: boolean;
+  /** The question's recording is playing now (a Teil listening page, user 2026-12-15): a small ink sound mark. */
+  playing?: boolean;
 };
 
 /**
@@ -95,6 +97,8 @@ export function itemCards(o: {
   progressOf: (sequence: number) => AnswerProgress | undefined;
   previewOf: (sequence: number) => string | null;
   numberOf: (sequence: number) => number;
+  /** The questions whose recording is playing now (a Teil listening page). */
+  playing?: readonly number[];
 }): ItemCard[] {
   const here = o.entries.find((e) => e.sequence === o.sequence);
   let sequences: number[];
@@ -113,6 +117,7 @@ export function itemCards(o: {
       preview: state === "EMPTY" ? null : o.previewOf(sequence),
       flagged: !!entry?.flagged,
       current: o.current.includes(sequence),
+      ...(o.playing?.includes(sequence) ? { playing: true } : {}),
     };
   });
 }

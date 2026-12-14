@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption } from "./groups";
+import { instructionsAbove, leaveListening, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, questionsCaption } from "./groups";
 
 describe("a Teil part page (one page per part)", () => {
   // B1 Lesen 3: a true/false set (questions 11-13) and a choice set (14-18) on one page.
@@ -17,6 +17,24 @@ describe("a Teil part page (one page per part)", () => {
     expect(leavesGroup(part, 14)).toBe(false);
     expect(leavesGroup(part, 10)).toBe(true);
     expect(leavesGroup(part, "REVIEW")).toBe(true);
+  });
+});
+
+describe("leaveListening (user 2026-12-15: no leaving before the audio has finished)", () => {
+  it("holds while a recording plays, and while a Teil part's recording is waiting to start, under way or stopped by a reload", () => {
+    expect(leaveListening(true, null)).toBe("hold");
+    expect(leaveListening(true, "waiting")).toBe("hold");
+    expect(leaveListening(false, "waiting")).toBe("hold");
+    expect(leaveListening(false, "stopped")).toBe("hold");
+  });
+
+  it("asks only when the part's recording is broken, so a file that cannot play never traps the student", () => {
+    expect(leaveListening(false, "broken")).toBe("ask");
+  });
+
+  it("lets the move go once the recording has ended, or on a page with no recording running", () => {
+    expect(leaveListening(false, "ended")).toBe("go");
+    expect(leaveListening(false, null)).toBe("go");
   });
 });
 

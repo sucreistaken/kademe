@@ -67,6 +67,14 @@ describe("itemCards", () => {
     expect(itemCards({ ...base, entries: [entry(1, "W1")], sequence: 1, members: [1], current: [1] })).toEqual([]);
   });
 
+  it("marks the cards whose recording is playing, and only those (a Teil listening page, user 2026-12-15)", () => {
+    const entries = [entry(1, "H1"), entry(2, "H1"), entry(3, "H1")];
+    const cards = itemCards({ ...base, entries, sequence: 1, members: [1, 2, 3], current: [1], playing: [2, 3] });
+    expect(cards.map((c) => !!c.playing)).toEqual([false, true, true]);
+    expect(cards[0]).not.toHaveProperty("playing");
+    expect(itemCards({ ...base, entries, sequence: 1, members: [1, 2, 3], current: [1] }).some((c) => c.playing)).toBe(false);
+  });
+
   it("never shows an answer on an empty card", () => {
     const cards = itemCards({ ...base, entries: [entry(1, "L1"), entry(2, "L1")], sequence: 1, members: [1, 2], current: [1] });
     expect(cards[1].preview).toBeNull();
