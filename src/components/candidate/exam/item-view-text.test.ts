@@ -87,6 +87,10 @@ describe("the title of a cloze and a word-bank text", () => {
 });
 
 describe("cloze item", () => {
+  /** The answer sheet's row of one gap. */
+  const rowOf = (html: string, gapId: string) => html.match(new RegExp(`<li[^>]*data-cloze-row="${gapId}"[\\s\\S]*?</li>`))?.[0] ?? "";
+  const sheetOf = (html: string) => html.slice(html.indexOf('data-role="cloze-sheet"'));
+
   it("is not a C-test: no inputs, no drop-downs, no pool", () => {
     const html = render(cloze(3));
     expect(html).not.toContain("<input");
@@ -104,40 +108,81 @@ describe("cloze item", () => {
     expect(html).not.toContain("{{g1}}");
   });
 
-  it("opens the first empty gap with its four options as radio buttons, numbered 1 to 4", () => {
-    const html = render(cloze(3));
-    expect(html).toContain("gapLabel(1)");
-    const panel = html.slice(html.indexOf('role="radiogroup"'));
-    expect((panel.match(/role="radio"/g) ?? []).length).toBe(4);
-    for (const n of [1, 2, 3, 4]) expect(panel).toContain(`>${n}</span>`);
-    expect(panel).toContain("clozeKeys");
-    // Nothing is picked yet, the first radio is the only tab stop.
-    expect(panel).not.toContain('aria-checked="true"');
-    expect(panel.match(/tabindex="0"/g)?.length).toBe(1);
+  it("lists every gap on the answer sheet as a row with all its words in view, no floating panel (user 2026-12-14)", () => {
+    const html = render(cloze(12));
+    expect(html).toContain('data-role="cloze-letter"');
+    expect(html).toContain('data-role="cloze-sheet"');
+    expect(html).not.toContain("data-gap-pop");
+    expect((html.match(/data-cloze-row=/g) ?? []).length).toBe(12);
+    expect((html.match(/role="radiogroup"/g) ?? []).length).toBe(12);
+    expect((html.match(/role="radio"/g) ?? []).length).toBe(48);
+    // One short line on top names what to do; the keyboard hint is a small line at the foot of the sheet.
+    const sheet = sheetOf(html);
+    expect(sheet.indexOf("clozeSheetCue")).toBeLessThan(sheet.indexOf("data-cloze-row"));
+    expect(sheet.indexOf("clozeKeys(4)")).toBeGreaterThan(sheet.lastIndexOf("data-cloze-row"));
+    // The old cue about clicking a gap first is gone.
+    expect(html).not.toContain("gapCue");
   });
 
-  it("opens the next empty gap once earlier gaps are filled, and shows a filled gap's word", () => {
-    const item = cloze(3);
-    const html = render(item, { gaps: { g1: "falsch", g2: "anders" } });
-    expect(html).toContain("gapLabel(3)");
-    // The two filled gaps show the chosen word in the text.
+  it("labels each row's radio group by its gap and keeps the words' order 1 to 4", () => {
+    const html = render(cloze(3));
+    for (const id of ["g1", "g2", "g3"]) {
+      const row = rowOf(html, id);
+      const labelledBy = row.match(/role="radiogroup" aria-labelledby="([^"]+)"/)?.[1];
+      expect(labelledBy).toBeTruthy();
+      expect(row).toContain(`id="${labelledBy}"`);
+      expect(row).toContain(`gapLabel(${id.slice(1)})`);
+    }
+    const words = [...rowOf(html, "g1").matchAll(/data-demo-option="([^"]+)"/g)].map((m) => m[1]);
+    expect(words).toEqual(["richtigg1", "falsch", "anders", "kurz"]);
+  });
+
+  it("makes the first empty gap current: its row ringed, its pill in the text ringed, its key numbers shown", () => {
+    const html = render(cloze(3), { gaps: { g1: "falsch" } });
+    expect(rowOf(html, "g2")).toMatch(/aria-current="step"[^>]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\]/);
+    expect(rowOf(html, "g1")).not.toContain("aria-current");
+    expect(html).toMatch(/aria-current="true"[^>]*data-cloze-gap="g2"/);
+    expect((html.match(/aria-current="true"/g) ?? []).length).toBe(1);
+    // The key numbers are shown on the current row and kept in place, invisible, on the others.
+    expect(rowOf(html, "g2")).not.toContain("invisible");
+    expect(rowOf(html, "g1")).toContain("invisible");
+  });
+
+  it("shows the state on the small things only: an empty row's number yellow, an answered one blue, the picked word blue with a check", () => {
+    const html = render(cloze(3), { gaps: { g1: "falsch", g2: "anders" } });
+    expect(rowOf(html, "g1")).toMatch(/data-state="DONE"/);
+    expect(rowOf(html, "g1")).toMatch(/bg-ex-done[^>]*data-state="DONE"/);
+    expect(rowOf(html, "g3")).toMatch(/bg-ex-empty[^>]*data-state="EMPTY"/);
+    // The picked word: checked and blue; the others white.
+    expect(rowOf(html, "g1")).toMatch(/aria-checked="true"[^>]*data-demo-option="falsch"[^>]*bg-ex-done/);
+    expect(rowOf(html, "g1")).toMatch(/aria-checked="false"[^>]*data-demo-option="anders"[^>]*bg-white/);
+    // The filled gaps show their word in the text; the empty one its number.
     expect(html).toMatch(/data-cloze-gap="g1"[^>]*>(?:(?!<\/button>).)*<span lang="de">falsch<\/span><\/button>/);
     expect(html).toMatch(/data-cloze-gap="g2"[^>]*>(?:(?!<\/button>).)*<span lang="de">anders<\/span><\/button>/);
     expect(html).toMatch(/data-cloze-gap="g3"[^>]*><span[^>]*>3<\/span><\/button>/);
+    // Containers stay white: the sheet and the letter carry no state colour.
+    expect(html).toMatch(/<section[^>]*bg-white[^>]*data-role="cloze-sheet"/);
   });
 
-  it("marks the open gap as pressed and the chosen option as checked when every gap is filled", () => {
+  it("links every gap in the text to its row on the sheet", () => {
+    const html = render(cloze(2));
+    for (const id of ["g1", "g2"]) {
+      const controls = html.match(new RegExp(`aria-controls="([^"]+)" data-cloze-gap="${id}"`))?.[1];
+      expect(controls).toBeTruthy();
+      expect(html).toContain(`id="${controls}" data-cloze-row="${id}"`);
+    }
+  });
+
+  it("checks the chosen word of every filled row", () => {
     const item = cloze(2);
     const gaps = item.content.kind === "GAP" ? item.content.gaps : [];
-    const answer = { gaps: { g1: gaps[0].choices![1], g2: gaps[1].choices![2] } };
-    const html = render(item, answer);
-    // All filled and nothing clicked: the first gap is open and its pick is checked.
-    expect(html).toMatch(/data-cloze-gap="g1"/);
-    expect((html.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
-    expect((html.match(/aria-checked="true"/g) ?? []).length).toBe(1);
+    const html = render(item, { gaps: { g1: gaps[0].choices![1], g2: gaps[1].choices![2] } });
+    expect((html.match(/aria-checked="true"/g) ?? []).length).toBe(2);
+    // All filled and nothing clicked: the first gap is current.
+    expect(rowOf(html, "g1")).toContain('aria-current="step"');
   });
 
-  it("disables gaps and options while inputs are off", () => {
+  it("disables gaps and words while inputs are off", () => {
     const html = render(cloze(2), {}, true);
     expect(html).not.toMatch(/<button[^>]*role="radio"(?![^>]*disabled)/);
     expect(html).not.toMatch(/<button(?![^>]*disabled)[^>]*data-cloze-gap/);
@@ -148,50 +193,35 @@ describe("cloze item", () => {
     expect(hasAnyAnswer(item, {})).toBe(false);
     expect(hasAnyAnswer(item, { gaps: { g2: "falsch" } })).toBe(true);
   });
-
-  it("draws the text as one letter card, the open gap's words in a panel under it (2026-12-14 look)", () => {
-    const html = render(cloze(12));
-    expect(html).toContain('data-role="cloze-letter"');
-    expect((html.match(/data-gap-pop=""/g) ?? []).length).toBe(1);
-    expect(html).not.toContain("lg:sticky");
-    // The open gap is ringed; the empty gaps are yellow.
-    expect(html).toMatch(/aria-pressed="true"[^>]*data-cloze-gap="g1"[^>]*bg-ex-empty/);
-  });
 });
 
 describe("cloze keyboard and announcements", () => {
-  it("announces the open gap politely, with its place in the text", () => {
+  const rowOf = (html: string, gapId: string) => html.match(new RegExp(`<li[^>]*data-cloze-row="${gapId}"[\\s\\S]*?</li>`))?.[0] ?? "";
+
+  it("announces the current gap politely, with its place in the text", () => {
     const html = render(cloze(12), { gaps: { g1: "falsch" } });
-    expect(html).toMatch(/<p lang="en" dir="ltr" role="status" class="sr-only">gapOf\(2,12\)<\/p>/);
+    expect(html).toMatch(/<p role="status" class="sr-only">gapOf\(2,12\)<\/p>/);
   });
 
-  it("adds the chosen word to the announcement when a filled gap is open", () => {
+  it("adds the chosen word to the announcement when the current gap is filled", () => {
     const item = cloze(3);
     const word = item.content.kind === "GAP" ? item.content.gaps[0].choices![1] : "";
     const html = render(item, { gaps: { g1: word, g2: "anders", g3: "kurz" } });
-    // Everything is filled and nothing was clicked, so gap 1 is open.
+    // Everything is filled and nothing was clicked, so gap 1 is current.
     expect(html).toContain(`gapOf(1,3), clozeChosen(${word})`);
   });
 
-  it("links every gap to the option panel and makes the panel focusable by script", () => {
+  it("gives every row one Tab stop; arrows reach the other words", () => {
     const html = render(cloze(2));
-    const panelId = html.match(/<div id="([^"]+)" data-gap-pop=""/)?.[1];
-    expect(panelId).toBeTruthy();
-    expect((html.match(new RegExp(`aria-controls="${panelId}"`, "g")) ?? []).length).toBe(2);
-    expect(html).toMatch(/<h3[^>]*tabindex="-1"/);
-  });
-
-  it("does not bind arrow keys to a pick: options carry no radioKeys handler, only a Tab stop on one option", () => {
-    const html = render(cloze(2));
-    const panel = html.slice(html.indexOf('role="radiogroup"'));
-    expect((panel.match(/tabindex="0"/g) ?? []).length).toBe(1);
-    expect((panel.match(/tabindex="-1"/g) ?? []).length).toBe(3);
+    for (const id of ["g1", "g2"]) {
+      expect((rowOf(html, id).match(/tabindex="0"/g) ?? []).length).toBe(1);
+      expect((rowOf(html, id).match(/tabindex="-1"/g) ?? []).length).toBe(3);
+    }
   });
 
   it("keeps a Tab stop when the saved word is not among the options (stale draft)", () => {
     const html = render(cloze(2), { gaps: { g1: "nicht dabei" } });
-    const panel = html.slice(html.indexOf('role="radiogroup"'));
-    expect((panel.match(/tabindex="0"/g) ?? []).length).toBe(1);
+    expect((rowOf(html, "g1").match(/tabindex="0"/g) ?? []).length).toBe(1);
   });
 
   it("puts German only on the visible word of a gap, not on its Turkish or English label", () => {
@@ -202,43 +232,37 @@ describe("cloze keyboard and announcements", () => {
 });
 
 describe("cloze item with three words per gap (a/b/c, course tests)", () => {
-  const panelOf = (html: string) => html.slice(html.indexOf('role="radiogroup"'));
+  const rowOf = (html: string, gapId: string) => html.match(new RegExp(`<li[^>]*data-cloze-row="${gapId}"[\\s\\S]*?</li>`))?.[0] ?? "";
 
-  it("opens a gap with three radio buttons numbered 1 to 3 and says the keys go to 3", () => {
-    const panel = panelOf(render(cloze(3, 3)));
-    expect((panel.match(/role="radio"/g) ?? []).length).toBe(3);
-    for (const n of [1, 2, 3]) expect(panel).toContain(`>${n}</span>`);
-    expect(panel).not.toContain(">4</span>");
-    expect(panel).toContain("clozeKeys(3)");
-    expect(panel).not.toContain("clozeKeys(4)");
+  it("draws each row with three radio buttons numbered 1 to 3 and says the keys go to 3", () => {
+    const html = render(cloze(3, 3));
+    const row = rowOf(html, "g1");
+    expect((row.match(/role="radio"/g) ?? []).length).toBe(3);
+    for (const n of [1, 2, 3]) expect(row).toContain(`>${n}</span>`);
+    expect(row).not.toContain(">4</span>");
+    expect(html).toContain("clozeKeys(3)");
+    expect(html).not.toContain("clozeKeys(4)");
   });
 
   it("the four-word gap of the bank still says 1 to 4", () => {
-    const panel = panelOf(render(cloze(3)));
-    expect((panel.match(/role="radio"/g) ?? []).length).toBe(4);
-    expect(panel).toContain("clozeKeys(4)");
+    const html = render(cloze(3));
+    expect((rowOf(html, "g1").match(/role="radio"/g) ?? []).length).toBe(4);
+    expect(html).toContain("clozeKeys(4)");
   });
 
   it("keeps one Tab stop on the three words and reaches the others by arrows", () => {
-    const panel = panelOf(render(cloze(2, 3)));
-    expect((panel.match(/tabindex="0"/g) ?? []).length).toBe(1);
-    expect((panel.match(/tabindex="-1"/g) ?? []).length).toBe(2);
+    const row = rowOf(render(cloze(2, 3)), "g1");
+    expect((row.match(/tabindex="0"/g) ?? []).length).toBe(1);
+    expect((row.match(/tabindex="-1"/g) ?? []).length).toBe(2);
   });
 
   it("checks the picked word, and the text still shows one numbered button per gap", () => {
     const item = cloze(2, 3);
     const gaps = item.content.kind === "GAP" ? item.content.gaps : [];
-    const html = render(item, { gaps: { g1: gaps[0].choices![2], g2: gaps[1].choices![0] } });
+    const html = render(item, { gaps: { g1: gaps[0].choices![2] } });
     expect((html.match(/aria-checked="true"/g) ?? []).length).toBe(1);
     expect((html.match(/data-cloze-gap=/g) ?? []).length).toBe(2);
-    expect(html).toContain("gapOf(1,2)");
-  });
-
-  it("keeps the option panel's group labelled by the gap heading, as with four words", () => {
-    const html = render(cloze(2, 3));
-    const labelledBy = html.match(/role="radiogroup" aria-labelledby="([^"]+)"/)?.[1];
-    expect(labelledBy).toBeTruthy();
-    expect(html).toContain(`id="${labelledBy}"`);
+    expect(html).toContain("gapOf(2,2)");
   });
 });
 
@@ -317,8 +341,8 @@ describe("German answer groups in the cloze and the word bank (left to right on 
     const html = render(cloze(3));
     expect(html).toMatch(/<div lang="de" class="[^"]*" data-role="cloze-letter"/);
     expect(tagOf(html, 'role="radiogroup"')).toContain('lang="de"');
-    expect(tagOf(html, 'role="status"')).toMatch(/lang="en" dir="ltr"/);
-    expect(html).toMatch(/<h3 lang="en" dir="ltr"/);
+    // The answer sheet (its cue, its announcements, its key hint) says the interface's language and direction.
+    expect(tagOf(html, 'data-role="cloze-sheet"')).toMatch(/lang="en" dir="ltr"/);
   });
 
   it("the word-bank words sit in a German group whose heading is the interface's", () => {

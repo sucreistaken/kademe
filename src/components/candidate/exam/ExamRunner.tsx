@@ -51,6 +51,7 @@ import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
+import { ClozePage } from "@/components/candidate/exam/ClozePage";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
 import { MatchUiProvider, MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { readingMatch } from "@/components/candidate/exam/match-targets";
@@ -650,7 +651,9 @@ export function ExamRunner({
   // A writing task on its own page (WritingTask, user 2026-12-11); one with a recording as its source keeps the old page.
   const writingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "WRITING" && item.stimulus?.kind !== "LISTENING";
   // The pages that fill the window between the bars themselves (fillHeight): the bottom bar draws no spacer under them.
-  const fillsWindow = readingPaged || listeningFocus || writingPage;
+  // A multiple-choice cloze without a text of its own on its own page: the letter beside its answer sheet (ClozePage).
+  const clozePage = state.step === "ITEM" && !nav?.review && !group && clozeHere && !item?.stimulus;
+  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -1306,6 +1309,23 @@ export function ExamRunner({
             // A writing task (user 2026-12-11): its own page, two fixed panes on a computer (WritingTask).
             if (writingPage) {
               return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={heading} textSize={textSize} />;
+            }
+            // A multiple-choice cloze (user 2026-12-14): the page fills the window, the letter and its answer sheet scroll inside.
+            if (clozePage) {
+              return (
+                <ClozePage
+                  key={item.sequence}
+                  answerId={`item-${item.sequence}-answer`}
+                  header={
+                    <>
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-3" /> : null}
+                      {heading}
+                    </>
+                  }
+                >
+                  <ItemView item={item} answer={answer} onChange={change} disabled={inputsOff} />
+                </ClozePage>
+              );
             }
             const question = (
               <>

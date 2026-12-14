@@ -426,6 +426,7 @@
     "clozeKeys": "You can also pick with the 1-{max} keys on the keyboard.",
     "tfngCue": "Choose an answer for each statement.",
     "gapCue": "Click a gap, then choose a word.",
+    "clozeSheetCue": "Choose the right word for each gap.",
     "speakingTextAlt": "If recording does not work you may type your answer; your teacher will see that.",
     "thinkTime": "Thinking time",
     "startNow": "Start now",
