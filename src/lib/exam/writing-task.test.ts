@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutTaskBlocks, parseTaskPrompt, presentTask } from "@/lib/exam/task-prompt";
-import { checklistKey, readTicks, writingTaskLayout } from "./writing-task";
+import { checklistKey, readTicks, writingCard, writingTaskLayout } from "./writing-task";
 
 const ZIMMER =
   "Schreiben Sie an den Wohnungsservice.\nSchreiben Sie in Ihrem Brief etwas zu den folgenden vier Punkten:\n\n– Zeitraum, für den Sie ein Zimmer suchen (Wann? Wie lange?)\n– Preise und Kosten?\n– Bad? Küche? Waschmaschine?\n– Fragen Sie nach weiteren Details (z. B. Einrichtung, Garage, Balkon … )\n\nÜberlegen Sie sich dabei eine passende Reihenfolge der Punkte.\nVergessen Sie Datum und Anrede nicht und schreiben Sie auch eine passende Einleitung und einen passenden Schluss.";
@@ -80,5 +80,58 @@ describe("checklist ticks", () => {
     expect(readTicks("not json", 4)).toEqual([]);
     expect(readTicks('{"a":1}', 4)).toEqual([]);
     expect(readTicks("[3,1,1,9,-1,2.5,\"2\"]", 4)).toEqual([1, 3]);
+  });
+});
+
+const EINLADUNG =
+  "Schreiben Sie an Ihre Freunde eine Einladung zu einer Party.\nSagen Sie:\n– Warum Sie eine Party machen.\n– Wann Sie Ihre Party machen.\n– Die Freunde sollen Essen und Getränke mitbringen.";
+const TOURIST =
+  "Sie möchten im Sommer in München Urlaub machen.\nSchreiben Sie an die Touristeninformation:\n\nWarum schreiben Sie?\nGünstige Hotels?\nSehenswürdigkeiten?\n\nSchreiben Sie zu jedem Punkt ein bis zwei Sätze (ca. 30 Wörter).\nSchreiben Sie auch eine Anrede und einen Gruß.";
+const KOMMENTAR =
+  "Verfassen Sie nun für ein Seminar einen schriftlichen Kommentar zu diesem Text.\nSchreiben Sie mindestens 250 Wörter und gehen Sie dabei auf folgende Punkte ein:\n• Wie ist Ihre Meinung?\n• Wie ist es in Ihrem Land?";
+const card = (prompt: string, instruction: string | null = null) => writingCard(writingTaskLayout(prompt)!, instruction, prompt);
+const texts = (lines: { text: string }[]) => lines.map((l) => l.text);
+
+describe("writingCard", () => {
+  it("takes the A1 invitation apart into the task sentence, the points and the rule from the part's instruction", () => {
+    const c = card(EINLADUNG, "Schreiben Sie zu jedem Punkt ein bis zwei Sätze (circa 30 Wörter).");
+    expect(texts(c.headline)).toEqual(["Schreiben Sie an Ihre Freunde eine Einladung zu einer Party."]);
+    // "Sagen Sie:" only announces the points: the screen's heading says it.
+    expect(JSON.stringify(c)).not.toContain("Sagen Sie");
+    expect(c.scene).toEqual([]);
+    expect(c.more).toEqual([]);
+    expect(c.rules).toEqual(["Schreiben Sie zu jedem Punkt ein bis zwei Sätze (circa 30 Wörter)."]);
+  });
+
+  it("keeps the scene of the part's instruction, without what the prompt says already", () => {
+    const c = card(ZIMMER, "Sie suchen ein Zimmer. Schreiben Sie an den Wohnungsservice.");
+    expect(c.scene).toEqual(["Sie suchen ein Zimmer."]);
+    expect(texts(c.headline)).toEqual(["Schreiben Sie an den Wohnungsservice."]);
+    expect(c.rules[0]).toContain("Reihenfolge");
+    expect(c.rules[1]).toContain("Vergessen Sie Datum und Anrede nicht");
+  });
+
+  it("moves length rules out of the headline but never empties it", () => {
+    expect(texts(card(FITNESS).headline)).toEqual(["Schreiben Sie eine E-Mail (circa 80 Wörter)."]);
+    expect(texts(card("Antworten Sie Rafaela.\nSchreiben Sie circa 30 Wörter.\n\n- Beantworten Sie alle Fragen.\n- Schreiben Sie am Ende einen Gruß.").headline)).toEqual(["Antworten Sie Rafaela."]);
+    // A lead-in that carries the length goes to the rules, not the headline.
+    const k = card(KOMMENTAR);
+    expect(texts(k.headline)).toEqual(["Verfassen Sie nun für ein Seminar einen schriftlichen Kommentar zu diesem Text."]);
+    expect(k.rules).toEqual(["Schreiben Sie mindestens 250 Wörter und gehen Sie dabei auf folgende Punkte ein:"]);
+  });
+
+  it("takes bare short questions under a lead-in as the points, and the lines after them as rules", () => {
+    const l = writingTaskLayout(TOURIST)!;
+    expect(l.checklist?.items).toEqual(["Warum schreiben Sie?", "Günstige Hotels?", "Sehenswürdigkeiten?"]);
+    const c = card(TOURIST);
+    expect(texts(c.headline)).toEqual(["Schreiben Sie an die Touristeninformation:"]);
+    expect(c.material).toEqual([{ kind: "situation", lines: ["Sie möchten im Sommer in München Urlaub machen."] }]);
+    expect(c.rules).toEqual(["Schreiben Sie zu jedem Punkt ein bis zwei Sätze (ca. 30 Wörter).", "Schreiben Sie auch eine Anrede und einen Gruß."]);
+  });
+
+  it("sends a du-form length rule after the points to the rules", () => {
+    const c = card(MARIE);
+    expect(c.rules).toEqual(["Schreib 20–30 Wörter.", "Schreib zu allen drei Punkten."]);
+    expect(c.after).toEqual([]);
   });
 });
