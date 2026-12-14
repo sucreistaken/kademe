@@ -1217,7 +1217,7 @@
     "expectLengthAbout": "Uzunluk: yaklaşık {n} kelime",
     "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn",
     "cardRowsTitle": "{label} için hangisi uyuyor?",
-    "slotChange": "Değiştir",
+    "cardPickPlaceholder": "Başlık seçin",
     "adChosenFor": "{n} numara için seçildi"
   },
   "visual": {

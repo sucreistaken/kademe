@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useLocale } from "next-intl";
 import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
 import { linkPassage } from "@/lib/exam/insertion-gaps";
@@ -12,9 +13,9 @@ import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
-import { LetterDisc } from "./MatchPicker";
-import { currentRow, useMatchUi } from "./match-ui";
-import { cardScrollTop, cardTitles, pickerChoices, rowCards, targetViews, withMatch, type TargetView } from "./match-targets";
+import { focusStart, LetterDisc, listKeys, Options, RADIX_PANEL } from "./MatchPicker";
+import { currentRow, pickForCard, useMatchUi } from "./match-ui";
+import { cardScrollTop, cardTitles, pickerChoices, cardLabel, rowCards, targetViews, withMatch, type PickerChoice, type TargetView } from "./match-targets";
 import { StimulusImages } from "./StimulusImages";
 
 type Card = Extract<PassageBlock, { kind: "card" }>;
@@ -117,61 +118,118 @@ function AdCard({
 
 /**
  * The choice of a matching row at the head of the card it names (owner 2026-12-10 desktop review: the candidate
- * answers "Text 3" where they read text 3, not five screens further down). Since the 2026-12-14 look it is a slot
- * across the card's head ("Text 1 · Choose ...", "Text 1 · heading · Change"; at the head since the lead review of
- * 2026-12-14, so the pick is seen without scrolling to the card's end), yellow while empty and blue with the chosen
- * heading: a click makes it the row the list beside the text answers (MatchingView), nothing opens over the text. The row's own words label it ("Text 3", German: exam
- * content); the answer stays keyed by the row's id.
+ * answers "Text 3" where they read text 3, not five screens further down). The head reads "Text 1" and, right after
+ * it, a select-looking field (white, ink rim on focus, chevron) that shows "Choose a heading" or the chosen heading;
+ * the head is yellow while empty and blue once it holds a heading. The field opens the heading list as a dropdown
+ * under it (same options and rules as the list beside the text: a heading another text holds is dashed and named, a
+ * pick sets this text and makes the next empty text current). Both read the same answer. The row's own words label it
+ * ("Text 3", German: exam content); the answer stays keyed by the row's id.
  */
-function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; label: string; chosen: TargetView | undefined; current: boolean; disabled?: boolean }) {
+function CardSlot({
+  rowId,
+  label,
+  chosen,
+  current,
+  disabled,
+  choices,
+  onPick,
+}: {
+  rowId: string;
+  label: string;
+  chosen: TargetView | undefined;
+  current: boolean;
+  disabled?: boolean;
+  choices: readonly PickerChoice[];
+  onPick: (targetId: string | null) => void;
+}) {
   const ti = useT("examItems");
   const ui = useMatchUi();
   const uid = useId();
-  const open = () => {
-    ui.setOpenRow(rowId);
-    // The keyboard goes on to the list beside the text: the row's pick, else its first option.
-    requestAnimationFrame(() => {
-      const list = document.querySelector<HTMLElement>("[data-card-rows]");
-      (list?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? list?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
-    });
+  const [open, setOpen] = useState(false);
+  const list = useRef<HTMLDivElement | null>(null);
+  const change = (next: boolean) => {
+    setOpen(next);
+    // The list beside the text follows the text whose field is open.
+    if (next) ui.setOpenRow(rowId);
   };
   return (
-    <div data-notes-skip="" data-card-picker={rowId} dir="ltr" className="-mx-5 -mt-5 mb-3">
-      <button
-        type="button"
-        id={`${uid}-pick`}
-        aria-labelledby={`${uid}-label ${uid}-pick`}
-        aria-current={current ? "true" : undefined}
-        disabled={disabled}
-        data-match-trigger={rowId}
-        onClick={open}
-        className={cn(
-          "flex min-h-[50px] w-full items-center gap-3 border-b px-5 py-2 text-start text-[16px] font-semibold text-ex-ink disabled:cursor-not-allowed",
-          slotTone(!!chosen),
-          current ? "shadow-[inset_0_0_0_2px_var(--color-ex-ink)]" : "hover:shadow-[inset_0_0_0_2px_var(--color-ex-ink)]",
-        )}
-      >
-        <span id={`${uid}-label`} lang="de" className="shrink-0">
-          {label}
-        </span>
-        <span aria-hidden className="shrink-0 font-normal text-ex-soft">
-          ·
-        </span>
-        {chosen ? (
-          <>
-            {chosen.ownLetter ? null : <LetterDisc badge={chosen.badge} tone={chosen.disc} small />}
-            <span lang="de" className="min-w-0 flex-1 truncate">
-              {chosen.label}
-            </span>
-            <span aria-hidden className="shrink-0 font-normal text-ex-soft">
-              ·
-            </span>
-            <span className="shrink-0 text-[14px] font-normal underline underline-offset-2">{ti("slotChange")}</span>
-          </>
-        ) : (
-          <span className="min-w-0 flex-1 font-normal">{ti("matchPlaceholder")}</span>
-        )}
-      </button>
+    <div
+      data-notes-skip=""
+      data-card-picker={rowId}
+      dir="ltr"
+      className={cn(
+        "-mx-5 -mt-5 mb-3 flex min-h-[56px] items-center gap-3 border-b px-5 py-2 text-[16px] font-semibold text-ex-ink",
+        slotTone(!!chosen),
+        current && "shadow-[inset_0_0_0_2px_var(--color-ex-ink)]",
+      )}
+    >
+      <span id={`${uid}-label`} lang="de" className="shrink-0">
+        {label}
+      </span>
+      <Popover open={open && !disabled} onOpenChange={change}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            id={`${uid}-pick`}
+            aria-labelledby={`${uid}-label ${uid}-pick`}
+            aria-haspopup="listbox"
+            aria-expanded={open && !disabled}
+            disabled={disabled}
+            data-match-trigger={rowId}
+            onKeyDown={(e) => {
+              if (disabled || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+              e.preventDefault();
+              change(true);
+            }}
+            className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-ex-line bg-white px-3 py-1.5 text-start text-[16px] font-normal text-ex-ink hover:border-ex-ink focus-visible:border-ex-ink disabled:cursor-not-allowed"
+          >
+            {chosen ? (
+              <>
+                {chosen.ownLetter ? null : <LetterDisc badge={chosen.badge} tone={chosen.disc} small />}
+                <span lang="de" className="min-w-0 flex-1 truncate font-semibold">
+                  {chosen.label}
+                </span>
+              </>
+            ) : (
+              <span className="min-w-0 flex-1 truncate text-ex-soft">{ti("cardPickPlaceholder")}</span>
+            )}
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-ex-soft" strokeWidth={2.5} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          ref={list}
+          role="listbox"
+          aria-label={`${label}: ${ti("matchTargets")}`}
+          dir="ltr"
+          translate="no"
+          align="start"
+          sideOffset={6}
+          collisionPadding={{ top: 72, bottom: 84, left: 12, right: 12 }}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            focusStart(list.current);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Tab") {
+              e.preventDefault();
+              setOpen(false);
+              return;
+            }
+            listKeys(e);
+          }}
+          className={cn(RADIX_PANEL, "w-(--radix-popover-trigger-width) min-w-[18rem]")}
+        >
+          <Options
+            rowId={rowId}
+            choices={choices}
+            clearLabel={chosen ? ti("matchClear") : null}
+            onPick={(targetId) => {
+              setOpen(false);
+              onPick(targetId);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -347,7 +405,23 @@ export function PassageBody({
     const rowId = rowAt.get(at);
     const row = rowId !== undefined ? content?.left.find((l) => l.id === rowId) : undefined;
     if (!match || !content || !cardRows || !row) return undefined;
-    return <CardSlot rowId={row.id} label={row.text.trim()} chosen={views.find((v) => v.id === matches[row.id])} current={row.id === cardRowNow} disabled={match.disabled} />;
+    const cardIds = rowOrder.filter((id) => cardRows.has(id));
+    const hint = (usedBy: string[]) => ti("matchUsedAt", { n: usedBy.map((id) => cardLabel(blocks[cardRows?.get(id) ?? -1], content.left.find((l) => l.id === id)?.text ?? "")).join(", ") });
+    return (
+      <CardSlot
+        rowId={row.id}
+        label={row.text.trim()}
+        chosen={views.find((v) => v.id === matches[row.id])}
+        current={row.id === cardRowNow}
+        disabled={match.disabled}
+        choices={pickerChoices(views, matches, row.id, rowOrder, hint)}
+        onPick={(targetId) => {
+          const done = pickForCard(matches, cardIds, row.id, targetId);
+          match.onChange({ matches: done.matches });
+          if (done.next !== null) ui.setOpenRow(done.next);
+        }}
+      />
+    );
   };
 
   const out: React.ReactNode[] = [];

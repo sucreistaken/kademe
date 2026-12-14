@@ -39,10 +39,10 @@ export function LetterDisc({ badge, tone, small = false }: { badge: string; tone
  * look: a white menu with an ink edge, the pick filled with ink and a check, the hovered option yellow.
  */
 const PANEL = "flex flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] outline-hidden";
-const RADIX_PANEL = "max-h-[min(24rem,var(--radix-popover-content-available-height))] gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] ring-0";
+export const RADIX_PANEL = "max-h-[min(24rem,var(--radix-popover-content-available-height))] gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] ring-0";
 
 /** The options of a list, as the elements the keyboard handler walks. */
-function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choices: readonly PickerChoice[]; clearLabel: string | null; onPick: (targetId: string | null) => void }) {
+export function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choices: readonly PickerChoice[]; clearLabel: string | null; onPick: (targetId: string | null) => void }) {
   const row = "flex cursor-pointer items-start gap-3 rounded-[12px] px-3 py-2 text-start text-[16px] leading-[1.4] [--focus-offset:-2px]";
   return (
     <>
@@ -84,7 +84,7 @@ function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choice
 }
 
 /** Arrow keys, Home, End and a letter move between the options; Enter and Space pick the focused one. */
-function listKeys(e: KeyboardEvent<HTMLElement>) {
+export function listKeys(e: KeyboardEvent<HTMLElement>) {
   const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')];
   const at = items.findIndex((el) => el === document.activeElement);
   if (e.key === "Enter" || e.key === " ") {
@@ -112,7 +112,7 @@ function listKeys(e: KeyboardEvent<HTMLElement>) {
  * the list scrolls to it. The list has not been placed yet at that moment, so
  * the page itself must not scroll (preventScroll); only the list does.
  */
-function focusStart(list: HTMLElement | null) {
+export function focusStart(list: HTMLElement | null) {
   const options = list?.querySelectorAll<HTMLElement>('[role="option"]');
   if (!list || !options || options.length === 0) return;
   const start = list.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ?? options[0];

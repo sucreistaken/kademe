@@ -97,7 +97,7 @@ export function ExamTopBar({
     // Teil reading page fills the window under it (ReadingPartPage). The dark row is 56px and the header's edge 1px.
     <header className="sticky top-0 z-20 border-b border-ex-line bg-ex-bg" data-exam-top-bar="">
       <ProctorNotice />
-      <div className="flex h-14 items-center gap-4 bg-ex-ink px-4 text-[16px] text-white sm:px-7" data-role="exam-bar">
+      <div className="flex h-14 items-center gap-4 bg-ex-ink px-4 text-[16px] text-white sm:px-6 min-[1600px]:px-8" data-role="exam-bar">
         <div className="flex min-w-0 shrink items-center gap-3.5 font-exam-head font-semibold">
           <PetalGlyph className="h-[26px]" />
           {examTitle ? (

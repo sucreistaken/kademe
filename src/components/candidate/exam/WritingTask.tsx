@@ -16,7 +16,7 @@ import { imagesAboveText, PassageBody } from "./PassageBody";
 import { EX_DONE, EX_EMPTY } from "./media-look";
 import { partInstructionShown } from "./part-instruction";
 import { READING_WIDE_MIN } from "./question-pages";
-import { WIDE, fillHeight } from "./split-layout";
+import { fillHeight } from "./split-layout";
 import { StimulusImages } from "./StimulusImages";
 import { CRITERIA } from "./TaskExpectations";
 import { TaskPiece, TaskPromptCard, type UiText } from "./TaskPromptCard";
@@ -488,7 +488,7 @@ function WritingPanes({
     <div data-role="writing-page" className="flex min-h-[360px] bg-ex-bg font-exam-body text-ex-ink flex-col" style={{ height }}>
       {/* The part and the question: stay put over both panes. */}
       <div className="flex-none border-b border-ex-line">
-        <div className={cn("mx-auto flex items-center gap-3 px-6 py-2 [&>h2]:mb-0", WIDE)} data-role="part-header">
+        <div className={cn("flex items-center gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-2 [&>h2]:mb-0")} data-role="part-header">
           {item.part ? (
             <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
               {item.part.label}
@@ -497,7 +497,7 @@ function WritingPanes({
           {heading}
         </div>
       </div>
-      <div className={cn("mx-auto grid min-h-0 w-full flex-1 grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-6 px-7 max-[1240px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] max-[1240px]:gap-4 max-[1240px]:px-4", WIDE)}>
+      <div className={cn("grid min-h-0 w-full flex-1 grid-cols-[minmax(0,40fr)_minmax(0,60fr)] gap-6 px-4 sm:px-6 min-[1600px]:px-8 max-[1240px]:gap-4")}>
         {/* The scene and the text: the start pane, scrolling on its own. */}
         <section aria-label={paneLabels.material} className="relative min-h-0" style={sizeStyle}>
           <div
