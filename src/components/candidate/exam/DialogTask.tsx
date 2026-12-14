@@ -204,7 +204,7 @@ function YouBubble({ entry, micLevel }: { entry: Extract<ThreadEntry, { kind: "y
   const done = answerText(td, entry.answer);
   return (
     <li className="flex max-w-[88%] flex-col items-end self-end" data-role="bubble-you" data-state={entry.state}>
-      <div className={cn("min-w-0 rounded-[18px] rounded-ee-[6px] px-4 py-2.5", entry.state === "speaking" ? "border-2 border-ex-ink bg-ex-empty" : "border border-ex-done-line bg-ex-done")}>
+      <div className={cn("min-w-0 rounded-[18px] rounded-ee-[6px] px-4 py-2.5", entry.state === "speaking" ? "border-2 border-ex-ink bg-white" : "border border-ex-done-line bg-white")}>
         <p className="text-[13px] font-semibold text-ex-ink">{td("you")}</p>
         {entry.state === "speaking" ? (
           <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink">
@@ -529,10 +529,10 @@ export function DialogPanel({
       </p>
 
       {/* Who has the word now and what to do: one strip, at most one filled button. */}
-      <div className="flex flex-none flex-col gap-2.5 border-t border-ex-empty-line bg-ex-empty px-5 py-4 [@media(max-height:760px)]:py-3" data-role="dialog-strip">
+      <div className="flex flex-none flex-col gap-2.5 border-t border-ex-line bg-white px-5 py-4 [@media(max-height:760px)]:py-3" data-role="dialog-strip">
         {strip}
         {doNow ? (
-          <p className="rounded-[12px] bg-white px-3 py-1.5 text-[15px] font-semibold leading-[1.4] text-ex-ink" data-role="dialog-now">
+          <p className="rounded-[12px] border border-ex-empty-line bg-ex-empty px-3 py-1.5 text-[15px] font-semibold leading-[1.4] text-ex-ink" data-role="dialog-now">
             {td("now", { text: doNow })}
           </p>
         ) : null}
