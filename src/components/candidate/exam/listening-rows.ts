@@ -11,9 +11,10 @@ import { promptSaidByPart } from "./part-instruction";
 
 /**
  * How a listening question is drawn: true/false rows, a one-answer choice row, "who says what" rows (matching whose
- * targets are words, every target a button), or the full question view.
+ * targets are words, every target a button), picture matching (a strip of the pictures and a row of letters per person,
+ * ListeningPictureMatch), or the full question view.
  */
-export type ListenRowKind = "tf" | "choice" | "match" | "other";
+export type ListenRowKind = "tf" | "choice" | "match" | "picture" | "other";
 
 export function listenRowKind(item: Pick<CandidateItem, "content">): ListenRowKind {
   const c = item.content;
@@ -22,6 +23,9 @@ export function listenRowKind(item: Pick<CandidateItem, "content">): ListenRowKi
   // Pictures keep their gallery; gap rows ("Lücke 1") are a text insertion, which uses each sentence once.
   if (c.kind === "MATCHING" && c.left.length > 0 && c.right.length > 0 && !c.right.some((r) => r.image) && !c.left.every((l) => gapRowNumber(l.text) !== null))
     return "match";
+  // Pictures to people (A2 Hören "Gespräch"): every target a picture, rows that are not gaps.
+  if (c.kind === "MATCHING" && c.left.length > 0 && c.right.length > 0 && c.right.every((r) => r.image) && !c.left.every((l) => gapRowNumber(l.text) !== null))
+    return "picture";
   return "other";
 }
 

@@ -6,7 +6,7 @@ const content = (c: unknown) => ({ content: c }) as Pick<CandidateItem, "content
 const prompted = (prompt: string, instruction = "") => ({ prompt, part: instruction ? { instruction } : undefined }) as Pick<CandidateItem, "part" | "prompt">;
 
 describe("listening rows", () => {
-  it("draws true/false, one-answer choices and who-says-what matching as rows, anything else in its own view", () => {
+  it("draws true/false, one-answer choices, who-says-what and picture matching as rows, anything else in its own view", () => {
     expect(listenRowKind(content({ kind: "TFNG", twoWay: true, statements: [] }))).toBe("tf");
     expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x" }] }))).toBe("choice");
     expect(listenRowKind(content({ kind: "CHOICE", multiple: true, options: [{ id: "a", text: "x" }] }))).toBe("other");
@@ -14,7 +14,9 @@ describe("listening rows", () => {
     expect(listenRowKind(content({ kind: "MATCHING", left: [], right: [] }))).toBe("other");
     const people = [{ id: "a", text: "Moderatorin" }, { id: "b", text: "Herr Kunz" }];
     expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "Kinder brauchen feste Zeiten." }], right: people }))).toBe("match");
-    expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "x" }], right: [{ id: "a", text: "Bild 1", image: { key: "k" } }] }))).toBe("other");
+    expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "x" }], right: [{ id: "a", text: "Bild 1", image: { key: "k" } }] }))).toBe("picture");
+    // Some pictures and some words: the full view.
+    expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "x" }], right: [{ id: "a", text: "Bild 1", image: { key: "k" } }, { id: "b", text: "Kein Bild" }] }))).toBe("other");
     expect(listenRowKind(content({ kind: "SHORT_TEXT" }))).toBe("other");
   });
 

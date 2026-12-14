@@ -51,6 +51,8 @@ import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
+import { listenRowKind } from "@/components/candidate/exam/listening-rows";
+import { pictureLine } from "@/components/candidate/exam/listening-picture-match";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
@@ -841,6 +843,15 @@ export function ExamRunner({
     return partInstructionShown(first.part, first.prompt) ? null : first.prompt;
   };
   const readingLineOf = (b: { items: CandidateItem[] }): string | null => lineInstructionOf(b) ?? promptLineOf(b);
+  /**
+   * The line over a Teil listening page. Over picture matching (user 2026-12-14: "I don't understand what to do") it
+   * says only the question and what to do, one short line: the recording sentences go (the player says them) and the
+   * worked example goes to its picture's tile.
+   */
+  const listenLineOf = (b: { items: CandidateItem[] }): string | null => {
+    const line = lineInstructionOf(b);
+    return line && b.items[0] && listenRowKind(b.items[0]) === "picture" ? pictureLine(line) : line;
+  };
   const blockOfItem = new Map(readingBlocks.flatMap((b) => b.its.map((g) => [g.sequence, b] as const)));
   /** Each set's instruction, said once above the set's first question, or above its text when the set opens there (`instructionsAbove`). */
   const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
@@ -1256,7 +1267,7 @@ export function ExamRunner({
               key={`part-${members[0]}`}
               token={token}
               sectionPosition={cur.position}
-              lineInstruction={lineInstructionOf}
+              lineInstruction={listenLineOf}
               blocks={partBlocks}
               engine={engine}
               onActiveChange={(active) => clipActive(members[0], active)}

@@ -34,16 +34,19 @@ export function ExamImage({
   image,
   className,
   rounded = "rounded-[14px]",
+  fill = false,
 }: {
   sequence: number;
   image: CandidateImage;
   className?: string;
   rounded?: string;
+  /** Fill a box of the caller's size, the whole picture shown (object-fit contain), instead of a box of its own ratio. */
+  fill?: boolean;
 }) {
   const src = useContext(ImageSrcContext);
   const [failed, setFailed] = useState(false);
-  const box = cn("relative block w-full overflow-hidden bg-cream", rounded, className);
-  const style = { aspectRatio: `${image.w} / ${image.h}` };
+  const box = cn("relative block w-full overflow-hidden bg-cream", fill && "h-full", rounded, className);
+  const style = fill ? undefined : { aspectRatio: `${image.w} / ${image.h}` };
   if (!src || failed) {
     return (
       <span lang="de" style={style} className={cn(box, "flex items-center justify-center p-3 text-center text-[13px] text-ink-2")}>
@@ -64,7 +67,7 @@ export function ExamImage({
       draggable={false}
       style={style}
       onError={() => setFailed(true)}
-      className={cn(box, "h-auto object-cover")}
+      className={cn(box, fill ? "h-full object-contain" : "h-auto object-cover")}
     />
   );
 }

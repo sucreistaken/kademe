@@ -739,6 +739,57 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).not.toContain("Choose");
   });
 
+  it("draws picture matching as pictures beside one row of letters per person, no dropdown and no number heading", () => {
+    // A2 Hören "Gespräch" shape: the example's picture (E) is not one of the choices.
+    const pic = (id: string) => ({ id, text: `Bild ${id}`, image: { storageKey: `k/${id}`, w: 327, h: 226, alt: `Bild ${id}` } });
+    const pictures: ItemContent = {
+      kind: "MATCHING",
+      left: [
+        { id: "p6", text: "6 Nora" },
+        { id: "p7", text: "7 Milana" },
+        { id: "p8", text: "8 Florian" },
+      ],
+      right: ["A", "B", "C", "D", "F", "G", "H", "I"].map(pic),
+    };
+    const instruction = [
+      "Du hörst ein Gespräch. Du hörst den Text einmal.",
+      "Warum können die Freunde nicht in den Park gehen?",
+      "Wähle zu jeder Person ein passendes Bild aus A bis I. Wähle jeden Buchstaben nur einmal.",
+      "",
+      "Beispiel: Konstantin, Lösung: E",
+    ].join("\n");
+    const talk = stimulus("c10", "LISTENING", "Gespräch", "Marcel: Hallo.");
+    const base = item(1, "LISTENING", { content: pictures, prompt: "Warum können die Freunde nicht in den Park gehen?", stimulus: talk, teil: tag("P", "H2", instruction) });
+    if (base.content.kind !== "MATCHING") throw new Error("matching expected");
+    const { left, right } = base.content;
+    const c = right.find((r) => r.text === "Bild C")!;
+    const one = [{ ...base, answer: { matches: { [left[1].id]: c.id } } }];
+    const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
+    const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
+    expect(card).toContain('data-listen-row="picture"');
+    // Nine tiles A to I: the eight pictures and the example's letter, dimmed, with its caption.
+    expect([...card.matchAll(/data-picture="([A-Z])"/g)].map((m) => m[1]).join("")).toBe("ABCDEFGHI");
+    expect(card).toMatch(/data-picture="E" data-example=""/);
+    expect(card).toContain(">Beispiel: Konstantin</span>");
+    // One row per person, the book's own number left out; eight letters each, no select, no "Choose", no "1." heading.
+    expect(count(card, "data-match-row=")).toBe(3);
+    expect(card).toContain("1.</span> Nora");
+    expect(count(card, 'role="radio"')).toBe(24);
+    expect(card).not.toContain("<select");
+    expect(card).not.toContain("Choose");
+    expect(card).not.toContain("passende Bild");
+    // Milana (row 2) chose C: her row is blue with C ink, C's tile and the other rows' C name her.
+    expect(count(card, 'data-state="done"')).toBe(1);
+    expect(count(card, "data-picked=")).toBe(1);
+    expect(count(card, 'data-taken="2"')).toBe(2);
+    expect(card).toMatch(/data-role="picture-tag"><span aria-hidden="true">2<\/span>/);
+    // The line over the page: the question and what to do, without the recording sentences or the example.
+    const line = h.split('data-role="set-instruction"')[1].split("</div>")[0];
+    expect(line).toContain("Warum können die Freunde nicht in den Park gehen? Wähle zu jeder Person ein passendes Bild aus A bis I. Wähle jeden Buchstaben nur einmal.");
+    expect(line).not.toContain("Du hörst");
+    expect(line).not.toContain("Beispiel");
+  });
+
   it("shows a picked option ink with a check and turns its row blue", () => {
     const its = items.map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));

@@ -11,6 +11,7 @@ import { ANSWER_CARD, slotTone } from "./exam-look";
 import { radioKeys } from "./item-parts";
 import { targetViews, withMatch } from "./match-targets";
 import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
+import { ListeningPictureMatch } from "./ListeningPictureMatch";
 
 /*
  * One question of a Teil listening page as plain rows (prototype 2026-12-14 `.box.lq`; user 2026-12-14: "very simple,
@@ -25,7 +26,9 @@ import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./list
  *  - "Who says what" matching: one row per statement with every person (target) as a button, by its own words (and its
  *    letter when the bank prints one). Up to four short names sit in the end column like a choice; more or longer ones
  *    wrap under the statement. No dropdown.
- *  - Any other kind (a choice with pictures or several answers, picture matching, short text) keeps its own view
+ *  - Picture matching (pictures to people): the pictures and the people side by side, the letters as small buttons in
+ *    each person's row (ListeningPictureMatch).
+ *  - Any other kind (a choice with pictures or several answers, short text) keeps its own view
  *    (`fallback`) in a white card under a small head.
  */
 
@@ -189,6 +192,24 @@ export function ListeningQuestion({
             </div>
           );
         })}
+      </div>
+    );
+  }
+
+  if (kind === "picture") {
+    // Pictures to people: the pictures and the people side by side, a row of letters per person (ListeningPictureMatch).
+    return (
+      <div className="flex flex-col gap-2">
+        {heading}
+        {promptLine}
+        <ListeningPictureMatch
+          item={item}
+          answer={answer}
+          onChange={onChange}
+          disabled={disabled}
+          flagged={flagged}
+          state={(isDone, isFlagged) => <State done={isDone} flagged={isFlagged} />}
+        />
       </div>
     );
   }
