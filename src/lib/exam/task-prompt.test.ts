@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SEED_PARTS } from "@/db/seed-bank";
 import {
   coverPointsFor,
+  isDuTaskLine,
   isTaskLine,
   layoutTaskBlocks,
   parseTaskPrompt,
@@ -60,6 +61,24 @@ describe("parseTaskPrompt", () => {
     ]);
   });
 
+  it("does not split after an ordinal, a date or a joined abbreviation (user 2026-12-14, 'die 8.' / 'Klasse.')", () => {
+    const lines = (s: string) => parseTaskPrompt(s).blocks.flatMap((b) => (b.kind === "text" ? b.lines : []));
+    expect(lines("Ich besuche die 8. Klasse. Ich fahre jeden Tag mit dem Bus.")).toEqual(["Ich besuche die 8. Klasse.", "Ich fahre jeden Tag mit dem Bus."]);
+    expect(lines("Sie lädt Sie zu ihrem Geburtstag am Freitag, den 1. Mai, ein. Sie freuen sich.")).toEqual(["Sie lädt Sie zu ihrem Geburtstag am Freitag, den 1. Mai, ein.", "Sie freuen sich."]);
+    expect(lines("Sie fahren vom 1. bis 10. September in den Urlaub. Bitten Sie Julia.")).toEqual(["Sie fahren vom 1. bis 10. September in den Urlaub.", "Bitten Sie Julia."]);
+    expect(lines("Die Wohnung liegt im 4. Stock, ohne Aufzug. Schreiben Sie.")).toEqual(["Die Wohnung liegt im 4. Stock, ohne Aufzug.", "Schreiben Sie."]);
+    expect(lines("Vor Naturkatastrophen (z.B. Tsunamis, Erdbeben) schützen? Nr. 5 kommt ca. Morgen.")).toEqual(["Vor Naturkatastrophen (z.B. Tsunamis, Erdbeben) schützen?", "Nr. 5 kommt ca. Morgen."]);
+    // A number that ends a sentence still ends it.
+    expect(lines("Ich bin 14. Ich wohne in Wien.")).toEqual(["Ich bin 14.", "Ich wohne in Wien."]);
+  });
+
+  it("reads '▪' as a bullet and a run of '1 ...', '2 ...' lines as a numbered list", () => {
+    expect(parseTaskPrompt("▪ Beschreiben Sie die Grafik.\n▪ Nennen Sie Gründe.").blocks).toEqual([{ kind: "list", ordered: false, items: ["Beschreiben Sie die Grafik.", "Nennen Sie Gründe."] }]);
+    expect(parseTaskPrompt("Das Team möchte wissen:\n\n1 Stell dich bitte vor.\n2 Welche Sprachen sprichst du?").blocks[1]).toEqual({ kind: "list", ordered: true, items: ["Stell dich bitte vor.", "Welche Sprachen sprichst du?"] });
+    // A lone "8 Uhr ..." line is not a list.
+    expect(parseTaskPrompt("8 Uhr passt mir gut.").blocks).toEqual([{ kind: "text", lines: ["8 Uhr passt mir gut."] }]);
+  });
+
   it("makes numbered lines an ordered list", () => {
     const p = parseTaskPrompt("Sprechen Sie über diese fünf Punkte:\n\n1. Stellen Sie das Thema vor.\n2. Nennen Sie Vor- und Nachteile.");
     expect(p.blocks[1]).toEqual({ kind: "list", ordered: true, items: ["Stellen Sie das Thema vor.", "Nennen Sie Vor- und Nachteile."] });
@@ -115,9 +134,28 @@ describe("isTaskLine", () => {
     }
   });
 
+  it("accepts joined verbs", () => {
+    expect(isTaskLine("Erläutern und begründen Sie, welche Aspekte es gibt.")).toBe(true);
+    expect(isTaskLine("Beschreiben, vergleichen und interpretieren Sie die Grafiken.")).toBe(true);
+  });
+
   it("rejects situation lines, modal questions and relative clauses", () => {
     for (const l of ["Sie sind im Büro.", "Sie helfen ihr mit dem Formular.", "Können Sie mir bitte helfen?", "Ihr Kollege, den Sie gut kennen, ist krank.", "Ihre Kollegin möchte trainieren."]) {
       expect(isTaskLine(l), l).toBe(false);
+    }
+  });
+});
+
+describe("isDuTaskLine", () => {
+  it("accepts du-form imperatives and the sentence that says what the student writes or got", () => {
+    for (const l of ["Du hast diese E-Mail bekommen.", "Antworte darauf bitte mit mindestens 30 Wörtern.", "Schreib Christina eine SMS.", "Bedanke dich für die Einladung.", "Du schickst eine SMS an deinen Freund Sebastian.", "Du willst ein Haustier kaufen und schreibst deiner Freundin Yvonne eine SMS."]) {
+      expect(isDuTaskLine(l), l).toBe(true);
+    }
+  });
+
+  it("rejects a letter's own lines and the scene", () => {
+    for (const l of ["Schreib mir bald!", "Schreib mir bitte bald!", "Liest du auch gern?", "Du bist nicht sehr gut in Englisch und schreibst am Montag eine Klassenarbeit.", "Ich besuche die 8. Klasse."]) {
+      expect(isDuTaskLine(l), l).toBe(false);
     }
   });
 });

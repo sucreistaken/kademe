@@ -31,10 +31,18 @@ export type ParsedTaskPrompt = {
 };
 
 const CARD_LINE = /^(Auf (?:Ihrer|Ihrem|deiner|deinem) \p{L}+ steht)\s*:\s*(.*)$/u;
-const BULLET = /^[-•–*]\s+(.*)$/u;
+const BULLET = /^[-•–*▪]\s+(.*)$/u;
 const NUMBERED = /^\d+[.)]\s+(.*)$/u;
-/** Words whose full stop does not end a sentence. */
-const ABBREVIATION = /(?:^|[\s(])(?:ca|z|B|bzw|usw|etc|Nr|Dr|Hr|Fr|Str|ggf|evtl|vgl|inkl|u|a|d|h)\.$/u;
+/** "1 Stell dich bitte vor." A number with no mark counts only inside a run 1, 2, 3 of two or more lines. */
+const BARE_NUMBERED = /^(\d{1,2})\s+(\p{Lu}.*)$/u;
+/** Words whose full stop does not end a sentence ("z. B.", "z.B.", "ca.", "Nr. 5"). */
+const ABBREVIATION =
+  /(?:^|[\s(])(?:z\.\s?B|d\.\s?h|u\.\s?a|o\.\s?ä|u\.\s?U|ca|bzw|usw|etc|Nr|Dr|Hr|Fr|Str|ggf|evtl|vgl|inkl|Tel|Mio|Mrd|Jh|Abs|Std|Min|zzgl|z|B|u|a|d|h|S)\.$/u;
+/** A number whose full stop makes it an ordinal ("die 8. Klasse", "am 1. Mai", "im 3. Stock"): the word before it. */
+const ORDINAL_LEAD = /(?:^|[\s(])(?:die|der|den|dem|des|das|am|im|vom|zum|zur|bis|ab|seit|ein|eine|einen|einem|einer|jede[nmrs]?|ihre[nmrs]?|seine[nmrs]?|meine[nmrs]?|deine[nmrs]?|unsere[nmrs]?|Ihre[nmrs]?)\s+\d{1,4}\.$/iu;
+/** ... or the word after it: a month or a noun that takes an ordinal. */
+const ORDINAL_NEXT =
+  /^\s+(?:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Klasse|Stock|Etage|Platz|Jahrhundert|Mal|Lektion|Kapitel|Woche|Tag|Geburtstag|Semester|Schuljahr|Runde|Preis)\b/u;
 
 function stripQuotes(s: string): string {
   return s.replace(/^[„“"»«‚‘']+/u, "").replace(/[“”"»«‘’']+$/u, "").trim();
@@ -75,6 +83,7 @@ function sentences(text: string): string[] {
     if (end >= text.length) break;
     if (!/^\s+[\p{Lu}„"»(]/u.test(text.slice(end, end + 3))) continue;
     if (c === "." && !closed && ABBREVIATION.test(text.slice(0, i + 1))) continue;
+    if (c === "." && !closed && /\d$/.test(text.slice(0, i)) && (ORDINAL_LEAD.test(text.slice(0, i + 1)) || ORDINAL_NEXT.test(text.slice(end)))) continue;
     out.push(text.slice(start, end).trim());
     start = end;
     i = end - 1;
@@ -119,6 +128,15 @@ export function parseTaskPrompt(prompt: string): ParsedTaskPrompt {
     inList = true;
   };
 
+  // Lines numbered "1 ...", "2 ..." without a mark: a list only when two or more follow each other from 1 up.
+  const bare = new Set<number>();
+  for (let n = 0; n < lines.length; n++) {
+    if (Number(lines[n].match(BARE_NUMBERED)?.[1]) !== 1) continue;
+    let k = n;
+    while (k + 1 < lines.length && Number(lines[k + 1].match(BARE_NUMBERED)?.[1]) === k - n + 2) k++;
+    if (k > n) for (let j = n; j <= k; j++) bare.add(j);
+  }
+
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n];
     if (line === "") {
@@ -139,7 +157,7 @@ export function parseTaskPrompt(prompt: string): ParsedTaskPrompt {
       continue;
     }
     const bullet = line.match(BULLET);
-    const numbered = bullet ? null : line.match(NUMBERED);
+    const numbered = bullet ? null : (line.match(NUMBERED) ?? (bare.has(n) ? line.match(BARE_NUMBERED)!.slice(1) : null));
     const marked = bullet ?? numbered;
     if (marked) {
       pushItem(!bullet, marked[1].trim());
@@ -172,12 +190,29 @@ export type TaskSegment =
  * "Können Sie ...?" are not tasks.
  */
 const TASK_LINE =
-  /^(?:(?:Dann|Danach|Zuerst|Zuletzt|Anschließend|Außerdem|Bitte|Nun|Am Ende|Zum Schluss)\s+)?\p{L}+(?:en|ln|rn) Sie\b/u;
+  /^(?:(?:Dann|Danach|Zuerst|Zuletzt|Anschließend|Außerdem|Bitte|Nun|Am Ende|Zum Schluss)\s+)?\p{L}+(?:en|ln|rn)(?:(?:,\s*|\s+und\s+)\p{L}+(?:en|ln|rn))* Sie\b/u;
 const MODAL_QUESTION = /^(?:Können|Könnten|Dürfen|Möchten|Wollen|Würden|Sollen|Müssen|Mögen|Haben|Hätten|Wären)\b/u;
 
+/** "Schreiben Sie ...", also with joined verbs: "Erläutern und begründen Sie ...", "Beschreiben, vergleichen und interpretieren Sie ...". */
 export function isTaskLine(line: string): boolean {
   const t = line.trim();
   return TASK_LINE.test(t) && !MODAL_QUESTION.test(t);
+}
+
+/**
+ * A task line in the du-form (Fit in Deutsch, school exams): an imperative ("Antworte darauf bitte ...", "Schreib
+ * Christina eine SMS.", "Bedanke dich ..."), or the sentence that says what the student writes or got ("Du hast diese
+ * E-Mail bekommen.", "Du schickst eine SMS an deinen Freund Sebastian."). A letter's own "Schreib mir bald!" is not one.
+ */
+const DU_IMPERATIVE =
+  /^(?:(?:Dann|Danach|Zuerst|Zuletzt|Bitte|Nun)\s+)?(?:Schreib|Schreibe|Antworte|Beantworte|Erzähl|Erzähle|Frag|Frage|Sag|Sage|Bedanke|Entschuldige|Stell|Stelle|Nenne|Nenn|Beschreib|Beschreibe|Erkläre|Begründe|Gib|Lade|Schlag|Schlage|Mach|Mache|Lies|Gratuliere|Informiere|Berichte)\b(?!\s+mir\s+(?:bitte\s+)?(?:bald|zurück))/u;
+const DU_SCENE =
+  /^Du\s+(?:(?:hast|bekommst)\b.*\b(?:E-Mail|Mail|SMS|Nachricht|Brief|Einladung|Karte|Postkarte)\b|.*\b(?:schreibst|schickst)\b.*\b(?:SMS|E-Mail|Mail|Nachricht|Textnachricht|Brief|Karte|Postkarte|Antwort)\b)/u;
+
+export function isDuTaskLine(line: string): boolean {
+  const t = line.trim();
+  if (t.endsWith("?")) return false;
+  return DU_IMPERATIVE.test(t) || DU_SCENE.test(t);
 }
 
 /**
@@ -187,8 +222,8 @@ export function isTaskLine(line: string): boolean {
  * other list stays a list of its own. A prompt without a single task line comes
  * back as plain text and lists, as before.
  */
-export function layoutTaskBlocks(blocks: TaskBlock[]): TaskSegment[] {
-  const anyTask = blocks.some((b) => b.kind === "text" && b.lines.some(isTaskLine));
+export function layoutTaskBlocks(blocks: TaskBlock[], isTask: (line: string) => boolean = isTaskLine): TaskSegment[] {
+  const anyTask = blocks.some((b) => b.kind === "text" && b.lines.some(isTask));
   const out: TaskSegment[] = [];
   for (const b of blocks) {
     if (b.kind === "list") {
@@ -200,7 +235,7 @@ export function layoutTaskBlocks(blocks: TaskBlock[]): TaskSegment[] {
     }
     for (const line of b.lines) {
       const last = out[out.length - 1];
-      if (anyTask && isTaskLine(line)) {
+      if (anyTask && isTask(line)) {
         if (last?.kind === "tasks") last.items.push({ text: line, lists: [] });
         else out.push({ kind: "tasks", items: [{ text: line, lists: [] }] });
         continue;
