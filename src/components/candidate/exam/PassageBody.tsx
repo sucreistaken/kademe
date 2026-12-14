@@ -8,14 +8,18 @@ import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
 import { linkPassage } from "@/lib/exam/insertion-gaps";
 import { passageBlocks, placeCardImages, type PassageBlock } from "@/lib/exam/passage-blocks";
 import type { CandidateImage, CandidateItem } from "@/lib/exam/safe";
-import type { ItemAnswer } from "@/lib/exam/types";
+import { tfngChoices } from "@/lib/exam/tfng-labels";
+import type { ItemAnswer, TfngValue } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, slotTone } from "./exam-look";
+import { CARD_SHADOW, OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
+import { radioKeys } from "./item-parts";
 import { focusStart, LetterDisc, listKeys, Options, RADIX_PANEL } from "./MatchPicker";
 import { currentRow, pickForCard, useMatchUi } from "./match-ui";
 import { cardScrollTop, cardTitles, pickerChoices, cardLabel, rowCards, targetViews, withMatch, type PickerChoice, type TargetView } from "./match-targets";
+import { LETTER_CARD_COLUMNS } from "./reading-width";
+import { exampleSolution, statementCards } from "./statement-cards";
 import { StimulusImages } from "./StimulusImages";
 
 type Card = Extract<PassageBlock, { kind: "card" }>;
@@ -63,6 +67,7 @@ function AdCard({
   picker,
   examLook = false,
   chosenFor = null,
+  verdict,
 }: {
   card: Card;
   index: number;
@@ -74,10 +79,29 @@ function AdCard({
   examLook?: boolean;
   /** "Chosen for no. 2": the rows that hold this advert, in the interface language (exam look only). */
   chosenFor?: { text: string; lang?: string } | null;
+  /** The true/false statement answered in this card's head (statement-cards.ts): the title shares the head with it. */
+  verdict?: VerdictView;
 }) {
   const tone = AD_TONE_CLASSES[adTone(card.marker, index)];
   const plainTitle = card.heading.startsWith("###") ? card.title : (card.title ?? card.heading);
   const titleClass = examLook ? "font-exam-head text-[1.06em] font-semibold leading-[1.3] text-ex-ink" : "text-[17px] font-black leading-[1.3] text-ink";
+  if (verdict) {
+    return (
+      <section
+        className={cn("min-w-0 overflow-hidden break-words rounded-[18px] border border-ex-line bg-white p-5 text-ex-ink", CARD_SHADOW)}
+        data-role="passage-card"
+        data-statement-card={verdict.id}
+      >
+        <VerdictHead title={plainTitle ?? card.heading} verdict={verdict} />
+        {card.lines.map((line, j) => (
+          <p key={j} className={j > 0 ? "mt-2" : undefined}>
+            {line}
+          </p>
+        ))}
+        <CardImages sequence={sequence} images={images} renderImage={renderImage} />
+      </section>
+    );
+  }
   return (
     <section
       className={cn(
@@ -240,6 +264,86 @@ function CardSlot({
   );
 }
 
+/** A true/false statement answered in the head of the card it names, or the worked example's solution shown there. */
+type VerdictView = {
+  /** The statement's id; "example" for the worked example. */
+  id: string;
+  choices: Array<[TfngValue, string]>;
+  picked: TfngValue | undefined;
+  /** Absent for the worked example: its solution is shown on the same buttons, which cannot be pressed. */
+  onPick?: (value: TfngValue) => void;
+  disabled?: boolean;
+};
+
+/**
+ * The head of a card whose statement is answered there (user 2026-12-14, "answer where you read"): the card's title on
+ * the start side, "Your answer" and the true/false words on the end side (under the title when the card is narrow).
+ * The head stays white like the card; only the buttons carry the state: yellow while the statement is open, the picked
+ * word ink-filled with a check (never right or wrong). The worked example shows its solution the same way, its buttons
+ * disabled, after the word "Beispiel".
+ */
+function VerdictHead({ title, verdict, example = false }: { title: string; verdict: VerdictView; example?: boolean }) {
+  const ti = useT("examItems");
+  const uiLocale = useLocale();
+  const uid = useId();
+  const shownOnly = !verdict.onPick;
+  return (
+    <div
+      className={cn(
+        "-mx-5 -mt-5 mb-3 flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-2.5",
+        example ? "border-dashed border-[#8c815f]" : "rounded-t-[17px] border-ex-line bg-white",
+      )}
+      data-role="verdict-head"
+    >
+      <div className="flex min-w-[10rem] flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        {example ? (
+          <span className="rounded-full bg-ex-line px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-ex-ink">
+            Beispiel
+          </span>
+        ) : null}
+        <h3 id={`${uid}-title`} className="min-w-0 font-exam-head text-[1.06em] font-semibold leading-[1.3] text-ex-ink">
+          {title}
+        </h3>
+      </div>
+      <div data-notes-skip="" className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <span id={`${uid}-cue`} lang={uiLocale} className="text-[14px] text-ex-soft">
+          {ti("cardAnswerCue")}
+        </span>
+        <div role="radiogroup" aria-labelledby={`${uid}-title ${uid}-cue`} className="flex flex-wrap gap-1.5" data-verdict={verdict.id}>
+          {verdict.choices.map(([v, label], i) => {
+            const on = verdict.picked === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                lang="de"
+                tabIndex={shownOnly ? -1 : on || (!verdict.picked && i === 0) ? 0 : -1}
+                disabled={shownOnly || verdict.disabled}
+                onKeyDown={radioKeys}
+                onClick={() => verdict.onPick?.(v)}
+                data-demo-option={shownOnly ? undefined : `${verdict.id}:${v}`}
+                className={cn(
+                  "flex min-h-[38px] min-w-[3.25rem] items-center justify-center gap-1.5 rounded-[10px] border px-3 py-1 text-center font-exam-head text-[15px] font-semibold leading-tight",
+                  shownOnly
+                    ? on
+                      ? OPTION_ON
+                      : "border-[#bfb490] bg-white text-ex-soft"
+                    : cn("disabled:cursor-not-allowed", on ? OPTION_ON : verdict.picked ? OPTION_IDLE : OPTION_OPEN),
+                )}
+              >
+                {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The worked example ("Beispiel"): a muted card on the page ground with a dashed edge and the word "Beispiel" (German,
  * it is exam content), so it never reads as a question to answer. Its solution is a line inside it.
@@ -250,13 +354,34 @@ function ExampleCard({
   images,
   renderImage,
   examLook = false,
+  solution,
 }: {
   block: Example;
   sequence?: number;
   images?: CandidateImage[];
   renderImage?: RenderImage;
   examLook?: boolean;
+  /**
+   * When the statements are answered in their cards: the example's solution on the same buttons (disabled), in the
+   * head like theirs; its "Lösung: ..." line (`line`) is then not said again under the text.
+   */
+  solution?: { view: VerdictView; line: number };
 }) {
+  if (solution) {
+    return (
+      <section className="min-w-0 break-words rounded-[18px] border border-dashed border-[#8c815f] p-5 text-ex-soft" data-role="passage-example" data-statement-card="example">
+        <VerdictHead title={block.title ?? ""} verdict={solution.view} example />
+        {block.lines.map((line, j) =>
+          j === solution.line ? null : (
+            <p key={j} className={j > 0 ? "mt-2" : undefined}>
+              {line}
+            </p>
+          ),
+        )}
+        <CardImages sequence={sequence} images={images} renderImage={renderImage} />
+      </section>
+    );
+  }
   return (
     <section
       className={cn(
@@ -328,6 +453,7 @@ export function PassageBody({
   renderImage,
   examLook = false,
   unheaded = false,
+  verdict,
 }: {
   text: string;
   title: string;
@@ -339,6 +465,12 @@ export function PassageBody({
   examLook?: boolean;
   /** Nothing heads the text (no title shown): it starts at the top, with no gap under a heading. */
   unheaded?: boolean;
+  /**
+   * The true/false item asked about this text. When each of its statements names one card of the text
+   * (statementCards), each statement is answered in the head of its card and the worked example shows its solution the
+   * same way; otherwise this changes nothing and the statements stay with the questions.
+   */
+  verdict?: PassageMatch;
 }) {
   const ti = useT("examItems");
   const ui = useMatchUi();
@@ -348,6 +480,29 @@ export function PassageBody({
   const inBlock = placeCardImages(blocks, images).inBlock;
   const cards = blocks.filter((b): b is Card => b.kind === "card");
   const twoColumns = cards.length > 0 && cards.every((c) => wordCount(c) <= SHORT_CARD_WORDS) && inBlock.size === 0;
+
+  const tf = verdict?.item.content.kind === "TFNG" ? verdict.item.content : null;
+  const statementAt = tf ? statementCards(blocks, tf.statements) : null;
+  const tfChoices = tf ? tfngChoices({ twoWay: tf.twoWay, wording: tf.wording }) : [];
+  /** The statement answered in the card that is block `at`, as its head's view. */
+  const verdictAt = (at: number): VerdictView | undefined => {
+    if (!verdict || !statementAt) return undefined;
+    const id = [...statementAt].find(([, i]) => i === at)?.[0];
+    if (id === undefined) return undefined;
+    const answers = verdict.answer.tfng ?? {};
+    return {
+      id,
+      choices: tfChoices,
+      picked: answers[id],
+      disabled: verdict.disabled,
+      onPick: (v) => verdict.onChange({ tfng: { ...(verdict.answer.tfng ?? {}), [id]: v } }),
+    };
+  };
+  const solutionOf = (b: Example): { view: VerdictView; line: number } | undefined => {
+    if (!tf || !statementAt) return undefined;
+    const found = exampleSolution(b.lines, tf.wording);
+    return found ? { view: { id: "example", choices: tfChoices, picked: found.value }, line: found.line } : undefined;
+  };
 
   const content = match?.item.content.kind === "MATCHING" ? match.item.content : null;
   const link = content ? linkPassage(blocks, content.left) : null;
@@ -434,27 +589,40 @@ export function PassageBody({
   };
 
   const out: React.ReactNode[] = [];
-  let run: Array<{ card: Card; index: number; at: number }> = [];
+  let run: Array<{ card: Card; index: number; at: number } | { example: Example; solution: { view: VerdictView; line: number }; at: number }> = [];
   const flush = (key: number) => {
     if (run.length === 0) return;
     out.push(
       // Wide exam screens (user 2026-12-14, "use the room"): long text cards also stand two by two once the pane is
-      // wide enough for two readable columns; short ads already do from 38rem.
+      // wide enough for two readable columns; short ads already do from 38rem. Letters answered in their heads have
+      // the page's width (the question pane is slim then): two by two, three by three on a wide screen.
       // A card is as tall as its own text (UX review 2026-12-14): a short card beside a long one leaves no empty white.
-      <div key={`cards-${key}`} className={cn("grid gap-4", examLook && "items-start", twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[46rem]:grid-cols-2")}>
-        {run.map((r) => (
-          <AdCard
-            key={r.index}
-            card={r.card}
-            index={r.index}
-            sequence={sequence}
-            images={inBlock.get(r.at)}
-            renderImage={renderImage}
-            picker={cardPicker(r.at)}
-            examLook={examLook}
-            chosenFor={chosenFor(r.card)}
-          />
-        ))}
+      <div
+        key={`cards-${key}`}
+        className={cn(
+          "grid gap-4",
+          examLook && "items-start",
+          statementAt ? LETTER_CARD_COLUMNS : twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[46rem]:grid-cols-2",
+        )}
+      >
+        {run.map((r) =>
+          "example" in r ? (
+            <ExampleCard key={`example-${r.at}`} block={r.example} sequence={sequence} images={inBlock.get(r.at)} renderImage={renderImage} examLook solution={r.solution} />
+          ) : (
+            <AdCard
+              key={r.index}
+              card={r.card}
+              index={r.index}
+              sequence={sequence}
+              images={inBlock.get(r.at)}
+              renderImage={renderImage}
+              picker={cardPicker(r.at)}
+              examLook={examLook}
+              chosenFor={chosenFor(r.card)}
+              verdict={verdictAt(r.at)}
+            />
+          ),
+        )}
       </div>,
     );
     run = [];
@@ -462,6 +630,12 @@ export function PassageBody({
   blocks.forEach((b, i) => {
     if (b.kind === "card") {
       run.push({ card: b, index: cards.indexOf(b), at: i });
+      return;
+    }
+    // The worked example of letters answered in their heads stands in their grid, its solution shown the same way.
+    const solution = b.kind === "example" ? solutionOf(b) : undefined;
+    if (b.kind === "example" && solution) {
+      run.push({ example: b, solution, at: i });
       return;
     }
     flush(i);

@@ -32,3 +32,15 @@ export const QUESTION_LIST_COLUMNS =
 
 /** The ads grid: 3 columns from the container's width, 4 from a 1500px window. */
 export const ADS_GRID_COLUMNS = "grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[46rem]:grid-cols-3 min-[1500px]:@min-[46rem]:grid-cols-4";
+
+/**
+ * Letters answered in their own card head (true/false statements that each name a card, statement-cards.ts): the text
+ * pane has the page's width, so the letters stand two by two from a 38rem pane and three by three from 66rem.
+ */
+export const LETTER_CARD_COLUMNS = "@min-[38rem]:grid-cols-2 @min-[66rem]:grid-cols-3";
+
+/**
+ * The reading page when the text holds the answers (letters answered in their card heads): the text takes the width,
+ * the question pane is a slim column of about 280px (at the exam scale) with the question and the answers so far.
+ */
+export const READING_COLUMNS_SLIM = "grid-cols-[minmax(0,1fr)_calc(280px*var(--exam-scale,1))]";

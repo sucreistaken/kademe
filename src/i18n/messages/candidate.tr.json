@@ -1220,6 +1220,8 @@
     "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn",
     "cardRowsTitle": "{label} için hangisi uyuyor?",
     "cardPickPlaceholder": "Başlık seçin",
+    "cardAnswerCue": "Cevabınız",
+    "cardAnswerHint": "Her metnin üst kısmında cevaplayın.",
     "adChosenFor": "{n} numara için seçildi"
   },
   "visual": {

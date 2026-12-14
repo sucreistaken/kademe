@@ -1,4 +1,5 @@
-import type { PassageBlock } from "@/lib/exam/passage-blocks";
+import { passageBlocks, type PassageBlock } from "@/lib/exam/passage-blocks";
+import type { CandidateItem } from "@/lib/exam/safe";
 import { tfngLabels, type TfngWording } from "@/lib/exam/tfng-labels";
 import type { TfngValue } from "@/lib/exam/types";
 
@@ -64,4 +65,14 @@ export function exampleSolution(lines: readonly string[], wording?: TfngWording)
     return value ? { value, line: i } : null;
   }
   return null;
+}
+
+/**
+ * Whether a reading text's statements are answered in its cards: the text's one question is a true/false item and
+ * every statement of it names exactly one card of the text (statementCards).
+ */
+export function answersInText(stimulus: { title: string; text: string } | null, items: readonly CandidateItem[]): boolean {
+  const only = items.length === 1 ? items[0] : null;
+  if (!stimulus || !only || only.content.kind !== "TFNG") return false;
+  return statementCards(passageBlocks(stimulus.text, stimulus.title), only.content.statements) !== null;
 }

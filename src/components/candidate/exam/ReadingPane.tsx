@@ -60,6 +60,9 @@ export function cardsOnly(text: string, title: string): boolean {
  * in the interface language; the title then is a smaller heading under it.
  * `anchor`: the key the page's back button finds this text by (`data-back-anchor`, back-to-text.ts).
  * `inPane`: the text pane of a Teil reading page scrolls the text; the note tools stick to that pane's top.
+ * `verdict`: the true/false item asked about the text; when its statements each name a card of the text they are
+ * answered in the heads of those cards (PassageBody). `oneLineHead`: the caption and the title on one line ("Text A ·
+ * Leserbriefe"), for that page whose text takes the room.
  */
 export function ReadingPane({
   title,
@@ -72,6 +75,8 @@ export function ReadingPane({
   caption,
   anchor,
   inPane = false,
+  verdict,
+  oneLineHead = false,
 }: {
   title: string;
   text: string;
@@ -83,6 +88,8 @@ export function ReadingPane({
   caption?: string;
   anchor?: string;
   inPane?: boolean;
+  verdict?: PassageMatch;
+  oneLineHead?: boolean;
 }) {
   const notes = useNotes(token, sectionPosition, title, text);
   // "Texte", "Lesetext": a title that names nothing is not shown (the notes still key on the stored title).
@@ -93,8 +100,18 @@ export function ReadingPane({
   const body = (
     <>
       {/* The text's name ("Text C") heads the card, its German title under it (2026-12-14 look). */}
-      {caption ? <p className="font-exam-head text-[19px] font-semibold text-ex-ink">{caption}</p> : null}
-      {heading ? (
+      {caption && heading && oneLineHead ? (
+        <p className="font-exam-head text-[19px] font-semibold text-ex-ink" data-role="text-head">
+          {caption}
+          <span aria-hidden className="px-2 text-ex-soft">
+            ·
+          </span>
+          <span lang="de">{heading}</span>
+        </p>
+      ) : caption ? (
+        <p className="font-exam-head text-[19px] font-semibold text-ex-ink">{caption}</p>
+      ) : null}
+      {heading && !(caption && oneLineHead) ? (
         caption ? (
           <h3 lang="de" className="mt-1 font-exam-head text-[1.2em] font-semibold leading-[1.3] text-ex-ink">
             {heading}
@@ -107,7 +124,7 @@ export function ReadingPane({
       ) : null}
       {sequence !== undefined ? <StimulusImages sequence={sequence} images={above} className={headed ? "mt-3" : undefined} /> : null}
       <NotesLayer controller={notes} pen>
-        <PassageBody text={text} title={title} match={match} images={images} sequence={sequence} examLook unheaded={!headed && !above?.length} />
+        <PassageBody text={text} title={title} match={match} verdict={verdict} images={images} sequence={sequence} examLook unheaded={!headed && !above?.length} />
       </NotesLayer>
     </>
   );

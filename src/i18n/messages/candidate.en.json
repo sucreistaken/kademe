@@ -1220,6 +1220,8 @@
     "expectTimes": "{think} s to think, {answer} s to speak",
     "cardRowsTitle": "Which one fits {label}?",
     "cardPickPlaceholder": "Choose a heading",
+    "cardAnswerCue": "Your answer",
+    "cardAnswerHint": "Answer at the top of each text.",
     "adChosenFor": "Chosen for no. {n}"
   },
   "visual": {

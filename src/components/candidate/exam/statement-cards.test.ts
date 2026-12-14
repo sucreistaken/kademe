@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
-import { exampleSolution, statementCards, statementName } from "./statement-cards";
+import type { CandidateItem } from "@/lib/exam/safe";
+import { answersInText, exampleSolution, statementCards, statementName } from "./statement-cards";
 
 // Shaped like B1 Lesen 3 (letters to the editor); every line is invented.
 const LETTERS = [
@@ -88,5 +89,22 @@ describe("exampleSolution", () => {
   it("gives nothing for a solution in another wording or no solution line", () => {
     expect(exampleSolution(["Lösung: Nein"])).toBeNull();
     expect(exampleSolution(["Nur Text."], "JA_NEIN")).toBeNull();
+  });
+});
+
+describe("answersInText", () => {
+  const tf = (texts: string[]) =>
+    ({ sequence: 1, content: { kind: "TFNG", twoWay: true, statements: texts.map((text, i) => ({ id: `s${i}`, text })) } }) as unknown as CandidateItem;
+  const letters = { title: "Leserbriefe", text: LETTERS };
+
+  it("is on for a text's one true/false item whose statements each name a card", () => {
+    expect(answersInText(letters, [tf(["Karin", "Ingolf", "Lisa"])])).toBe(true);
+  });
+
+  it("is off with no text, more than one question, another kind or an unmatched statement", () => {
+    expect(answersInText(null, [tf(["Karin"])])).toBe(false);
+    expect(answersInText(letters, [tf(["Karin"]), tf(["Lisa"])])).toBe(false);
+    expect(answersInText(letters, [{ sequence: 1, content: { kind: "CHOICE", options: [] } } as unknown as CandidateItem])).toBe(false);
+    expect(answersInText(letters, [tf(["Karin", "Otto"])])).toBe(false);
   });
 });

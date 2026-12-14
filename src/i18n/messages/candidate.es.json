@@ -1220,6 +1220,8 @@
     "expectTimes": "{think} s para pensar, {answer} s para hablar",
     "cardRowsTitle": "¿Cuál encaja con {label}?",
     "cardPickPlaceholder": "Elija un título",
+    "cardAnswerCue": "Su respuesta",
+    "cardAnswerHint": "Responda en la parte superior de cada texto.",
     "adChosenFor": "Elegido para el n.º {n}"
   },
   "visual": {
