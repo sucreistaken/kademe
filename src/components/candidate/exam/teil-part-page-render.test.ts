@@ -458,7 +458,7 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
   });
 
   it("lays the page out as two columns, the situations about 40 % and the adverts about 60 %", () => {
-    expect(html).toMatch(/class="grid min-h-0 flex-1 gap-x-6 gap-y-3 grid-cols-\[minmax\(0,2fr\)_minmax\(0,3fr\)\]"[^>]*data-role="ads-match"/);
+    expect(html).toMatch(/class="grid min-h-0 flex-1 gap-x-6 gap-y-3 pb-3 grid-cols-\[minmax\(0,2fr\)_minmax\(0,3fr\)\]"[^>]*data-role="ads-match"/);
     // Each column scrolls inside: the situation list and the advert grid.
     expect(html).toMatch(/class="reading-scroll [^"]*overflow-y-auto[^"]*" data-role="situation-list"/);
     expect(html).toMatch(/class="reading-scroll [^"]*overflow-y-auto[^"]*" data-role="text-scroll"/);
@@ -563,7 +563,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(html).not.toContain('data-role="clip-block"');
     expect(html).not.toContain("I have read the questions, start listening");
     // Big "now" line: the text being read, counted within the part, never the section-wide "Listening text 1 of 9".
-    expect(html).toContain("Read the questions for Text 1 of 2");
+    expect(html).toContain("Read the questions for Part 1 of 2");
     expect(html).toContain("Or it starts by itself in 0:30");
     expect(html).not.toContain("Listening text");
     expect(html).not.toContain(" of 9");
@@ -577,7 +577,7 @@ describe("a Teil listening part with several recordings", () => {
     // start button is there from the first text on (user 2026-12-14: the student did not see how to start).
     expect(count(html, "data-strip-text=")).toBe(0);
     expect(html).not.toContain('data-role="text-strip"');
-    expect(html).toContain("Next questions: Text 2");
+    expect(html).toContain("Next questions: Part 2");
     expect(count(html, 'data-role="start-recording"')).toBe(1);
     // The A A A control is in the top bar here too.
     expect(html).toContain('data-role="text-size"');
@@ -607,7 +607,7 @@ describe("a Teil listening part with several recordings", () => {
   it("heads the page with the recording's title and its instruction, with no part pill and no card row", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(count(html, instr)).toBe(1);
-    expect(html).toMatch(/data-role="focus-heading">Text 1<\/h2>/);
+    expect(html).toMatch(/data-role="focus-heading">Part 1<\/h2>/);
     expect(html).not.toContain(">Hören 1<");
     expect(html).not.toContain('data-role="item-cards"');
   });
@@ -803,7 +803,7 @@ describe("a Teil listening part with several recordings", () => {
   it("starts from the only text of a one-recording part", () => {
     const one = [items[0]];
     const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
-    expect(h).toContain("Read the questions for Text 1 of 1");
+    expect(h).toContain("Read the questions for Part 1 of 1");
     expect(count(h, 'data-role="start-recording"')).toBe(1);
     expect(h).toContain("Start the recording");
   });
