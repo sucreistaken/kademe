@@ -303,7 +303,7 @@ export function ReadingPartPage({
 
       {adsMatch && shownBlock?.stimulus ? (
         // Situations to adverts (lead review 2026-12-14): the situation and its numbers beside a grid of advert cards.
-        <div ref={middleRef} className={cn("flex min-h-0 w-full flex-1", stacked ? "px-4" : READING_GUTTER)}>
+        <div ref={middleRef} className={cn("flex min-h-0 w-full flex-1", READING_GUTTER)}>
           <AdsMatch match={adsMatch} stimulus={shownBlock.stimulus} textSize={textSize} stacked={stacked} />
         </div>
       ) : (
@@ -311,7 +311,8 @@ export function ReadingPartPage({
         ref={middleRef}
         className={cn(
           "grid min-h-0 w-full flex-1",
-          stacked ? "grid-cols-1 gap-y-3 px-4" : cn(READING_COLUMNS, "gap-x-6", READING_GUTTER),
+          stacked ? "grid-cols-1 gap-y-3" : cn(READING_COLUMNS, "gap-x-6"),
+          READING_GUTTER,
         )}
         style={gridStyle}
       >

@@ -137,7 +137,7 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toContain("grid-cols-[minmax(0,55fr)_minmax(0,45fr)]");
     // The page has no content max-width: it fills the window between 24px gutters (32px from 1600px).
     expect(html).not.toContain("max-w-[1280px]");
-    expect(html).toContain("gap-x-6 px-6 min-[1600px]:px-8");
+    expect(html).toContain("gap-x-6 px-4 sm:px-6 min-[1600px]:px-8");
     expect(html).not.toContain('data-role="split-row"');
     expect(html).not.toContain(READING_SPLIT);
     // There is more of the text: said plainly at its foot (it fades once the end is in view).

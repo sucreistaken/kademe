@@ -5,7 +5,7 @@
  */
 
 /** Side gutters of the reading page: 24px, 32px from 1600px. */
-export const READING_GUTTER = "px-6 min-[1600px]:px-8";
+export const READING_GUTTER = "px-4 sm:px-6 min-[1600px]:px-8";
 
 /** The text pane takes about 55 % of the width, the question pane about 45 %. */
 export const READING_COLUMNS = "grid-cols-[minmax(0,55fr)_minmax(0,45fr)]";

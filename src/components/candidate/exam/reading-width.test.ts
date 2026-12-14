@@ -9,7 +9,7 @@ describe("reading width", () => {
   });
   it("names its breakpoints in the classes", () => {
     expect(STATEMENTS_TWO_COLUMNS_MIN).toBe(1600);
-    expect(READING_GUTTER).toBe("px-6 min-[1600px]:px-8");
+    expect(READING_GUTTER).toBe("px-4 sm:px-6 min-[1600px]:px-8");
     expect(READING_COLUMNS).toContain("55fr");
     expect(ADS_GRID_COLUMNS).toContain("min-[1500px]:@min-[46rem]:grid-cols-4");
   });
