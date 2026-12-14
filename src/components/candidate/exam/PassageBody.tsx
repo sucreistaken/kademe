@@ -11,7 +11,7 @@ import type { CandidateImage, CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { slotTone } from "./exam-look";
+import { CARD_SHADOW, slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
 import { focusStart, LetterDisc, listKeys, Options, RADIX_PANEL } from "./MatchPicker";
 import { currentRow, pickForCard, useMatchUi } from "./match-ui";
@@ -83,7 +83,8 @@ function AdCard({
       className={cn(
         "min-w-0 break-words",
         examLook
-          ? cn("overflow-hidden rounded-[16px] border bg-white p-5 text-ex-ink", chosenFor ? "border-dashed border-[#8c815f]" : "border-[#bfb490]")
+          ? // One text card look (UX review 2026-12-14): white, a 1px warm rim and the soft card shadow, on the cream ground.
+            cn("overflow-hidden rounded-[18px] border bg-white p-5 text-ex-ink", CARD_SHADOW, chosenFor ? "border-dashed border-[#8c815f]" : "border-ex-line")
           : cn("rounded-[22px] border-2 p-5 text-ink", tone.card),
       )}
       data-role="passage-card"
@@ -321,6 +322,7 @@ export function PassageBody({
   sequence,
   renderImage,
   examLook = false,
+  unheaded = false,
 }: {
   text: string;
   title: string;
@@ -330,6 +332,8 @@ export function PassageBody({
   renderImage?: RenderImage;
   /** The exam's 2026-12-14 look (white advert cards, slots at their foot); the panel's preview leaves it out. */
   examLook?: boolean;
+  /** Nothing heads the text (no title shown): it starts at the top, with no gap under a heading. */
+  unheaded?: boolean;
 }) {
   const ti = useT("examItems");
   const ui = useMatchUi();
@@ -431,7 +435,8 @@ export function PassageBody({
     out.push(
       // Wide exam screens (user 2026-12-14, "use the room"): long text cards also stand two by two once the pane is
       // wide enough for two readable columns; short ads already do from 38rem.
-      <div key={`cards-${key}`} className={cn("grid gap-4", twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[46rem]:grid-cols-2")}>
+      // A card is as tall as its own text (UX review 2026-12-14): a short card beside a long one leaves no empty white.
+      <div key={`cards-${key}`} className={cn("grid gap-4", examLook && "items-start", twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[46rem]:grid-cols-2")}>
         {run.map((r) => (
           <AdCard
             key={r.index}
@@ -470,7 +475,7 @@ export function PassageBody({
   });
   flush(blocks.length);
   return (
-    <div ref={rootRef} lang="de" className="@container mt-3 flex flex-col gap-4 text-passage text-ink">
+    <div ref={rootRef} lang="de" className={cn("@container flex flex-col gap-4 text-passage text-ink", !unheaded && "mt-3")}>
       {out}
     </div>
   );

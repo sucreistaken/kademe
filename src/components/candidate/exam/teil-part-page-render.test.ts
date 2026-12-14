@@ -290,6 +290,27 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     // The list's title says what to do; no extra note under the prompt.
     expect(html).not.toContain("Wählen Sie unter jedem Text");
   });
+
+  it("stands the text cards straight on the cream ground, as tall as their own text, one card look (UX review 2026-12-14)", () => {
+    const text = html.split('data-role="reading-text"')[1] ?? "";
+    // No white pane card around the cards: the article is flat and holds no paper box.
+    expect(html).toMatch(/<article class="scroll-mt-20" data-role="reading-text" data-flat="">/);
+    expect(text.split("<section")[0]).not.toContain("bg-white");
+    // Each card: white, a 1px warm rim, the soft shadow, 18px corners; the grid does not stretch a short card.
+    const card = html.match(/<section class="([^"]*)" data-role="passage-card"/)?.[1] ?? "";
+    expect(card).toContain("rounded-[18px]");
+    expect(card).toContain("border-ex-line");
+    expect(card).toContain("shadow-[0_1px_3px_#1d23291f]");
+    expect(html).toMatch(/class="grid gap-4 items-start[^"]*"><section/);
+  });
+
+  it("does not show a title that only says 'Texte'; a real title stays", () => {
+    expect(html).toContain(">Kurzmeldungen</div>");
+    const generic = { ...items[0], stimulus: items[0].stimulus && { ...items[0].stimulus, title: "Texte" } };
+    const plain = render(state("READING", [generic], 1, [generic], [{ sequences: [1], listening: null }]));
+    expect(plain).toContain("Die Linie 7");
+    expect(plain.split('data-role="reading-text"')[1]).not.toContain(">Texte<");
+  });
 });
 
 describe("a Teil reading part of one matching question: the card row has a card per row (lead review 2026-12-14)", () => {

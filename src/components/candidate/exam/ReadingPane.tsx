@@ -6,7 +6,9 @@ import { NotesToolbar } from "@/components/candidate/exam/notes/NotesToolbar";
 import { useNotes, type NotesController } from "@/components/candidate/exam/notes/use-notes";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { cn } from "@/lib/cn";
+import { passageBlocks } from "@/lib/exam/passage-blocks";
 import { PAPER } from "./exam-look";
+import { genericTitle } from "./stimulus-title";
 import { StimulusImages } from "./StimulusImages";
 
 /**
@@ -15,22 +17,36 @@ import { StimulusImages } from "./StimulusImages";
  * clear of the exam's top bar when the page brings it to the top (the back button). On a Teil reading page (approved
  * 2026-12-11, ReadingPartPage) it sits in the text pane, the one thing on that page that scrolls (`inPane`).
  */
-const CARD = cn("scroll-mt-20 px-6 py-6 sm:px-8", PAPER);
+const PAPER_TEXT = cn("px-6 py-6 sm:px-8", PAPER);
+const CARD = cn("scroll-mt-20", PAPER_TEXT);
 
 /**
  * The note tools at the top of the text. They stick under the exam's top bar (`top-14`, the bar's h-14 at the same exam scale) while the text is in
  * view and leave with it, so the tools are at hand anywhere in a long text and never float over the questions. In the
- * text pane of a Teil reading page they stick to the pane's own top (`inPane`).
+ * text pane of a Teil reading page they are a slim row on the page ground above the text (no card of their own, UX
+ * review 2026-12-14), sticking to the pane's own top (`inPane`).
  */
 function TextToolbar({ notes, inPane }: { notes: NotesController; inPane: boolean }) {
   return notes.supported ? (
     <div
       data-role="pane-toolbar"
-      className={cn("sticky z-10 -mx-6 -mt-6 mb-3 rounded-t-[20px] border-b border-ex-line bg-white px-5 py-2 sm:-mx-8 sm:px-7", inPane ? "top-0" : "top-14")}
+      className={cn(
+        "sticky z-10",
+        inPane ? "top-0 mb-2 border-b border-ex-line bg-ex-bg py-1.5" : "top-14 -mx-6 -mt-6 mb-3 rounded-t-[20px] border-b border-ex-line bg-white px-5 py-2 sm:-mx-8 sm:px-7",
+      )}
     >
       <NotesToolbar controller={notes} pen />
     </div>
   ) : null;
+}
+
+/**
+ * A text made only of cards (Text 1 ... Text 5, adverts, a worked example): in the text pane its cards stand straight on
+ * the cream ground with no white card around them (UX review 2026-12-14: no card in a card in a card).
+ */
+export function cardsOnly(text: string, title: string): boolean {
+  const blocks = passageBlocks(text, title);
+  return blocks.some((b) => b.kind === "card") && blocks.every((b) => b.kind !== "text");
 }
 
 /**
@@ -69,26 +85,44 @@ export function ReadingPane({
   inPane?: boolean;
 }) {
   const notes = useNotes(token, sectionPosition, title, text);
-  return (
-    <article className={CARD} data-back-anchor={anchor} data-role="reading-text">
-      <TextToolbar notes={notes} inPane={inPane} />
+  // "Texte", "Lesetext": a title that names nothing is not shown (the notes still key on the stored title).
+  const heading = genericTitle(title) ? "" : title;
+  const headed = !!caption || !!heading;
+  const flat = inPane && cardsOnly(text, title);
+  const body = (
+    <>
       {/* The text's name ("Text C") heads the card, its German title under it (2026-12-14 look). */}
       {caption ? <p className="font-exam-head text-[19px] font-semibold text-ex-ink">{caption}</p> : null}
-      {title ? (
+      {heading ? (
         caption ? (
           <h3 lang="de" className="mt-1 font-exam-head text-[1.2em] font-semibold leading-[1.3] text-ex-ink">
-            {title}
+            {heading}
           </h3>
         ) : (
           <div lang="de" className="font-exam-head text-[1.3em] font-semibold leading-[1.3] text-ex-ink">
-            {title}
+            {heading}
           </div>
         )
       ) : null}
-      {sequence !== undefined ? <StimulusImages sequence={sequence} images={imagesAboveText(text, title, images)} className="mt-3" /> : null}
+      {sequence !== undefined ? <StimulusImages sequence={sequence} images={imagesAboveText(text, title, images)} className={headed ? "mt-3" : undefined} /> : null}
       <NotesLayer controller={notes} pen>
-        <PassageBody text={text} title={title} match={match} images={images} sequence={sequence} examLook />
+        <PassageBody text={text} title={title} match={match} images={images} sequence={sequence} examLook unheaded={!headed} />
       </NotesLayer>
+    </>
+  );
+  if (!inPane) {
+    return (
+      <article className={CARD} data-back-anchor={anchor} data-role="reading-text">
+        <TextToolbar notes={notes} inPane={false} />
+        {body}
+      </article>
+    );
+  }
+  // The text pane: the note tools as a row above the text, then the text as a white card, or its cards on the ground.
+  return (
+    <article className="scroll-mt-20" data-back-anchor={anchor} data-role="reading-text" data-flat={flat ? "" : undefined}>
+      <TextToolbar notes={notes} inPane />
+      <div className={flat ? undefined : PAPER_TEXT}>{body}</div>
     </article>
   );
 }
