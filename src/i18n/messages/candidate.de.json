@@ -424,6 +424,8 @@
     "writingPlaceholder": "Schreiben Sie Ihre Antwort auf Deutsch",
     "shortPlaceholder": "Ihre Antwort",
     "clozeKeys": "Sie können auch mit den Tasten 1-{max} auf der Tastatur wählen.",
+    "tfngCue": "Wählen Sie für jede Aussage eine Antwort.",
+    "gapCue": "Klicken Sie auf eine Lücke und wählen Sie dann ein Wort.",
     "speakingTextAlt": "Wenn die Aufnahme nicht funktioniert, dürfen Sie Ihre Antwort tippen; Ihre Lehrkraft sieht das.",
     "thinkTime": "Bedenkzeit",
     "startNow": "Jetzt starten",

@@ -17,7 +17,7 @@ import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { dialogDone } from "./answer-progress";
 import { ClozeItem } from "./ClozeItem";
 import { nextAfterPick } from "./cloze-model";
-import { OPTION_IDLE, OPTION_ON, PAPER, slotTone } from "./exam-look";
+import { OPTION_IDLE, OPTION_ON, OPTION_OPEN, PAPER, slotTone } from "./exam-look";
 import { ExamImage, pictureCaption } from "./ExamImage";
 import { GAP_WORD, GAP_WORD_IDLE, GAP_WORD_ON, GAP_WORD_USED, GapPopover, gapPill } from "./GapPopover";
 import { Instruction, NO_ASSIST, radioKeys } from "./item-parts";
@@ -282,6 +282,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
  * confused students (school feedback 2026-10-16).
  */
 function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
+  const t = useT("exam");
   const uid = useId();
   if (item.content.kind !== "TFNG") return null;
   const values = tfngChoices({ twoWay: item.content.twoWay, wording: item.content.wording });
@@ -289,16 +290,17 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   return (
     <div>
       {noPrompt ? null : <Prompt text={item.prompt} mode="whole" />}
-      <ol data-tfng-list="" className={cn("flex flex-col gap-2.5", noPrompt ? "mt-1" : "mt-4")}>
+      <p className={cn("text-[14px] text-ex-soft", noPrompt ? "mt-1" : "mt-3")}>{t("tfngCue")}</p>
+      <ol data-tfng-list="" className="mt-2 flex flex-col gap-2.5">
         {item.content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;
-          // The statement's row is yellow until it has an answer, then blue (answered, never right or wrong).
+          // The row is white; the number chip and the words carry the state: yellow until answered, blue once (never right or wrong).
           return (
-            <li key={s.id} lang="de" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] border py-2.5 pe-3 ps-4", slotTone(!!picked))}>
+            <li key={s.id} lang="de" className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] border border-ex-line bg-white py-2.5 pe-3 ps-4">
               <span className="flex min-w-[12rem] flex-1 items-baseline gap-2">
-                <span aria-hidden className="tnum shrink-0 font-exam-head text-[16px] font-semibold text-ex-ink">
-                  {n + 1}.
+                <span aria-hidden className={cn("tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold text-ex-ink", slotTone(!!picked))}>
+                  {n + 1}
                 </span>
                 <p id={textId} lang="de" className="text-[16px] leading-[1.45] text-ex-ink">
                   {s.text}
@@ -321,7 +323,7 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
                       data-demo-option={`${s.id}:${v}`}
                       className={cn(
                         "flex min-h-[38px] min-w-[3.25rem] items-center justify-center rounded-[10px] border px-3 py-1 text-center font-exam-head text-[15px] font-semibold leading-tight disabled:cursor-not-allowed",
-                        on ? OPTION_ON : OPTION_IDLE,
+                        on ? OPTION_ON : picked ? OPTION_IDLE : OPTION_OPEN,
                       )}
                     >
                       {label}
@@ -367,6 +369,7 @@ export function poolPlacement(pool: string[], gapIds: string[], gaps: Record<str
  * empty gap; clicking the open gap, Escape or a click elsewhere closes the panel.
  */
 function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
+  const t = useT("exam");
   const ti = useT("examItems");
   const uiLocale = useLocale();
   const ui = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
@@ -456,6 +459,9 @@ function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
           <Instruction text={instruction} />
         </div>
       ) : null}
+      <p {...ui} className="mb-2 text-[14px] text-ex-soft">
+        {t("gapCue")}
+      </p>
       <div ref={card} lang="de" className={cn(PAPER, "relative w-full rounded-[28px_28px_0_28px] px-6 py-6 sm:px-14")} data-role="word-bank-letter">
         {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
         <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">

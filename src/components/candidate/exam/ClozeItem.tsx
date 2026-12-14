@@ -152,6 +152,9 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
           <Instruction text={instruction} />
         </div>
       ) : null}
+      <p {...ui} className="mb-2 text-[14px] text-ex-soft">
+        {t("gapCue")}
+      </p>
       <div ref={card} lang="de" className={cn(PAPER, "relative w-full rounded-[28px_28px_0_28px] px-6 py-6 sm:px-14")} data-role="cloze-letter">
         {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
         <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">
