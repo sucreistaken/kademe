@@ -317,6 +317,11 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(html).toMatch(/class="grid gap-4 items-start[^"]*"><section/);
   });
 
+  it("gives the text 60 % and the heading list 40 % (user 2026-12-15)", () => {
+    const h = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
+    expect(h).toContain("grid-cols-[minmax(0,60fr)_minmax(0,40fr)]");
+  });
+
   it("shows the heading chosen for the current text in the answered blue with a check, every heading whole (wrapping)", () => {
     const aId = right.find((r) => r.text.startsWith("A:"))!.id;
     const chosen = { ...items[0], answer: { matches: { l1: bId, l2: aId } } };
