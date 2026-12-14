@@ -428,6 +428,7 @@
     "gapCue": "Haga clic en un hueco y luego en una palabra del recuadro.",
     "bankOnce": "Cada palabra una sola vez. Sobran algunas palabras.",
     "clozeSheetCue": "Elija la palabra correcta para cada hueco.",
+    "gapChoiceCue": "Elija la palabra correcta para el hueco.",
     "speakingTextAlt": "Si la grabación no funciona, puede escribir su respuesta; su profesor lo verá.",
     "thinkTime": "Tiempo para pensar",
     "startNow": "Empezar ahora",

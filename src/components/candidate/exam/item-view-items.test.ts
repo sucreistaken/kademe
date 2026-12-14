@@ -159,8 +159,87 @@ describe("gap labels", () => {
       answer: null,
     };
     const html = render(item);
-    expect(html).toMatch(/<select aria-label="gapLabel\(1\)"[^>]*text-\[16px\]/);
+    expect(html).toMatch(/<button type="button" lang="de" aria-label="gapLabel\(1\): gapEmpty"/);
     expect(html).toMatch(/<input[^>]*aria-label="gapLabel\(2\)"[^>]*text-\[16px\]/);
+  });
+});
+
+describe("gaps answered from a few words (no drop-down, user 2026-12-14)", () => {
+  const sentence = (gaps: Array<{ id: string; choices: string[] | null }>, prompt: string): CandidateItem => ({
+    sequence: 1,
+    section: "GRAMMAR",
+    type: "GAP_FILL",
+    prompt,
+    content: { kind: "GAP", gaps },
+    stimulus: null,
+    answer: null,
+  });
+  const renderWith = (item: CandidateItem, gaps: Record<string, string>) =>
+    renderToStaticMarkup(createElement(ItemView, { item, answer: { gaps }, onChange: () => {} }));
+
+  it("draws the gap as a yellow numbered pill and its words as buttons under one line that names the task", () => {
+    const html = render(sentence([{ id: "g1", choices: ["die", "der", "zur", "in"] }], "Jede Änderung dieses Vertrags bedarf {{g1}} Schriftform."));
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("<option");
+    // The pill in the sentence: yellow while empty, its number only.
+    expect(html).toMatch(/<button type="button" lang="de" aria-label="gapLabel\(1\): gapEmpty" data-choice-gap="1" class="[^"]*bg-ex-empty/);
+    // One gap: the single-gap line, then the four words as radio buttons, no number badge.
+    const sheet = html.split('data-role="gap-choices"')[1];
+    expect(sheet).toContain("gapChoiceCue");
+    expect(sheet.match(/role="radio"/g)).toHaveLength(4);
+    expect(sheet).not.toContain("bg-ex-empty");
+    expect(html.indexOf("Schriftform.")).toBeLessThan(html.indexOf('data-role="gap-choices"'));
+  });
+
+  it("shows the chosen word blue in the pill and ink-filled with a check among the words", () => {
+    const html = renderWith(sentence([{ id: "g1", choices: ["die", "der", "zur", "in"] }], "Sie bedarf {{g1}} Schriftform."), { g1: "der" });
+    expect(html).toMatch(/aria-label="gapLabel\(1\): der" data-choice-gap="1" class="[^"]*bg-ex-done/);
+    expect(html).toMatch(/aria-checked="true" data-demo-option="der"[^>]*class="[^"]*bg-ex-ink[^"]*"><span lang="de" class="min-w-0 flex-1">der<\/span><svg/);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+  });
+
+  it("with several such gaps: one row per gap with its number badge, the first empty one current", () => {
+    const html = renderWith(
+      sentence(
+        [
+          { id: "g1", choices: ["mit dem", "mit den"] },
+          { id: "g2", choices: ["auf", "für"] },
+        ],
+        "Ich fahre {{g1}} Bus und warte {{g2}} dich.",
+      ),
+      { g1: "mit dem" },
+    );
+    const sheet = html.split('data-role="gap-choices"')[1];
+    expect(sheet).toContain("clozeSheetCue");
+    expect(sheet.match(/data-gap-choice-row=/g)).toHaveLength(2);
+    // Row 1 answered (blue badge), row 2 empty (yellow badge) and current (ink ring).
+    expect(sheet).toMatch(/data-gap-choice-row="g1" class="[^"]*"><span id="[^"]+" class="[^"]*bg-ex-done/);
+    expect(sheet).toMatch(/data-gap-choice-row="g2" aria-current="step" class="[^"]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\][^"]*"><span id="[^"]+" class="[^"]*bg-ex-empty/);
+  });
+
+  it("keeps the words under a table layout too, never a drop-down in a cell", () => {
+    const html = render(
+      sentence(
+        [
+          { id: "g1", choices: ["Montag", "Dienstag"] },
+          { id: "g2", choices: null },
+        ],
+        "Ergänzen Sie.\n\n| Tag | Uhrzeit |\n|---|---|\n| {{g1}} | {{g2}} |",
+      ),
+    );
+    expect(html).toContain("<table");
+    expect(html).not.toContain("<select");
+    expect(html).toContain('data-choice-gap="1"');
+    expect(html.split('data-role="gap-choices"')[1].match(/role="radio"/g)).toHaveLength(2);
+  });
+});
+
+describe("typed answers carry the answer state on the field", () => {
+  it("a short text field is yellow while empty and blue once typed", () => {
+    const item: CandidateItem = { sequence: 1, section: "LISTENING", type: "SHORT_TEXT", prompt: "Wie viele Tage?", content: { kind: "SHORT_TEXT", maxChars: 100 }, stimulus: null, answer: null };
+    expect(render(item)).toMatch(/<input[^>]*class="[^"]*bg-ex-empty/);
+    const typed = renderToStaticMarkup(createElement(ItemView, { item, answer: { text: "12" }, onChange: () => {} }));
+    expect(typed).toMatch(/<input[^>]*class="[^"]*bg-ex-done/);
   });
 });
 
@@ -195,6 +274,14 @@ describe("C-test word-part pool", () => {
     expect(html).toContain('aria-label="ctestPool"');
     expect(html).toMatch(/arb<button[^>]*aria-label="gapLabel\(1\): gapEmpty"/);
     expect(chips(html)).toEqual(pool);
+  });
+
+  it("holds the parts in a white box under one line that says what to do, as the word box does (colour rule)", () => {
+    const html = render(ctest(pool));
+    const box = html.split('data-role="gap-pool"')[1];
+    expect(html).toMatch(/class="[^"]*bg-white[^"]*" data-role="gap-pool"/);
+    expect(html).not.toMatch(/bg-canvas|accent/);
+    expect(box.indexOf("gapCue")).toBeLessThan(box.indexOf('aria-label="ctestPool"'));
   });
 
   it("gives every slot the same width, from the longest chip, whatever the stem", () => {

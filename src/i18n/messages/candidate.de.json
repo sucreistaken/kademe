@@ -428,6 +428,7 @@
     "gapCue": "Klicken Sie auf eine Lücke und dann auf ein Wort aus dem Kasten.",
     "bankOnce": "Jedes Wort nur einmal. Einige Wörter bleiben übrig.",
     "clozeSheetCue": "Wählen Sie für jede Lücke das richtige Wort.",
+    "gapChoiceCue": "Wählen Sie das richtige Wort für die Lücke.",
     "speakingTextAlt": "Wenn die Aufnahme nicht funktioniert, dürfen Sie Ihre Antwort tippen; Ihre Lehrkraft sieht das.",
     "thinkTime": "Bedenkzeit",
     "startNow": "Jetzt starten",

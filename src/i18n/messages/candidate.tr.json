@@ -428,6 +428,7 @@
     "gapCue": "Bir boşluğa tıklayın, sonra kutudan bir sözcük seçin.",
     "bankOnce": "Her sözcük bir kez. Bazı sözcükler artar.",
     "clozeSheetCue": "Her boşluk için doğru sözcüğü seçin.",
+    "gapChoiceCue": "Boşluk için doğru sözcüğü seçin.",
     "speakingTextAlt": "Kayıt yapılamıyorsa cevabınızı yazabilirsiniz; öğretmeniniz bunu görecek.",
     "thinkTime": "Düşünme süresi",
     "startNow": "Şimdi başla",

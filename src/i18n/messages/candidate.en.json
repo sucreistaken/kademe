@@ -428,6 +428,7 @@
     "gapCue": "Click a gap, then a word from the box.",
     "bankOnce": "Each word once. Some words are left over.",
     "clozeSheetCue": "Choose the right word for each gap.",
+    "gapChoiceCue": "Choose the right word for the gap.",
     "speakingTextAlt": "If recording does not work you may type your answer; your teacher will see that.",
     "thinkTime": "Thinking time",
     "startNow": "Start now",

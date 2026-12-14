@@ -16,7 +16,9 @@ import { dialogDone } from "./answer-progress";
 import { ClozeItem } from "./ClozeItem";
 import { poolPlacement } from "./bank-model";
 import { WordBankItem } from "./WordBankItem";
-import { OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
+import { CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
+import { activeGap, clickedFor, pickForGap, type ClickedGap } from "./cloze-model";
+import { ChoiceGapPill, ChoiceGapSheet } from "./GapChoices";
 import { ExamImage, pictureCaption } from "./ExamImage";
 import { Instruction, NO_ASSIST, radioKeys } from "./item-parts";
 import { MatchingView } from "./MatchingView";
@@ -422,6 +424,8 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
   const lastFocused = useRef<{ id: string; el: HTMLInputElement } | null>(null);
   const layoutId = useId();
   const [selected, setSelected] = useState<string | null>(null);
+  // The gap answered from a few words that the student made current (this question only); else the first empty one.
+  const [clickedChoice, setClickedChoice] = useState<ClickedGap>(null);
   const { drag, onPointerDown, isDragClick } = useChipDrag<number>({
     dropAt: (x, y) => (document.elementFromPoint(x, y)?.closest("[data-gap-slot]") as HTMLElement | null)?.dataset.gapSlot ?? null,
     onDrop: (idx, gapId) => place(idx, gapId),
@@ -475,6 +479,38 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
   // "Boşluk 1", "Boşluk 2" in the order the gaps appear in the text.
   const gapNo = new Map(parts.flatMap((p) => marker(p)?.[1] ?? []).map((id, i) => [id, i + 1]));
   const gapLabel = (id: string) => ti("gapLabel", { n: gapNo.get(id) ?? 0 });
+  // Gaps answered from a few words (no drop-down, user 2026-12-14): a pill in the text and their words under it.
+  const choiceOrder = [...gapNo.keys()].filter((id) => !!gaps.get(id)?.choices);
+  const currentChoice = activeGap(choiceOrder, answer.gaps, clickedFor(clickedChoice, item.sequence));
+  const pickChoice = (gapId: string, word: string) => {
+    if (disabled) return;
+    const after = pickForGap(choiceOrder, answer.gaps, gapId, word);
+    onChange({ gaps: after.gaps });
+    if (after.next !== null) setClickedChoice({ sequence: item.sequence, gapId: after.next });
+  };
+  const choicePill = (id: string, key: string | number) => (
+    <ChoiceGapPill
+      key={key}
+      number={gapNo.get(id) ?? 0}
+      value={answer.gaps?.[id] ?? ""}
+      current={choiceOrder.length > 1 && id === currentChoice}
+      label={gapLabel(id)}
+      emptyLabel={ti("gapEmpty")}
+      disabled={disabled}
+      onClick={() => setClickedChoice({ sequence: item.sequence, gapId: id })}
+    />
+  );
+  const choiceSheet = (
+    <ChoiceGapSheet
+      idPrefix={layoutId}
+      rows={choiceOrder.map((id) => ({ id, number: gapNo.get(id) ?? 0, label: gapLabel(id), choices: gaps.get(id)?.choices ?? [] }))}
+      values={answer.gaps}
+      current={currentChoice}
+      disabled={disabled}
+      onPick={pickChoice}
+      onCurrent={(id) => setClickedChoice({ sequence: item.sequence, gapId: id })}
+    />
+  );
   // C-test: the word stem right before a gap is drawn together with its input,
   // so the two read as one word and never break across lines.
   const stemOf = (i: number): string => {
@@ -496,21 +532,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
         </span>
       ) : null;
       const control = gap.choices ? (
-        <select
-          key={id}
-          value={value}
-          disabled={disabled}
-          {...label}
-          onChange={(e) => pick(id, e.target.value)}
-          className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
-        >
-          <option value="">{t("matchingPick")}</option>
-          {gap.choices.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        choicePill(id, id)
       ) : (
         <input
           key={id}
@@ -573,6 +595,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
             );
           })}
         </div>
+        {choiceSheet}
       </div>
     );
   }
@@ -619,7 +642,8 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
                     "ms-0 me-0.5 inline-flex h-8 items-center rounded-[6px] border align-middle text-[16px] leading-none text-ink",
                     wordBank ? "mx-0.5 justify-center px-2" : "justify-start px-0.5",
                     slotTone(!!value),
-                    (isSelected || drag?.over === gap.id) && "border-solid border-accent bg-accent-soft ring-2 ring-accent",
+                    // The slot a word goes to next: the ink ring of the current answer (colour rule, user 2026-12-14).
+                    (isSelected || drag?.over === gap.id) && CURRENT_RING,
                   )}
                 >
                   {value || (wordBank ? <span className="tnum text-[13px] text-muted">{gapNo.get(gap.id)}</span> : null)}
@@ -647,21 +671,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
             );
           }
           return gap.choices ? (
-            <select
-              key={i}
-              value={value}
-              disabled={disabled}
-              aria-label={gapLabel(gap.id)}
-              onChange={(e) => pick(gap.id, e.target.value)}
-              className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
-            >
-              <option value="">{t("matchingPick")}</option>
-              {gap.choices.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            choicePill(gap.id, i)
           ) : (
             <input
               key={i}
@@ -678,13 +688,19 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
           );
         })}
       </p>
+      {choiceSheet}
       {pool && placement ? (
         // Stays just above the fixed bottom bar (and above a notice over it), so the parts are in reach while the text scrolls.
         // Capped at about a third of the window (scrolls inside), so the text keeps most of the screen.
         <div
           style={{ bottom: ABOVE_FOOTER }}
-          className="sticky z-10 mt-4 max-h-[32dvh] overflow-y-auto overscroll-contain border-t border-hairline bg-canvas pb-2 pt-2"
+          className="sticky z-10 mt-4 max-h-[32dvh] overflow-y-auto overscroll-contain rounded-[14px] border border-ex-line bg-white px-3 pb-2.5 pt-2 shadow-[0_1px_3px_#1d23291f]"
+          data-role="gap-pool"
         >
+          {/* The one line that says what to do, right above the words (colour rule, user 2026-12-14). */}
+          <p className="mb-2 text-[14px] text-ex-soft" data-role="gap-pool-cue">
+            {t("gapCue")}
+          </p>
           <div role="group" aria-label={ti(wordBank ? "wordPool" : "ctestPool")}>
             {/* The chips are German, so left to right even on an Arabic page; the group's label stays in the interface language. */}
             <div lang="de" className="flex flex-wrap gap-1.5">
@@ -716,7 +732,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
               aria-hidden
               lang="de"
               style={{ left: drag.x, top: drag.y }}
-              className="pointer-events-none fixed z-50 flex h-9 -translate-x-1/2 -translate-y-1/2 items-center rounded-[8px] border border-accent bg-surface px-3 text-[16px] text-ink shadow-lg"
+              className="pointer-events-none fixed z-50 flex h-9 -translate-x-1/2 -translate-y-1/2 items-center rounded-[8px] border border-ex-ink bg-white px-3 text-[16px] text-ex-ink shadow-lg"
             >
               {pool[drag.key]}
             </div>
@@ -800,7 +816,7 @@ function FormItem({ item, answer, onChange, disabled }: ItemProps) {
                       {...(row.label ? { "aria-labelledby": labelId } : { "aria-label": te("formLabel") })}
                       onFocus={(e) => (lastFocused.current = { id: p.id, el: e.currentTarget })}
                       onChange={(e) => set(p.id, e.target.value)}
-                      className="h-10 min-w-0 flex-1 basis-40 rounded-[10px] border border-line-strong bg-surface px-3 text-[16px] text-ink"
+                      className={cn("h-10 min-w-0 flex-1 basis-40 rounded-[10px] border px-3 text-[16px] text-ex-ink", slotTone(!!answer.gaps?.[p.id]?.trim()))}
                       {...NO_ASSIST}
                     />
                   ) : (
@@ -879,7 +895,7 @@ function ShortTextItem({ item, answer, onChange, disabled }: ItemProps) {
         disabled={disabled}
         placeholder={t("shortPlaceholder")}
         onChange={(e) => onChange({ text: e.target.value })}
-        className="mt-4 h-12 w-full rounded-[10px] border border-line-strong bg-surface px-4 text-[16px] text-ink"
+        className={cn("mt-4 h-12 w-full rounded-[10px] border px-4 text-[16px] text-ex-ink", slotTone(!!answer.text?.trim()))}
         {...NO_ASSIST}
       />
       <UmlautBar onInsert={(ch) => onChange({ text: insertAt(ref.current, ch, answer.text ?? "") })} />
