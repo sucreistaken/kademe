@@ -496,7 +496,7 @@ describe("pages outside a Teil part stay as they were", () => {
     expect(html).not.toContain('data-role="reading-block"');
     expect(html).not.toContain('id="item-1"');
     expect(count(html, 'data-role="split-row"')).toBe(1);
-    expect(html).toContain("max-w-[760px] lg:max-w-[1280px]");
+    expect(html).not.toContain("max-w-[760px]");
     expect(html).not.toContain("overflow-y-auto");
     expect(html.indexOf("Anna arbeitet viel.")).toBeLessThan(html.indexOf("Wann beginnt sie?"));
     // The question column is the place the back button returns to.

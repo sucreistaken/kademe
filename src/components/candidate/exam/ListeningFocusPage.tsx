@@ -801,7 +801,7 @@ export function ListeningFocusPage({
     <div data-role="listening-part" className="flex min-h-[360px] flex-col bg-ex-bg font-exam-body text-ex-ink" style={{ height }}>
       {/* The part's instruction line, as on the reading part page. */}
       <div className="flex-none border-b border-ex-line">
-        <div lang="de" className="mx-auto flex max-w-[1280px] items-baseline gap-3 px-7 py-2.5 max-lg:px-4" data-role="part-header">
+        <div lang="de" className="flex items-baseline gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-2.5" data-role="part-header">
           {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
           {instruction ? (
             <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:font-semibold [&>p]:text-ex-soft" data-role="set-instruction">
@@ -814,7 +814,7 @@ export function ListeningFocusPage({
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div
           className={cn(
-            "mx-auto flex h-full max-w-[1280px] flex-col gap-3 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_370px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:px-7 lg:py-5",
+            "flex h-full w-full flex-col gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:py-5",
             "[@media(max-height:760px)]:lg:py-3",
           )}
         >

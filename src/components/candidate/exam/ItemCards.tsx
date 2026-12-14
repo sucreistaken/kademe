@@ -90,7 +90,7 @@ function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark
     else if (b.right > a.right) list.scrollLeft += b.right - a.right + 8;
   }, [currentKey]);
   return (
-    <div className="flex h-16 items-center gap-3 px-4 sm:px-7" data-role="item-cards">
+    <div className="flex h-16 items-center gap-3 px-4 sm:px-6 min-[1600px]:px-8" data-role="item-cards">
       <nav aria-label={s("itemsLabel")} className="min-w-0 flex-1">
         <ol ref={row} className="flex gap-2.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {children}

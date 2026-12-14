@@ -47,7 +47,7 @@ import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
 import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
 import { BackToText } from "@/components/candidate/exam/BackToText";
 import { SplitRow } from "@/components/candidate/exam/SplitRow";
-import { HEADER_MEASURE, SPLIT_PAGE, WIDE } from "@/components/candidate/exam/split-layout";
+import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
@@ -1176,8 +1176,8 @@ export function ExamRunner({
             const holder = group.find((g) => g.sequence === item.sequence && listeningOf(g)) ?? group.find((g) => listeningOf(g)) ?? item;
             const clip = listeningOf(holder)!;
             return (
-              <div className={cn("mx-auto px-7 pb-10 pt-8", WIDE)}>
-                <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+              <div className={cn("w-full pb-10 pt-8 px-4 sm:px-6 min-[1600px]:px-8")}>
+                <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
                   <div className="lg:sticky lg:top-24">
                     <ListeningPlayer
                       key={`group-${members[0]}`}
@@ -1323,9 +1323,8 @@ export function ExamRunner({
             return (
               <div
                 className={cn(
-                  "mx-auto px-7",
+                  "w-full px-4 sm:px-6 min-[1600px]:px-8",
                   taskSplit ? "pb-4 pt-4" : readingAbove ? "pb-16 pt-6" : "pb-4 pt-5",
-                  clozeHere ? WIDE : taskSplit || readingAbove ? SPLIT_PAGE : "max-w-[760px]",
                 )}
               >
                 <MatchUiScope scope={item.sequence}>

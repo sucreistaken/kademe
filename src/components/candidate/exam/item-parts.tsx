@@ -46,7 +46,7 @@ export function radioKeys(e: KeyboardEvent<HTMLButtonElement>) {
  * text (`TASK_BACK_ANCHOR`), the answer column the place it comes back to
  * (`taskBackFor`).
  */
-export const TASK_SPLIT = "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8";
+export const TASK_SPLIT = "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] lg:items-start lg:gap-8";
 export const TASK_LEFT = "min-w-0 scroll-mt-20";
 export const TASK_RIGHT = "flex min-w-0 flex-col";
 
