@@ -41,7 +41,7 @@ describe("a prompt the part instruction already says", () => {
 describe("ownInstruction: a gap text's own how-to line under its part's instruction", () => {
   const own = "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.";
   const prompt = `${own}\n\nLiebe Mia, ich {{g1}} gestern im Kino.`;
-  const part = { id: "p", label: "Sprachbausteine 1", instruction: "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c." };
+  const part = { id: "p", label: "Sprachbausteine 1", title: "Sprachbausteine 1", instruction: "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c." };
 
   it("leaves the item's line out when the part header shows its own", () => {
     expect(ownInstruction({ part, prompt }, own)).toBeNull();
