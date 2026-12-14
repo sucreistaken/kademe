@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
  * The words of an open gap as a small panel that floats over the text right under the gap, inside the text card
  * (2026-12-14 prototype "click a gap, the words open under it"; lead review 2026-12-14: it covers the next lines instead
  * of pushing them down). It opens above the gap when there is no room under it, in the card or in the window above the
- * bottom bar (`popPlacement`). Kademe's look (lead 2026-12-14): a white panel with a rim and a soft shadow. No portal: the
+ * bottom bar (`popPlacement`). The prototype's look: a dark ink panel with white word pills. No portal: the
  * tutorial's scaled stage finds the words inside its own box, and a card in a scrolling pane carries the panel with it.
  *
  * `card`: the positioned text card; `gap`: a selector for the open gap inside it. The panel stays invisible until it is
@@ -70,7 +70,7 @@ export function GapPopover({
       data-gap-pop=""
       style={{ top: 0, left: 0, visibility: "hidden" }}
       className={cn(
-        "absolute z-20 w-max max-w-[min(700px,calc(100%-24px))] rounded-[18px] border border-ex-line bg-white p-3 text-ex-ink shadow-panel-soft",
+        "absolute z-20 w-max max-w-[min(700px,calc(100%-24px))] rounded-[18px_18px_18px_0] bg-ex-ink p-3 text-white shadow-[0_14px_34px_#1d232938]",
         className,
       )}
     >
@@ -101,11 +101,11 @@ export function popPlacement(m: { gapTop: number; gapBottom: number; popHeight: 
   return Math.round(Math.max(POP_GAP, Math.min(top, m.boxHeight - m.popHeight - POP_GAP)));
 }
 
-/** A word in the panel: white with a rim, the picked one in the primary fill with a check, one another gap holds dashed and dimmed. */
+/** A word in the dark panel: white, the picked one yellow with a check, one another gap holds dashed and dimmed. */
 export const GAP_WORD = "inline-flex min-h-[42px] items-center gap-2 rounded-[12px] px-4 text-[1.05em] font-semibold transition-shadow hover:shadow-[0_0_0_2px_var(--color-ex-yellow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-yellow disabled:cursor-not-allowed";
-export const GAP_WORD_IDLE = "border border-ex-empty-line bg-white text-ex-ink";
-export const GAP_WORD_ON = "border border-ex-yellow bg-ex-yellow text-ex-ink";
-export const GAP_WORD_USED = "border border-dashed border-line-strong bg-transparent font-normal text-ex-soft";
+export const GAP_WORD_IDLE = "bg-white text-ex-ink";
+export const GAP_WORD_ON = "bg-ex-yellow text-ex-ink";
+export const GAP_WORD_USED = "border border-dashed border-[#98a2ab] bg-transparent font-normal text-[#dde1e4]";
 
 /** A gap in the text: a numbered pill, yellow while empty, blue with its word, ringed while its words are open. */
 export function gapPill(filled: boolean, open: boolean): string {

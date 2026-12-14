@@ -16,7 +16,7 @@ import type { ItemProps } from "./ItemView";
 /**
  * Multiple-choice cloze (2026-12-14 look): the German text as one white letter card with numbered gaps, yellow while
  * empty and blue with their word. The open gap's words (four in the bank's texts, three in a course test's a/b/c gaps)
- * open in a small white panel floating over the text under it (GapPopover). A pick fills the gap and opens the next empty one; a filled gap
+ * open in a small dark panel floating over the text under it (GapPopover). A pick fills the gap and opens the next empty one; a filled gap
  * opens again when clicked; clicking the open gap, Escape or a click elsewhere closes the panel. The first empty gap is
  * open when the text appears (the tutorial starts there). The number keys 1 to 3 or 4 pick while a panel is open.
  */
@@ -191,7 +191,7 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
         </p>
         {shown && open ? (
           <GapPopover card={card} gap={`[data-cloze-gap="${open}"]`} id={panelId}>
-            <h3 {...ui} ref={heading} id={headingId} tabIndex={-1} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-ex-soft outline-none">
+            <h3 {...ui} ref={heading} id={headingId} tabIndex={-1} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc] outline-none">
               {label(open)}
             </h3>
             {/* Said politely whenever another gap opens: where we are and, for a filled gap, its word. */}
