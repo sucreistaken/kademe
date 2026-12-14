@@ -50,6 +50,7 @@ import { SplitRow } from "@/components/candidate/exam/SplitRow";
 import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
 import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
+import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
@@ -857,10 +858,49 @@ export function ExamRunner({
   const groupQuestion = (
     g: CandidateItem,
     separated: boolean,
-    o: { backFor?: string; instructionAbove?: boolean; promptAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden"; answersInText?: boolean } = {},
+    o: {
+      backFor?: string;
+      instructionAbove?: boolean;
+      promptAbove?: boolean;
+      prev?: CandidateItem | null;
+      bare?: "number" | "hidden";
+      answersInText?: boolean;
+      /** A Teil listening page: the question as one compact row (ListeningQuestion), no header or instruction of its own. */
+      listening?: boolean;
+    } = {},
   ) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
     const prev = o.prev !== undefined ? o.prev : at > 0 ? pageOrder[at - 1] : null;
+    if (o.listening) {
+      const p = progressOf.get(g.sequence);
+      return (
+        <section key={g.sequence} id={`item-${g.sequence}`} aria-labelledby={`item-${g.sequence}-label`} className="scroll-mt-24">
+          {o.instructionAbove ? null : instructionBlock(setInstructions.get(g.sequence), "mb-2")}
+          <ListeningQuestion
+            item={g}
+            number={numberOf(g.sequence)}
+            label={t("question", { n: numberOf(g.sequence) })}
+            labelId={`item-${g.sequence}-label`}
+            headingRef={g.sequence === item?.sequence ? headingRef : undefined}
+            answer={answers[g.sequence] ?? {}}
+            onChange={(a) => change(a, g.sequence)}
+            disabled={inputsOff}
+            done={!!p && p.total > 0 && p.filled === p.total}
+            mark={nav ? { flagged: flaggedAt(g.sequence), busy, onToggle: () => void toggleFlag(g.sequence) } : null}
+            fallback={
+              <ItemView
+                key={g.sequence}
+                item={g}
+                answer={answers[g.sequence] ?? {}}
+                onChange={(a) => change(a, g.sequence)}
+                disabled={inputsOff}
+                hidePrompt={!!prev && prev.prompt === g.prompt}
+              />
+            }
+          />
+        </section>
+      );
+    }
     return (
       <section
         key={g.sequence}
@@ -1208,7 +1248,7 @@ export function ExamRunner({
               }}
               renderQuestion={(g, prev) => {
                 const said = lineInstructionOf(partBlocks.find((b) => b.items.includes(g)) ?? { items: [g] });
-                return groupQuestion(g, false, { prev, instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said });
+                return groupQuestion(g, false, { prev, listening: true, instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said });
               }}
               storageKey={`${gateKey(token, cur.position, members[0])}.reading`}
             />

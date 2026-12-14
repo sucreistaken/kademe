@@ -563,7 +563,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(html).not.toContain("I have read the questions, start listening");
     // Big "now" line: the text being read, counted within the part, never the section-wide "Listening text 1 of 9".
     expect(html).toContain("Read the questions for Text 1 of 2");
-    expect(html).toContain("Then the recording starts by itself.");
+    expect(html).toContain("The recording starts in 0:30");
     expect(html).not.toContain("Listening text");
     expect(html).not.toContain(" of 9");
     // One card with only Text 1's question; Text 2's questions are not on the page yet.
@@ -578,6 +578,22 @@ describe("a Teil listening part with several recordings", () => {
     expect(html).not.toContain('data-role="start-recording"');
     // The A A A control is in the top bar here too.
     expect(html).toContain('data-role="text-size"');
+  });
+
+  it("draws each question as one compact row: the statement, a small state mark, Richtig and Falsch (prototype 2026-12-14)", () => {
+    const card = html.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
+    expect(card).toContain('data-listen-row="tf"');
+    expect(card).toContain("Die Aussage stimmt.");
+    // The layers that said the same thing again are gone: the visible "Question 1" heading, the quoted prompt, the cue.
+    expect(card).not.toContain("Richtig oder falsch?");
+    expect(card).not.toContain("Choose an answer for each statement.");
+    expect(card).toMatch(/<h2 id="item-1-label"[^>]*class="sr-only">Question 1<\/h2>/);
+    // Both answers are open (yellow) until one is picked; Mark stays on the row.
+    expect(count(card, 'data-tone="open"')).toBe(2);
+    expect(count(card, "data-demo-mark=")).toBe(1);
+    // One yellow Next on the page: the next text's questions are an outlined button.
+    expect(html).toMatch(/data-role="next-questions"/);
+    expect(html.split('data-role="next-questions"')[0].split("<button").pop()).not.toContain("bg-ex-yellow");
   });
 
   it("names the part once with its instruction", () => {
@@ -607,6 +623,8 @@ describe("a Teil listening part with several recordings", () => {
     const its = withPlays([0, 0, 0]).map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));
     expect(h).toContain("The recording has ended");
+    // The a/b/c question of Text 2 is a choice row with its options open.
+    expect(h).toContain('data-listen-row="choice"');
     expect(h).toContain("Check your answers. Then press Next.");
     expect(count(h, "data-end-row=")).toBe(2);
     // Text 1 is answered, Text 2 has two open questions and is the one opened.

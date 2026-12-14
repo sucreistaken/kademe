@@ -44,10 +44,12 @@ import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
  *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the question card keeps its room.
  *  - The page itself never scrolls (as the reading part page): only the question card does, with a "More below" hint,
  *    when it is taller than the window.
- *  - Look (prototype 2026-12-14): the questions on the start side, each its own box (yellow while open, blue once
- *    answered); on the end side a dark player card (what the recording does, the texts, the one yellow button, a wave
- *    lit as the text is heard, the plays left, the volume) and the notes pad under it. Below lg the player is on top
- *    and the notes are left out.
+ *  - Look (prototype 2026-12-14, `#main.lis`): the main column names the text and the part's instruction, then each
+ *    question as one compact white row (ListeningQuestion: the statement, a small state mark, the options yellow while
+ *    open and the picked one blue). A fixed end column (290px, 370px from 1241px) holds a compact dark player card
+ *    (what the recording does, the texts by number, the one yellow button, a wave lit as the text is heard, the plays
+ *    left, the volume) and the notes pad filling the rest. The next text's questions in the reading time are an
+ *    outlined button: the one yellow Next is the bottom bar's. Below lg the player is on top and the notes are left out.
  *
  * The audio is a playlist over the clips' own audio behind one <audio> element (listening-sequence.ts): each clip
  * `maxPlays` times, 5 s between two plays, 8 s after the clip. The server counts every play (`/exam/listening-audio`,
@@ -157,7 +159,6 @@ export function ListeningFocusPage({
 }) {
   const t = useT("listeningPart");
   const ex = useT("exam");
-  const shell = useT("examShell");
   const m = useT("mediaLook");
 
   // The recordings in order (clip index = place among the blocks with a recording); a block without one has no clip.
@@ -617,13 +618,16 @@ export function ListeningFocusPage({
               aria-disabled={allowed ? undefined : true}
               onClick={() => openBlock(bi)}
               data-strip-text={bi}
+              aria-label={nameOf(bi)}
+              title={nameOf(bi)}
               className={cn(
                 "min-w-0 flex-1 truncate rounded-[6px] py-0.5 text-center text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ex-yellow",
                 here ? "text-white underline decoration-2 underline-offset-4" : allowed ? "text-[#d5d9dc] hover:text-white" : "cursor-default text-[#7f8a94]",
               )}
             >
               {playingHere && !here ? <span aria-hidden className="me-1 inline-block size-1.5 rounded-full bg-ex-yellow align-middle" /> : null}
-              {nameOf(bi)}
+              {/* The item card row names the questions; the strip only numbers the texts. */}
+              {clipOfBlock(bi) >= 0 ? clipOfBlock(bi) + 1 : "+"}
               {done && !live ? <Check aria-hidden className="ms-0.5 inline size-3 align-[-1px] text-ex-done-line" strokeWidth={3} /> : null}
             </button>
           );
@@ -652,17 +656,17 @@ export function ListeningFocusPage({
 
   // The recording as a dark card: what it is doing, the texts, the one button, the wave, the plays left, the volume.
   const player = (
-    <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-3 rounded-[28px] rounded-ee-none bg-ex-ink px-6 py-5 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3" data-role="player-card">
+    <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-2.5 rounded-[28px] rounded-ee-none bg-ex-ink px-5 py-4 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3" data-role="player-card">
       {/* Only the title is announced; the line under it counts seconds. */}
       <div className="min-w-0" data-role="now">
-        <p role="status" aria-live="polite" className="font-exam-head text-[20px] font-semibold leading-tight max-lg:text-[18px]">
+        <p role="status" aria-live="polite" className="font-exam-head text-[19px] font-semibold leading-tight max-lg:text-[18px]">
           {title}
         </p>
-        <p className="mt-1 text-[15px] leading-snug text-[#d5d9dc]">{sub}</p>
+        <p className="tnum mt-1 text-[15px] leading-snug text-[#d5d9dc]">{sub}</p>
       </div>
       {strip}
-      {action ? <div className="flex">{action}</div> : null}
-      <div aria-hidden className="flex h-11 items-center gap-1 max-lg:h-7" data-role="wave">
+      {action ? <div className="flex [&>button]:w-full">{action}</div> : null}
+      <div aria-hidden className="flex h-9 items-center gap-[3px] max-lg:h-7 [@media(max-height:760px)]:h-7" data-role="wave">
         {WAVE_HEIGHTS.map((h, i) => (
           <i
             key={i}
@@ -671,13 +675,13 @@ export function ListeningFocusPage({
           />
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px] text-[#d5d9dc]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[14px] text-[#d5d9dc]">
         <span className="tnum" data-role="plays-left">
           {playsLeft > 0 ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
         </span>
         <label className="inline-flex items-center gap-2">
           {m("volume")}
-          <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[110px] accent-ex-yellow" data-role="volume" />
+          <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[90px] accent-ex-yellow" data-role="volume" />
         </label>
       </div>
     </section>
@@ -700,7 +704,7 @@ export function ListeningFocusPage({
             <span />
           )}
           {!last ? (
-            <button type="button" onClick={() => openBlock(at + 1)} className={EX_GO}>
+            <button type="button" onClick={() => openBlock(at + 1)} className={EX_SEC} data-role="next-questions">
               {t("nextQuestions", { name: nameOf(at + 1) })}
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
             </button>
@@ -769,22 +773,10 @@ export function ListeningFocusPage({
         data-role="question-card"
         data-block={shown ?? undefined}
       >
-        <div className="flex flex-col gap-2.5 [&_h2]:mb-3 [@media(max-height:760px)]:[&_h2]:mb-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
+        <div className="flex flex-col gap-2.5 [@media(max-height:760px)]:gap-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
           {shownBlock.clip?.images?.length ? <StimulusImages sequence={shownBlock.items[0].sequence} images={shownBlock.clip.images} className="mb-1" /> : null}
           {shownBlock.items.map((it, i) => (
-            <div
-              key={it.sequence}
-              className="rounded-[14px] border border-ex-line bg-white px-4 py-3 [@media(max-height:760px)]:py-2"
-              data-focus-question={it.sequence}
-              data-answered={isDone(it.sequence) ? "" : undefined}
-            >
-              {/* The card is white; only this small pill says whether the question has an answer. */}
-              <div className="mb-1.5 flex justify-end">
-                <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink", isDone(it.sequence) ? EX_DONE : EX_EMPTY)} data-role="question-state">
-                  {isDone(it.sequence) ? <Check aria-hidden className="size-3" strokeWidth={3} /> : null}
-                  {shell(isDone(it.sequence) ? "cardAnswered" : "cardEmpty")}
-                </span>
-              </div>
+            <div key={it.sequence} data-focus-question={it.sequence} data-answered={isDone(it.sequence) ? "" : undefined}>
               {renderQuestion(it, i > 0 ? shownBlock.items[i - 1] : null)}
             </div>
           ))}
@@ -806,43 +798,62 @@ export function ListeningFocusPage({
     </div>
   ) : null;
 
+  // The text on screen: its name, what it is (German, from the clip's title) and the part with its instruction.
+  const kindOfShown = shownBlock?.clip ? clipKind(shownBlock.clip.title) : null;
+  const header =
+    shown !== null ? (
+      <div className="flex-none" data-role="part-header">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
+          <h2 className="font-exam-head text-[22px] font-semibold leading-tight" data-role="focus-heading">
+            {nameOf(shown)}
+            {kindOfShown ? (
+              <span lang="de" className="font-normal text-ex-soft">
+                {" · "}
+                {kindOfShown}
+              </span>
+            ) : null}
+          </h2>
+        </div>
+        {instruction ? (
+          <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
+            <Instruction text={instruction} />
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <div data-role="listening-part" className="flex min-h-[360px] flex-col bg-ex-bg font-exam-body text-ex-ink" style={{ height }}>
-      {/* The part's instruction line, as on the reading part page. */}
-      <div className="flex-none border-b border-ex-line">
-        <div lang="de" className="flex items-baseline gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-2.5" data-role="part-header">
-          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
-          {instruction ? (
-            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:font-semibold [&>p]:text-ex-soft" data-role="set-instruction">
-              <Instruction text={instruction} />
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       <div className="relative min-h-0 flex-1 overflow-hidden">
+        {/*
+         * Prototype 2026-12-14 (`#main.lis`): the questions in the main column, a fixed end column with the player and
+         * the notes. On a very wide screen the two columns stay together in the middle instead of stretching the rows.
+         */}
         <div
           className={cn(
-            "flex h-full w-full flex-col gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:py-5",
+            "mx-auto flex h-full w-full max-w-[1760px] flex-col gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_290px] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:py-4 min-[1241px]:grid-cols-[minmax(0,1fr)_370px] min-[1241px]:gap-6 min-[1600px]:px-8",
             "[@media(max-height:760px)]:lg:py-3",
           )}
         >
           {/* The questions of the text heard: the start side on a computer, under the player below lg. */}
           <div className={cn("flex min-h-0 flex-1 flex-col gap-3 lg:order-none", "[@media(max-height:760px)]:gap-2")} data-role="focus-column">
-            {shown !== null ? (
-              <h2 className="flex-none font-exam-head text-[22px] font-semibold leading-tight max-lg:hidden" data-role="focus-heading">
-                {nameOf(shown)}
-              </h2>
-            ) : null}
+            {header}
             {endList}
             {peekBar}
             {card}
             {pager}
           </div>
           {/* The player and the notes: the end side on a computer, on top below lg (the notes only on a computer). */}
-          <div className="order-first flex min-h-0 flex-none flex-col gap-3 lg:order-none lg:overflow-y-auto" data-role="player-column">
+          <div className="order-first flex min-h-0 flex-none flex-col gap-3 lg:order-none" data-role="player-column">
             {player}
-            <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`group-${blocks[0]?.items[0]?.sequence ?? 0}`} className="mt-0 max-lg:hidden" />
+            <ScratchPad
+              token={token}
+              sectionPosition={sectionPosition}
+              padKey={`group-${blocks[0]?.items[0]?.sequence ?? 0}`}
+              fill
+              className="mt-0 min-h-0 flex-1 max-lg:hidden"
+            />
           </div>
         </div>
         <div

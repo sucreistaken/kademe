@@ -1509,7 +1509,7 @@
   "listeningPart": {
     "readTitle": "Read the questions for Text {n} of {total}",
     "readTitleOther": "Read the other questions",
-    "readSub": "Reading time {time}. Then the recording starts by itself.",
+    "readSub": "The recording starts in {time}",
     "countdown": "The recording starts in {n} …",
     "start": "Start the recording",
     "nextQuestions": "Next questions: {name}",

@@ -1509,7 +1509,7 @@
   "listeningPart": {
     "readTitle": "Metin {n} / {total} için soruları okuyun",
     "readTitleOther": "Diğer soruları okuyun",
-    "readSub": "Okuma süresi {time}. Sonra kayıt kendiliğinden başlar.",
+    "readSub": "Kayıt {time} sonra başlar",
     "countdown": "Kayıt {n} saniye içinde başlıyor …",
     "start": "Kaydı başlat",
     "nextQuestions": "Sonraki sorular: {name}",

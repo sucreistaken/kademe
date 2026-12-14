@@ -21,6 +21,7 @@ export type PadMode = "type" | "draw";
  * tab; never graded. `collapsible` adds a header toggle (used on the speaking
  * screen, where space is tight); the notes are kept while it is folded.
  * `defaultOpen={false}` starts it folded so the first screen fits without scrolling.
+ * `fill`: the pad takes the height its parent gives it (the end column of a listening page), the box growing with it.
  */
 export function ScratchPad({
   token,
@@ -30,6 +31,7 @@ export function ScratchPad({
   defaultOpen = true,
   initialMode = "type",
   className,
+  fill = false,
 }: {
   token: string;
   sectionPosition: number;
@@ -38,6 +40,7 @@ export function ScratchPad({
   defaultOpen?: boolean;
   initialMode?: PadMode;
   className?: string;
+  fill?: boolean;
 }) {
   const t = useNotes(token, sectionPosition, "pad", padKey);
   const n = useT("notes");
@@ -55,7 +58,7 @@ export function ScratchPad({
   const setText = (value: string) => setData((prev) => ({ ...prev, text: value || undefined }));
 
   return (
-    <section aria-label={n("pad")} className={cn("mt-4 rounded-[20px] bg-white p-4 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f]", className)}>
+    <section aria-label={n("pad")} className={cn("mt-4 rounded-[20px] bg-white p-4 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f]", fill && "flex flex-col", className)}>
       <div className="flex flex-wrap items-center gap-1">
         {collapsible ? (
           <button
@@ -106,7 +109,7 @@ export function ScratchPad({
         ) : null}
       </div>
       {open ? (
-        <div className="mt-2">
+        <div className={cn("mt-2", fill && "flex min-h-0 flex-1 flex-col")}>
           {mode === "type" ? (
             <>
               <textarea
@@ -118,7 +121,7 @@ export function ScratchPad({
                 maxLength={MAX_TEXT}
                 rows={5}
                 onChange={(e) => setText(e.target.value)}
-                className="h-[150px] w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink focus:border-ex-ink focus:outline-none"
+                className={cn(fill ? "min-h-[72px] flex-1" : "h-[150px]", "w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink focus:border-ex-ink focus:outline-none")}
                 spellCheck={false}
                 autoCorrect="off"
                 autoCapitalize="off"
@@ -130,11 +133,11 @@ export function ScratchPad({
               <UmlautBar onInsert={(ch) => setText(insertAt(textEl, ch, text))} />
             </>
           ) : (
-            <NotesLayer controller={t} pen marks={false} className="h-[180px] w-full rounded-[16px] border border-[#b9ab78] bg-white">
+            <NotesLayer controller={t} pen marks={false} className={cn(fill ? "min-h-[110px] flex-1" : "h-[180px]", "w-full rounded-[16px] border border-[#b9ab78] bg-white")}>
               {null}
             </NotesLayer>
           )}
-          <p className="mt-2 text-[14px] text-ex-soft">{n("padHint")}</p>
+          <p className={cn("mt-2 text-ex-soft", fill ? "text-[12.5px] leading-snug" : "text-[14px]")}>{n("padHint")}</p>
         </div>
       ) : null}
     </section>
