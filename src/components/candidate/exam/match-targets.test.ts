@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
-import { cardLabel, cardTitles, rowCards, targetViews } from "./match-targets";
+import { cardLabel, cardTitles, ownLettered, pickerChoices, printedLetter, rowCards, targetViews } from "./match-targets";
 
 const list = (...texts: string[]) => texts.map((text, i) => ({ id: `r${i + 1}`, text }));
 
@@ -43,6 +43,51 @@ describe("targetViews: lettered adverts", () => {
       ["x", "keine Lösung"],
     ]);
     expect(targetViews(list("beide", "Frau Demir", "keiner von beiden")).every((v) => v.disc === null)).toBe(true);
+  });
+});
+
+describe("printedLetter and ownLettered: a set that prints its own letters before each option", () => {
+  it("reads the letter of 'a)', 'b.', 'C:' and 'A ' at the start, nothing else", () => {
+    expect(printedLetter("e) Durch Sport im Alter fit bleiben")).toBe("e");
+    expect(printedLetter("b. Neue Regeln")).toBe("b");
+    expect(printedLetter("C: Ein Fest")).toBe("C");
+    expect(printedLetter("A Computerkurs")).toBe("A");
+    expect(printedLetter("  f)Ohne Abstand")).toBe("f");
+    expect(printedLetter("Ab Montag geschlossen")).toBeNull();
+    expect(printedLetter("Durch Sport fit")).toBeNull();
+    expect(printedLetter("1) Erste Zeile")).toBeNull();
+    expect(printedLetter("a)")).toBeNull();
+  });
+
+  it("holds only when every option has its own, different letter", () => {
+    expect(ownLettered(["a) Erstens", "b) Zweitens", "c) Drittens"])).toBe(true);
+    expect(ownLettered(["e) Durch Sport", "a) Neue Wege", "c) Alte Freunde"])).toBe(true);
+    expect(ownLettered(["a) Erstens", "Zweitens", "c) Drittens"])).toBe(false);
+    expect(ownLettered(["a) Erstens", "A) Zweitens"])).toBe(false);
+    expect(ownLettered(["a) Erstens"])).toBe(false);
+  });
+});
+
+describe("targetViews: a heading list with the set's own letters", () => {
+  it("marks every view ownLetter, keeps the text and order as given, and the choices carry it", () => {
+    const views = targetViews(list("e) Durch Sport im Alter fit", "a) Neue Wege zur Arbeit", "c) Alte Freunde treffen"));
+    expect(views.map((v) => [v.label, v.ownLetter])).toEqual([
+      ["e) Durch Sport im Alter fit", true],
+      ["a) Neue Wege zur Arbeit", true],
+      ["c) Alte Freunde treffen", true],
+    ]);
+    const choices = pickerChoices(views, {}, "row1", ["row1"], () => "");
+    expect(choices.every((c) => c.ownLetter === true)).toBe(true);
+  });
+
+  it("leaves plain headings and lettered adverts alone", () => {
+    expect(targetViews(list("Durch Sport fit", "Neue Wege")).some((v) => v.ownLetter)).toBe(false);
+    expect(targetViews(list("Anzeige A", "Anzeige B")).some((v) => v.ownLetter)).toBe(false);
+    // "A: Text" is already read as the target's own letter (badge A, label without it): nothing doubles.
+    expect(targetViews(list("A: Erstens", "B: Zweitens")).map((v) => [v.badge, v.label, v.ownLetter])).toEqual([
+      ["A", "Erstens", undefined],
+      ["B", "Zweitens", undefined],
+    ]);
   });
 });
 

@@ -163,7 +163,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                       on ? OPTION_ON : holders.length ? OPTION_USED : OPTION_IDLE,
                     )}
                   >
-                    <LetterDisc badge={v.badge} tone={v.disc} small />
+                    {v.ownLetter ? null : <LetterDisc badge={v.badge} tone={v.disc} small />}
                     <span lang="de" className="min-w-0 flex-1">
                       {v.label}
                     </span>
@@ -194,11 +194,11 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 onClick={() => place(v.id)}
                 className={cn(
                   "flex items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[16px] leading-[1.45]",
-                  used ? "border-dashed border-line-strong bg-transparent text-ink-3" : "border-ex-empty-line bg-white text-ex-ink",
+                  used ? "border-dashed border-[#8c815f] bg-transparent text-ex-soft" : "border-[#bfb490] bg-white text-ex-ink",
                   ui.openRow && !disabled && "cursor-pointer hover:border-ex-ink",
                 )}
               >
-                <LetterDisc badge={v.badge} tone={v.disc} />
+                {v.ownLetter ? null : <LetterDisc badge={v.badge} tone={v.disc} />}
                 <span lang="de" className="min-w-0 flex-1 pt-0.5">
                   {v.label}
                 </span>
@@ -253,7 +253,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                       <>
                         {chosen ? (
                           <>
-                            <LetterDisc badge={chosen.badge} tone={chosen.disc} />
+                            {chosen.ownLetter ? null : <LetterDisc badge={chosen.badge} tone={chosen.disc} />}
                             <span lang="de" className="min-w-0 flex-1 truncate font-semibold">
                               {chosen.label}
                             </span>

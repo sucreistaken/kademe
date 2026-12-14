@@ -21,6 +21,8 @@ export type TargetView = {
   caption: string | null;
   /** The border class of the letter disc (the advert card's tone), or null for a neutral disc. */
   disc: string | null;
+  /** The label starts with the set's own letter ("e) Durch Sport ..."): the list shows it as printed and draws no disc. */
+  ownLetter?: boolean;
 };
 
 /** One option of a row's list. */
@@ -29,6 +31,8 @@ export type PickerChoice = {
   badge: string;
   label: string;
   disc: string | null;
+  /** As TargetView.ownLetter: no disc, the set's letter is in the label. */
+  ownLetter?: boolean;
   selected: boolean;
   /** Where another row holds it ("in Lücke 2"); null when it is free. */
   hint: string | null;
@@ -115,15 +119,35 @@ export function cardLabel(block: PassageBlock | undefined, rowText: string): str
 /** "Bild 3" on a picture that wears the number 3 (an official task's numbered pictures) only repeats it. */
 const repeatsNumber = (r: { badge: string; text: string }) => /^(?:\p{L}+\s+)?(\d+)$/u.exec(r.text.trim())?.[1] === r.badge;
 
+/**
+ * The letter a set prints at the start of an option: "a) ...", "b. ...", "C: ...", "A ...". Null when the text starts
+ * otherwise (a word, a number, "Ab ...").
+ */
+export function printedLetter(text: string): string | null {
+  return /^([A-Za-z])(?:[).:]\s*|\s+)\S/u.exec(text.trim())?.[1] ?? null;
+}
+
+/**
+ * Every option starts with its own letter label, each a different letter (an official set's "a) ..." to "j) ..."): the
+ * list then keeps the set's letters as printed and draws none of its own, so a row never reads "A e) ...".
+ */
+export function ownLettered(labels: readonly string[]): boolean {
+  if (labels.length < 2) return false;
+  const letters = labels.map(printedLetter);
+  if (letters.some((l) => l === null)) return false;
+  return new Set(letters.map((l) => l!.toLowerCase())).size === letters.length;
+}
+
 export function targetViews(right: ReadonlyArray<{ id: string; text: string; image?: CandidateImage }>, titles: ReadonlyMap<string, string> = new Map()): TargetView[] {
   const targets = matchingTargets([...right]);
   const bare = targets.every(isBare);
+  const own = !bare && targets.every((r) => !r.image) && ownLettered(targets.map((r) => r.label));
   return targets.map((r, i) => {
     const caption = r.image ? (repeatsNumber(r) ? null : pictureCaption(r.text)) : null;
     const lettered = bare && !isNone(r);
     const label = r.image ? (caption ?? r.image.alt) : lettered ? (titles.get(r.badge) ?? r.label) : r.label;
     const disc = !r.image && lettered ? AD_TONE_CLASSES[adTone(r.badge, i)].disc : null;
-    return { id: r.id, badge: r.badge, label, image: r.image, caption, disc };
+    return { id: r.id, badge: r.badge, label, image: r.image, caption, disc, ...(own ? { ownLetter: true } : {}) };
   });
 }
 
@@ -140,6 +164,7 @@ export function pickerChoices(
     badge: target.badge,
     label: target.label,
     disc: target.disc,
+    ...(target.ownLetter ? { ownLetter: true } : {}),
     selected,
     hint: usedBy.length > 0 ? hint(usedBy) : null,
   }));

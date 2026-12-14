@@ -57,7 +57,7 @@ function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choice
           onClick={() => onPick(c.id)}
           className={cn(row, c.selected ? "bg-ex-ink font-semibold text-white" : cn("hover:bg-ex-yellow focus:bg-ex-yellow", c.hint ? "text-ink-3 hover:text-ex-ink focus:text-ex-ink" : "text-ex-ink"))}
         >
-          <LetterDisc badge={c.badge} tone={c.disc} />
+          {c.ownLetter ? null : <LetterDisc badge={c.badge} tone={c.disc} />}
           <span lang="de" className="min-w-0 flex-1 pt-0.5">
             {c.label}
           </span>

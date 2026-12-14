@@ -56,7 +56,7 @@ export function InsertionSlot({
           </span>
           {chosen ? (
             <>
-              <LetterDisc badge={chosen.badge} tone={chosen.disc} small />
+              {chosen.ownLetter ? null : <LetterDisc badge={chosen.badge} tone={chosen.disc} small />}
               <span lang="de" className="min-w-0 max-w-[13rem] truncate font-semibold">
                 {chosen.label}
               </span>
