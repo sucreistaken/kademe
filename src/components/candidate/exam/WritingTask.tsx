@@ -21,6 +21,7 @@ import { StimulusImages } from "./StimulusImages";
 import { CRITERIA } from "./TaskExpectations";
 import { TaskPiece, TaskPromptCard, type UiText } from "./TaskPromptCard";
 import { UmlautBar, insertAt } from "./umlaut-bar";
+import { EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
 
 /*
  * A writing task (user 2026-12-11, "not clear at all, make it understandable"; laid out with Sally's critique):
@@ -44,7 +45,7 @@ import { UmlautBar, insertAt } from "./umlaut-bar";
 
 /** The exam's top bar carries this attribute (ExamTopBar); the panes fill the window under its measured height. */
 const TOP_BAR_ATTR = "data-exam-top-bar";
-const TOP_BAR_FALLBACK = 57;
+const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 const LABEL = "text-overline uppercase text-ex-soft";
 
 const wideQuery = `(min-width: ${READING_WIDE_MIN}px)`;
@@ -329,7 +330,7 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
   const goal = wordGoal(length);
   const checklist = layout?.checklist ?? null;
   const storageKey = src && "token" in src ? checklistKey(src.token, src.position, item.sequence) : null;
-  const sizeStyle = textSize ? ({ "--text-passage": `${textSize}px` } as CSSProperties) : undefined;
+  const sizeStyle = textSize ? ({ "--text-passage": passageSize(textSize) } as CSSProperties) : undefined;
 
   const task = layout ? (
     <div id={taskId} lang="de" className="flex flex-col gap-1.5 text-ex-ink" data-role="your-task">

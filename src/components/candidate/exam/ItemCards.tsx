@@ -74,7 +74,7 @@ type MarkProps = { flagged: boolean; busy: boolean; onToggle: () => void };
 
 /**
  * The frame of the card row: the cards in one line that scrolls sideways when they do not fit (it never wraps, so it
- * keeps its 64px), then Mark. `currentKey` changes when another card becomes current: that card is brought into view
+ * keeps its h-16, 64px times the exam scale), then Mark. `currentKey` changes when another card becomes current: that card is brought into view
  * (the row moves, never the page).
  */
 function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark?: MarkProps | null; children: ReactNode }) {

@@ -94,7 +94,7 @@ export function ExamTopBar({
   const path = sections && sections.length > 0 ? sections : [{ key: "only", name: sectionName, current: true }];
   return (
     // A stuck column of a split page sits under this header's measured height (SplitRow finds it by TOP_BAR_ATTR); a
-    // Teil reading page fills the window under it (ReadingPartPage). The dark row is 56px and the header's edge 1px.
+    // Teil reading page fills the window under it (ReadingPartPage). The dark row is h-14 (56px times the exam scale) and the edge 1px.
     <header className="sticky top-0 z-20 border-b border-ex-line bg-ex-bg" data-exam-top-bar="">
       <ProctorNotice />
       <div className="flex h-14 items-center gap-4 bg-ex-ink px-4 text-[16px] text-white sm:px-6 min-[1600px]:px-8" data-role="exam-bar">

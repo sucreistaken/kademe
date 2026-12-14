@@ -6,7 +6,7 @@ import type { PassageMatch } from "@/components/candidate/exam/PassageBody";
 import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
+import { CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize, slotTone } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
 import { ReadingPane } from "./ReadingPane";
@@ -55,12 +55,12 @@ export type ReadingPartBlock = {
   match?: PassageMatch;
 };
 
-/** The gap between two questions of a page, in px at the normal text size. */
-const QUESTION_GAP = 16;
+/** The gap between two questions of a page (gap-4), in px at the normal text size and the exam scale. */
+const QUESTION_GAP = 16 * EXAM_SCALE;
 
 /** The exam's top bar carries this attribute (ExamTopBar); the page fills the window under its measured height. */
 const TOP_BAR_ATTR = "data-exam-top-bar";
-const TOP_BAR_FALLBACK = 57;
+const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 /** How long the "Now Text B" notice stays. */
 const TOAST_MS = 2600;
 
@@ -317,7 +317,7 @@ export function ReadingPartPage({
         style={gridStyle}
       >
         {/* The text: the one thing on the page that scrolls. */}
-        <section aria-label={t("textPaneLabel")} className="relative flex min-h-0 flex-col gap-3" style={{ "--text-passage": `${textSize}px` } as CSSProperties}>
+        <section aria-label={t("textPaneLabel")} className="relative flex min-h-0 flex-col gap-3" style={{ "--text-passage": passageSize(textSize) } as CSSProperties}>
           {/* The texts of a part are reached from the item card row in the top bar (shell, 2026-12-14); no tabs here. */}
           <div className="relative min-h-0 flex-1">
             <div

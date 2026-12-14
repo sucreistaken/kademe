@@ -88,7 +88,7 @@ export function TeilChips({ chips, disabled, onJump }: { chips: TeilChip[]; disa
 }
 
 /**
- * The exam's bottom bar (2026-12-14 redesign, prototype `.bottom`): white with a top edge, 64px. Back as an outlined
+ * The exam's bottom bar (2026-12-14 redesign, prototype `.bottom`): white with a top edge, h-16 (64px times the exam scale). Back as an outlined
  * pill on the start side, then `lead` (the single question's Mark, or Skip in a one-way section); the middle holds
  * the Teil chips (or the number strip, or the question counter); on the end side what is saved, then the outlined
  * secondary and the yellow primary that names where it goes. Fixed to the window like the step footer it replaces

@@ -6,6 +6,21 @@ import { cn } from "@/lib/cn";
  * or not, never right or wrong. A picked option is filled with ink and carries a check.
  */
 
+/**
+ * The exam is drawn at this share of the prototype's sizes, all in the same proportions (user review 2026-12-14:
+ * "zoom out a little"). The CSS says the same number as `--exam-scale` (globals.css, `html:has(.exam-theme)`), which
+ * scales Tailwind's spacing, the type and radius tokens and, through src/styles/postcss-exam-scale.cjs, the
+ * components' arbitrary px sizes. Code that mirrors a CSS size in px (a fallback before a bar is measured, a gap the
+ * paging sums up) multiplies by it.
+ */
+export const EXAM_SCALE = 0.85;
+
+/** The exam's sticky header until it is measured: the 56px dark bar (h-14) at the exam scale, and its 1px edge. */
+export const EXAM_TOP_BAR_FALLBACK = Math.round(56 * EXAM_SCALE) + 1;
+
+/** The reading text's size for the "A+" step `size` (17, 19, 21: the prototype's px), at the exam scale. */
+export const passageSize = (size: number): string => `calc(${size}px * var(--exam-scale, 1))`;
+
 /** The soft shadow of a white card on the cream ground. */
 export const CARD_SHADOW = "shadow-[0_1px_3px_#1d23291f]";
 

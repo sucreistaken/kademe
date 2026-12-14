@@ -7,7 +7,7 @@ import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
+import { CARD_SHADOW, CUE, CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, passageSize, slotTone } from "./exam-look";
 import { LetterDisc } from "./MatchPicker";
 import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
 import { adTitle, printedLetter, readingMatch, withMatch } from "./match-targets";
@@ -93,7 +93,7 @@ export function AdsMatch({
         "grid min-h-0 flex-1 gap-x-6 gap-y-3",
         stacked ? "grid-cols-1 grid-rows-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]",
       )}
-      style={{ "--text-passage": `${textSize}px` } as CSSProperties}
+      style={{ "--text-passage": passageSize(textSize) } as CSSProperties}
       data-role="ads-match"
     >
       {/* The situation being answered, and every situation by number. */}

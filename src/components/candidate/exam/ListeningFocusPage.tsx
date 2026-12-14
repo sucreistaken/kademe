@@ -27,6 +27,7 @@ import {
   trackAt,
   type Timeline,
 } from "./listening-sequence";
+import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
@@ -72,7 +73,7 @@ const COUNTDOWN = 3;
 const TOAST_MS = 2600;
 /** The exam's top bar carries this attribute (ExamTopBar); the page fills the window under its measured height. */
 const TOP_BAR_ATTR = "data-exam-top-bar";
-const TOP_BAR_FALLBACK = 57;
+const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 
 /** A tiny silent WAV: played inside the start click, so the browser lets the same element play the clips later. */
 function silentWav(): string {

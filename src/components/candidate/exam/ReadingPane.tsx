@@ -18,7 +18,7 @@ import { StimulusImages } from "./StimulusImages";
 const CARD = cn("scroll-mt-20 px-6 py-6 sm:px-8", PAPER);
 
 /**
- * The note tools at the top of the text. They stick under the exam's top bar (56px, `top-14`) while the text is in
+ * The note tools at the top of the text. They stick under the exam's top bar (`top-14`, the bar's h-14 at the same exam scale) while the text is in
  * view and leave with it, so the tools are at hand anywhere in a long text and never float over the questions. In the
  * text pane of a Teil reading page they stick to the pane's own top (`inPane`).
  */

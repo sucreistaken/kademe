@@ -5,9 +5,10 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { ABOVE_FOOTER, FOOTER_SPACE_VAR } from "@/components/visual/footer-action";
 import { backButton, backReduce, textOutOfView, workingText, type Span } from "./back-to-text";
+import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 
-/** The exam's sticky top bar until it is measured: 56px and its 1px border (the item cards under it add to it). */
-const TOP_BAR = 57;
+/** The exam's sticky top bar until it is measured: the dark bar at the exam scale and its 1px border (the item cards under it add to it). */
+const TOP_BAR = EXAM_TOP_BAR_FALLBACK;
 
 const spanOf = (el: Element): Span => {
   const r = el.getBoundingClientRect();

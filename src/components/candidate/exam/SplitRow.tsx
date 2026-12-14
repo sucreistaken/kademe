@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type CSSProperties, typ
 import { FOOTER_SPACE_VAR } from "@/components/visual/footer-action";
 import { cn } from "@/lib/cn";
 import { stickRoom, stickTop, stickySide, type SplitSide } from "./split-layout";
+import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 
 /*
  * Two columns in one page scroll (split-layout.ts has the rule). Below `lg` the columns stack in one column; from `lg`
@@ -22,7 +23,7 @@ export const SplitStickyContext = createContext(true);
 
 /** The exam's top bar (ExamTopBar) carries this attribute; a stuck column sits under its measured height. */
 const TOP_BAR_ATTR = "data-exam-top-bar";
-const TOP_BAR_FALLBACK = 57;
+const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 const FOOTER_FALLBACK = 112;
 
 type Stuck = { side: SplitSide; top: number } | null;

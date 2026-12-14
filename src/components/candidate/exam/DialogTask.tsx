@@ -487,7 +487,7 @@ export function DialogPanel({
   return (
     <div
       data-dialog-phase={phase}
-      className="flex flex-col overflow-hidden rounded-[28px] rounded-ee-none bg-white font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f] lg:h-[calc(100dvh-var(--exam-top,57px)-var(--step-footer-space,112px)-32px)] lg:min-h-[420px]"
+      className="flex flex-col overflow-hidden rounded-[28px] rounded-ee-none bg-white font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f] lg:h-[calc(100dvh-var(--exam-top,49px)-var(--step-footer-space,112px)-32px)] lg:min-h-[420px]"
     >
       {/* Who you talk with, where the conversation is, and the camera as a small picture. */}
       <div className="flex flex-none items-center gap-3 border-b border-ex-line px-5 py-3">
@@ -731,7 +731,7 @@ export function DialogTask({
   // The conversation panel beside the task stays in view while a long task scrolls by (split-layout.ts).
   const split = useStickySplit();
   // The panel fills the window under the exam's sticky header (top bar, and the item card row when the part shows
-  // one): its measured bottom goes into --exam-top; 57px until it is measured.
+  // one): its measured bottom goes into --exam-top; 49px (EXAM_TOP_BAR_FALLBACK) until it is measured.
   const [examTop, setExamTop] = useState<number | null>(null);
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>("[data-exam-top-bar]");

@@ -61,7 +61,7 @@ describe("the writing task page on a computer (two fixed panes)", () => {
 
   it("puts the scene, the task, the four points as boxes to tick, the notes, then the advert in the start pane, in that order", () => {
     expect(html).toContain('data-role="writing-page"');
-    expect(html).toMatch(/data-role="writing-page" class="[^"]*flex-col" style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
+    expect(html).toMatch(/data-role="writing-page" class="[^"]*flex-col" style="height:calc\(100dvh - 49px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
     expect(material).toContain("overflow-y-auto");
     expect(material).not.toContain("<textarea");
     const order = ["Sie suchen für einen Monat ein Zimmer in Zürich.", "Your task", "Schreiben Sie an den Wohnungsservice.", "Cover these 4 points", "Preise und Kosten?", "Vergessen Sie Datum und Anrede nicht", "Anzeige: Wohnungsservice Zürich", "How it is assessed"].map((s) => at(material, s));
@@ -69,7 +69,7 @@ describe("the writing task page on a computer (two fixed panes)", () => {
     expect(material.match(/<input type="checkbox"/g)).toHaveLength(4);
     expect(material).toContain("0/4");
     // The text size of the top bar's A A A reaches the advert.
-    expect(html).toContain("--text-passage:19px");
+    expect(html).toContain("--text-passage:calc(19px * var(--exam-scale, 1))");
     // The scene is said once: not again in a part header over the task.
     expect(html.split("Sie suchen für einen Monat").length).toBe(2);
   });

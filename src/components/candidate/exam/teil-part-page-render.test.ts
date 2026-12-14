@@ -126,7 +126,7 @@ describe("a Teil reading part of two sets on one page", () => {
   it("is one fixed page: the text pane scrolls, the questions page, nothing else scrolls", () => {
     // Approved 2026-12-11 (replaces the 2026-12-10 one-scroll page): the page fills the window under the bars.
     expect(count(html, 'data-role="reading-part"')).toBe(1);
-    expect(html).toMatch(/data-role="reading-part"[^>]*style="height:calc\(100dvh - 57px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
+    expect(html).toMatch(/data-role="reading-part"[^>]*style="height:calc\(100dvh - 49px - var\(--step-footer-space, 112px\) \+ 24px\)"/);
     // The text scrolls; the question list is paged and scrolls only when one question is taller than the pane, with a
     // "more below" hint then (user rule 2026-12-11).
     expect(count(html, "overflow-y-auto")).toBe(2);
@@ -191,7 +191,7 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(count(html, 'data-role="text-size"')).toBe(1);
     expect(html).toMatch(/<button type="button" aria-label="Text size: Normal text"[^>]*data-role="text-size" data-size="17"/);
     // The text's own size follows it.
-    expect(html).toContain("--text-passage:17px");
+    expect(html).toContain("--text-passage:calc(17px * var(--exam-scale, 1))");
   });
 
   it("opens the first text when its question is asked for, with the next text named under the questions", () => {

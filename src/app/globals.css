@@ -668,10 +668,58 @@ html:has([data-step-footer]) {
   }
 }
 
+/*
+ * The exam drawn a little smaller, all in the same proportions (user review 2026-12-14: "zoom out a little", about
+ * 85 % of the prototype's sizes). One factor, --exam-scale, sizes everything on the exam page: Tailwind's spacing
+ * step (every h-, p-, gap-, size- utility), the type and radius tokens, and (through the PostCSS plugin
+ * src/styles/postcss-exam-scale.cjs) the arbitrary px and rem sizes of the exam's components. No CSS zoom: the pages
+ * measure their bars with getBoundingClientRect and fill the window with 100dvh, and those stay real pixels.
+ * It sits on <html> while the exam root is on the page, so the drop-downs and dialogs the exam opens in a portal
+ * scale with it; the panel and the pre-exam pages never carry `.exam-theme` and keep their sizes.
+ * EXAM_SCALE in src/components/candidate/exam/exam-look.ts must say the same number (a test checks it).
+ */
+@layer base {
+  html:has(.exam-theme) {
+    --exam-scale: 0.85;
+    --spacing: calc(0.25rem * var(--exam-scale));
+    --radius: calc(1.125rem * var(--exam-scale));
+    --card-radius: calc(30px * var(--exam-scale));
+    --text-display: calc(42px * var(--exam-scale));
+    --text-headline-lg: calc(34px * var(--exam-scale));
+    --text-headline: calc(30px * var(--exam-scale));
+    --text-title-lg: calc(24px * var(--exam-scale));
+    --text-title: calc(21px * var(--exam-scale));
+    --text-body-lg: calc(18px * var(--exam-scale));
+    --text-body: calc(15px * var(--exam-scale));
+    --text-label: calc(15px * var(--exam-scale));
+    --text-label-sm: calc(13px * var(--exam-scale));
+    --text-caption: calc(13px * var(--exam-scale));
+    --text-overline: calc(13px * var(--exam-scale));
+    --text-button: calc(17px * var(--exam-scale));
+    --text-button-lg: calc(20px * var(--exam-scale));
+    --text-numeral: calc(18px * var(--exam-scale));
+    --text-passage: calc(17px * var(--exam-scale));
+    --radius-sm: calc(9px * var(--exam-scale));
+    --radius-md: calc(13px * var(--exam-scale));
+    --radius-lg: calc(18px * var(--exam-scale));
+    --radius-xl: calc(30px * var(--exam-scale));
+    --radius-2xl: calc(36px * var(--exam-scale));
+    --text-xs: calc(0.75rem * var(--exam-scale));
+    --text-sm: calc(0.875rem * var(--exam-scale));
+    --text-base: calc(1rem * var(--exam-scale));
+    --text-lg: calc(1.125rem * var(--exam-scale));
+    --text-xl: calc(1.25rem * var(--exam-scale));
+    --text-2xl: calc(1.5rem * var(--exam-scale));
+    --text-3xl: calc(1.875rem * var(--exam-scale));
+    --text-4xl: calc(2.25rem * var(--exam-scale));
+  }
+}
+
 /* The candidate exam surface (2026-12-14 redesign). Headings take Outfit, text Source Sans 3; Arabic keeps its stack. */
 @layer base {
   .exam-theme {
     font-family: var(--font-exam-body);
+    font-size: calc(1rem * var(--exam-scale, 1));
     background-color: var(--color-ex-bg);
     color: var(--color-ex-ink);
     /*
