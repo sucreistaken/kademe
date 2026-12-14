@@ -105,7 +105,13 @@ export function ExamBottomBar({
   reason,
   notice,
   status,
+  spacer = true,
 }: {
+  /**
+   * false on a page that fills the window itself (a Teil reading or listening page, the writing page): its height
+   * already ends at the bar, so the in-flow spacer would only push the document 24px past the window.
+   */
+  spacer?: boolean;
   back?: { label: string; onClick?: () => void; disabled?: boolean } | null;
   lead?: ReactNode;
   middle?: ReactNode;
@@ -154,7 +160,7 @@ export function ExamBottomBar({
   const line = waiting?.reason ?? reason ?? null;
   return (
     <>
-      <div aria-hidden="true" style={{ height: notice ? ABOVE_FOOTER : `var(${FOOTER_SPACE_VAR}, 112px)` }} />
+      {spacer ? <div aria-hidden="true" data-exam-footer-spacer="" style={{ height: notice ? ABOVE_FOOTER : `var(${FOOTER_SPACE_VAR}, 112px)` }} /> : null}
       <div ref={bar} data-step-footer data-exam-bottom-bar="" className="fixed inset-x-0 bottom-0 z-30">
         {notice ? (
           <div ref={setNoticeNode} data-step-footer-notice className="pointer-events-none absolute inset-x-0 bottom-full">

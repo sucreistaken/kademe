@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
 import { Instruction } from "./item-parts";
 import { ReadingPane } from "./ReadingPane";
-import { WIDE } from "./split-layout";
+import { WIDE, fillHeight } from "./split-layout";
 import {
   numbersText,
   pageIndexOf,
@@ -157,7 +157,7 @@ export function ReadingPartPage({
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>(`[${TOP_BAR_ATTR}]`);
     if (!bar) return;
-    const read = () => setTopBar(Math.round(bar.getBoundingClientRect().height));
+    const read = () => setTopBar(bar.getBoundingClientRect().height);
     read();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
     ro?.observe(bar);
@@ -288,7 +288,7 @@ export function ReadingPartPage({
   const moreCount = pages.slice(pageAt + 1).reduce((n, p) => n + p.length, 0);
   const hint = !nextPage ? null : multi && nextLetter && nextLetter !== letter ? t("nextTextHint", { letter: nextLetter }) : t("moreQuestionsHint", { count: moreCount });
 
-  const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
+  const height = fillHeight(topBar);
   const gridStyle: CSSProperties = stacked ? { gridTemplateRows: `minmax(0,1fr) ${band ? `${band}px` : "50%"}` } : {};
 
   return (

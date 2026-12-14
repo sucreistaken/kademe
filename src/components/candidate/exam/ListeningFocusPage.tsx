@@ -1,5 +1,6 @@
 "use client";
 
+import { fillHeight } from "./split-layout";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
@@ -512,7 +513,7 @@ export function ListeningFocusPage({
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>(`[${TOP_BAR_ATTR}]`);
     if (!bar) return;
-    const read = () => setTopBar(Math.round(bar.getBoundingClientRect().height));
+    const read = () => setTopBar(bar.getBoundingClientRect().height);
     read();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
     ro?.observe(bar);
@@ -578,7 +579,7 @@ export function ListeningFocusPage({
 
   const scale = textSize / TEXT_SIZES[0];
   const instruction = shownBlock ? lineInstruction(shownBlock) : null;
-  const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
+  const height = fillHeight(topBar);
 
   // The clip the player card speaks of: the one heard (or stopped in), in the reading time the text on screen.
   const cardClip = atClip ?? (shown !== null && clipOfBlock(shown) >= 0 ? clipOfBlock(shown) : 0);

@@ -646,6 +646,8 @@ export function ExamRunner({
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
   // A writing task on its own page (WritingTask, user 2026-12-11); one with a recording as its source keeps the old page.
   const writingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "WRITING" && item.stimulus?.kind !== "LISTENING";
+  // The pages that fill the window between the bars themselves (fillHeight): the bottom bar draws no spacer under them.
+  const fillsWindow = readingPaged || listeningFocus || writingPage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -918,6 +920,7 @@ export function ExamRunner({
   if (state.step === "ITEM" && nav?.review) {
     footer = (
       <ExamBottomBar
+        spacer={!fillsWindow}
         back={{ label: n("backToQuestions"), onClick: () => (busyRef.current ? undefined : goTo(sequences[sequences.length - 1])) }}
         middle={middleOf(false)}
         primary={{ kind: "button", id: "finish-section", label: n("finishSection"), busy, busyLabel: t("saving"), onClick: () => setConfirm("finish") }}
@@ -948,6 +951,7 @@ export function ExamRunner({
           });
     footer = (
       <ExamBottomBar
+        spacer={!fillsWindow}
         back={{
           label: n("back"),
           disabled: prev === null && pageBefore === null,
@@ -988,6 +992,7 @@ export function ExamRunner({
         : null;
     footer = (
       <ExamBottomBar
+        spacer={!fillsWindow}
         // A Teil reading page in a one-way section walks its question pages before it saves the part.
         back={pageBefore !== null ? { label: n("back"), onClick: () => openPage(pageBefore) } : null}
         middle={
@@ -1266,7 +1271,7 @@ export function ExamRunner({
               <div
                 className={cn(
                   "mx-auto px-7",
-                  taskSplit ? "pb-24 pt-4" : readingAbove ? "pb-24 pt-8" : "pb-10 pt-8",
+                  taskSplit ? "pb-4 pt-4" : readingAbove ? "pb-16 pt-6" : "pb-4 pt-5",
                   clozeHere ? WIDE : taskSplit || readingAbove ? SPLIT_PAGE : "max-w-[760px]",
                 )}
               >

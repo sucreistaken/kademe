@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STICK_GAP, stickRoom, stickTop, stickySide } from "./split-layout";
+import { fillHeight, STICK_GAP, stickRoom, stickTop, stickySide } from "./split-layout";
 
 describe("which column of a split row sticks (one page scroll, the short column stays in view)", () => {
   const room = 560;
@@ -50,5 +50,15 @@ describe("the room a stuck column has", () => {
   it("puts a stuck column's top just under the top bar, whatever the bar holds (a proctor notice makes it taller)", () => {
     expect(stickTop(57)).toBe(57 + STICK_GAP);
     expect(stickTop(96.6)).toBe(113);
+  });
+});
+
+describe("the height of a page that fills the window between the bars", () => {
+  it("is the window less the top bar and the bottom bar (the 24px gap of --step-footer-space given back)", () => {
+    expect(fillHeight(121)).toBe("calc(100dvh - 121px - var(--step-footer-space, 112px) + 24px)");
+  });
+
+  it("rounds the top bar up, so a fraction of a pixel never makes the document scroll", () => {
+    expect(fillHeight(121.2)).toBe("calc(100dvh - 122px - var(--step-footer-space, 112px) + 24px)");
   });
 });

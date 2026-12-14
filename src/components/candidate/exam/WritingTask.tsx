@@ -16,7 +16,7 @@ import { imagesAboveText, PassageBody } from "./PassageBody";
 import { EX_DONE, EX_EMPTY } from "./media-look";
 import { partInstructionShown } from "./part-instruction";
 import { READING_WIDE_MIN } from "./question-pages";
-import { WIDE } from "./split-layout";
+import { WIDE, fillHeight } from "./split-layout";
 import { StimulusImages } from "./StimulusImages";
 import { CRITERIA } from "./TaskExpectations";
 import { TaskPiece, TaskPromptCard, type UiText } from "./TaskPromptCard";
@@ -459,7 +459,7 @@ function WritingPanes({
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>(`[${TOP_BAR_ATTR}]`);
     if (!bar) return;
-    const read = () => setTopBar(Math.round(bar.getBoundingClientRect().height));
+    const read = () => setTopBar(bar.getBoundingClientRect().height);
     read();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
     ro?.observe(bar);
@@ -482,7 +482,7 @@ function WritingPanes({
     };
   }, []);
 
-  const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
+  const height = fillHeight(topBar);
   return (
     <div data-role="writing-page" className="flex min-h-[360px] bg-ex-bg font-exam-body text-ex-ink flex-col" style={{ height }}>
       {/* The part and the question: stay put over both panes. */}

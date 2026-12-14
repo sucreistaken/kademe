@@ -61,3 +61,13 @@ export function stickySide(heights: { start: number; end: number }, room: number
   if (start === end) return null;
   return start ? "start" : "end";
 }
+
+/**
+ * The height of a page that fills the window between the bars (a Teil reading or listening page, the writing page):
+ * the window less the top bar (rounded up, so a fraction of a pixel never makes the document scroll) and less the
+ * bottom bar. `--step-footer-space` is the bar's height plus a 24px gap (footerSpace), so the gap is given back. The
+ * bottom bar draws no spacer under such a page (ExamBottomBar `spacer`), so the document is exactly the window.
+ */
+export function fillHeight(topBar: number): string {
+  return `calc(100dvh - ${Math.ceil(topBar)}px - var(--step-footer-space, 112px) + 24px)`;
+}
