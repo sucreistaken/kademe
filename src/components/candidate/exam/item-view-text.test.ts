@@ -311,7 +311,7 @@ describe("word-bank item", () => {
     expect(render(said)).not.toContain("bankOnce");
   });
 
-  it("gives the box words their letters when the instruction names the box by letters (Kasten a-o)", () => {
+  it("shows the box words without letters even when the instruction names the box by letters (Kasten a-o)", () => {
     const lettered = toCandidateItem(
       snapshot(
         WORD_BANK_SKILL_TAG,
@@ -325,8 +325,8 @@ describe("word-bank item", () => {
       { maxPlays: 0 },
     );
     const html = render(lettered);
-    expect(panelOf(html)).toMatch(/>a<span aria-hidden="true">\)<\/span>/);
-    expect(panelOf(html)).toMatch(/>c<span aria-hidden="true">\)<\/span>/);
+    // The student clicks the word itself; a letter would only add noise (user ruling 2026-12-14).
+    expect(panelOf(html)).not.toContain('<span aria-hidden="true">)</span>');
     expect(panelOf(render(wordBank()))).not.toContain('<span aria-hidden="true">)</span>');
   });
 

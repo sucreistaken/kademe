@@ -6,7 +6,7 @@ import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { bankHasLetters, bankLetter, bankPick, poolPlacement, saysOnceRule } from "./bank-model";
+import { bankLetter, bankPick, poolPlacement, saysOnceRule } from "./bank-model";
 import { activeGap, clickedFor, clozeParts, gapOrder, gapPosition, scrollToShow, type ClickedGap } from "./cloze-model";
 import { OPTION_DONE, OPTION_IDLE, PAPER, gapPill } from "./exam-look";
 import { Instruction } from "./item-parts";
@@ -77,7 +77,9 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
   const placement = poolPlacement(pool, order, answer.gaps);
   const holderOf = (idx: number) => order.find((id) => placement.at.get(id) === idx) ?? null;
   const texts = [item.prompt, item.part?.instruction];
-  const letters = bankHasLetters(texts);
+  // The box's letters (a, b, c...) stay off: the student clicks the word itself and never writes a letter
+  // (user ruling 2026-12-14), even when the German instruction names the box "(a-o)".
+  const letters = false;
   const showOnce = !saysOnceRule(texts);
   const place = gapPosition(order, current);
   const currentWord = current ? (answer.gaps?.[current] ?? "") : "";
