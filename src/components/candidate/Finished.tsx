@@ -117,7 +117,7 @@ export function Finished({
   const analysed = released && !!(result.analysis || result.course || result.teil);
   const survey = !terminated && !feedbackAnswered;
   return (
-    <CandidateColumn width={1120}>
+    <CandidateColumn width="full" padding="px-4 sm:px-6 min-[1600px]:px-8 pt-[52px] pb-[60px]">
       {/* Left: the thank-you on the cream ground. Right: what happens now (white card), with the survey under it. */}
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-start">
       <div className="min-w-0 lg:pt-4">

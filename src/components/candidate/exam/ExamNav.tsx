@@ -265,7 +265,7 @@ export function ReviewScreen({
     };
   };
   return (
-    <div className="mx-auto max-w-[1000px] px-4 pb-10 pt-8 sm:px-7">
+    <div className="w-full px-4 sm:px-6 min-[1600px]:px-8 pb-10 pt-8">
       <div className="rounded-[20px] bg-white px-6 py-6 shadow-[0_1px_3px_#1d23291f] sm:px-8">
         <h1 ref={headingRef} tabIndex={-1} className="font-exam-head text-[1.6em] font-semibold text-ex-ink outline-none">
           {n("reviewTitle")}

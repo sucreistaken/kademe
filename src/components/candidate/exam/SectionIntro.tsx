@@ -76,7 +76,7 @@ export function SectionIntro({
   const [watching, setWatching] = useState(false);
   useTutorialSuppression(watching);
   return (
-    <div className="mx-auto grid w-full max-w-[1180px] gap-x-10 gap-y-6 px-7 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] [@media(max-height:760px)]:gap-y-3 [@media(max-height:760px)]:py-4">
+    <div className="grid w-full gap-x-10 gap-y-6 px-4 sm:px-6 min-[1600px]:px-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] [@media(max-height:760px)]:gap-y-3 [@media(max-height:760px)]:py-4">
       <div className="min-w-0 lg:pt-4 [@media(max-height:760px)]:lg:pt-0">
         {sections.some((x) => x.position === cur.position - 1 && x.skipped) ? (
           <p role="status" className="mb-4 rounded-[12px] border border-ex-empty-line bg-ex-empty px-4 py-3 text-[15px] leading-[1.5] text-ex-ink">

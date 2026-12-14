@@ -88,13 +88,13 @@ export function CandidateColumn({
   padding = "px-7 pt-[52px] pb-[60px]",
   children,
 }: {
-  width: number;
+  width: number | "full";
   padding?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className={`flex justify-center ${padding}`}>
-      <div className="w-full" style={{ maxWidth: width }}>
+      <div className="w-full" style={width === "full" ? undefined : { maxWidth: width }}>
         {children}
       </div>
     </div>

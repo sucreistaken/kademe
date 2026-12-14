@@ -67,7 +67,7 @@ export function SittingBreak({
   const sending = upload === "sending";
 
   return (
-    <CandidateColumn width={1080}>
+    <CandidateColumn width="full" padding="px-4 sm:px-6 min-[1600px]:px-8 pt-[52px] pb-[60px]">
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-center">
         <div className="flex min-w-0 flex-col">
           <Mascot pose="celebrate" size="small" className="mb-4" />

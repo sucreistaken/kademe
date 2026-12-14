@@ -167,7 +167,7 @@ export function ExamBottomBar({
             <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-2 px-4 pb-3 sm:px-7 [&>*]:pointer-events-auto">{notice}</div>
           </div>
         ) : null}
-        <div className="flex h-16 items-center gap-3 border-t border-[#e4e0d6] bg-white px-4 text-[16px] text-ex-ink sm:gap-4 sm:px-7">
+        <div className="flex h-16 items-center gap-3 border-t border-[#e4e0d6] bg-white px-4 text-[16px] text-ex-ink sm:gap-4 sm:px-6 min-[1600px]:px-8">
           {back ? (
             <button type="button" disabled={back.disabled} onClick={back.onClick} className={cn(PILL, SEC, "px-4")}>
               <ChevronLeft className="size-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden />
