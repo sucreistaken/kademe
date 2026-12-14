@@ -844,6 +844,41 @@ describe("pages outside a Teil part (pool level check and placement, course test
     expect(html).toContain("data-tfng-list");
   });
 
+  it("a C-test fills the window: its text in one white card scrolling in its pane, the parts' box at the pane's foot", () => {
+    const ctest: CandidateItem = {
+      sequence: 1,
+      section: "GRAMMAR",
+      type: "GAP_FILL",
+      prompt: "Ergänzen Sie die Wörter.\n\nIch bin 24 Jahre alt und arb{{g1}} in Köln. Das ist sch{{g2}}.",
+      content: { kind: "GAP", attached: true, pool: ["eite", "ön", "eiten", "ö"], gaps: [{ id: "g1", choices: null }, { id: "g2", choices: null }] },
+      stimulus: null,
+      answer: null,
+    };
+    const html = render(state("GRAMMAR", [ctest], 1, null, null));
+    expect(count(html, 'data-role="cloze-page"')).toBe(1);
+    expect(count(html, 'data-role="gap-scroll"')).toBe(1);
+    const pane = html.split('data-role="gap-scroll"')[1];
+    expect(pane).toMatch(/^[^>]*><div class="rounded-\[14px\] border border-ex-line bg-white/);
+    // The box sticks to the pane's own foot, not above the window's bottom bar.
+    expect(pane).toMatch(/style="bottom:0(px)?"[^>]*data-role="gap-pool"/);
+  });
+
+  it("a sentence with a word-choice gap shows the words as buttons on its own page, never a drop-down", () => {
+    const sentence: CandidateItem = {
+      sequence: 1,
+      section: "GRAMMAR",
+      type: "GAP_FILL",
+      prompt: "Jede Änderung dieses Vertrags bedarf {{g1}} Schriftform.",
+      content: { kind: "GAP", gaps: [{ id: "g1", choices: ["die", "der", "zur", "in"] }] },
+      stimulus: null,
+      answer: null,
+    };
+    const html = render(state("GRAMMAR", [sentence], 1, null, null));
+    expect(html).not.toContain("<select");
+    expect(html).toContain("Choose the right word for the gap.");
+    expect(html.split('data-role="gap-choices"')[1].match(/role="radio"/g)).toHaveLength(4);
+  });
+
   it("a recording with its questions fills the window: the player column beside the questions as white cards", () => {
     const items = [
       item(1, "LISTENING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),

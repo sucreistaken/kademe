@@ -669,9 +669,13 @@ export function ExamRunner({
   // A reading question outside a Teil part (pool level check and placement, course tests; user 2026-12-14: "every screen
   // must be this understandable"): the Teil reading page's frame, its text and its question each in a pane of its own.
   const readingPage = state.step === "ITEM" && !nav?.review && !group && readingAbove && !clozeHere && !bankHere;
+  // A gap text of its own (a C-test, an open cloze, a sentence with gaps) fills the window too: the text in one white
+  // card that scrolls inside its pane, a C-test's box of word parts sticking to the pane's foot.
+  const gapPage =
+    state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "GAP" && !clozeHere && !bankHere && item.content.layout !== "FORM" && !item.stimulus;
   // A recording's page outside a Teil part fills the window the same way: its player column and its questions in panes.
   const listeningGroupPage = state.step === "ITEM" && !nav?.review && !!group && !!item && listeningPage && !listeningFocus;
-  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage || speakingPage || readingPage || listeningGroupPage;
+  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage || speakingPage || readingPage || listeningGroupPage || gapPage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -1470,6 +1474,26 @@ export function ExamRunner({
                       ) : undefined
                     }
                   />
+                </ClozePage>
+              );
+            }
+            if (gapPage) {
+              return (
+                <ClozePage
+                  key={item.sequence}
+                  answerId={`item-${item.sequence}-answer`}
+                  header={
+                    <>
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-3" /> : null}
+                      {heading}
+                    </>
+                  }
+                >
+                  <div className="reading-scroll min-h-0 flex-1 overflow-y-auto p-[3px]" data-role="gap-scroll">
+                    <div className={cn(ANSWER_CARD, "mx-auto w-full max-w-[1100px] px-6 pb-4 pt-4")}>
+                      <ItemView item={item} answer={answer} onChange={change} disabled={inputsOff} inPane />
+                    </div>
+                  </div>
                 </ClozePage>
               );
             }

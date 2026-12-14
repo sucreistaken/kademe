@@ -60,6 +60,11 @@ export type ItemProps = {
    * page so its note tools work; the bank lays it out beside its letter and its box (WordBankItem).
    */
   textPane?: ReactNode;
+  /**
+   * The item stands in a pane that scrolls inside a page filling the window (ExamRunner `gapPage`): a C-test's box of
+   * word parts then sticks to the pane's foot, not above the window's bottom bar.
+   */
+  inPane?: boolean;
 };
 
 export function hasAnyAnswer(item: CandidateItem, a: ItemAnswer): boolean {
@@ -418,7 +423,7 @@ function StatementOverview({ item, answer }: { item: CandidateItem; answer: Item
 
 export { poolPlacement } from "./bank-model";
 
-function GapItem({ item, answer, onChange, disabled }: ItemProps) {
+function GapItem({ item, answer, onChange, disabled, inPane = false }: ItemProps) {
   const t = useT("exam");
   const ti = useT("examItems");
   const lastFocused = useRef<{ id: string; el: HTMLInputElement } | null>(null);
@@ -693,7 +698,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
         // Stays just above the fixed bottom bar (and above a notice over it), so the parts are in reach while the text scrolls.
         // Capped at about a third of the window (scrolls inside), so the text keeps most of the screen.
         <div
-          style={{ bottom: ABOVE_FOOTER }}
+          style={{ bottom: inPane ? 0 : ABOVE_FOOTER }}
           className="sticky z-10 mt-4 max-h-[32dvh] overflow-y-auto overscroll-contain rounded-[14px] border border-ex-line bg-white px-3 pb-2.5 pt-2 shadow-[0_1px_3px_#1d23291f]"
           data-role="gap-pool"
         >
