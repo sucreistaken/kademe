@@ -176,20 +176,26 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(count(html, 'id="flag-item"')).toBe(1);
   });
 
-  it("draws a choice question as a white card whose small pill says 'Leer' (Empty; colour rule, user 2026-12-14)", () => {
+  it("draws an open choice question as a light yellow card whose small pill says 'Leer' (Empty; user 2026-12-15)", () => {
     const card = html.match(/<div data-page-question="3"[^>]*>/)?.[0] ?? "";
-    expect(card).toContain("bg-white");
-    expect(card).not.toMatch(/bg-ex-(?:empty|done)/);
+    expect(card).toContain("bg-ex-empty");
+    expect(card).not.toContain("bg-white");
     const head = html.split('id="item-3"')[1]?.split("</h2>")[1]?.split("</div>")[0] ?? "";
     expect(head).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="question-state">Leer<\/span>/);
   });
 
-  it("says the part and the shown set's instruction once, in the line over the panes", () => {
+  it("says the part and the shown set's instruction once per width: in the card row on wide screens, over the panes on narrow ones", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     const line = html.split('data-role="part-header"')[1].split("</div></div>")[0];
     expect(line).toContain(mcInstr);
-    // The true/false set's instruction belongs to texts A and B: not on screen with text C, and never twice.
-    expect(count(html, mcInstr)).toBe(1);
+    // User 2026-12-15: beside the cards (wide), so the page's own line is hidden there.
+    expect(html).toMatch(/<div class="lg:hidden"><div class="[^"]*" data-role="part-header">/);
+    const lead = html.split('data-role="card-row-lead"')[1]?.split("</nav>")[0] ?? "";
+    expect(lead).toMatch(/>Lesen \d<\/span>/);
+    expect(count(lead, mcInstr)).toBe(1);
+    expect(html).toMatch(/class="min-w-0 flex-1 max-lg:hidden" data-role="card-row-lead"/);
+    // The true/false set's instruction belongs to texts A and B: not on screen with text C.
+    expect(count(html, mcInstr)).toBe(2);
     expect(count(html, tfInstr)).toBe(0);
   });
 
@@ -352,7 +358,9 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     const line = h.split('data-role="part-header"')[1].split("</div></div>")[0];
     // The part's chip, then the wording, in the one line.
     expect(line).toMatch(/>Lesen 1<\/span><div[^>]*data-role="set-instruction">[^<]*Jede Überschrift passt nur einmal\./);
-    expect(count(h, "Jede Überschrift passt nur einmal.")).toBe(1);
+    // Once in the card row (wide screens) and once in the page's line (narrow screens, hidden on wide ones).
+    expect(count(h, "Jede Überschrift passt nur einmal.")).toBe(2);
+    expect(count(h.split('data-role="question-pane"')[1], "Jede Überschrift passt nur einmal.")).toBe(0);
     expect(h.split('data-role="question-pane"')[1]).toContain("Was passt zu Text 1?");
   });
 

@@ -6,7 +6,7 @@ import type { PassageMatch } from "@/components/candidate/exam/PassageBody";
 import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
+import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize, slotTone } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
 import { instructionSaysPick, onePickNote, PickNoteAbove } from "./pick-note";
@@ -67,6 +67,8 @@ const TOP_BAR_ATTR = "data-exam-top-bar";
 const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 /** How long the "Now Text B" notice stays. */
 const TOAST_MS = 2600;
+/** How long a question jumped to from the card row keeps its ring. */
+const FLASH_MS = 1800;
 
 const wideQuery = `(min-width: ${READING_WIDE_MIN}px)`;
 function subscribeWide(onChange: () => void) {
@@ -95,9 +97,19 @@ export function ReadingPartPage({
   current,
   textSize,
   numberOf,
+  isDone,
   renderQuestion,
   notice = null,
+  focus = null,
+  lineInBar = false,
 }: {
+  /**
+   * A question the student jumped to from the card row (`at`: when, so a second click on the same card jumps again): the
+   * question list scrolls to it smoothly and rings it for a moment (user 2026-12-15).
+   */
+  focus?: { sequence: number; at: number } | null;
+  /** The part's name and instruction stand in the card row on wide screens (`PartLine`), so the page shows them only on narrow ones. */
+  lineInBar?: boolean;
   /** A short notice over the questions ("You have not seen questions 5-7 yet"); the screen clears it. */
   notice?: string | null;
   token: string;
@@ -119,7 +131,7 @@ export function ReadingPartPage({
   textSize: TextSize;
   /** The number a question is shown with. */
   numberOf: (sequence: number) => number;
-  /** Whether a question is fully answered (kept for the caller; the question's own pill says it now, ExamRunner). */
+  /** Whether a question is fully answered: its card is yellow until then, blue after (user 2026-12-15). */
   isDone: (sequence: number) => boolean;
   /**
    * One question; `prev` is the question before it on the same page (its prompt is not repeated). `inText`: its
@@ -244,6 +256,29 @@ export function ReadingPartPage({
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [pageKey]);
 
+  // A jump from the card row: the list glides to the question (its top a little under the list's top) and rings it.
+  const [flash, setFlash] = useState<number | null>(null);
+  const focusAt = focus?.at ?? 0;
+  useEffect(() => {
+    if (!focus) return;
+    const list = listRef.current;
+    const box = list?.querySelector<HTMLElement>(`[data-page-question="${focus.sequence}"]`);
+    if (!list || !box) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = window.requestAnimationFrame(() => {
+      const top = box.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 6;
+      list.scrollTo({ top: Math.max(0, top), behavior: still ? "auto" : "smooth" });
+      setFlash(focus.sequence);
+    });
+    const off = window.setTimeout(() => setFlash(null), FLASH_MS);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(off);
+    };
+    // A new jump (its time) runs this, not a new focus object of the same jump.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusAt]);
+
   // A new text starts at its top; moving on from one text to another says so.
   const shownKey = shownBlock?.key ?? "";
   const lastShown = useRef<string | null>(null);
@@ -309,7 +344,9 @@ export function ReadingPartPage({
   return (
     <div data-role="reading-part" className="flex min-h-[360px] flex-col" style={{ height }}>
       {/* The part's instruction line: stays put over both panes, one line; "Show all" opens the full wording over the page. */}
-      <InstructionStrip key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} />
+      <div className={cn(lineInBar && "lg:hidden")}>
+        <InstructionStrip key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} />
+      </div>
 
 
       {adsMatch && shownBlock?.stimulus ? (
@@ -407,8 +444,8 @@ export function ReadingPartPage({
                   const at = page.indexOf(g.sequence);
                   const prev = at > 0 ? (order.find((x) => x.sequence === page[at - 1]) ?? null) : null;
                   // A question with rows of its own (true/false statements, matching rows) is drawn as its rows; any other
-                  // question is one white card (colour rule, user 2026-12-14): its options and its "Empty" / "Answered" pill
-                  // over it carry the state, never the card.
+                  // question is one card, light yellow while open and blue once answered, as the listening rows (user
+                  // 2026-12-15, over the 2026-12-14 white card).
                   const rows = g.content.kind === "TFNG" || g.content.kind === "MATCHING";
                   return (
                     <div
@@ -418,7 +455,9 @@ export function ReadingPartPage({
                       inert={!on}
                       aria-hidden={on ? undefined : true}
                       className={cn(
-                        rows ? "px-0.5" : cn(ANSWER_CARD, "px-[18px] pb-4 pt-3"),
+                        rows ? "rounded-[14px] px-0.5" : cn(ANSWER_CARD, slotTone(isDone(g.sequence)), "px-[18px] pb-4 pt-3"),
+                        "transition-shadow duration-300",
+                        flash === g.sequence && "shadow-[0_0_0_3px_var(--color-ex-ink)]",
                         !on && "invisible absolute inset-x-0 top-0",
                         // The one question of a page (a heading list) stays at the pane's top (UX review 2026-12-14).
                         on && page.length === 1 && "sticky top-0",
@@ -466,6 +505,25 @@ export function ReadingPartPage({
  * 2026-12-15: the one-line cut with "Show all" / "Show less" was "kötü"). The question pages are measured under it, so
  * a longer instruction only gives them less room.
  */
+/** The part's name and its whole instruction in the card row (`lineInBar`), smaller than the page's own line. */
+export function PartLine({ label, instruction }: { label: string | null; instruction: string | null }) {
+  if (!label && !instruction) return null;
+  return (
+    <div className="flex items-start gap-2.5" data-role="card-row-part">
+      {label ? (
+        <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
+          {label}
+        </span>
+      ) : null}
+      {instruction ? (
+        <div lang="de" className="min-w-0 flex-1 whitespace-pre-line text-[14.5px] font-semibold leading-[21px] text-ex-soft" data-role="set-instruction">
+          {instruction}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function InstructionStrip({ label, instruction }: { label: string | null; instruction: string | null }) {
   if (!label && !instruction) return null;
   return (

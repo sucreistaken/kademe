@@ -48,7 +48,7 @@ import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
 import { BackToText } from "@/components/candidate/exam/BackToText";
 import { SplitRow } from "@/components/candidate/exam/SplitRow";
 import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
-import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
+import { PartLine, ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
 import { heldInOthers, listenRowKind, matchRowLabel } from "@/components/candidate/exam/listening-rows";
@@ -165,7 +165,7 @@ export function ExamRunner({
   /** The question pages of a Teil reading page, for the set of questions they were made for (ReadingPartPage measures them). */
   const [paging, setPaging] = useState<{ key: string; pages: number[][] } | null>(null);
   /** The question whose page a Teil reading page shows, for the screen it was chosen on (else the server's item). */
-  const [pageAnchor, setPageAnchor] = useState<{ view: string; sequence: number } | null>(null);
+  const [pageAnchor, setPageAnchor] = useState<{ view: string; sequence: number; at?: number } | null>(null);
   /** The questions of a Teil reading page that have been on screen (a part is never left with a page unseen). */
   const [seenPages, setSeenPages] = useState<{ key: string; sequences: number[] } | null>(null);
   /** "You have not seen questions 5-7 yet", over the questions of the screen it was said on. */
@@ -711,9 +711,10 @@ export function ExamRunner({
   // What has been on screen: the pages opened before, and the one shown now.
   const seen = new Set([...(seenPages?.key === readingKey ? seenPages.sequences : []), ...(readingPages[pageAt] ?? [])]);
   const unseen = readingPaged ? unseenPages(readingPages, seen) : [];
-  const openPage = (sequence: number) => {
+  /** `focus`: a jump from the card row, so the page scrolls to the question and rings it (ReadingPartPage `focus`). */
+  const openPage = (sequence: number, focus = false) => {
     setSeenPages({ key: readingKey, sequences: [...seen, ...(readingPages[pageIndexOf(readingPages, sequence)] ?? [])] });
-    setPageAnchor({ view, sequence });
+    setPageAnchor({ view, sequence, ...(focus ? { at: Date.now() } : {}) });
   };
   /**
    * Leaves the part (`go`) unless a question page of it was never opened (user rule 2026-12-11): then the first such
@@ -1054,7 +1055,7 @@ export function ExamRunner({
   };
   /** A question of the section, from the item cards, the chips or the number strip: a page of this screen opens in place. */
   const jumpTo = (s: number) => {
-    if (readingPaged && members.includes(s)) openPage(s);
+    if (readingPaged && members.includes(s)) openPage(s, true);
     else if (listeningFocus && members.includes(s)) listenHandle.current?.open(s);
     else if (nav) goToGuarded(s);
     else document.getElementById(`item-${s}`)?.scrollIntoView({ block: "start" });
@@ -1110,15 +1111,19 @@ export function ExamRunner({
   const listenMatch =
     listeningFocus && cards.length === 0 && group?.length === 1 && rowsMatch(group[0]) && matchRowLabel(group[0], 1, 0) !== null ? group[0] : null;
   const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && (readingMatch(group[0]) || rowsMatch(group[0])) ? group[0] : listenMatch;
+  // A Teil reading page says its part and instruction at the start of the card row (user 2026-12-15), not over the panes.
+  const readingLeadBlock = readingPaged ? blockOfItem.get(readingPages[pageAt]?.[0] ?? pageCurrent) : undefined;
+  const readingLead = readingLeadBlock ? <PartLine label={group?.[0]?.part?.label ?? null} instruction={readingLineOf(readingLeadBlock)} /> : null;
   const itemRow =
     cards.length > 0 ? (
-      <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} />
+      <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} lead={readingLead} />
     ) : matchItem ? (
       <MatchCardRow
         item={matchItem}
         answer={answers[matchItem.sequence]}
         disabled={busy}
         mark={singleMark}
+        lead={readingLead}
         {...(listenMatch
           ? {
               playing: playingHere.includes(listenMatch.sequence),
@@ -1433,6 +1438,8 @@ export function ExamRunner({
               pages={readingPages}
               onPages={(pages) => setPaging({ key: readingKey, pages })}
               current={pageCurrent}
+              focus={pageAnchor?.view === view && pageAnchor.at ? { sequence: pageAnchor.sequence, at: pageAnchor.at } : null}
+              lineInBar={!!itemRow}
               onOpen={openPage}
               textSize={textSize}
               notice={pageNotice?.view === view ? pageNotice.text : null}

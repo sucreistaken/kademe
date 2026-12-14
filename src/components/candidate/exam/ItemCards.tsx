@@ -130,7 +130,11 @@ type MarkProps = { flagged: boolean; busy: boolean; onToggle: () => void };
  * and the nav pushes it to the end, so when it overflows it starts at its first card and scrolls normally.
  * `currentKey` changes when another card becomes current: that card is brought into view (the row moves, never the page).
  */
-function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark?: MarkProps | null; children: ReactNode }) {
+/**
+ * `lead`: the part's name and instruction at the row's start on wide screens (user 2026-12-15: "Lesen 1'in yanındaki metin
+ * o textlerin yanına gelse, alan kazanırız"); the cards then take only the room they need.
+ */
+function CardRowFrame({ currentKey, mark, lead, children }: { currentKey: string; mark?: MarkProps | null; lead?: ReactNode; children: ReactNode }) {
   const s = useT("examShell");
   const row = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -143,8 +147,13 @@ function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark
     else if (b.right > a.right) list.scrollLeft += b.right - a.right + 8;
   }, [currentKey]);
   return (
-    <div className="flex h-16 items-center gap-3 px-4 sm:px-6 min-[1600px]:px-8" data-role="item-cards">
-      <nav aria-label={s("itemsLabel")} className="flex min-w-0 flex-1 justify-end">
+    <div className="flex min-h-16 items-center gap-3 px-4 py-1.5 sm:px-6 min-[1600px]:px-8" data-role="item-cards">
+      {lead ? (
+        <div className="min-w-0 flex-1 max-lg:hidden" data-role="card-row-lead">
+          {lead}
+        </div>
+      ) : null}
+      <nav aria-label={s("itemsLabel")} className={cn("flex min-w-0 justify-end", lead ? "max-lg:flex-1 lg:max-w-[64%]" : "flex-1")}>
         <ol ref={row} className="flex max-w-full gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {children}
         </ol>
@@ -164,11 +173,13 @@ export function ItemCardRow({
   disabled,
   onJump,
   mark,
+  lead,
 }: {
   cards: ItemCard[];
   disabled: boolean;
   onJump: (sequence: number) => void;
   mark?: MarkProps | null;
+  lead?: ReactNode;
 }) {
   const currentKey = cards
     .filter((c) => c.current)
@@ -176,7 +187,7 @@ export function ItemCardRow({
     .join(",");
   if (cards.length === 0) return null;
   return (
-    <CardRowFrame currentKey={currentKey} mark={mark}>
+    <CardRowFrame currentKey={currentKey} mark={mark} lead={lead}>
       {cards.map((c) => (
         <li key={c.sequence} className={ROW_SLOT}>
           <ItemCardButton card={c} disabled={disabled} onJump={onJump} className="w-full" compact />
@@ -207,11 +218,14 @@ export function MatchCardRow({
   playing = false,
   rowName,
   onPick,
+  lead,
 }: {
   item: CandidateItem;
   answer: ItemAnswer | undefined;
   disabled: boolean;
   mark?: MarkProps | null;
+  /** The part's name and instruction at the row's start (CardRowFrame). */
+  lead?: ReactNode;
   playing?: boolean;
   /** The card's name for row `index` (0-based), instead of "Question 1" ... */
   rowName?: (index: number) => string;
@@ -236,7 +250,7 @@ export function MatchCardRow({
   );
   const cards = matchRowCards({ rows, layout: model?.layout ?? "rows", targets, matches, current });
   return (
-    <CardRowFrame currentKey={current ?? ""} mark={mark}>
+    <CardRowFrame currentKey={current ?? ""} mark={mark} lead={lead}>
       {cards.map((c, i) => {
         const name = c.label ?? (model ? s("situationCard", { n: c.number }) : rowName ? rowName(i) : e("question", { n: c.number }));
         const status = c.preview ? c.preview : s("cardEmpty");
