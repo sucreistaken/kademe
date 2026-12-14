@@ -1217,7 +1217,7 @@
     "expectLengthAbout": "Length: about {n} words",
     "expectTimes": "{think} s to think, {answer} s to speak",
     "cardRowsTitle": "Which one fits {label}?",
-    "slotChange": "Change",
+    "cardPickPlaceholder": "Choose a heading",
     "adChosenFor": "Chosen for no. {n}"
   },
   "visual": {

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { withMatch } from "./match-targets";
 
 /**
  * Which matching row's list is open. A text-insertion item draws its gaps in
@@ -92,4 +93,19 @@ export function useMatchUi(): MatchUi {
   const shared = useContext(MatchUiContext);
   const [own, setOwn] = useState<string | null>(null);
   return shared ?? { openRow: own, setOpenRow: setOwn, closeRow: (row) => setOwn((s) => (s === row ? null : s)), inline: false };
+}
+
+/**
+ * A heading picked from the dropdown in a text's head: the answer after the pick (a heading another text holds stays there too, as in the list
+ * beside the text) and the text that becomes current, the next one without a heading. Emptying the
+ * text (null) moves nothing.
+ */
+export function pickForCard(
+  matches: Readonly<Record<string, string>>,
+  cardIds: readonly string[],
+  rowId: string,
+  targetId: string | null,
+): { matches: Record<string, string>; next: string | null } {
+  const after = withMatch({ ...matches }, rowId, targetId);
+  return { matches: after, next: targetId === null ? null : nextEmptyRow(cardIds, after, rowId) };
 }

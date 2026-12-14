@@ -272,7 +272,7 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(cards[0]).toMatch(/<span id="[^"]+-label" lang="de"[^>]*>Text 1<\/span>/);
     const trigger = (id: string) => html.match(new RegExp(`<button[^>]*data-match-trigger="${id}"[\\s\\S]*?</button>`))?.[0] ?? "";
     expect(trigger("l2")).toContain("Bibliothek länger geöffnet");
-    expect(trigger("l1")).toContain("Choose ...");
+    expect(trigger("l1")).toContain("Choose a heading");
     expect(trigger("l1")).not.toContain("Bibliothek");
   });
 

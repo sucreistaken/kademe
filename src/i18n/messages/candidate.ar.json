@@ -1217,7 +1217,7 @@
     "expectLengthAbout": "الطول: حوالي {n} كلمة",
     "expectTimes": "{think, plural, zero {{think} ثانية} one {ثانية واحدة} two {ثانيتين} few {{think} ثوانٍ} many {{think} ثانية} other {{think} ثانية}} للتفكير، {answer, plural, zero {{answer} ثانية} one {ثانية واحدة} two {ثانيتين} few {{answer} ثوانٍ} many {{answer} ثانية} other {{answer} ثانية}} للتحدث",
     "cardRowsTitle": "أيّها يناسب {label}؟",
-    "slotChange": "تغيير",
+    "cardPickPlaceholder": "اختر عنوانًا",
     "adChosenFor": "تم اختياره للرقم {n}"
   },
   "visual": {

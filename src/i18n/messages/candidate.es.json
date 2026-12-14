@@ -1217,7 +1217,7 @@
     "expectLengthAbout": "Extensión: unas {n} palabras",
     "expectTimes": "{think} s para pensar, {answer} s para hablar",
     "cardRowsTitle": "¿Cuál encaja con {label}?",
-    "slotChange": "Cambiar",
+    "cardPickPlaceholder": "Elija un título",
     "adChosenFor": "Elegido para el n.º {n}"
   },
   "visual": {
