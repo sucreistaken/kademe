@@ -619,22 +619,22 @@ describe("a Teil listening part with several recordings", () => {
     expect(h).not.toContain('id="item-2"');
   });
 
-  it("lists every text with what is still open once the recording has ended", () => {
+  it("lists every text with all its questions once the recording has ended", () => {
     const its = withPlays([0, 0, 0]).map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));
     expect(h).toContain("The recording has ended");
+    expect(h).toContain("Check your answers. Then press Next.");
     // The a/b/c question of Text 2 is a choice row with its options open.
     expect(h).toContain('data-listen-row="choice"');
-    expect(h).toContain("Check your answers. Then press Next.");
-    expect(count(h, "data-end-row=")).toBe(2);
-    // Text 1 is answered, Text 2 has two open questions and is the one opened.
-    expect(h).toMatch(/data-end-row="0"(?![^>]*data-open)/);
-    expect(h).toMatch(/data-end-row="1"[^>]*data-open=""/);
-    expect(h).toContain("2 open");
+    // No tab strip of texts: every text is on screen under its own name, with every question.
+    expect(count(h, "data-end-row=")).toBe(0);
+    expect(count(h, 'data-role="end-block-name"')).toBe(2);
+    expect(h).toContain('data-end-block="0"');
+    expect(h).toContain('data-end-block="1"');
+    expect(h).toContain('id="item-1"');
     expect(h).toContain('id="item-2"');
     expect(h).toContain('id="item-3"');
-    expect(h).not.toContain('id="item-1"');
-    // Next is softly ringed only from the browser on (the page reports the end after it mounts).
+    expect(count(h, 'data-role="focus-heading"')).toBe(0);
   });
 
   it("starts from the only text of a one-recording part", () => {

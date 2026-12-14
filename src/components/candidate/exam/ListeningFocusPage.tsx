@@ -9,7 +9,7 @@ import { apiSend } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import type { CandidateItem, CandidatePart, CandidateStimulus } from "@/lib/exam/safe";
 import { Instruction } from "./item-parts";
-import { EX_DONE, EX_EMPTY, EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
+import { EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
 import { ScratchPad } from "./notes/ScratchPad";
 import { sessionStore } from "./pending-answer";
 import { TEXT_SIZES, type TextSize } from "./question-pages";
@@ -486,7 +486,12 @@ export function ListeningFocusPage({
     if (bi < 0 || bi >= blocks.length) return;
     const p = phaseRef.current;
     if (p.k === "reading" || p.k === "countdown") return setReadView(bi);
-    if (p.k === "ended") return setEndView(bi);
+    if (p.k === "ended") {
+      setEndView(bi);
+      // After the recording every text is on screen: bring the one asked for into view.
+      cardRef.current?.querySelector<HTMLElement>(`[data-end-block="${bi}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     const c = clipOfBlock(bi);
     const state = c >= 0 ? states[c] : "none";
     if (!canOpenClip(state, true)) {
@@ -713,44 +718,6 @@ export function ListeningFocusPage({
       ) : null;
   }
 
-  // After the recording: every text with what is still open; a row opens its questions.
-  const endList = ended ? (
-    <div className="grid flex-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2" data-role="end-list">
-      {blocks.map((b, bi) => {
-        const done = blockDone(bi);
-        const open = b.items.length - done;
-        const here = bi === shown;
-        return (
-          <button
-            key={b.items[0].sequence}
-            type="button"
-            aria-current={here ? "true" : undefined}
-            onClick={() => setEndView(bi)}
-            data-end-row={bi}
-            data-open={open > 0 ? "" : undefined}
-            className={cn(
-              "flex min-h-11 items-center justify-between gap-2 rounded-[14px] px-3.5 py-1.5 text-start text-[15px] font-semibold text-ex-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal",
-              open > 0 ? EX_EMPTY : EX_DONE,
-              here && "shadow-[0_0_0_2px_var(--color-ex-ink)]",
-            )}
-          >
-            <span className="truncate">{nameOf(bi)}</span>
-            <span className="tnum inline-flex shrink-0 items-center gap-1 text-[14px]">
-              {open > 0 ? (
-                t("endOpen", { count: open })
-              ) : (
-                <>
-                  <Check aria-hidden className="size-3.5" strokeWidth={3} />
-                  {done}/{b.items.length}
-                </>
-              )}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  ) : null;
-
   // While the recording runs, the student has opened an earlier text: say which one plays, and the way back.
   const peekBar =
     activePeek !== null && atClip !== null ? (
@@ -768,16 +735,26 @@ export function ListeningFocusPage({
     <div className="relative flex min-h-0 flex-[0_1_auto] flex-col">
       <div
         ref={cardRef}
-        key={shown}
+        key={ended ? "ended" : shown}
         className="reading-scroll -m-[3px] min-h-0 overflow-y-auto p-[3px] motion-safe:animate-[reading-text-in_.35s_ease]"
         data-role="question-card"
         data-block={shown ?? undefined}
       >
         <div className="flex flex-col gap-2.5 [@media(max-height:760px)]:gap-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
-          {shownBlock.clip?.images?.length ? <StimulusImages sequence={shownBlock.items[0].sequence} images={shownBlock.clip.images} className="mb-1" /> : null}
-          {shownBlock.items.map((it, i) => (
-            <div key={it.sequence} data-focus-question={it.sequence} data-answered={isDone(it.sequence) ? "" : undefined}>
-              {renderQuestion(it, i > 0 ? shownBlock.items[i - 1] : null)}
+          {(ended ? blocks.map((b, bi) => [b, bi] as const) : [[shownBlock, shown ?? 0] as const]).map(([b, bi]) => (
+            // After the recording every text is listed with its questions, each under a small name line, so nothing hides behind a tab.
+            <div key={b.items[0].sequence} className="flex flex-col gap-2.5 [@media(max-height:760px)]:gap-2" data-end-block={ended ? bi : undefined}>
+              {ended ? (
+                <h3 className="mt-1 px-1 font-exam-head text-[15px] font-semibold text-ex-soft" data-role="end-block-name">
+                  {nameOf(bi)}
+                </h3>
+              ) : null}
+              {b.clip?.images?.length ? <StimulusImages sequence={b.items[0].sequence} images={b.clip.images} className="mb-1" /> : null}
+              {b.items.map((it, i) => (
+                <div key={it.sequence} data-focus-question={it.sequence} data-answered={isDone(it.sequence) ? "" : undefined}>
+                  {renderQuestion(it, i > 0 ? b.items[i - 1] : null)}
+                </div>
+              ))}
             </div>
           ))}
         </div>
@@ -805,7 +782,8 @@ export function ListeningFocusPage({
       <div className="flex-none" data-role="part-header">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
-          <h2 className="font-exam-head text-[22px] font-semibold leading-tight" data-role="focus-heading">
+          {/* After the recording all texts are listed, each under its own name: no single text name on top. */}
+          {!ended ? <h2 className="font-exam-head text-[22px] font-semibold leading-tight" data-role="focus-heading">
             {nameOf(shown)}
             {kindOfShown ? (
               <span lang="de" className="font-normal text-ex-soft">
@@ -813,7 +791,7 @@ export function ListeningFocusPage({
                 {kindOfShown}
               </span>
             ) : null}
-          </h2>
+          </h2> : null}
         </div>
         {instruction ? (
           <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
@@ -839,7 +817,6 @@ export function ListeningFocusPage({
           {/* The questions of the text heard: the start side on a computer, under the player below lg. */}
           <div className={cn("flex min-h-0 flex-1 flex-col gap-3 lg:order-none", "[@media(max-height:760px)]:gap-2")} data-role="focus-column">
             {header}
-            {endList}
             {peekBar}
             {card}
             {pager}
