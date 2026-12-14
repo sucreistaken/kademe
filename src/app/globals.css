@@ -176,6 +176,24 @@
   --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
 
   /*
+   * Exam surface redesign (2026-12-14, prototype "Kademe sınav denemesi"): the running exam follows
+   * campusgerman.com today, Outfit headings and Source Sans 3 body on a cream ground, yellow primary.
+   * Only the candidate exam uses these (the `.exam-theme` root below); the panel keeps the look above.
+   */
+  --font-exam-head: var(--font-outfit), system-ui, sans-serif;
+  --font-exam-body: var(--font-source-sans), system-ui, sans-serif;
+  --color-ex-ink: #1d2329;
+  --color-ex-soft: #46515c; /* secondary text */
+  --color-ex-line: #e9e3d4; /* card and divider borders on cream */
+  --color-ex-bg: #f3ecdc; /* the exam page ground */
+  --color-ex-yellow: #fdd21b; /* primary action fill (ink text), current section pill */
+  --color-ex-teal: #086a80; /* focus ring, links */
+  --color-ex-empty: #fff0b0; /* an unanswered slot */
+  --color-ex-empty-line: #dcb92c;
+  --color-ex-done: #cdeef6; /* an answered slot (answered, never "correct") */
+  --color-ex-done-line: #5dbdd2;
+
+  /*
    * Type scale from docs/design/ux-designs/ux-kademe-2026-10-16/DESIGN.md (Typography).
    * Each token is a Tailwind v4 font-size utility (text-display, text-title, ...) that also
    * sets line-height, weight and, where the spec gives one, letter-spacing. Screens adopt
@@ -647,5 +665,28 @@ html:has([data-step-footer]) {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* The candidate exam surface (2026-12-14 redesign). Headings take Outfit, text Source Sans 3; Arabic keeps its stack. */
+@layer base {
+  .exam-theme {
+    font-family: var(--font-exam-body);
+    background-color: var(--color-ex-bg);
+    color: var(--color-ex-ink);
+  }
+  .exam-theme :is(h1, h2, h3, h4) {
+    font-family: var(--font-exam-head);
+    letter-spacing: -0.01em;
+  }
+  .exam-theme :lang(de) {
+    font-family: var(--font-exam-body);
+  }
+  .exam-theme :is(h1, h2, h3, h4):lang(de) {
+    font-family: var(--font-exam-head);
+  }
+  .exam-theme:lang(ar),
+  .exam-theme :lang(ar) {
+    font-family: var(--font-arabic, var(--font-exam-body)), system-ui, sans-serif;
   }
 }
