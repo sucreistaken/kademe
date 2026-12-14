@@ -16,7 +16,7 @@ import { answerProgress, progressState } from "@/components/candidate/exam/answe
 import { showSelfView, speakingBarMode, speakingFooter } from "@/components/candidate/exam/exam-bar";
 import { answerPreview, examLevel, itemCards, nextStep, teilChips } from "@/components/candidate/exam/exam-shell";
 import { ExamBottomBar, TeilChips } from "@/components/candidate/exam/ExamBottomBar";
-import { ItemCardRow, MarkToggle } from "@/components/candidate/exam/ItemCards";
+import { ItemCardRow, MarkToggle, MatchCardRow } from "@/components/candidate/exam/ItemCards";
 import { initialSpeakingPhase, type SpeakingPhase } from "@/components/candidate/exam/speaking-flow";
 import { WarmupPractice } from "@/components/candidate/exam/warmup/Warmup";
 import { INITIAL_WARMUP, warmupReduce, type WarmupAction, type WarmupState } from "@/components/candidate/exam/warmup/warmup-state";
@@ -52,7 +52,8 @@ import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/e
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
-import { MatchUiScope } from "@/components/candidate/exam/match-ui";
+import { MatchUiProvider, MatchUiScope } from "@/components/candidate/exam/match-ui";
+import { readingMatch } from "@/components/candidate/exam/match-targets";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
 import { ListeningStems, StemNotes } from "@/components/candidate/exam/notes/StemNotes";
@@ -930,6 +931,15 @@ export function ExamRunner({
       : questionScreen && nav && markSequence !== null
         ? { flagged: flaggedAt(markSequence), busy, onToggle: () => void toggleFlag(markSequence) }
         : null;
+  // A Teil that is one matching question (headings to texts, situations to adverts) has a card per row instead (lead
+  // review 2026-12-14): its texts or situations, the current one the row being answered.
+  const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && readingMatch(group[0]) ? group[0] : null;
+  const itemRow =
+    cards.length > 0 ? (
+      <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} />
+    ) : matchItem ? (
+      <MatchCardRow item={matchItem} answer={answers[matchItem.sequence]} disabled={busy} mark={singleMark} />
+    ) : null;
   const notices =
     failureNotice || leaveNotice || timeUpNotice ? (
       <>
@@ -987,7 +997,7 @@ export function ExamRunner({
           disabled: prev === null && pageBefore === null,
           onClick: () => (pageBefore !== null ? openPage(pageBefore) : busyRef.current || prev === null ? undefined : goToGuarded(prev)),
         }}
-        lead={singleMark && cards.length === 0 ? <MarkToggle {...singleMark} /> : null}
+        lead={singleMark && !itemRow ? <MarkToggle {...singleMark} /> : null}
         middle={middleOf(true)}
         saved={savedNote}
         primary={{
@@ -1063,6 +1073,8 @@ export function ExamRunner({
 
   return (
     <ImageSrcContext.Provider value={{ token, position: cur.position }}>
+    {/* The open matching row a Teil reading page shares with its card row in the top bar (MatchCardRow). */}
+    <MatchUiProvider scope={members[0] ?? item?.sequence ?? -1}>
     <div className="exam-theme relative min-h-dvh">
       <ExamTopBar
         inQuestion={state.step === "ITEM"}
@@ -1082,7 +1094,7 @@ export function ExamRunner({
         onWatchTutorial={() => setReplayFor(cur.position)}
         // The "A A A" control: only where it changes something, a Teil reading or listening part page and a writing task's text.
         textSize={readingPaged || listeningFocus || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
-        itemRow={cards.length > 0 ? <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} /> : null}
+        itemRow={itemRow}
       />
       <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
 
@@ -1197,7 +1209,7 @@ export function ExamRunner({
           // A Teil reading part (approved 2026-12-11, ReadingPartPage): the page never scrolls, only the text does; one
           // text and its questions at a time, the questions in pages that fit. The line over the panes says the part and
           // the instruction of the set on screen; another set's instruction stands above its own first question.
-          <MatchUiScope scope={members[0]}>
+          <div>
             <ReadingPartPage
               token={token}
               sectionPosition={cur.position}
@@ -1226,7 +1238,7 @@ export function ExamRunner({
                 });
               }}
             />
-          </MatchUiScope>
+          </div>
         ) : item ? (
           (() => {
             // A Teil grammar text (lead review 2026-12-14): the chips and the card row carry the number and the filled count
@@ -1403,6 +1415,7 @@ export function ExamRunner({
 
       {showSelfView({ proctored, hasStream: !!engine?.cameraStream, itemKind: item?.content.kind }) && engine?.cameraStream ? <SelfView stream={engine.cameraStream} /> : null}
     </div>
+    </MatchUiProvider>
     </ImageSrcContext.Provider>
   );
 }

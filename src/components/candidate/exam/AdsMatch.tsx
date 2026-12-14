@@ -1,0 +1,249 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowDown, Check } from "lucide-react";
+import { useLocale } from "next-intl";
+import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
+import type { CandidateImage } from "@/lib/exam/safe";
+import { useT } from "@/i18n/candidate-client";
+import { cn } from "@/lib/cn";
+import { CARD_SHADOW, CUE, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
+import { LetterDisc } from "./MatchPicker";
+import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
+import { adTitle, readingMatch, withMatch } from "./match-targets";
+import type { PassageMatch } from "./PassageBody";
+import { StimulusImages } from "./StimulusImages";
+
+/**
+ * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). On the
+ * start side the situation being answered as a big yellow card (blue once it has an advert), with "fits nobody" where
+ * the Teil has it, and under it a button per situation (yellow empty, blue answered with a check, the current one
+ * ink-edged). On the end side the adverts as a grid of white cards: a click gives that advert to the current
+ * situation and moves on to the next empty one; a click on the situation's own advert takes it back. An advert another
+ * situation holds is dashed and says which. Nothing is dragged; every row keeps one choice and an advert may still be
+ * picked for two situations, as before (the answer shape is unchanged). The current situation is the open row the page
+ * shares with the item card row in the top bar (MatchCardRow).
+ *
+ * Only the advert grid scrolls (the page never does), with the "More below" cue until its end is in view.
+ */
+export function AdsMatch({
+  match,
+  stimulus,
+  textSize,
+  stacked,
+}: {
+  match: PassageMatch;
+  stimulus: { title: string; text: string; images?: CandidateImage[] };
+  textSize: number;
+  stacked: boolean;
+}) {
+  const t = useT("exam");
+  const s = useT("examShell");
+  const ti = useT("examItems");
+  const uiLocale = useLocale();
+  const ui = useMatchUi();
+  const scroller = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(true);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const read = () => setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 30);
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", read);
+      ro?.disconnect();
+    };
+  }, [textSize]);
+
+  const { item, answer, onChange, disabled } = match;
+  const model = readingMatch(item);
+  if (item.content.kind !== "MATCHING" || !model?.grid) return null;
+  const rows = item.content.left;
+  const rowIds = rows.map((r) => r.id);
+  const matches = answer.matches ?? {};
+  const now = currentRow(rowIds, matches, ui.openRow) ?? rowIds[0];
+  const at = rowIds.indexOf(now);
+  const situation = rows[at];
+  const chosen = model.views.find((v) => v.id === matches[now]);
+  const { pieces, none } = model.grid;
+  const blocks = passageBlocks(stimulus.text, stimulus.title);
+  const placed = placeCardImages(blocks, stimulus.images);
+
+  /** A click on a choice: give it to the current situation (or take it back), then move on to the next empty one. */
+  const pick = (targetId: string) => {
+    if (disabled) return;
+    const next = matches[now] === targetId ? null : targetId;
+    const after = withMatch(matches, now, next);
+    onChange({ matches: after });
+    if (next !== null) ui.setOpenRow(nextEmptyRow(rowIds, after, now));
+  };
+  /** The situations (by number) other than the current one that hold an advert. */
+  const holders = (targetId: string) => rows.flatMap((r, n) => (r.id !== now && matches[r.id] === targetId ? [n + 1] : []));
+
+  return (
+    <div
+      className={cn(
+        "grid min-h-0 flex-1 gap-x-6 gap-y-3",
+        stacked ? "grid-cols-1 grid-rows-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]",
+      )}
+      style={{ "--text-passage": `${textSize}px` } as CSSProperties}
+      data-role="ads-match"
+    >
+      {/* The situation being answered, and every situation by number. */}
+      <section aria-label={t("questionsPaneLabel")} className={cn("reading-scroll flex min-h-0 flex-col gap-3 overflow-y-auto p-[3px]", stacked && "max-h-[46dvh]")}>
+        <div className={cn("rounded-[28px_28px_28px_0] border px-6 pb-5 pt-4", slotTone(!!chosen))} data-role="situation-card" data-row={now}>
+          <div className="flex items-center justify-between gap-3 text-[15px]">
+            <span className="tnum font-exam-head font-semibold text-ex-ink">{s("situationOf", { n: at + 1, total: rows.length })}</span>
+            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-[#07505f]" : "text-[#5c4800]")}>
+              {chosen ? (
+                <>
+                  <Check aria-hidden className="size-4" strokeWidth={3} />
+                  <span lang="de">{chosen.badge === "0" ? chosen.label : chosen.badge}</span>
+                </>
+              ) : (
+                s("cardEmpty")
+              )}
+            </span>
+          </div>
+          <p aria-live="polite" lang="de" className="mb-4 mt-2 font-exam-head font-medium leading-[1.35] text-ex-ink" style={{ fontSize: "calc(var(--text-passage) * 1.3)" }}>
+            {situation?.text}
+          </p>
+          {none ? (
+            <button
+              type="button"
+              aria-pressed={matches[now] === none.id}
+              disabled={disabled}
+              onClick={() => pick(none.id)}
+              data-ad-choice={none.id}
+              className={cn(
+                "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] disabled:cursor-not-allowed",
+                matches[now] === none.id ? OPTION_ON : OPTION_IDLE,
+              )}
+            >
+              <span lang="de" className="min-w-0 flex-1">
+                {none.label}
+              </span>
+              {matches[now] === none.id ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+            </button>
+          ) : null}
+        </div>
+        <h3 className="mt-1 font-exam-head text-[16px] font-semibold text-ex-ink">{s("allSituations")}</h3>
+        <nav aria-label={s("allSituations")} className={cn("grid gap-2", rows.length > 8 ? "grid-cols-5" : "grid-flow-col auto-cols-fr")}>
+          {rows.map((r, n) => {
+            const done = !!matches[r.id];
+            return (
+              <button
+                key={r.id}
+                type="button"
+                aria-current={r.id === now ? "step" : undefined}
+                aria-label={`${s("situationCard", { n: n + 1 })}, ${done ? s("cardAnswered") : s("cardEmpty")}`}
+                onClick={() => ui.setOpenRow(r.id)}
+                data-situation={r.id}
+                className={cn(
+                  "tnum inline-flex h-11 items-center justify-center gap-1 rounded-[12px] border font-exam-head text-[16px] font-semibold text-ex-ink hover:border-ex-ink",
+                  slotTone(done),
+                  r.id === now && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
+                )}
+              >
+                {n + 1}
+                {done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
+              </button>
+            );
+          })}
+        </nav>
+      </section>
+
+      {/* The adverts: the one thing that scrolls. */}
+      <section aria-label={t("textPaneLabel")} className="relative min-h-0">
+        <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
+          <div lang="de" className="@container flex flex-col gap-3 text-passage text-ex-ink">
+            <StimulusImages sequence={item.sequence} images={placed.above} />
+            {pieces
+              .filter((p) => p.kind !== "ad")
+              .map((p, i) =>
+                p.kind === "text" ? (
+                  <p key={`t${i}`} className="whitespace-pre-line leading-[1.5]">
+                    {p.lines.join("\n")}
+                  </p>
+                ) : p.kind === "example" ? (
+                  <div key={`e${i}`} className="rounded-[16px] border border-dashed border-[#8c815f] px-5 py-3 text-[0.94em] text-ex-soft" data-role="passage-example">
+                    <span className="me-2 rounded-full bg-ex-line px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
+                    {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
+                    <span className="whitespace-pre-line">{p.block.lines.join("\n")}</span>
+                  </div>
+                ) : null,
+              )}
+            <div role="group" aria-label={ti("matchTargets")} className="grid auto-rows-fr grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3" data-role="ad-grid">
+              {pieces.map((p) => {
+                if (p.kind !== "ad") return null;
+                const { title, lines } = adTitle(p.card);
+                const images = placed.inBlock.get(p.at);
+                const body = (
+                  <>
+                    <span className="flex items-center gap-2.5">
+                      <LetterDisc badge={p.card.marker ?? ""} tone={p.target?.disc ?? null} small />
+                      {title ? <b className="min-w-0 flex-1 font-exam-head text-[1.06em] font-semibold leading-[1.3]">{title}</b> : null}
+                    </span>
+                    {lines.length ? <span className="mt-1.5 block whitespace-pre-line text-[0.94em] leading-[1.45]">{lines.join("\n")}</span> : null}
+                    {images?.length ? <StimulusImages sequence={item.sequence} images={images} className="mt-2" /> : null}
+                  </>
+                );
+                if (!p.target) {
+                  // An advert no situation can take (the worked example's): shown, not pickable.
+                  return (
+                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-[#c9bf9c] bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
+                      {body}
+                    </div>
+                  );
+                }
+                const on = matches[now] === p.target.id;
+                const held = holders(p.target.id);
+                return (
+                  <button
+                    key={p.at}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={disabled}
+                    onClick={() => pick(p.target!.id)}
+                    data-ad-choice={p.target.id}
+                    data-role="ad-card"
+                    className={cn(
+                      "relative flex flex-col items-stretch rounded-[16px] border px-[18px] py-[13px] text-start transition-colors disabled:cursor-not-allowed",
+                      on ? cn(OPTION_ON, "font-normal") : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
+                    )}
+                  >
+                    {body}
+                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4" strokeWidth={3} /> : null}
+                    {held.length && !on ? (
+                      <small lang={uiLocale} className="mt-2 block text-[14px] font-semibold">
+                        {ti("adChosenFor", { n: held.join(", ") })}
+                      </small>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-2.5 transition-opacity duration-200",
+            atEnd && "opacity-0",
+          )}
+          data-role="scroll-hint"
+        >
+          <span className={cn(CUE, CARD_SHADOW)}>
+            <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
+            {t("scrollAnswers")}
+          </span>
+        </div>
+      </section>
+    </div>
+  );
+}

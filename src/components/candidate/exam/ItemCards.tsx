@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Bookmark } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import type { ItemCard } from "./exam-shell";
+import type { CandidateItem } from "@/lib/exam/safe";
+import type { ItemAnswer } from "@/lib/exam/types";
+import { matchRowCards, type ItemCard } from "./exam-shell";
+import { readingMatch } from "./match-targets";
+import { currentRow, useMatchUi } from "./match-ui";
 
 /**
  * The answer-state look of the redesign (2026-12-14): an empty slot is yellow, an answered one blue, a partly filled
@@ -66,11 +70,41 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
   );
 }
 
+type MarkProps = { flagged: boolean; busy: boolean; onToggle: () => void };
+
+/**
+ * The frame of the card row: the cards in one line that scrolls sideways when they do not fit (it never wraps, so it
+ * keeps its 64px), then Mark. `currentKey` changes when another card becomes current: that card is brought into view
+ * (the row moves, never the page).
+ */
+function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark?: MarkProps | null; children: ReactNode }) {
+  const s = useT("examShell");
+  const row = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = row.current;
+    const card = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list || !card) return;
+    const a = list.getBoundingClientRect();
+    const b = card.getBoundingClientRect();
+    if (b.left < a.left) list.scrollLeft += b.left - a.left - 8;
+    else if (b.right > a.right) list.scrollLeft += b.right - a.right + 8;
+  }, [currentKey]);
+  return (
+    <div className="flex h-16 items-center gap-3 px-4 sm:px-7" data-role="item-cards">
+      <nav aria-label={s("itemsLabel")} className="min-w-0 flex-1">
+        <ol ref={row} className="flex gap-2.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {children}
+        </ol>
+      </nav>
+      {mark ? <MarkToggle flagged={mark.flagged} busy={mark.busy} onToggle={mark.onToggle} /> : null}
+    </div>
+  );
+}
+
 /**
  * The item cards under the top bar (prototype `.way5`): one card per question of the part on screen; the ones the
- * screen shows have the 2px ink edge, a click goes to that question. `mark`: a single question's Mark toggle, at the
- * row's end (a group page's questions carry their own in their headings). The row scrolls sideways when the part has
- * more questions than fit; it never wraps, so it keeps its 64px.
+ * screen shows have the 2px ink edge, a click goes to that question. `mark`: the Mark toggle of the question on screen,
+ * at the row's end.
  */
 export function ItemCardRow({
   cards,
@@ -81,43 +115,92 @@ export function ItemCardRow({
   cards: ItemCard[];
   disabled: boolean;
   onJump: (sequence: number) => void;
-  mark?: { flagged: boolean; busy: boolean; onToggle: () => void } | null;
+  mark?: MarkProps | null;
 }) {
-  const s = useT("examShell");
-  const row = useRef<HTMLOListElement>(null);
   const currentKey = cards
     .filter((c) => c.current)
     .map((c) => c.sequence)
     .join(",");
-  // Keep the first card on screen in view when the row scrolls (moves the row only, never the page).
-  useEffect(() => {
-    const list = row.current;
-    const card = list?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (!list || !card) return;
-    const a = list.getBoundingClientRect();
-    const b = card.getBoundingClientRect();
-    if (b.left < a.left) list.scrollLeft += b.left - a.left - 8;
-    else if (b.right > a.right) list.scrollLeft += b.right - a.right + 8;
-  }, [currentKey]);
   if (cards.length === 0) return null;
   return (
-    <div className="flex h-16 items-center gap-3 px-4 sm:px-7" data-role="item-cards">
-      <nav aria-label={s("itemsLabel")} className="min-w-0 flex-1">
-        <ol ref={row} className="flex gap-2.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {cards.map((c) => (
-            <li key={c.sequence} className="min-w-[112px] max-w-[240px] flex-1">
-              <ItemCardButton card={c} disabled={disabled} onJump={onJump} className="w-full" />
-            </li>
-          ))}
-        </ol>
-      </nav>
-      {mark ? <MarkToggle flagged={mark.flagged} busy={mark.busy} onToggle={mark.onToggle} /> : null}
-    </div>
+    <CardRowFrame currentKey={currentKey} mark={mark}>
+      {cards.map((c) => (
+        <li key={c.sequence} className="min-w-[112px] max-w-[240px] flex-1">
+          <ItemCardButton card={c} disabled={disabled} onJump={onJump} className="w-full" />
+        </li>
+      ))}
+    </CardRowFrame>
+  );
+}
+
+/**
+ * The card row of a Teil that is one matching question (lead review 2026-12-14): one card per row, a text ("Text 1",
+ * headings to texts) or a situation ("Situation 1", situations to adverts), yellow "Empty" or blue with the chosen
+ * heading or advert. The current card is the row the list answers now; a click makes that row current (the reading
+ * page brings its text into view, or shows that situation). It reads and sets the open row the page shares
+ * (MatchUiProvider), so it must stand inside the same provider as the page.
+ */
+export function MatchCardRow({
+  item,
+  answer,
+  disabled,
+  mark,
+}: {
+  item: CandidateItem;
+  answer: ItemAnswer | undefined;
+  disabled: boolean;
+  mark?: MarkProps | null;
+}) {
+  const s = useT("examShell");
+  const ui = useMatchUi();
+  const model = item.content.kind === "MATCHING" ? readingMatch(item) : null;
+  if (!model || item.content.kind !== "MATCHING") return null;
+  const rows = item.content.left;
+  const matches = answer?.matches ?? {};
+  const current = currentRow(
+    rows.map((r) => r.id),
+    matches,
+    ui.openRow,
+  );
+  const cards = matchRowCards({ rows, layout: model.layout, targets: model.targets, matches, current });
+  return (
+    <CardRowFrame currentKey={current ?? ""} mark={mark}>
+      {cards.map((c) => {
+        const name = c.label ?? s("situationCard", { n: c.number });
+        const status = c.preview ? c.preview : s("cardEmpty");
+        return (
+          <li key={c.rowId} className="min-w-[112px] max-w-[240px] flex-1">
+            <button
+              type="button"
+              aria-label={`${name}, ${status}`}
+              title={`${name}, ${status}`}
+              aria-current={c.current ? "step" : undefined}
+              disabled={disabled}
+              onClick={() => ui.setOpenRow(c.rowId)}
+              data-card-state={c.preview ? "COMPLETE" : "EMPTY"}
+              data-match-card={c.rowId}
+              className={cn(
+                "relative flex h-12 w-full min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink transition-shadow hover:border-ex-ink disabled:cursor-not-allowed",
+                CARD_STATE[c.preview ? "COMPLETE" : "EMPTY"],
+                c.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
+              )}
+            >
+              <span lang={c.label ? "de" : undefined} className="tnum truncate font-exam-head text-[15px] font-semibold">
+                {name}
+              </span>
+              <span lang={c.preview ? "de" : undefined} className="truncate text-[14px]">
+                {status}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </CardRowFrame>
   );
 }
 
 /** "Mark": a small outlined toggle; marked it is ink-filled with a filled bookmark. */
-export function MarkToggle({ flagged, busy, onToggle, className }: { flagged: boolean; busy: boolean; onToggle: () => void; className?: string }) {
+export function MarkToggle({ flagged, busy, onToggle, className }: MarkProps & { className?: string }) {
   const n = useT("examNav");
   const cw = useT("cheatWarning");
   return (

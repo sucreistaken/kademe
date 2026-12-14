@@ -1,6 +1,7 @@
-import { matchingTargets, type CandidateImage } from "@/lib/exam/safe";
+import { matchingTargets, type CandidateImage, type CandidateItem } from "@/lib/exam/safe";
 import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
 import { matchChoices } from "@/lib/exam/match-options";
+import { linkPassage } from "@/lib/exam/insertion-gaps";
 import { parseCardHeading, passageBlocks, type PassageBlock } from "@/lib/exam/passage-blocks";
 import { pictureCaption } from "./ExamImage";
 
@@ -51,7 +52,7 @@ export function withMatch(matches: Record<string, string> | undefined, rowId: st
  * The "fits nobody" target, however a book writes it: "Keine Anzeige passt" (badge 0), "X: keine Lösung",
  * "I: kein passender Text", "in keinem der Texte".
  */
-const isNone = (r: { badge: string; label: string }) => r.badge === "0" || /^(?:kein|in keinem\b)/iu.test(r.label.trim());
+export const isNone = (r: { badge: string; label: string }) => r.badge === "0" || /^(?:kein|in keinem\b)/iu.test(r.label.trim());
 
 /**
  * "Anzeige A", "Abschnitt C" and the publishers' "Anzeige a" only repeat the letter: the title lives on the card in the
@@ -152,4 +153,91 @@ export function pickerChoices(
 export function cardScrollTop(m: { cardTop: number; scrollTop: number; viewHeight: number; topClear: number }): number | null {
   if (m.cardTop >= m.topClear && m.cardTop <= m.viewHeight / 2) return null;
   return Math.max(0, Math.round(m.scrollTop + m.cardTop - m.topClear));
+}
+
+type Card = Extract<PassageBlock, { kind: "card" }>;
+
+/**
+ * The longest advert the grid takes, in words. Measured on the bank (2026-12-14): the adverts of A2, B1 Lesen 2 and C1
+ * Lesen 1 have at most 74 words; B2 Lesen 2 runs to 183 and C1 Lesen 2 to 210.
+ */
+export const AD_GRID_MAX_WORDS = 80;
+const wordsOf = (card: Card) => card.lines.join(" ").split(/\s+/).filter(Boolean).length;
+
+/** One piece of the advert grid of situations to adverts, in the text's order. */
+export type AdPiece =
+  | { kind: "text"; lines: string[] }
+  | { kind: "example"; block: Extract<PassageBlock, { kind: "example" }>; at: number }
+  /** An advert card; `target` is the choice it stands for, null for a card no row can pick (the worked example's advert). */
+  | { kind: "ad"; card: Card; at: number; index: number; target: TargetView | null };
+
+/**
+ * Situations to adverts (B1 Lesen 2, "Welche Anzeige passt zu welcher Situation?"): every target but "fits nobody" is a
+ * lettered card of the text ("Anzeige A", "A  Computerkurs"). The pieces of the advert grid in the text's order and the
+ * "fits nobody" target, or null when the item is not of that kind (fewer than two lettered adverts, a target without a
+ * card, a picture target).
+ */
+export function adGrid(blocks: readonly PassageBlock[], views: readonly TargetView[]): { pieces: AdPiece[]; none: TargetView | null } | null {
+  const targets = views.filter((v) => !isNone(v));
+  if (targets.length < 2 || targets.some((v) => v.image)) return null;
+  const cards = blocks.flatMap((b, at) => (b.kind === "card" && b.marker && /^[A-Za-z]$/.test(b.marker) ? [{ card: b, at }] : []));
+  const targetOf = (marker: string) => targets.find((v) => v.badge.toLowerCase() === marker.toLowerCase()) ?? null;
+  if (!targets.every((v) => cards.some((c) => c.card.marker!.toLowerCase() === v.badge.toLowerCase()))) return null;
+  // Adverts are short; texts of a hundred words and more (B2 Lesen 2's longer cards, C1 Lesen 2) are read as a text, not a grid.
+  if (cards.some((c) => wordsOf(c.card) > AD_GRID_MAX_WORDS)) return null;
+  let index = 0;
+  const pieces: AdPiece[] = blocks.flatMap((b, at): AdPiece[] => {
+    if (b.kind === "text") return [{ kind: "text", lines: b.lines }];
+    if (b.kind === "example") return [{ kind: "example", block: b, at }];
+    return [{ kind: "ad", card: b, at, index: index++, target: b.marker ? targetOf(b.marker) : null }];
+  });
+  return { pieces, none: views.find((v) => isNone(v)) ?? null };
+}
+
+/**
+ * How a matching item with a reading text is answered: its gaps in the text ("insert", text insertion), the cards of
+ * the text as its rows ("cards", headings to texts), situations to the adverts of the text ("ads"), else a list of rows.
+ */
+export function matchLayout(
+  content: { left: ReadonlyArray<{ id: string; text: string }>; right: ReadonlyArray<{ id: string; text: string; image?: CandidateImage }> },
+  reading: { text: string; title: string } | null,
+): "insert" | "cards" | "ads" | "rows" {
+  if (!reading) return "rows";
+  const blocks = passageBlocks(reading.text, reading.title);
+  if (linkPassage(blocks, content.left)) return "insert";
+  if (rowCards(blocks, content.left)) return "cards";
+  if (adGrid(blocks, targetViews(content.right, cardTitles(reading.text, reading.title)))) return "ads";
+  return "rows";
+}
+
+/** An advert's title in the grid: its own title line ("A  Computerkurs"), else its first line ("Anzeige A" heads it). */
+export function adTitle(card: Card): { title: string | null; lines: string[] } {
+  if (card.title) return { title: card.title, lines: card.lines };
+  return { title: card.lines[0] ?? null, lines: card.lines.slice(1) };
+}
+
+/** A matching item answered on a Teil reading page as headings to texts or situations to adverts, with what both draw. */
+export type ReadingMatch = {
+  layout: "cards" | "ads";
+  views: TargetView[];
+  /** The targets as the card row names a choice: the heading, or the advert's title. */
+  targets: Array<{ id: string; badge: string; label: string }>;
+  /** Situations to adverts: the advert grid. */
+  grid: { pieces: AdPiece[]; none: TargetView | null } | null;
+};
+
+/** The headings-to-texts or situations-to-adverts model of a matching item with a reading text; null for any other item. */
+export function readingMatch(item: Pick<CandidateItem, "content" | "stimulus">): ReadingMatch | null {
+  if (item.content.kind !== "MATCHING" || item.stimulus?.kind !== "READING") return null;
+  const { text, title } = item.stimulus;
+  const layout = matchLayout(item.content, { text, title });
+  if (layout !== "cards" && layout !== "ads") return null;
+  const views = targetViews(item.content.right, cardTitles(text, title));
+  const grid = layout === "ads" ? adGrid(passageBlocks(text, title), views) : null;
+  const adOf = (id: string) => grid?.pieces.find((p): p is Extract<AdPiece, { kind: "ad" }> => p.kind === "ad" && p.target?.id === id);
+  const targets = views.map((v) => {
+    const ad = adOf(v.id);
+    return { id: v.id, badge: v.badge, label: (ad ? adTitle(ad.card).title : null) ?? v.label };
+  });
+  return { layout, views, targets, grid };
 }

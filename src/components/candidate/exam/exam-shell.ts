@@ -173,3 +173,40 @@ export function nextStep(o: {
   if (o.partNext && o.partNext.id !== o.partNow) return { kind: "part", label: o.partNext.label };
   return { kind: "question", number: o.numberOf(o.next) };
 }
+
+/** One card of the item card row of a single matching question: a text (headings to texts) or a situation (adverts). */
+export type MatchRowCard = {
+  rowId: string;
+  /** The row's place, from 1. */
+  number: number;
+  /** The row's own words when they name it ("Text 3", German exam content); null: it is named by its number ("Situation 3"). */
+  label: string | null;
+  /** The chosen target's words, cut short by the card; null while the row is empty. */
+  preview: string | null;
+  current: boolean;
+};
+
+/**
+ * The item card row of a Teil that is one matching question (lead review 2026-12-14): one card per row, the current one
+ * the row the list answers now (`currentRow`). Headings to texts name a card by the row's words ("Text 1"), situations
+ * to adverts by its number. The preview is the chosen heading, or the advert's letter and title.
+ */
+export function matchRowCards(o: {
+  rows: ReadonlyArray<{ id: string; text: string }>;
+  layout: "cards" | "ads";
+  targets: ReadonlyArray<{ id: string; badge: string; label: string }>;
+  matches: Readonly<Record<string, string>>;
+  current: string | null;
+}): MatchRowCard[] {
+  return o.rows.map((row, i) => {
+    const chosen = o.targets.find((t) => t.id === o.matches[row.id]);
+    const preview = !chosen ? null : o.layout === "ads" && chosen.label.trim() !== chosen.badge ? `${chosen.badge}: ${chosen.label}` : chosen.label;
+    return {
+      rowId: row.id,
+      number: i + 1,
+      label: o.layout === "cards" ? row.text.trim() : null,
+      preview: preview?.trim() || null,
+      current: row.id === o.current,
+    };
+  });
+}

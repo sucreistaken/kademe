@@ -7,6 +7,8 @@ import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/sa
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
+import { AdsMatch } from "./AdsMatch";
+import { readingMatch } from "./match-targets";
 import { ReadingPane } from "./ReadingPane";
 import { WIDE, fillHeight } from "./split-layout";
 import {
@@ -277,6 +279,8 @@ export function ReadingPartPage({
   });
 
   const instruction = shownBlock ? lineInstruction(shownBlock) : null;
+  /** A text of one matching question whose rows are situations and whose targets are its adverts: drawn as AdsMatch. */
+  const adsMatch = shownBlock?.match && shownBlock.items.length === 1 && readingMatch(shownBlock.match.item)?.layout === "ads" ? shownBlock.match : null;
   const letter = shownBlock ? letterOf(shownBlock.key) : null;
   const allNumbers = order.map((g) => numberOf(g.sequence));
   const pageNumbers = page.map(numberOf);
@@ -296,6 +300,12 @@ export function ReadingPartPage({
       <InstructionStrip key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} />
 
 
+      {adsMatch && shownBlock?.stimulus ? (
+        // Situations to adverts (lead review 2026-12-14): the situation and its numbers beside a grid of advert cards.
+        <div ref={middleRef} className={cn("mx-auto flex min-h-0 w-full flex-1", WIDE, stacked ? "px-4" : "px-7")}>
+          <AdsMatch match={adsMatch} stimulus={shownBlock.stimulus} textSize={textSize} stacked={stacked} />
+        </div>
+      ) : (
       <div
         ref={middleRef}
         className={cn(
@@ -432,6 +442,7 @@ export function ReadingPartPage({
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 }
