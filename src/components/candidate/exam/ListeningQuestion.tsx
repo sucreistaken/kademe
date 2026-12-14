@@ -201,7 +201,7 @@ export function ListeningQuestion({
     return (
       <div className="flex flex-col gap-2">
         {heading}
-        {promptLine}
+        {/* The page's instruction line already says what to do here; the item's own prompt would repeat it. */}
         <ListeningPictureMatch
           item={item}
           answer={answer}

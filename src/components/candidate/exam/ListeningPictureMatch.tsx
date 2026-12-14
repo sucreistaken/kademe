@@ -58,7 +58,7 @@ export function ListeningPictureMatch({
   const holders = pictureHolders(matches, rowOrder);
 
   return (
-    <div className="grid gap-3 lg:min-h-[260px] lg:grid-cols-[minmax(0,min(40%,440px))_minmax(0,1fr)] lg:gap-4" data-listen-row="picture">
+    <div className="grid gap-3 lg:h-[max(260px,calc(100dvh-280px))] lg:grid-cols-[minmax(0,min(48%,560px))_minmax(0,1fr)] lg:gap-4" data-listen-row="picture">
       {/* The pictures: on a computer they fill the rows' height (absolute, so they add none of their own). */}
       <div className="relative min-h-0">
         <ul
@@ -114,7 +114,7 @@ export function ListeningPictureMatch({
         </ul>
       </div>
       {/* The people: one compact row each, the letters beside the name when they fit, under it when not. */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 lg:h-full lg:justify-center">
         {rows.map((l, n) => {
           const picked = matches[l.id];
           const textId = `${uid}-p${n}`;
@@ -122,7 +122,7 @@ export function ListeningPictureMatch({
           return (
             <div
               key={l.id}
-              className={cn("flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] border px-3 py-[5px]", slotTone(!!picked))}
+              className={cn("flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] border px-3 py-[5px] lg:max-h-[64px] lg:flex-1", slotTone(!!picked))}
               data-match-row={l.id}
               data-state={picked ? "done" : "empty"}
             >
