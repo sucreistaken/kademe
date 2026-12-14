@@ -1264,8 +1264,7 @@
   },
   "examCues": {
     "adClickHint": "Click the ad that fits situation {n}",
-    "answerAd": "Answer: ad {letter}",
-    "answerNone": "Answer: {label}"
+    "clearAnswer": "Remove the answer for situation {n}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "Camera, sound and screen are being recorded",

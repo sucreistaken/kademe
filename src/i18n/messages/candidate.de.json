@@ -1264,8 +1264,7 @@
   },
   "examCues": {
     "adClickHint": "Klicken Sie auf die Anzeige, die zu Situation {n} passt",
-    "answerAd": "Antwort: Anzeige {letter}",
-    "answerNone": "Antwort: {label}"
+    "clearAnswer": "Antwort für Situation {n} entfernen"
   },
   "recordingSafety": {
     "cameraAudioScreen": "Kamera, Ton und Bildschirm werden aufgezeichnet",

@@ -1264,8 +1264,7 @@
   },
   "examCues": {
     "adClickHint": "انقر على الإعلان المناسب للموقف {n}",
-    "answerAd": "الإجابة: الإعلان {letter}",
-    "answerNone": "الإجابة: {label}"
+    "clearAnswer": "إزالة الإجابة للموقف {n}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "تُسجَّل الكاميرا والصوت والشاشة",

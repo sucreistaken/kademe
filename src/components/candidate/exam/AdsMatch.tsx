@@ -1,34 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowDown, Check } from "lucide-react";
+import { ArrowDown, Check, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { ANSWER_CARD, CARD_SHADOW, CLICK_LIFT, CUE, OPTION_DONE, OPTION_IDLE, passageSize, statePill } from "./exam-look";
+import { ANSWER_CARD, CARD_SHADOW, CLICK_LIFT, CUE, CURRENT_RING, passageSize, slotTone } from "./exam-look";
 import { LetterDisc } from "./MatchPicker";
-import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
-import { adTitle, printedLetter, readingMatch, withMatch } from "./match-targets";
+import { currentRow, useMatchUi } from "./match-ui";
+import { adTitle, printedLetter, readingMatch } from "./match-targets";
+import { clearSituation, noneWording, pickForSituation, slotMark } from "./ads-worksheet";
 import type { PassageMatch } from "./PassageBody";
 import { StimulusImages } from "./StimulusImages";
 import { ADS_GRID_COLUMNS } from "./reading-width";
 
 /**
- * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). Colour
- * rule (user 2026-12-14): every card is white, only small pills carry the state. On the start side the situation being
- * answered as a white card, its pill "Empty" (yellow) or "Answer: ad C" (blue), with "fits nobody" where the Teil has
- * it; the situations by number are the top bar's item card row, so there is no second number grid here. On the end
- * side one line names what to click ("Click the ad that fits situation 2"), then the adverts as a grid of white cards
- * (three across from about 1280px, the prototype's `.adg`) that lift with an ink rim on hover: a click gives that
- * advert to the current situation and moves on to the next empty one; a click on the situation's own advert takes it
- * back. An advert carries a blue "Situation N" tag for every situation that holds it, and an ink rim when the current
- * one does. Nothing is dragged; every row keeps one choice and an advert may still be
- * picked for two situations, as before (the answer shape is unchanged). The current situation is the open row the page
- * shares with the item card row in the top bar (MatchCardRow).
+ * Situations to adverts on a Teil reading page (B1 Lesen 2), drawn as a worksheet the student reads at a glance (UX
+ * review 2026-12-14, after "I could not even understand what happens"). Colour rule (user 2026-12-14): every card is
+ * white, only the small answer slot carries the state.
  *
- * Only the advert grid scrolls (the page never does), with the "More below" cue until its end is in view.
+ * Start side (about 40 %): ALL situations as white rows, each with its number, its full sentence and an answer slot at
+ * the end: a yellow "?" while empty, the chosen advert's letter (or "-" for "no ad fits") big in a blue pill once
+ * answered, with a small "x" that clears it. The current row has a 2px ink ring and, under its sentence, "no ad fits"
+ * as a small outlined button (never a field). A click on a row makes it current.
+ *
+ * End side (about 60 %): one line naming what to click ("Click the ad that fits situation 2"), then the adverts as a
+ * grid of white cards that lift with an ink rim on hover. A click answers the current row; the next row WITHOUT an
+ * answer becomes current, flashes yellow-soft for 600ms (motion-safe) and scrolls into view; when every other row is
+ * filled the current one stays and nothing jumps (pickForSituation). A click on the current row's own advert takes it
+ * back. An advert carries a small blue tag per situation number that holds it, and an ink ring when the current row
+ * does. Every row keeps one choice and an advert may still be picked for two situations (the answer shape is unchanged).
+ * The current row is the open row the page shares with the item card row in the top bar (MatchCardRow).
+ *
+ * The page never scrolls: the situation list and the advert grid each scroll inside, the grid with the "More below" cue.
  */
 export function AdsMatch({
   match,
@@ -48,7 +54,10 @@ export function AdsMatch({
   const uiLocale = useLocale();
   const ui = useMatchUi();
   const scroller = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  // The row that just became current after a pick: it flashes and is scrolled into view; `n` restarts the flash.
+  const [flash, setFlash] = useState<{ row: string; n: number } | null>(null);
 
   useEffect(() => {
     const el = scroller.current;
@@ -65,6 +74,22 @@ export function AdsMatch({
     };
   }, [textSize]);
 
+  useEffect(() => {
+    if (!flash) return;
+    // Scroll only the situation list (never the page) so the new current row is in view.
+    const box = list.current;
+    const row = box ? [...box.children].find((c): c is HTMLElement => c instanceof HTMLElement && c.dataset.row === flash.row) : undefined;
+    if (box && row) {
+      const top = row.offsetTop;
+      const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) {
+        box.scrollTo({ top: Math.max(0, top - 8), behavior: reduce ? "auto" : "smooth" });
+      }
+    }
+    const id = window.setTimeout(() => setFlash(null), 600);
+    return () => window.clearTimeout(id);
+  }, [flash]);
+
   const { item, answer, onChange, disabled } = match;
   const model = readingMatch(item);
   if (item.content.kind !== "MATCHING" || !model?.grid) return null;
@@ -73,188 +98,253 @@ export function AdsMatch({
   const matches = answer.matches ?? {};
   const now = currentRow(rowIds, matches, ui.openRow) ?? rowIds[0];
   const at = rowIds.indexOf(now);
-  const situation = rows[at];
-  const chosen = model.views.find((v) => v.id === matches[now]);
   const { pieces, none } = model.grid;
   const blocks = passageBlocks(stimulus.text, stimulus.title);
   const placed = placeCardImages(blocks, stimulus.images);
 
-  /** A click on a choice: give it to the current situation (or take it back), then move on to the next empty one. */
+  /** A click on a choice: answer the current situation (or take it back), then move on to the next empty one. */
   const pick = (targetId: string) => {
     if (disabled) return;
-    const next = matches[now] === targetId ? null : targetId;
-    const after = withMatch(matches, now, next);
-    onChange({ matches: after });
-    if (next !== null) ui.setOpenRow(nextEmptyRow(rowIds, after, now));
+    const after = pickForSituation(matches, rowIds, now, targetId);
+    onChange({ matches: after.matches });
+    const next = after.next;
+    if (next !== null) {
+      ui.setOpenRow(next);
+      setFlash((f) => ({ row: next, n: (f?.n ?? 0) + 1 }));
+    }
   };
-  /** The situations (by number) other than the current one that hold an advert. */
-  const holders = (targetId: string) => rows.flatMap((r, n) => (r.id !== now && matches[r.id] === targetId ? [n + 1] : []));
+  /** The "x" on a filled slot: empty that situation and make it current. */
+  const clear = (rowId: string) => {
+    if (disabled) return;
+    onChange({ matches: clearSituation(matches, rowId) });
+    ui.setOpenRow(rowId);
+  };
+  /** The situations (by number) that hold an advert. */
+  const holders = (targetId: string) => rows.flatMap((r, n) => (matches[r.id] === targetId ? [n + 1] : []));
 
   return (
     <div
       className={cn(
         "grid min-h-0 flex-1 gap-x-6 gap-y-3",
-        stacked ? "grid-cols-1 grid-rows-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]",
+        stacked ? "grid-cols-1 grid-rows-[minmax(0,auto)_minmax(0,1fr)]" : "grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
       )}
       style={{ "--text-passage": passageSize(textSize) } as CSSProperties}
       data-role="ads-match"
     >
-      {/* The situation being answered: a white card whose small pill carries the state (colour rule, user 2026-12-14).
-          The situations by number are the item card row's in the top bar, so the page has no second number grid. */}
-      <section aria-label={t("questionsPaneLabel")} className={cn("reading-scroll flex min-h-0 flex-col gap-3 overflow-y-auto p-[3px]", stacked && "max-h-[46dvh]")}>
-        <div className={cn(ANSWER_CARD, "rounded-[28px_28px_28px_0] px-6 pb-5 pt-4")} data-role="situation-card" data-row={now}>
-          <div className="flex items-center justify-between gap-3 text-[15px]">
-            <span className="tnum font-exam-head font-semibold text-ex-ink">{s("situationOf", { n: at + 1, total: rows.length })}</span>
-            <span className={statePill(!!chosen)} data-role="situation-state">
-              {chosen ? (
-                <>
-                  <Check aria-hidden className="size-3.5" strokeWidth={3} />
-                  {chosen.id === none?.id || chosen.badge === "0" ? a("answerNone", { label: chosen.label }) : a("answerAd", { letter: chosen.badge })}
-                </>
-              ) : (
-                s("cardEmpty")
-              )}
-            </span>
-          </div>
-          <p aria-live="polite" lang="de" className="mb-4 mt-2 font-exam-head font-medium leading-[1.35] text-ex-ink" style={{ fontSize: "calc(var(--text-passage) * 1.3)" }}>
-            {situation?.text}
-          </p>
-          {none ? (
-            <button
-              type="button"
-              aria-pressed={matches[now] === none.id}
-              disabled={disabled}
-              onClick={() => pick(none.id)}
-              data-ad-choice={none.id}
-              className={cn(
-                "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] disabled:cursor-not-allowed",
-                matches[now] === none.id ? OPTION_DONE : OPTION_IDLE,
-              )}
-            >
-              <span lang="de" className="min-w-0 flex-1">
-                {none.label}
-              </span>
-              {matches[now] === none.id ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
-            </button>
-          ) : null}
-        </div>
+      {/* Every situation as a white row with its answer slot: the student sees at a glance what is answered. */}
+      <section aria-label={t("questionsPaneLabel")} className={cn("flex min-h-0 flex-col", stacked && "max-h-[46dvh]")}>
+        <ol
+          ref={list}
+          aria-label={s("allSituations")}
+          className="reading-scroll relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-[3px]"
+          data-role="situation-list"
+        >
+          {rows.map((row, i) => {
+            const current = row.id === now;
+            const held = matches[row.id];
+            const chosen = model.views.find((v) => v.id === held);
+            const filled = !!chosen;
+            const noneHeld = !!none && held === none.id;
+            return (
+              <li
+                key={row.id}
+                data-row={row.id}
+                data-role="situation-row"
+                aria-current={current ? "step" : undefined}
+                className={cn(
+                  ANSWER_CARD,
+                  "flex-none px-3.5 py-2.5",
+                  current && cn("border-ex-ink", CURRENT_RING),
+                  flash?.row === row.id && "motion-safe:animate-[ads-row-flash_600ms_ease-out]",
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  {/* The number and the sentence: a click makes the row current. */}
+                  <button
+                    type="button"
+                    onClick={() => ui.setOpenRow(row.id)}
+                    className="flex min-w-0 flex-1 items-start gap-2.5 rounded-[8px] text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
+                    data-role="situation-pick"
+                  >
+                    <span className="tnum mt-px flex size-7 shrink-0 items-center justify-center rounded-full bg-ex-line font-exam-head text-[14px] font-semibold text-ex-ink">
+                      <span className="sr-only">{s("situationCard", { n: i + 1 })}</span>
+                      <span aria-hidden>{i + 1}</span>
+                    </span>
+                    <span lang="de" className="min-w-0 flex-1 leading-[1.35] text-ex-ink" style={{ fontSize: "calc(var(--text-passage) * 0.95)" }}>
+                      {row.text}
+                    </span>
+                  </button>
+                  {/* The answer slot: yellow "?" while empty, the letter (or "-") big in blue once answered. */}
+                  <span
+                    className={cn(
+                      "flex h-11 min-w-12 shrink-0 items-center justify-center gap-0.5 rounded-full border-2 font-exam-head text-[22px] font-bold leading-none text-ex-ink",
+                      filled ? "ps-3 pe-1" : "px-3",
+                      slotTone(filled),
+                    )}
+                    data-role="situation-slot"
+                    data-state={filled ? "DONE" : "EMPTY"}
+                  >
+                    {filled ? (
+                      <>
+                        <span>{slotMark(chosen, none?.id, held)}</span>
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => clear(row.id)}
+                          aria-label={a("clearAnswer", { n: i + 1 })}
+                          title={a("clearAnswer", { n: i + 1 })}
+                          className="flex size-6 items-center justify-center rounded-full text-ex-soft hover:bg-white hover:text-ex-ink disabled:cursor-not-allowed"
+                          data-role="slot-clear"
+                        >
+                          <X aria-hidden className="size-3.5" strokeWidth={3} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden>?</span>
+                        <span className="sr-only">{s("cardEmpty")}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {/* "No ad fits": a small secondary button under the current sentence, never a field. */}
+                {current && none ? (
+                  <button
+                    type="button"
+                    aria-pressed={noneHeld}
+                    disabled={disabled}
+                    onClick={() => pick(none.id)}
+                    data-ad-choice={none.id}
+                    data-role="no-ad"
+                    className={cn(
+                      "ms-[2.375rem] mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[14px] font-semibold leading-[1.5] disabled:cursor-not-allowed",
+                      noneHeld ? "border-ex-done-line bg-ex-done text-ex-ink" : "border-[#bfb490] bg-white text-ex-soft hover:border-ex-ink hover:text-ex-ink",
+                    )}
+                  >
+                    {noneHeld ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
+                    <span lang="de">{noneWording(none.label)}</span>
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
-      {/* The adverts: the one thing that scrolls, named in one line over it ("Click the ad that fits situation 2"). */}
+      {/* The adverts: named in one line over them ("Click the ad that fits situation 2"); the grid scrolls inside. */}
       <section aria-label={t("textPaneLabel")} className="flex min-h-0 flex-col gap-2">
         <p aria-live="polite" className="flex-none font-exam-head text-[16px] font-semibold text-ex-ink" data-role="ads-hint">
           {a("adClickHint", { n: at + 1 })}
         </p>
         <div className="relative min-h-0 flex-1">
-        <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
-          <div lang="de" className="@container flex flex-col gap-3 text-passage text-ex-ink">
-            <StimulusImages sequence={item.sequence} images={placed.above} />
-            {pieces
-              .filter((p) => p.kind !== "ad")
-              .map((p, i) =>
-                p.kind === "text" ? (
-                  <p key={`t${i}`} className="whitespace-pre-line leading-[1.5]">
-                    {p.lines.join("\n")}
-                  </p>
-                ) : p.kind === "example" ? (
-                  // The worked example as one compact line (lead 2026-12-14): it must not push the adverts down.
-                  <p
-                    key={`e${i}`}
-                    title={[p.block.title, ...p.block.lines].filter(Boolean).join(" ")}
-                    className="flex min-w-0 items-center gap-2 rounded-full border border-dashed border-[#8c815f] px-3 py-1 text-[14px] leading-[1.35] text-ex-soft"
-                    data-role="passage-example"
-                  >
-                    <span className="shrink-0 rounded-full bg-ex-line px-2 py-px text-[12px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
-                    <span className="min-w-0 truncate">
-                      {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
-                      {p.block.lines.join(" ")}
-                    </span>
-                  </p>
-                ) : null,
-              )}
-            {/* Title about 16px and body about 14px at the default text size (prototype `.adg`); each row as tall as its own longest advert, so six adverts fit at 1366x650. */}
-            <div
-              role="group"
-              aria-label={ti("matchTargets")}
-              className={ADS_GRID_COLUMNS}
-              style={{ fontSize: "calc(var(--text-passage) * 0.82)" }}
-              data-role="ad-grid"
-            >
-              {pieces.map((p) => {
-                if (p.kind !== "ad") return null;
-                const { title, lines } = adTitle(p.card);
-                const images = placed.inBlock.get(p.at);
-                // A title that starts with the advert's own letter ("A) Computerkurs") already shows it: no second letter.
-                const marker = p.card.marker ?? "";
-                const ownLetter = !!title && !!marker && printedLetter(title)?.toLowerCase() === marker.toLowerCase();
-                const body = (
-                  <>
-                    <span className="flex items-center gap-2.5">
-                      {ownLetter ? null : <LetterDisc badge={marker} tone={p.target?.disc ?? null} small />}
-                      {title ? <b className="min-w-0 flex-1 font-exam-head text-[1.14em] font-semibold leading-[1.3]">{title}</b> : null}
-                    </span>
-                    {lines.length ? <span className="mt-1 block whitespace-pre-line leading-[1.4]">{lines.join("\n")}</span> : null}
-                    {images?.length ? <StimulusImages sequence={item.sequence} images={images} className="mt-2" /> : null}
-                  </>
-                );
-                if (!p.target) {
-                  // An advert no situation can take (the worked example's): shown, not pickable.
-                  return (
-                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-[#c9bf9c] bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
-                      {body}
-                    </div>
-                  );
-                }
-                const on = matches[now] === p.target.id;
-                // Every situation that holds this advert, the current one first: each a small blue tag on the card.
-                const tags = [...(on ? [at + 1] : []), ...holders(p.target.id)];
-                return (
-                  <button
-                    key={p.at}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={disabled}
-                    onClick={() => pick(p.target!.id)}
-                    data-ad-choice={p.target.id}
-                    data-role="ad-card"
-                    className={cn(
-                      // White like every card (colour rule, user 2026-12-14); the one the current situation holds has an ink
-                      // rim, and the blue tags say which situations hold it.
-                      "relative flex flex-col items-stretch rounded-[16px] border bg-white px-[18px] py-[13px] text-start text-ex-ink disabled:cursor-not-allowed disabled:hover:translate-y-0",
-                      CARD_SHADOW,
-                      on ? "border-ex-ink shadow-[0_0_0_2px_var(--color-ex-ink)]" : cn("border-[#bfb490]", CLICK_LIFT),
-                    )}
-                  >
-                    {tags.length ? (
-                      <span lang={uiLocale} className="mb-2 flex flex-wrap gap-1.5" data-role="ad-tags">
-                        {tags.map((n) => (
-                          <span key={n} className={statePill(true)}>
-                            {n === at + 1 && on ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
-                            {s("situationCard", { n })}
-                          </span>
-                        ))}
+          <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
+            <div lang="de" className="@container flex flex-col gap-3 text-passage text-ex-ink">
+              <StimulusImages sequence={item.sequence} images={placed.above} />
+              {pieces
+                .filter((p) => p.kind !== "ad")
+                .map((p, i) =>
+                  p.kind === "text" ? (
+                    <p key={`t${i}`} className="whitespace-pre-line leading-[1.5]">
+                      {p.lines.join("\n")}
+                    </p>
+                  ) : p.kind === "example" ? (
+                    // The worked example as one compact line (lead 2026-12-14): it must not push the adverts down.
+                    <p
+                      key={`e${i}`}
+                      title={[p.block.title, ...p.block.lines].filter(Boolean).join(" ")}
+                      className="flex min-w-0 items-center gap-2 rounded-full border border-dashed border-[#8c815f] px-3 py-1 text-[14px] leading-[1.35] text-ex-soft"
+                      data-role="passage-example"
+                    >
+                      <span className="shrink-0 rounded-full bg-ex-line px-2 py-px text-[12px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
+                      <span className="min-w-0 truncate">
+                        {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
+                        {p.block.lines.join(" ")}
                       </span>
-                    ) : null}
-                    {body}
-                  </button>
-                );
-              })}
+                    </p>
+                  ) : null,
+                )}
+              {/* Title about 16px and body about 14px at the default text size (prototype `.adg`); each row as tall as its own longest advert. */}
+              <div role="group" aria-label={ti("matchTargets")} className={ADS_GRID_COLUMNS} style={{ fontSize: "calc(var(--text-passage) * 0.82)" }} data-role="ad-grid">
+                {pieces.map((p) => {
+                  if (p.kind !== "ad") return null;
+                  const { title, lines } = adTitle(p.card);
+                  const images = placed.inBlock.get(p.at);
+                  // A title that starts with the advert's own letter ("A) Computerkurs") already shows it: no second letter.
+                  const marker = p.card.marker ?? "";
+                  const ownLetter = !!title && !!marker && printedLetter(title)?.toLowerCase() === marker.toLowerCase();
+                  const tags = p.target ? holders(p.target.id) : [];
+                  const body = (
+                    <>
+                      <span className="flex items-start gap-2.5">
+                        {ownLetter ? null : <LetterDisc badge={marker} tone={p.target?.disc ?? null} small />}
+                        {title ? <b className="min-w-0 flex-1 font-exam-head text-[1.14em] font-semibold leading-[1.3]">{title}</b> : <span className="flex-1" />}
+                        {/* Which situations hold this advert: small blue number tags at the top right. */}
+                        {tags.length ? (
+                          <span lang={uiLocale} className="flex shrink-0 flex-wrap justify-end gap-1" data-role="ad-tags">
+                            {tags.map((n) => (
+                              <span
+                                key={n}
+                                title={s("situationCard", { n })}
+                                className={cn("tnum flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 font-exam-head text-[13px] font-bold text-ex-ink", slotTone(true))}
+                                data-role="ad-tag"
+                              >
+                                <span className="sr-only">{s("situationCard", { n })}</span>
+                                <span aria-hidden>{n}</span>
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                      </span>
+                      {lines.length ? <span className="mt-1 block whitespace-pre-line leading-[1.4]">{lines.join("\n")}</span> : null}
+                      {images?.length ? <StimulusImages sequence={item.sequence} images={images} className="mt-2" /> : null}
+                    </>
+                  );
+                  if (!p.target) {
+                    // An advert no situation can take (the worked example's): shown, not pickable.
+                    return (
+                      <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-[#c9bf9c] bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
+                        {body}
+                      </div>
+                    );
+                  }
+                  const on = matches[now] === p.target.id;
+                  return (
+                    <button
+                      key={p.at}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={disabled}
+                      onClick={() => pick(p.target!.id)}
+                      data-ad-choice={p.target.id}
+                      data-role="ad-card"
+                      className={cn(
+                        // White like every card (colour rule, user 2026-12-14); the one the current situation holds has a
+                        // 2px ink ring, the blue number tags say which situations hold it.
+                        "relative flex flex-col items-stretch rounded-[16px] border bg-white px-[18px] py-[13px] text-start text-ex-ink disabled:cursor-not-allowed disabled:hover:translate-y-0",
+                        CARD_SHADOW,
+                        on ? cn("border-ex-ink", CURRENT_RING) : cn("border-[#bfb490]", CLICK_LIFT),
+                      )}
+                    >
+                      {body}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-2.5 transition-opacity duration-200",
-            atEnd && "opacity-0",
-          )}
-          data-role="scroll-hint"
-        >
-          <span className={cn(CUE, CARD_SHADOW)}>
-            <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
-            {t("scrollAnswers")}
-          </span>
-        </div>
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-2.5 transition-opacity duration-200",
+              atEnd && "opacity-0",
+            )}
+            data-role="scroll-hint"
+          >
+            <span className={cn(CUE, CARD_SHADOW)}>
+              <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
+              {t("scrollAnswers")}
+            </span>
+          </div>
         </div>
       </section>
     </div>

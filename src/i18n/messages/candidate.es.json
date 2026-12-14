@@ -1264,8 +1264,7 @@
   },
   "examCues": {
     "adClickHint": "Haga clic en el anuncio que corresponde a la situación {n}",
-    "answerAd": "Respuesta: anuncio {letter}",
-    "answerNone": "Respuesta: {label}"
+    "clearAnswer": "Quitar la respuesta de la situación {n}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "Se están grabando la cámara, el sonido y la pantalla",
