@@ -1,40 +1,47 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Check } from "lucide-react";
 import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { activeGap, clickedFor, clozeKeyApplies, clozeParts, focusTarget, gapOrder, gapPosition, nextAfterPick, optionOfKey, tabStop, type ClickedGap } from "./cloze-model";
+import { PAPER } from "./exam-look";
+import { GAP_WORD, GAP_WORD_IDLE, GAP_WORD_ON, GapPopover, gapPill } from "./GapPopover";
 import { Instruction } from "./item-parts";
 import type { ItemProps } from "./ItemView";
 
 /**
- * Multiple-choice cloze: the German text on the left with numbered gaps, the
- * words of the open gap on the right (four in the bank's texts, three in a
- * course test's a/b/c gaps). A pick fills the gap and moves on to the next
- * empty one; a filled gap opens again when clicked. The number keys 1 to 3 or 4
- * pick, as many as the open gap has words.
- * The panel sticks while a long text scrolls, so the options stay in reach.
+ * Multiple-choice cloze (2026-12-14 look): the German text as one white letter card with numbered gaps, yellow while
+ * empty and blue with their word. The open gap's words (four in the bank's texts, three in a course test's a/b/c gaps)
+ * open in a small dark panel right under it (GapPopover). A pick fills the gap and opens the next empty one; a filled gap
+ * opens again when clicked; clicking the open gap, Escape or a click elsewhere closes the panel. The first empty gap is
+ * open when the text appears (the tutorial starts there). The number keys 1 to 3 or 4 pick while a panel is open.
  */
 export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
   const t = useT("exam");
   const ti = useT("examItems");
-  // The grid below is German (left to right), so the interface texts inside it say their own language and direction.
+  // The text below is German (left to right), so the interface texts inside it say their own language and direction.
   const uiLocale = useLocale();
   const ui = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
   const root = useRef<HTMLDivElement | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
   const headingId = useId();
   const panelId = useId();
   const heading = useRef<HTMLHeadingElement | null>(null);
   // The gap the student clicked (on this question only); without one the first empty gap is open.
   const [clickedAt, setClicked] = useState<ClickedGap>(null);
   const clicked = clickedFor(clickedAt, item.sequence);
+  // The panel was closed (Escape, a click elsewhere, the open gap clicked again), on this question.
+  const [shutOn, setShutOn] = useState<number | null>(null);
+  const shut = shutOn === item.sequence;
   // Bumped by a pick or a gap click: focus then moves to the panel heading of the gap that is now open.
   const [focusTick, setFocusTick] = useState(0);
   const openGapNow = (gapId: string) => {
     setClicked({ sequence: item.sequence, gapId });
+    setShutOn(null);
     setFocusTick((n) => n + 1);
   };
 
@@ -48,27 +55,56 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
   const open = activeGap(order, answer.gaps, clicked);
   const openGap = open ? gaps.get(open) : undefined;
   const options = openGap?.choices ?? [];
+  const shown = !!openGap && !shut;
 
+  const closePanel = () => setShutOn(item.sequence);
   const pickOption = (index: number) => {
     if (disabled || !open || index >= options.length) return;
     const next = { ...(answer.gaps ?? {}), [open]: options[index] };
     onChange({ gaps: next });
-    openGapNow(nextAfterPick(order, next, open));
+    const after = nextAfterPick(order, next, open);
+    // The last empty gap filled: the panel closes and the focus stays on that gap.
+    if (after === open && order.every((id) => !!next[id]?.trim())) {
+      closePanel();
+      root.current?.querySelector<HTMLElement>(`[data-cloze-gap="${open}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    openGapNow(after);
+  };
+  const clickGap = (gapId: string) => {
+    if (gapId === open && shown) {
+      closePanel();
+      return;
+    }
+    openGapNow(gapId);
   };
 
   useEffect(() => {
     if (focusTick > 0) heading.current?.focus({ preventScroll: true });
   }, [focusTick]);
 
+  // A click outside the panel and the gaps closes the panel.
+  useEffect(() => {
+    if (!shown) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || el.closest("[data-gap-pop], [data-cloze-gap]")) return;
+      setShutOn(item.sequence);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [shown, item.sequence]);
+
   // The number keys pick for the open gap. A warning covering the page, a dialog, a modifier key or a button elsewhere is left alone.
   // The listener is bound once, so the pick and the open gap's word count (3 or 4) are read from here on every key.
-  const latest = useRef({ pick: pickOption, count: options.length });
+  const latest = useRef({ pick: pickOption, count: options.length, shown });
   useEffect(() => {
-    latest.current = { pick: pickOption, count: options.length };
+    latest.current = { pick: pickOption, count: options.length, shown };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+      if (!latest.current.shown) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       // Typing in a field, or a dialog (finish, leave) asking something on top of the exam.
       if (el?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
@@ -99,58 +135,63 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
     e.preventDefault();
     e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[to]?.focus();
   };
-  const widest = (id: string) => Math.max(3, ...(gaps.get(id)?.choices ?? []).map((c) => c.length)) + 2;
+  const widest = (id: string) => Math.max(3, ...(gaps.get(id)?.choices ?? []).map((c) => c.length)) + 3;
+
+  // Escape closes the open panel and gives the focus back to its gap.
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Escape" || !shown || !open) return;
+    e.preventDefault();
+    closePanel();
+    root.current?.querySelector<HTMLElement>(`[data-cloze-gap="${open}"]`)?.focus({ preventScroll: true });
+  };
 
   return (
-    <div ref={root}>
+    <div ref={root} onKeyDown={onKeyDown}>
       {instruction ? (
-        <div lang="de" className="mb-4">
+        <div lang="de" className="mx-auto mb-4 w-full max-w-[1160px]">
           <Instruction text={instruction} />
         </div>
       ) : null}
-      <div lang="de" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div lang="de" className="rounded-[14px] border border-line bg-surface p-6">
-          {title ? <h3 className="mb-3 text-[20px] font-bold leading-[1.3] text-ink">{title}</h3> : null}
-          <p className="whitespace-pre-line text-[17px] font-medium leading-[2.2] text-ink">
-            {parts.map((part, i) => {
-              if ("text" in part) return <span key={i}>{part.text}</span>;
-              const gap = gaps.get(part.gapId);
-              if (!gap) return <span key={i}>____</span>;
-              const value = answer.gaps?.[gap.id] ?? "";
-              const isOpen = gap.id === open;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={disabled}
-                  aria-label={`${label(gap.id)}: ${value || ti("gapEmpty")}`}
-                  aria-pressed={isOpen}
-                  aria-controls={panelId}
-                  data-cloze-gap={gap.id}
-                  onClick={() => openGapNow(gap.id)}
-                  // Wide enough for the longest of its words, so a pick never moves the text.
-                  style={{ minWidth: `${widest(gap.id)}ch` }}
-                  className={cn(
-                    "mx-0.5 inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[6px] border px-2 align-middle text-[16px] font-medium leading-none",
-                    value ? "border-line-strong bg-surface text-ink" : "border-dashed border-line-strong bg-canvas text-muted",
-                    isOpen && "border-solid border-accent bg-accent-soft text-ink ring-2 ring-accent",
-                  )}
-                >
-                  {value ? <span lang="de">{value}</span> : number(gap.id)}
-                </button>
-              );
-            })}
-          </p>
-        </div>
-        {openGap && open ? (
-          <div id={panelId} className="rounded-[14px] border border-line bg-surface p-5 lg:sticky lg:top-24">
-            <h3
-              {...ui}
-              ref={heading}
-              id={headingId}
-              tabIndex={-1}
-              className="tnum text-[12.5px] font-medium uppercase tracking-[0.04em] text-muted outline-none"
-            >
+      <div ref={card} lang="de" className={cn(PAPER, "relative mx-auto w-full max-w-[1160px] rounded-[28px_28px_0_28px] px-6 py-6 sm:px-14")} data-role="cloze-letter">
+        {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
+        <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">
+          {parts.map((part, i) => {
+            if ("text" in part) return <span key={i}>{part.text}</span>;
+            const gap = gaps.get(part.gapId);
+            if (!gap) return <span key={i}>____</span>;
+            const value = answer.gaps?.[gap.id] ?? "";
+            const isOpen = gap.id === open && shown;
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={disabled}
+                aria-label={`${label(gap.id)}: ${value || ti("gapEmpty")}`}
+                aria-pressed={isOpen}
+                aria-controls={panelId}
+                data-cloze-gap={gap.id}
+                onClick={() => clickGap(gap.id)}
+                // Wide enough for the longest of its words, so a pick never moves the text.
+                style={{ minWidth: `${widest(gap.id)}ch` }}
+                className={gapPill(!!value, isOpen)}
+              >
+                {value ? (
+                  <>
+                    <span aria-hidden className="tnum text-[0.75em] font-normal text-ex-soft">
+                      {number(gap.id)}
+                    </span>
+                    <span lang="de">{value}</span>
+                  </>
+                ) : (
+                  <span className="tnum text-[0.8em] text-ex-soft">{number(gap.id)}</span>
+                )}
+              </button>
+            );
+          })}
+        </p>
+        {shown && open ? (
+          <GapPopover card={card} gap={`[data-cloze-gap="${open}"]`} id={panelId}>
+            <h3 {...ui} ref={heading} id={headingId} tabIndex={-1} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc] outline-none">
               {label(open)}
             </h3>
             {/* Said politely whenever another gap opens: where we are and, for a filled gap, its word. */}
@@ -158,7 +199,7 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
               {ti("gapOf", { n: place.n, total: place.total })}
               {chosen ? `, ${ti("clozeChosen", { word: chosen })}` : ""}
             </p>
-            <div role="radiogroup" aria-labelledby={headingId} lang="de" className="mt-3 flex flex-col gap-2">
+            <div role="radiogroup" aria-labelledby={headingId} lang="de" className="flex flex-wrap gap-2">
               {options.map((word, i) => {
                 const on = word === chosen;
                 return (
@@ -172,29 +213,23 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
                     tabIndex={i === stop ? 0 : -1}
                     onKeyDown={(e) => moveFocus(e, i)}
                     onClick={() => pickOption(i)}
-                    className={cn(
-                      "flex min-h-12 w-full items-center gap-3 rounded-[10px] border bg-surface px-4 py-3 text-start text-[16px] transition-colors",
-                      on ? "border-accent bg-accent-soft text-ink" : "border-line text-ink hover:border-line-strong",
-                    )}
+                    className={cn(GAP_WORD, on ? GAP_WORD_ON : GAP_WORD_IDLE)}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
-                        on ? "bg-accent text-white" : "border border-line-strong text-muted",
-                      )}
-                    >
+                    <span aria-hidden className="tnum text-[13px] font-normal text-ex-soft">
                       {i + 1}
                     </span>
                     <span lang="de">{word}</span>
+                    {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
                   </button>
                 );
               })}
             </div>
-            <p {...ui} className="mt-3 text-[12.5px] text-muted">{t("clozeKeys", { max: options.length })}</p>
-          </div>
+          </GapPopover>
         ) : null}
       </div>
+      <p {...ui} className="mx-auto mt-3 w-full max-w-[1160px] text-center text-[15px] text-ex-soft">
+        {t("clozeKeys", { max: options.length })}
+      </p>
     </div>
   );
 }

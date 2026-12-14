@@ -1,32 +1,35 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { gapRowNumber, linkPassage } from "@/lib/exam/insertion-gaps";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
-import { MatchUiProvider, useHasMatchUi, useMatchUi } from "./match-ui";
+import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
 import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch } from "./match-targets";
 
 /**
- * Matching, the two ways it is answered. Every choice is made from one list
- * that opens on a click (MatchPicker); nothing is dragged.
+ * Matching, the ways it is answered. Nothing is dragged; every row gets one choice.
  *
  *  - Text insertion whose gaps are found in the reading text: the gaps are
- *    buttons in the text (PassageBody, in the reading pane) and this column
- *    holds only the lettered sentences, as a reference that shows where each
- *    one has gone.
+ *    buttons in the text (PassageBody, in the reading pane) that open the one
+ *    list (MatchPicker), and this column holds only the lettered sentences, as
+ *    a reference that shows where each one has gone.
  *  - Rows that are the cards of the reading text ("Text 1" ... "Text 5" to
- *    headings A ... J, `rowCards`): each row's button is at the bottom of its
- *    card in the text, and this column holds the targets as the same
- *    reference list.
+ *    headings A ... J, `rowCards`): each card ends in a slot (yellow empty,
+ *    blue chosen) and this column holds the headings as rows to click, for the
+ *    text whose slot was clicked or the first without a heading (2026-12-14
+ *    prototype "Which heading fits?"); a heading another text holds is dashed
+ *    and names it, the pick is ink with a check.
  *  - Every other matching item (and an insertion whose gaps cannot be found):
- *    each row is a numbered statement with one "Choose" button under it.
+ *    each row is a numbered statement, yellow until chosen and blue after, with
+ *    one "Choose" button that opens the list.
  *
  * Rows hold the aliased target ids the server sent; a cleared row is removed,
  * never stored as "".
@@ -100,12 +103,24 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
     ui.closeRow(ui.openRow);
   };
 
+  /** Headings to texts: the text the list answers now (its slot clicked, else the first without a heading). */
+  const cardIds = cards ? rowOrder.filter((id) => cards.has(id)) : [];
+  const cardNow = cards ? currentRow(cardIds, matches, ui.openRow) : null;
+  /** One heading per text: a click picks it for the current text (again: takes it back), then the next empty text is current. */
+  const pickForCard = (targetId: string) => {
+    if (disabled || !cardNow) return;
+    const next = matches[cardNow] === targetId ? null : targetId;
+    const after = withMatch(matches, cardNow, next, gapRows);
+    onChange({ matches: after });
+    if (next !== null) ui.setOpenRow(nextEmptyRow(cardIds, after, cardNow));
+  };
+
   return (
     <div>
       {hidePrompt ? null : prompt}
       {/* On a page of several items with the same prompt, the note is said once too. */}
       {hidePrompt ? null : (
-        <p lang="de" className="mt-3 text-[14px] text-ink-2">
+        <p lang="de" className="mt-3 text-[15px] text-ex-soft">
           {instruction}
         </p>
       )}
@@ -122,9 +137,51 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
           ))}
         </div>
       ) : null}
-      {inText ? (
-        // The targets as a reference: where each one has gone, and a click places it in the gap or card whose list is open.
-        <ol aria-label={ti("matchTargets")} data-insert-list="" data-card-rows={cards ? "" : undefined} dir="ltr" className={cn("mt-4 flex flex-col", cards ? "gap-1.5" : "gap-2")}>
+      {cards && cardNow ? (
+        // Headings to texts (2026-12-14 look): the list answers one text at a time, the one whose slot was clicked, else
+        // the first without a heading. A heading another text holds is dashed and says which; the pick is ink with a check.
+        <div className="mt-4" data-insert-list="" data-card-rows="">
+          <h3 id={`${uid}-for`} className="font-exam-head text-[1.15em] font-semibold text-ex-ink">
+            {ti("cardRowsTitle", { label: rowNumber(cardNow) })}
+          </h3>
+          <ol role="group" aria-labelledby={`${uid}-for`} dir="ltr" className="mt-2.5 flex flex-col gap-2">
+            {views.map((v) => {
+              const holders = rows.filter((l) => l.id !== cardNow && matches[l.id] === v.id).map((l) => l.id);
+              const on = matches[cardNow] === v.id;
+              const where = holders.map(rowNumber).join(", ");
+              return (
+                <li key={v.id} data-insert-sentence={v.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    disabled={disabled}
+                    data-demo-option={`${cardNow}:${v.id}`}
+                    onClick={() => pickForCard(v.id)}
+                    className={cn(
+                      "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-3 py-[7px] text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
+                      on ? OPTION_ON : holders.length ? OPTION_USED : OPTION_IDLE,
+                    )}
+                  >
+                    <LetterDisc badge={v.badge} tone={v.disc} small />
+                    <span lang="de" className="min-w-0 flex-1">
+                      {v.label}
+                    </span>
+                    {holders.length && !on ? (
+                      <span className="tnum shrink-0 text-[14px]">
+                        <span aria-hidden>{`(${where})`}</span>
+                        <span className="sr-only">{ti("matchUsedAt", { n: where })}</span>
+                      </span>
+                    ) : null}
+                    {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ) : inText ? (
+        // Text insertion: the sentences as a reference, where each one has gone; a click places it in the gap whose list is open.
+        <ol aria-label={ti("matchTargets")} data-insert-list="" dir="ltr" className="mt-4 flex flex-col gap-2">
           {views.map((v) => {
             const holders = rows.filter((l) => matches[l.id] === v.id).map((l) => l.id);
             const used = holders.length > 0;
@@ -135,10 +192,9 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 data-insert-sentence={v.id}
                 onClick={() => place(v.id)}
                 className={cn(
-                  "flex items-start gap-3 rounded-[10px] border text-[15px]",
-                  cards ? "px-3 py-1.5 leading-[1.4]" : "px-3.5 py-2.5 leading-[1.5]",
-                  used ? "border-line bg-canvas text-ink-3" : "border-line-strong bg-surface text-ink",
-                  ui.openRow && !disabled && "cursor-pointer hover:border-accent",
+                  "flex items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[16px] leading-[1.45]",
+                  used ? "border-dashed border-[#8c815f] bg-transparent text-ink-3" : "border-[#bfb490] bg-white text-ex-ink",
+                  ui.openRow && !disabled && "cursor-pointer hover:border-ex-ink",
                 )}
               >
                 <LetterDisc badge={v.badge} tone={v.disc} />
@@ -146,7 +202,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                   {v.label}
                 </span>
                 {used ? (
-                  <span className="tnum mt-0.5 shrink-0 rounded-full bg-cream px-2 py-0.5 text-[12px] font-bold text-ink-2">
+                  <span className="tnum mt-0.5 shrink-0 rounded-full bg-ex-done px-2 py-0.5 text-[13px] font-semibold text-ex-ink">
                     <span aria-hidden>{`→ ${where}`}</span>
                     <span className="sr-only">{ti(usedKey, { n: where })}</span>
                   </span>
@@ -163,11 +219,17 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
             const buttonId = `${uid}-pick${n}`;
             const open = ui.openRow === l.id && !disabled;
             return (
-              <li key={l.id} data-match-row={l.id} dir="ltr" className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-[10px] border border-line bg-surface px-4 py-3.5">
-                <span aria-hidden className="tnum mt-0.5 flex size-7 items-center justify-center rounded-full bg-cream text-[13px] font-bold text-ink-2">
+              <li
+                key={l.id}
+                data-match-row={l.id}
+                dir="ltr"
+                // Yellow while the row has no choice, blue once it has one (answered, never right or wrong).
+                className={cn("grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-[14px] border px-4 py-3.5", slotTone(!!chosen))}
+              >
+                <span aria-hidden className="tnum mt-0.5 flex size-7 items-center justify-center rounded-full bg-white/80 font-exam-head text-[14px] font-semibold text-ex-ink">
                   {n + 1}
                 </span>
-                <p id={textId} lang="de" className="text-[16px] leading-[1.55] text-ink">
+                <p id={textId} lang="de" className="text-[16px] leading-[1.5] text-ex-ink">
                   {l.text}
                 </p>
                 <div className="col-start-2">
@@ -183,8 +245,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     triggerLabelledBy={`${textId} ${buttonId}`}
                     triggerAttrs={{ "data-match-trigger": l.id }}
                     triggerClassName={cn(
-                      "flex h-11 w-full max-w-[34rem] items-center gap-3 rounded-[10px] border px-3 text-start text-[15px] transition-colors hover:border-accent disabled:cursor-not-allowed",
-                      open ? "border-accent bg-accent-soft text-ink" : chosen ? "border-ink-2 bg-surface text-ink" : "border-line-strong bg-surface text-ink-2",
+                      "flex h-11 w-full max-w-[34rem] items-center gap-3 rounded-[12px] border px-3 text-start text-[16px] transition-colors disabled:cursor-not-allowed",
+                      open ? cn(OPTION_IDLE, CURRENT_RING) : chosen ? cn(OPTION_IDLE, "font-semibold") : OPTION_IDLE,
                     )}
                     triggerChildren={
                       <>
@@ -196,9 +258,9 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                             </span>
                           </>
                         ) : (
-                          <span className="min-w-0 flex-1">{ti("matchPlaceholder")}</span>
+                          <span className="min-w-0 flex-1 text-ex-soft">{ti("matchPlaceholder")}</span>
                         )}
-                        <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3" strokeWidth={2.5} />
+                        <ChevronDown aria-hidden className="size-4 shrink-0 text-ex-soft" strokeWidth={2.5} />
                       </>
                     }
                   />

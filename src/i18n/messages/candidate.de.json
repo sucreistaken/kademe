@@ -1195,7 +1195,10 @@
     "expectLength": "Länge: {min} bis {max} Wörter",
     "expectLengthMin": "Länge: mindestens {min} Wörter",
     "expectLengthAbout": "Länge: circa {n} Wörter",
-    "expectTimes": "{think} s zum Nachdenken, {answer} s zum Sprechen"
+    "expectTimes": "{think} s zum Nachdenken, {answer} s zum Sprechen",
+    "cardRowsTitle": "Was passt zu {label}?",
+    "slotChange": "Ändern",
+    "adChosenFor": "Gewählt für Nr. {n}"
   },
   "visual": {
     "orgPill": "{org} hat Sie eingeladen",

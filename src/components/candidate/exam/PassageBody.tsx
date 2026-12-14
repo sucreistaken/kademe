@@ -1,18 +1,20 @@
 "use client";
 
 import { Fragment, useId, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
+import { useLocale } from "next-intl";
 import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
-import { gapRowNumber, linkPassage } from "@/lib/exam/insertion-gaps";
+import { linkPassage } from "@/lib/exam/insertion-gaps";
 import { passageBlocks, placeCardImages, type PassageBlock } from "@/lib/exam/passage-blocks";
 import type { CandidateImage, CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
-import { LetterDisc, MatchPicker } from "./MatchPicker";
-import { useMatchUi } from "./match-ui";
-import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch, type PickerChoice, type TargetView } from "./match-targets";
+import { LetterDisc } from "./MatchPicker";
+import { currentRow, useMatchUi } from "./match-ui";
+import { cardTitles, pickerChoices, rowCards, targetViews, withMatch, type TargetView } from "./match-targets";
 import { StimulusImages } from "./StimulusImages";
 
 type Card = Extract<PassageBlock, { kind: "card" }>;
@@ -51,20 +53,49 @@ function CardImages({ sequence, images, renderImage }: { sequence: number | unde
  * letter: its title alone heads it (the `###` is never shown).
  * `picker`: the choice of a matching row that names this card, drawn at its bottom (`rowCards`).
  */
-function AdCard({ card, index, sequence, images, renderImage, picker }: { card: Card; index: number; sequence?: number; images?: CandidateImage[]; renderImage?: RenderImage; picker?: ReactNode }) {
+function AdCard({
+  card,
+  index,
+  sequence,
+  images,
+  renderImage,
+  picker,
+  examLook = false,
+  chosenFor = null,
+}: {
+  card: Card;
+  index: number;
+  sequence?: number;
+  images?: CandidateImage[];
+  renderImage?: RenderImage;
+  picker?: ReactNode;
+  /** The exam's 2026-12-14 look: a white card on the cream ground (the panel keeps the tinted cards). */
+  examLook?: boolean;
+  /** "Chosen for no. 2": the rows that hold this advert, in the interface language (exam look only). */
+  chosenFor?: { text: string; lang?: string } | null;
+}) {
   const tone = AD_TONE_CLASSES[adTone(card.marker, index)];
   const plainTitle = card.heading.startsWith("###") ? card.title : (card.title ?? card.heading);
+  const titleClass = examLook ? "font-exam-head text-[1.06em] font-semibold leading-[1.3] text-ex-ink" : "text-[17px] font-black leading-[1.3] text-ink";
   return (
-    <section className={cn("min-w-0 rounded-[22px] border-2 p-5 text-ink break-words", tone.card)} data-role="passage-card">
+    <section
+      className={cn(
+        "min-w-0 break-words",
+        examLook
+          ? cn("overflow-hidden rounded-[16px] border bg-white p-5 text-ex-ink", chosenFor ? "border-dashed border-[#8c815f]" : "border-[#bfb490]")
+          : cn("rounded-[22px] border-2 p-5 text-ink", tone.card),
+      )}
+      data-role="passage-card"
+    >
       {card.marker ? (
         <div className="flex items-center gap-3">
           <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border-2 bg-surface text-label text-ink", tone.disc)}>
             {card.marker}
           </span>
-          {card.title ? <h3 className="min-w-0 flex-1 text-[17px] font-black leading-[1.3] text-ink">{card.title}</h3> : null}
+          {card.title ? <h3 className={cn("min-w-0 flex-1", titleClass)}>{card.title}</h3> : null}
         </div>
       ) : plainTitle ? (
-        <h3 className="text-[17px] font-black leading-[1.3] text-ink">{plainTitle}</h3>
+        <h3 className={titleClass}>{plainTitle}</h3>
       ) : null}
       {card.lines.map((line, j) => (
         <p key={j} className={card.marker || plainTitle || j > 0 ? "mt-2" : undefined}>
@@ -72,6 +103,12 @@ function AdCard({ card, index, sequence, images, renderImage, picker }: { card: 
         </p>
       ))}
       <CardImages sequence={sequence} images={images} renderImage={renderImage} />
+      {chosenFor ? (
+        <p lang={chosenFor.lang} data-notes-skip="" data-role="ad-chosen" className="mt-3 flex items-center gap-1.5 text-[15px] font-semibold text-ex-soft">
+          <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />
+          {chosenFor.text}
+        </p>
+      ) : null}
       {picker}
     </section>
   );
@@ -79,65 +116,54 @@ function AdCard({ card, index, sequence, images, renderImage, picker }: { card: 
 
 /**
  * The choice of a matching row at the bottom of the card it names (owner 2026-12-10 desktop review: the candidate
- * answers "Text 3" where they read text 3, not five screens further down). The row's own words label it ("Text 3", in
- * German: exam content); the list is the item's one list (MatchPicker), the answer stays keyed by the row's id.
+ * answers "Text 3" where they read text 3, not five screens further down). Since the 2026-12-14 look it is a slot
+ * across the card's foot, yellow while empty and blue with the chosen heading: a click makes it the row the list beside
+ * the text answers (MatchingView), nothing opens over the text. The row's own words label it ("Text 3", German: exam
+ * content); the answer stays keyed by the row's id.
  */
-function CardPicker({
-  rowId,
-  label,
-  chosen,
-  choices,
-  disabled,
-  onPick,
-}: {
-  rowId: string;
-  label: string;
-  chosen: TargetView | undefined;
-  choices: readonly PickerChoice[];
-  disabled?: boolean;
-  onPick: (targetId: string | null) => void;
-}) {
+function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; label: string; chosen: TargetView | undefined; current: boolean; disabled?: boolean }) {
   const ti = useT("examItems");
   const ui = useMatchUi();
   const uid = useId();
-  const open = ui.openRow === rowId && !disabled;
+  const open = () => {
+    ui.setOpenRow(rowId);
+    // The keyboard goes on to the list beside the text: the row's pick, else its first option.
+    requestAnimationFrame(() => {
+      const list = document.querySelector<HTMLElement>("[data-card-rows]");
+      (list?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? list?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+    });
+  };
   return (
-    <div data-notes-skip="" data-card-picker={rowId} dir="ltr" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-dashed border-ink/15 pt-3">
-      <span id={`${uid}-label`} lang="de" className="text-label text-ink">
-        {label}
-      </span>
-      <MatchPicker
-        wide
-        rowId={rowId}
-        choices={choices}
-        clearLabel={chosen ? ti("matchClear") : null}
-        listLabel={`${label}: ${ti("matchTargets")}`}
+    <div data-notes-skip="" data-card-picker={rowId} dir="ltr" className="-mx-5 -mb-5 mt-4">
+      <button
+        type="button"
+        id={`${uid}-pick`}
+        aria-labelledby={`${uid}-label ${uid}-pick`}
+        aria-current={current ? "true" : undefined}
         disabled={disabled}
-        onPick={onPick}
-        triggerId={`${uid}-pick`}
-        triggerLabelledBy={`${uid}-label ${uid}-pick`}
-        triggerAttrs={{ "data-match-trigger": rowId }}
-        keepOpenFor="[data-insert-list]"
-        triggerClassName={cn(
-          "flex h-11 min-w-0 max-w-[34rem] flex-1 basis-[16rem] items-center gap-3 rounded-[10px] border bg-surface px-3 text-start text-[15px] transition-colors hover:border-accent disabled:cursor-not-allowed",
-          open ? "border-accent bg-accent-soft text-ink" : chosen ? "border-ink-2 text-ink" : "border-line-strong text-ink-2",
+        data-match-trigger={rowId}
+        onClick={open}
+        className={cn(
+          "flex min-h-[50px] w-full items-center gap-3 border-t px-5 py-2 text-start text-[16px] font-semibold text-ex-ink disabled:cursor-not-allowed",
+          slotTone(!!chosen),
+          current ? "shadow-[inset_0_0_0_2px_var(--color-ex-ink)]" : "hover:shadow-[inset_0_0_0_2px_var(--color-ex-ink)]",
         )}
-        triggerChildren={
+      >
+        <span id={`${uid}-label`} lang="de" className="shrink-0 font-normal text-ex-soft">
+          {label}
+        </span>
+        {chosen ? (
           <>
-            {chosen ? (
-              <>
-                <LetterDisc badge={chosen.badge} tone={chosen.disc} />
-                <span lang="de" className="min-w-0 flex-1 truncate font-semibold">
-                  {chosen.label}
-                </span>
-              </>
-            ) : (
-              <span className="min-w-0 flex-1">{ti("matchPlaceholder")}</span>
-            )}
-            <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3" strokeWidth={2.5} />
+            <LetterDisc badge={chosen.badge} tone={chosen.disc} small />
+            <span lang="de" className="min-w-0 flex-1 truncate">
+              {chosen.label}
+            </span>
+            <span className="shrink-0 text-[14px] font-normal">{ti("slotChange")}</span>
           </>
-        }
-      />
+        ) : (
+          <span className="min-w-0 flex-1">{ti("matchPlaceholder")}</span>
+        )}
+      </button>
     </div>
   );
 }
@@ -202,6 +228,7 @@ export function PassageBody({
   images,
   sequence,
   renderImage,
+  examLook = false,
 }: {
   text: string;
   title: string;
@@ -209,8 +236,13 @@ export function PassageBody({
   images?: CandidateImage[];
   sequence?: number;
   renderImage?: RenderImage;
+  /** The exam's 2026-12-14 look (white advert cards, slots at their foot); the panel's preview leaves it out. */
+  examLook?: boolean;
 }) {
   const ti = useT("examItems");
+  const ui = useMatchUi();
+  // The interface language of the words drawn inside the German text ("Chosen for no. 2").
+  const uiLocale = useLocale();
   const blocks = passageBlocks(text, title);
   const inBlock = placeCardImages(blocks, images).inBlock;
   const cards = blocks.filter((b): b is Card => b.kind === "card");
@@ -221,9 +253,22 @@ export function PassageBody({
   /** The rows that are cards of this text, by their card's block index (only when the text has no gaps of the item). */
   const cardRows = content && !link ? rowCards(blocks, content.left) : null;
   const rowAt = new Map([...(cardRows ?? [])].map(([rowId, at]) => [at, rowId]));
-  const views = content && (link || cardRows) ? targetViews(content.right, cardTitles(text, title)) : [];
+  const views = content ? targetViews(content.right, cardTitles(text, title)) : [];
   const matches = match?.answer.matches ?? {};
   const rowOrder = content?.left.map((l) => l.id) ?? [];
+  /** The card row the list beside the text answers now (headings to texts). */
+  const cardRowNow = cardRows ? currentRow([...cardRows.keys()], matches, ui.openRow) : null;
+  /**
+   * Other matching whose targets are the adverts of this text (persons to adverts): each advert card says which rows
+   * chose it, the way the prototype's ad grid does ("Chosen for no. 2"). The rows are numbered as in the row list.
+   */
+  const chosenFor = (card: Card): { text: string; lang?: string } | null => {
+    if (!examLook || !content || link || cardRows || !card.marker) return null;
+    const view = views.find((v) => v.badge === card.marker);
+    if (!view) return null;
+    const numbers = content.left.flatMap((l, n) => (matches[l.id] === view.id ? [n + 1] : []));
+    return numbers.length ? { text: ti("adChosenFor", { n: numbers.join(", ") }), lang: uiLocale } : null;
+  };
   const slot = (rowId: string, number: number) => {
     if (!match || !link) return null;
     const choices = pickerChoices(views, matches, rowId, rowOrder, (usedBy) => ti("insertUsedIn", { n: usedBy.map((id) => link.numbers.get(id)).join(", ") }));
@@ -240,26 +285,12 @@ export function PassageBody({
       />
     );
   };
-  /** The choice of the row whose card is block `at`, or nothing. Shared targets as in the row list (MatchingView). */
+  /** The slot of the row whose card is block `at`, or nothing. The choice itself is made in the list beside the text (MatchingView). */
   const cardPicker = (at: number) => {
     const rowId = rowAt.get(at);
     const row = rowId !== undefined ? content?.left.find((l) => l.id === rowId) : undefined;
     if (!match || !content || !cardRows || !row) return undefined;
-    const exclusive = content.left.every((l) => gapRowNumber(l.text) !== null);
-    const nameOf = (id: string) => {
-      const i = cardRows.get(id);
-      return cardLabel(i !== undefined ? blocks[i] : undefined, content.left.find((l) => l.id === id)?.text ?? "");
-    };
-    return (
-      <CardPicker
-        rowId={row.id}
-        label={row.text.trim()}
-        chosen={views.find((v) => v.id === matches[row.id])}
-        choices={pickerChoices(views, matches, row.id, rowOrder, (usedBy) => ti("matchUsedAt", { n: usedBy.map(nameOf).join(", ") }))}
-        disabled={match.disabled}
-        onPick={(targetId) => match.onChange({ matches: withMatch(matches, row.id, targetId, exclusive) })}
-      />
-    );
+    return <CardSlot rowId={row.id} label={row.text.trim()} chosen={views.find((v) => v.id === matches[row.id])} current={row.id === cardRowNow} disabled={match.disabled} />;
   };
 
   const out: React.ReactNode[] = [];
@@ -269,7 +300,17 @@ export function PassageBody({
     out.push(
       <div key={`cards-${key}`} className={cn("grid gap-4", twoColumns && "@min-[38rem]:grid-cols-2")}>
         {run.map((r) => (
-          <AdCard key={r.index} card={r.card} index={r.index} sequence={sequence} images={inBlock.get(r.at)} renderImage={renderImage} picker={cardPicker(r.at)} />
+          <AdCard
+            key={r.index}
+            card={r.card}
+            index={r.index}
+            sequence={sequence}
+            images={inBlock.get(r.at)}
+            renderImage={renderImage}
+            picker={cardPicker(r.at)}
+            examLook={examLook}
+            chosenFor={chosenFor(r.card)}
+          />
         ))}
       </div>,
     );

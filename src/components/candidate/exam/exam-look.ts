@@ -1,0 +1,33 @@
+import { cn } from "@/lib/cn";
+
+/*
+ * The answer looks of the exam redesign (2026-12-14 prototype "Kademe sınav denemesi"), shared by the reading and
+ * grammar contents. An answer slot is yellow while it is empty and blue once it holds an answer: that says answered
+ * or not, never right or wrong. A picked option is filled with ink and carries a check.
+ */
+
+/** The soft shadow of a white card on the cream ground. */
+export const CARD_SHADOW = "shadow-[0_1px_3px_#1d23291f]";
+
+/** A white content card (a text, a letter). */
+export const PAPER = cn("rounded-[20px] bg-white", CARD_SHADOW);
+
+/** The fill and border of an answer slot: yellow while empty, blue once answered. */
+export function slotTone(done: boolean): string {
+  return done ? "border-ex-done-line bg-ex-done" : "border-ex-empty-line bg-ex-empty";
+}
+
+/** An option nobody picked yet: a white pill with a warm border, ink on hover. */
+export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
+
+/** The picked option: filled with ink, white text. */
+export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";
+
+/** An option another slot holds (a heading used for another text): dashed and dimmed, still pickable. */
+export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-ex-soft hover:border-ex-ink";
+
+/** The ring of the slot that is open or current. */
+export const CURRENT_RING = "shadow-[0_0_0_2px_var(--color-ex-ink)]";
+
+/** A calm cue that there is more ("More text below", "2 more questions"): yellow-soft with ink text, never red. */
+export const CUE = "inline-flex items-center gap-2 rounded-full border border-ex-empty-line bg-ex-empty px-3.5 py-1 text-[15px] font-semibold text-ex-ink";

@@ -1195,7 +1195,10 @@
     "expectLength": "Extensión: de {min} a {max} palabras",
     "expectLengthMin": "Extensión: al menos {min} palabras",
     "expectLengthAbout": "Extensión: unas {n} palabras",
-    "expectTimes": "{think} s para pensar, {answer} s para hablar"
+    "expectTimes": "{think} s para pensar, {answer} s para hablar",
+    "cardRowsTitle": "¿Cuál encaja con {label}?",
+    "slotChange": "Cambiar",
+    "adChosenFor": "Elegido para el n.º {n}"
   },
   "visual": {
     "orgPill": "{org} le ha invitado",
