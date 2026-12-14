@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { Mascot } from "@/components/visual/mascot";
 import { SectionTile } from "@/components/visual/section-look";
+import { SectionRows } from "@/components/candidate/exam/SectionCheer";
 import type { StudentResult } from "@/lib/exam-flow";
 import { FINISH_DRAIN_MS, finishUploadPhase } from "@/lib/proctor/recording-status";
 import type { ExamMode, Section } from "@/lib/exam/types";
@@ -116,16 +117,16 @@ export function Finished({
   const analysed = released && !!(result.analysis || result.course || result.teil);
   const survey = !terminated && !feedbackAnswered;
   return (
-    <CandidateColumn width={survey ? 1040 : 560}>
-      {/* With the survey open, wide screens put it beside the closing card so it is seen without scrolling. */}
-      <div className={survey ? "mx-auto max-w-[560px] lg:grid lg:max-w-none lg:grid-cols-[560px_minmax(0,1fr)] lg:items-start lg:gap-6" : undefined}>
-      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface px-6 pb-7 pt-8 shadow-card sm:px-8">
+    <CandidateColumn width={1120}>
+      {/* Left: the thank-you on the cream ground. Right: what happens now (white card), with the survey under it. */}
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-start">
+      <div className="min-w-0 lg:pt-4">
         {terminated ? (
-          <span aria-hidden className="mx-auto grid size-16 place-items-center rounded-full bg-subtle text-muted">
+          <span aria-hidden className="grid size-16 place-items-center rounded-full bg-white text-ex-soft shadow-[0_1px_3px_#1d23291f]">
             <PowerOff className="size-7" strokeWidth={2} />
           </span>
         ) : (
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-start gap-3">
             <Mascot pose="celebrate" size="spot" />
             <Badge tone="mint" size="md">
               <Check aria-hidden strokeWidth={3} />
@@ -134,28 +135,28 @@ export function Finished({
           </div>
         )}
 
-        <h1 className="mt-5 text-center text-[28px] font-extrabold leading-[1.2] tracking-[-0.01em] text-ink">
-          {terminated ? t("terminatedTitle") : v("finishedTitle")}
+        <h1 className="mt-5 font-exam-head text-[34px] leading-[1.15] font-semibold tracking-[-0.01em] text-ex-ink">
+          {terminated ? t("terminatedTitle") : v("finishedThanks")}
         </h1>
-        {name ? <p className="mt-1 text-center text-[15px] font-semibold text-muted">{name}</p> : null}
-        <p className="mx-auto mt-4 max-w-[44ch] text-center text-[15.5px] leading-[1.65] text-ink-2">
+        {name ? <p className="mt-1 text-[16px] font-semibold text-ex-soft">{name}</p> : null}
+        <p className="mt-3 max-w-[44ch] text-[18px] leading-[1.5] text-ex-soft">
           {terminated
             ? `${terminationReason === "SCREEN_SHARE_GONE" || terminationReason === "FULLSCREEN_EXITS" ? t(`reason${terminationReason}`) : ""} ${t("terminatedNext")}`
             : uploading
               ? rec("bodyWhileSending")
-              : v("finishedBody")}
+              : v("answersSaved")}
         </p>
 
         {uploading ? (
           <p
             role="status"
             aria-live="polite"
-            className="mx-auto mt-4 flex max-w-[44ch] items-start justify-center gap-2.5 rounded-xl bg-sun-soft px-4 py-3 text-start text-[14px] font-semibold leading-[1.5] text-ink"
+            className="mt-4 flex max-w-[44ch] items-start gap-2.5 rounded-[14px] border border-ex-empty-line bg-ex-empty px-4 py-3 text-start text-[15px] font-semibold leading-[1.5] text-ex-ink"
           >
             {upload === "sending" ? (
-              <Loader2 aria-hidden className="mt-0.5 size-4 shrink-0 text-sun motion-safe:animate-spin" strokeWidth={2.5} />
+              <Loader2 aria-hidden className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin" strokeWidth={2.5} />
             ) : (
-              <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0 text-sun" strokeWidth={2.5} />
+              <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} />
             )}
             <span>
               {upload === "slow"
@@ -168,44 +169,34 @@ export function Finished({
         ) : null}
 
         {!terminated && sections.length ? (
-          <div className="mt-6 rounded-xl bg-paper px-4 py-4">
-            <ul className="flex flex-wrap justify-center gap-3">
-              {sections.map((section) => (
-                <li key={section} className="relative">
-                  <SectionTile section={section} size="lg" />
-                  <span aria-hidden className="absolute -bottom-1 -end-1 grid size-5 place-items-center rounded-full border-2 border-paper bg-accent text-white">
-                    <Check className="size-3" strokeWidth={3.5} />
-                  </span>
-                  <span className="sr-only">{`${sec(section)}, ${v("sectionDone")}`}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="tnum mt-3 text-center text-[13.5px] font-bold text-ink-2">
-              {v("sectionsDone", { total: sections.length })}
-            </p>
+          <div className="mt-6">
+            <SectionRows sections={sections.map((section) => ({ section, done: true }))} />
           </div>
         ) : null}
 
         {streamsOff ? (
-          <p className="mt-4 flex items-center justify-center gap-2 text-[13.5px] text-muted">
-            <span aria-hidden className="grid size-4 place-items-center rounded-full bg-mint-soft text-mint">
+          <p className="mt-4 flex items-center gap-2 text-[14px] text-ex-soft">
+            <span aria-hidden className="grid size-4 place-items-center rounded-full bg-ex-done text-ex-ink">
               <Check className="size-2.5" strokeWidth={3.5} />
             </span>
             {t("streamsOff")}
           </p>
         ) : null}
         {upload === "done" ? (
-          <p className="mt-1.5 flex items-center justify-center gap-2 text-[13.5px] text-muted">
-            <span aria-hidden className="grid size-4 place-items-center rounded-full bg-mint-soft text-mint">
+          <p className="mt-1.5 flex items-center gap-2 text-[14px] text-ex-soft">
+            <span aria-hidden className="grid size-4 place-items-center rounded-full bg-ex-done text-ex-ink">
               <Check className="size-2.5" strokeWidth={3.5} />
             </span>
             {rec("sent")}
           </p>
         ) : null}
+      </div>
 
+      <div className="min-w-0">
+      <div className="relative overflow-hidden rounded-[18px] bg-white px-6 pb-7 pt-7 shadow-[0_1px_3px_#1d23291f] sm:px-8">
         {!terminated ? (
-          <section className="mt-7 border-t border-row-line pt-6">
-            <h2 className="text-[15px] font-extrabold text-ink">{analysed ? an("title") : v("nextTitle")}</h2>
+          <section>
+            <h2 className="font-exam-head text-[22px] leading-[1.25] font-semibold text-ex-ink">{analysed ? an("title") : v("nextTitle")}</h2>
             {analysed ? (
               <>
                 <AnalysisView result={result} t={an} sectionName={(s) => sec(s)} teil={{ t: teilT, locale }} className="mt-3" />
@@ -313,12 +304,13 @@ export function Finished({
           </a>
         </div>
       </div>
-      {/* The experience survey: its own calm card under (wide: beside) the closing one, skippable, never for an ended (terminated) exam. */}
+      {/* The experience survey: its own calm card under the closing one, skippable, never for an ended (terminated) exam. */}
       {survey ? (
-        <div className="lg:sticky lg:top-6 lg:[&>section]:mt-0">
+        <div className="mt-4">
           <ExamFeedback token={token} answered={feedbackAnswered} />
         </div>
       ) : null}
+      </div>
       </div>
     </CandidateColumn>
   );

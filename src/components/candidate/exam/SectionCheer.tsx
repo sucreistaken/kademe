@@ -2,11 +2,11 @@
 
 import { Check } from "lucide-react";
 import { Mascot, type MascotPose } from "@/components/visual/mascot";
-import { SectionTile, type SectionKey } from "@/components/visual/section-look";
+import type { SectionKey } from "@/components/visual/section-look";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
-/** Which headline the progress strip carries; it also decides the mascot (see cheerPose). */
+/** Which headline the left half carries; it also decides the mascot (see cheerPose). */
 export type CheerKind = "start" | "first" | "more" | "none";
 
 /**
@@ -25,57 +25,84 @@ export function cheerPose(kind: CheerKind): MascotPose | null {
 }
 
 /**
- * At the top of every section's intro. A row of the exam's section badges
- * (each in its own icon) ticks the finished ones and rings the current one, with "n of 5 sections done"
- * and one short line. On the intro of section 1 the line is a neutral welcome
- * and the mascot waves; once at least one is done the mascot celebrates and
- * the line encourages. It cheers finishing, never a score:
- * nothing here says how any answer went. Never rendered on a question screen.
+ * One row per section of the exam: a dot (finished blue with a tick, the current one yellow, the rest white), the
+ * section's name and, on the right, "Done" or its length. Shared by the section intro and the closing screen; it says
+ * which sections are finished, never how any answer went.
+ */
+export function SectionRows({
+  sections,
+  current,
+}: {
+  sections: Array<{ section: SectionKey; done: boolean; minutes?: number }>;
+  current?: SectionKey;
+}) {
+  const sec = useT("section");
+  const v = useT("visual");
+  const t = useT("exam");
+  return (
+    <ol className="m-0 flex list-none flex-col p-0">
+      {sections.map((s) => {
+        const isCurrent = s.section === current && !s.done;
+        return (
+          <li
+            key={s.section}
+            aria-current={isCurrent ? "step" : undefined}
+            className="flex items-center gap-4 border-b border-ex-line py-3 text-[18px] leading-[1.3] text-ex-ink last:border-b-0"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-6 shrink-0 place-items-center rounded-full rounded-ee-none border-[1.5px]",
+                s.done ? "border-ex-done-line bg-ex-done-line text-ex-ink" : isCurrent ? "border-ex-yellow bg-ex-yellow" : "border-ex-soft/60 bg-white",
+              )}
+            >
+              {s.done ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
+            </span>
+            <span className={cn("min-w-0 flex-1", isCurrent && "font-semibold")}>{sec(s.section)}</span>
+            <span className="tnum shrink-0 text-[16px] font-normal text-ex-soft">
+              {s.done ? v("rowDone") : s.minutes !== undefined ? t("minutes", { n: s.minutes }) : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * The left half of every section's intro, on the cream ground: a big heading, one line, and the section rows. On the
+ * intro of section 1 the heading welcomes and the mascot waves; once at least one section is done the heading says the
+ * answers are saved, the mascot celebrates and the line encourages. It cheers finishing, never a score: nothing here
+ * says how any answer went. Never rendered on a question screen.
  */
 export function SectionCheer({
   sections,
   current,
   position,
 }: {
-  sections: Array<{ section: SectionKey; done: boolean }>;
+  sections: Array<{ section: SectionKey; done: boolean; minutes: number }>;
   current: SectionKey;
   position: number;
 }) {
   const t = useT("mascot");
+  const f = useT("examFlow");
   const sec = useT("section");
-  const v = useT("visual");
   const done = sections.filter((s) => s.done).length;
   const kind = cheerKind(done, position);
   const pose = cheerPose(kind);
+  const total = sections.reduce((sum, s) => sum + s.minutes, 0);
   const line = kind === "start" ? t("startFirst", { section: sec(current) }) : kind === "first" ? t("cheerFirst") : kind === "more" ? t("cheerMore") : null;
   return (
-    <div className="mb-3 flex items-center gap-4 rounded-2xl bg-mint-soft px-4 py-2.5">
-      {pose === "wave" ? <Mascot pose="wave" size="small" className="-my-2.5 w-14" /> : pose ? <Mascot pose={pose} size="small" className="-my-2" /> : null}
-      <ul className="flex shrink-0 gap-1.5">
-        {sections.map((s) => {
-          const isCurrent = s.section === current && !s.done;
-          return (
-            <li key={s.section} className="relative" aria-current={isCurrent ? "step" : undefined}>
-              <SectionTile
-                section={s.section}
-                className={cn(
-                  "size-8 rounded-lg [&_svg]:size-4",
-                  !s.done && (isCurrent ? "bg-surface text-ink ring-2 ring-accent" : "border border-line-strong bg-surface text-muted"),
-                )}
-              />
-              {s.done ? (
-                <span aria-hidden className="absolute -bottom-1 -end-1 grid size-4 place-items-center rounded-full border-2 border-mint-soft bg-accent text-white">
-                  <Check className="size-2.5" strokeWidth={3.5} />
-                </span>
-              ) : null}
-              <span className="sr-only">{s.done ? `${sec(s.section)}, ${v("sectionDone")}` : sec(s.section)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="min-w-0 flex-1">
-        {line ? <p className="text-[15px] font-bold leading-[1.4] text-ink">{line}</p> : null}
-        <p className="tnum text-[13px] font-semibold leading-[1.4] text-ink-2">{t("cheerProgress", { done, total: sections.length })}</p>
+    <div className="flex flex-col">
+      {pose === "wave" ? <Mascot pose="wave" size="small" className="mb-4 w-16" /> : pose ? <Mascot pose={pose} size="small" className="mb-4" /> : null}
+      <p className="font-exam-head text-[34px] leading-[1.15] font-semibold tracking-[-0.01em] text-ex-ink">
+        {done === 0 ? f("introWelcome") : f("introSaved")}
+      </p>
+      <p className="tnum mt-3 text-[18px] leading-[1.5] text-ex-soft">
+        {done === 0 ? f("introSummary", { sections: sections.length, minutes: total }) : `${line} ${t("cheerProgress", { done, total: sections.length })}`}
+      </p>
+      <div className="mt-6">
+        <SectionRows sections={sections} current={current} />
       </div>
     </div>
   );

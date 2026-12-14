@@ -27,14 +27,14 @@ export function ProctorNotice() {
       {reason ? (
         <div
           data-proctor-notice={reason}
-          className="mt-3 flex w-full max-w-[640px] origin-top items-center gap-4 rounded-[22px] border-2 border-yellow-lip bg-yellow-soft px-5 py-4 text-start shadow-overlay motion-safe:animate-[pop-in_380ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
+          className="mt-3 flex w-full max-w-[640px] origin-top items-center gap-4 rounded-[18px] border-2 border-ex-empty-line bg-ex-empty px-5 py-4 text-start shadow-overlay motion-safe:animate-[pop-in_380ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
         >
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[16px] bg-yellow text-ink">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-ex-yellow text-ex-ink">
             <UserRound className="size-6" strokeWidth={2.25} />
           </span>
           <div className="min-w-0">
-            <p className="text-[19px] font-semibold leading-[26px] text-ink">{p(reason)}</p>
-            <p className="mt-0.5 text-[15px] leading-[22px] text-ink-2">{p(`${reason}Hint`)}</p>
+            <p className="font-exam-head text-[19px] font-semibold leading-[26px] text-ex-ink">{p(reason)}</p>
+            <p className="mt-0.5 text-[16px] leading-[22px] text-ex-soft">{p(`${reason}Hint`)}</p>
           </div>
         </div>
       ) : null}

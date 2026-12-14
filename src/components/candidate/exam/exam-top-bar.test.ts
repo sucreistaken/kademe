@@ -203,13 +203,13 @@ describe("ExamTopBar proctor notice (voice, no face)", () => {
   it("shows a missing face as a large card with a face glyph, a 19px semibold line and a second line", () => {
     const html = show({ kind: "act", reason: "NO_FACE" });
     const card = html.match(/<div data-proctor-notice="NO_FACE" class="([^"]*)">(.*?)<\/div><\/div><\/div>/);
-    expect(card?.[1]).toContain("bg-yellow-soft");
-    expect(card?.[1]).toContain("border-2 border-yellow-lip");
+    expect(card?.[1]).toContain("bg-ex-empty");
+    expect(card?.[1]).toContain("border-2 border-ex-empty-line");
     expect(card?.[1]).toContain("shadow-overlay");
     expect(card?.[1]).toContain("py-4");
     expect(card?.[2]).toContain("lucide-user-round");
-    expect(card?.[2]).toMatch(/<p class="text-\[19px\] font-semibold leading-\[26px\] text-ink">NO_FACE<\/p>/);
-    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[15px\] leading-\[22px\] text-ink-2">NO_FACEHint<\/p>/);
+    expect(card?.[2]).toMatch(/<p class="font-exam-head text-\[19px\] font-semibold leading-\[26px\] text-ex-ink">NO_FACE<\/p>/);
+    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[16px\] leading-\[22px\] text-ex-soft">NO_FACEHint<\/p>/);
   });
 
   it("sits inside the live region, ahead of the bar's row, and never takes a click", () => {

@@ -3,10 +3,7 @@
 import { useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { Clock, ListChecks } from "lucide-react";
-import { CandidateColumn } from "@/components/candidate/Shell";
-import { buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { SectionTile } from "@/components/visual/section-look";
 import { SectionCheer } from "@/components/candidate/exam/SectionCheer";
 import { ErrorLine } from "@/components/candidate/exam/ErrorLine";
 import { WarmupOffer } from "@/components/candidate/exam/warmup/Warmup";
@@ -18,7 +15,6 @@ import type { WarmupAction, WarmupState } from "@/components/candidate/exam/warm
 import { textRuleKey } from "@/components/candidate/exam/section-rule";
 import type { CandidateState } from "@/lib/exam-flow";
 import { useT } from "@/i18n/candidate-client";
-import { cn } from "@/lib/cn";
 import { introNeedsMixedPlaysRule } from "@/lib/exam/listening-plays";
 import { currentSitting, teilPartChip } from "./teil-screens";
 
@@ -80,19 +76,22 @@ export function SectionIntro({
   const [watching, setWatching] = useState(false);
   useTutorialSuppression(watching);
   return (
-    <CandidateColumn width={720} padding="px-7 pt-6 pb-6">
-      <SectionCheer sections={sections} current={cur.section} position={cur.position} />
-      {sections.some((x) => x.position === cur.position - 1 && x.skipped) ? (
-        <p role="status" className="mb-4 rounded-[10px] bg-subtle px-4 py-3 text-[14px] leading-[1.6] text-ink-2">
-          {f("skippedNote")}
-        </p>
-      ) : null}
-      {noted ? (
-        <Notice role="status" className="mb-4">
-          {f("notedNote")}
-        </Notice>
-      ) : null}
-      <div className="tnum text-overline uppercase text-muted">
+    <div className="mx-auto grid w-full max-w-[1180px] gap-x-10 gap-y-6 px-7 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]">
+      <div className="min-w-0 lg:pt-4">
+        {sections.some((x) => x.position === cur.position - 1 && x.skipped) ? (
+          <p role="status" className="mb-4 rounded-[12px] border border-ex-empty-line bg-ex-empty px-4 py-3 text-[15px] leading-[1.5] text-ex-ink">
+            {f("skippedNote")}
+          </p>
+        ) : null}
+        {noted ? (
+          <Notice role="status" className="mb-4">
+            {f("notedNote")}
+          </Notice>
+        ) : null}
+        <SectionCheer sections={sections} current={cur.section} position={cur.position} />
+      </div>
+      <div className="min-w-0 rounded-[18px] bg-white p-6 shadow-[0_1px_3px_#1d23291f] sm:p-8">
+      <div className="tnum text-[14px] font-semibold uppercase tracking-[0.04em] text-ex-soft">
         {t("sectionOf", { n: cur.position, total: cur.total })}
         {teil?.sittings === 2 ? ` · ${te("sittingOf", { n: currentSitting({ teil }, cur.section), total: 2 })}` : null}
       </div>
@@ -122,23 +121,18 @@ export function SectionIntro({
                   : te("ruleReading");
         return (
           <>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <div className="flex items-center gap-4">
-                <SectionTile section={cur.section} size="lg" className="size-14 rounded-2xl [&_svg]:size-7" />
-                <h1 ref={headingRef} tabIndex={-1} className="text-headline-lg text-ink outline-none">
-                  {sec(cur.section)}
-                </h1>
-              </div>
-              <div className="tnum flex flex-wrap gap-2">
-                <span className="inline-flex h-9 items-center gap-2 rounded-full bg-cream px-3.5 text-[14px] font-bold text-ink">
-                  <Clock aria-hidden className="size-4 text-ink-2" strokeWidth={2.25} />
-                  {t("minutes", { n: s.minutes })}
-                </span>
-                <span className="inline-flex h-9 items-center gap-2 rounded-full bg-cream px-3.5 text-[14px] font-bold text-ink">
-                  <ListChecks aria-hidden className="size-4 text-ink-2" strokeWidth={2.25} />
-                  {count}
-                </span>
-              </div>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-1 font-exam-head text-[30px] leading-[1.2] font-semibold text-ex-ink outline-none">
+              {sec(cur.section)}
+            </h1>
+            <div className="tnum mt-3 flex flex-wrap gap-2">
+              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
+                <Clock aria-hidden className="size-4 text-ex-soft" strokeWidth={2.25} />
+                {t("minutes", { n: s.minutes })}
+              </span>
+              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-ex-bg px-3.5 text-[15px] font-semibold text-ex-ink">
+                <ListChecks aria-hidden className="size-4 text-ex-soft" strokeWidth={2.25} />
+                {count}
+              </span>
             </div>
             {teil && s.parts?.length ? (
               <div className="mt-4">
@@ -151,7 +145,7 @@ export function SectionIntro({
                       <li
                         key={p.id}
                         data-dialog={chip.dialog ? "" : undefined}
-                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface px-3 py-1 text-[14px] font-semibold leading-[1.3] text-ink-2"
+                        className="inline-flex min-h-8 items-center rounded-full border border-ex-line bg-ex-bg px-3 py-1 text-[14px] font-semibold leading-[1.3] text-ex-soft"
                       >
                         {chip.label}
                       </li>
@@ -159,18 +153,18 @@ export function SectionIntro({
                   })}
                 </ol>
                 {s.parts.some((p) => teilPartChip(teil.level, p).dialog) ? (
-                  <p className="mt-2 text-[13.5px] leading-[1.5] text-ink-2" data-role="teil-dialog-note">
+                  <p className="mt-2 text-[14px] leading-[1.5] text-ex-soft" data-role="teil-dialog-note">
                     {td("introNote")}
                   </p>
                 ) : null}
                 {s.omittedParts?.length ? (
-                  <p className="mt-2 text-[13.5px] leading-[1.5] text-muted" data-role="teil-omitted">
+                  <p className="mt-2 text-[14px] leading-[1.5] text-ex-soft" data-role="teil-omitted">
                     {te("omitted", { parts: s.omittedParts.join(", ") })}
                   </p>
                 ) : null}
               </div>
             ) : null}
-            <ul className="mt-4 flex flex-col gap-1.5 text-[15px] leading-[1.5] text-ink">
+            <ul className="mt-4 flex flex-col gap-2 text-[17px] leading-[1.5] text-ex-ink">
               {[
                 teilRule ??
                 (s.textOnly
@@ -190,7 +184,7 @@ export function SectionIntro({
                 t("ruleClock"),
               ].map((rule) => (
                 <li key={rule} className="flex items-start gap-3">
-                  <span aria-hidden className="mt-[8px] size-2 shrink-0 rounded-full bg-accent" />
+                  <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-ex-yellow" />
                   {rule}
                 </li>
               ))}
@@ -198,23 +192,27 @@ export function SectionIntro({
           </>
         );
       })()}
-      <WarmupOffer
-        state={warmHere}
-        onTry={() => warmDo({ type: "try" })}
-        onSkip={() => warmDo({ type: "skip" })}
-        video={<TutorialButton script={TUTORIAL_SCRIPTS[cur.section]} onOpen={() => setWatching(true)} />}
-        videoLead={tt("watchLead")}
-      />
+      {/* The get-ready row (practice question, how-it-works video, skip) as the yellow card; Warmup.tsx's own cream row is overridden here. */}
+      <div className="[&>*]:rounded-[14px]! [&>*]:border! [&>*]:border-ex-empty-line! [&>*]:bg-ex-empty!">
+        <WarmupOffer
+          state={warmHere}
+          onTry={() => warmDo({ type: "try" })}
+          onSkip={() => warmDo({ type: "skip" })}
+          video={<TutorialButton script={TUTORIAL_SCRIPTS[cur.section]} onOpen={() => setWatching(true)} />}
+          videoLead={tt("watchLead")}
+        />
+      </div>
       <TutorialPlayer script={TUTORIAL_SCRIPTS[cur.section]} open={watching} onOpenChange={setWatching} />
       <button
         type="button"
         disabled={busy}
         onClick={onStart}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-5 h-12 w-full")}
+        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-ex-yellow px-8 font-exam-head text-[17px] font-semibold text-ex-ink transition-colors hover:bg-[#ffe04f] disabled:cursor-not-allowed disabled:bg-[#e6e2d8] disabled:text-[#59626a] sm:w-auto"
       >
         {busy ? t("saving") : t("startSection")}
       </button>
       {failure ? <ErrorLine text={failure.text} onRetry={failure.retry} /> : null}
-    </CandidateColumn>
+      </div>
+    </div>
   );
 }

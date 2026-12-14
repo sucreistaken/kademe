@@ -1228,7 +1228,10 @@
     "mobileWhyScreensAny": "Sınav ekranları telefon ekranından daha geniş bir alan istiyor.",
     "mobileStepOpenAny": "Bu linki bilgisayarda ya da tablette açın. E-postanızdaki davet linki de aynı.",
     "mobileStepBrowserAny": "Güncel bir tarayıcı kullanın (Chrome, Edge ya da Safari).",
-    "mobileStepCameraAny": "Cihazınızda kamera ve mikrofon olsun."
+    "mobileStepCameraAny": "Cihazınızda kamera ve mikrofon olsun.",
+    "finishedThanks": "Sınav bitti, teşekkürler",
+    "answersSaved": "Cevaplarınız kaydedildi",
+    "rowDone": "Bitti"
   },
   "examDevice": {
     "leadBetweenAny": "Bu sınav telefondan yapılamıyor. Bitirdiğiniz bölümler kaydedildi; sıradaki bölümün süresi, siz onu bilgisayarda ya da tablette başlatana kadar işlemez.",
@@ -1283,7 +1286,10 @@
     "mediaPermission": "Kamera veya mikrofon izni verilmedi. Tarayıcınızın adres çubuğundaki izin simgesinden izin verip tekrar deneyin.",
     "mediaNoDevice": "Kamera veya mikrofon bulunamadı ya da başka bir uygulama kullanıyor. Cihazı kontrol edip tekrar deneyin.",
     "mediaGeneric": "Kayıt yapılamadı. Tekrar deneyin; olmazsa cevabınızı yazarak verebilirsiniz.",
-    "speakingTextLabel": "Konuşma görevinin yazılı cevabı"
+    "speakingTextLabel": "Konuşma görevinin yazılı cevabı",
+    "introWelcome": "Sınava hoş geldiniz",
+    "introSaved": "Cevaplarınız kaydedildi",
+    "introSummary": "{sections} bölüm, toplam {minutes} dakika. Bir bölümün süresi, başlat düğmesine bastığınızda başlar."
   },
   "examCheck": {
     "stepOf": "Adım {n} / {total}",

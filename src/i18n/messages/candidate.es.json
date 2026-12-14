@@ -1228,7 +1228,10 @@
     "mobileWhyScreensAny": "Las pantallas del examen necesitan más espacio del que tiene un móvil.",
     "mobileStepOpenAny": "Abra este enlace en un ordenador o una tableta. El enlace de su correo de invitación es el mismo.",
     "mobileStepBrowserAny": "Use un navegador actualizado (Chrome, Edge o Safari).",
-    "mobileStepCameraAny": "Compruebe que el dispositivo tiene cámara y micrófono."
+    "mobileStepCameraAny": "Compruebe que el dispositivo tiene cámara y micrófono.",
+    "finishedThanks": "Examen terminado, gracias",
+    "answersSaved": "Sus respuestas están guardadas",
+    "rowDone": "Hecho"
   },
   "examDevice": {
     "leadBetweenAny": "Este examen no se puede hacer en un móvil. Las secciones que terminó están guardadas; el tiempo de la siguiente no corre hasta que la empiece en un ordenador o una tableta.",
@@ -1283,7 +1286,10 @@
     "mediaPermission": "No se concedió el permiso de cámara o micrófono. Permítalo desde el icono de permisos de la barra de direcciones de su navegador e inténtelo de nuevo.",
     "mediaNoDevice": "No se encontró ninguna cámara ni micrófono, o los está usando otra aplicación. Revise el dispositivo e inténtelo de nuevo.",
     "mediaGeneric": "La grabación no funcionó. Inténtelo de nuevo; si sigue fallando, puede escribir su respuesta.",
-    "speakingTextLabel": "Respuesta escrita para la tarea de expresión oral"
+    "speakingTextLabel": "Respuesta escrita para la tarea de expresión oral",
+    "introWelcome": "Le damos la bienvenida al examen",
+    "introSaved": "Sus respuestas están guardadas",
+    "introSummary": "{sections, plural, one {# sección} other {# secciones}}, {minutes} minutos en total. El tiempo de una sección empieza cuando la inicia."
   },
   "examCheck": {
     "stepOf": "Paso {n} / {total}",
