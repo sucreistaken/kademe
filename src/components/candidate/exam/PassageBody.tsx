@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useLocale } from "next-intl";
 import { AD_TONE_CLASSES, adTone } from "@/lib/exam/ad-tone";
@@ -14,7 +14,7 @@ import { slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
 import { LetterDisc } from "./MatchPicker";
 import { currentRow, useMatchUi } from "./match-ui";
-import { cardTitles, pickerChoices, rowCards, targetViews, withMatch, type TargetView } from "./match-targets";
+import { cardScrollTop, cardTitles, pickerChoices, rowCards, targetViews, withMatch, type TargetView } from "./match-targets";
 import { StimulusImages } from "./StimulusImages";
 
 type Card = Extract<PassageBlock, { kind: "card" }>;
@@ -51,7 +51,7 @@ function CardImages({ sequence, images, renderImage }: { sequence: number | unde
  * the same header line as the title, and the title takes the rest of the
  * card's width, so it reads in one or two lines. A `### <title>` card has no
  * letter: its title alone heads it (the `###` is never shown).
- * `picker`: the choice of a matching row that names this card, drawn at its bottom (`rowCards`).
+ * `picker`: the choice of a matching row that names this card, drawn at its head (`rowCards`).
  */
 function AdCard({
   card,
@@ -87,7 +87,9 @@ function AdCard({
       )}
       data-role="passage-card"
     >
-      {card.marker ? (
+      {/* The row's slot heads its card (lead review 2026-12-14): the pick is seen without scrolling to the card's end. */}
+      {picker}
+      {picker && !card.title ? null : card.marker ? (
         <div className="flex items-center gap-3">
           <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border-2 bg-surface text-label text-ink", tone.disc)}>
             {card.marker}
@@ -98,7 +100,7 @@ function AdCard({
         <h3 className={titleClass}>{plainTitle}</h3>
       ) : null}
       {card.lines.map((line, j) => (
-        <p key={j} className={card.marker || plainTitle || j > 0 ? "mt-2" : undefined}>
+        <p key={j} className={(card.marker && !picker) || plainTitle || j > 0 ? "mt-2" : undefined}>
           {line}
         </p>
       ))}
@@ -109,16 +111,16 @@ function AdCard({
           {chosenFor.text}
         </p>
       ) : null}
-      {picker}
     </section>
   );
 }
 
 /**
- * The choice of a matching row at the bottom of the card it names (owner 2026-12-10 desktop review: the candidate
+ * The choice of a matching row at the head of the card it names (owner 2026-12-10 desktop review: the candidate
  * answers "Text 3" where they read text 3, not five screens further down). Since the 2026-12-14 look it is a slot
- * across the card's foot, yellow while empty and blue with the chosen heading: a click makes it the row the list beside
- * the text answers (MatchingView), nothing opens over the text. The row's own words label it ("Text 3", German: exam
+ * across the card's head ("Text 1 · Choose ...", "Text 1 · heading · Change"; at the head since the lead review of
+ * 2026-12-14, so the pick is seen without scrolling to the card's end), yellow while empty and blue with the chosen
+ * heading: a click makes it the row the list beside the text answers (MatchingView), nothing opens over the text. The row's own words label it ("Text 3", German: exam
  * content); the answer stays keyed by the row's id.
  */
 function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; label: string; chosen: TargetView | undefined; current: boolean; disabled?: boolean }) {
@@ -134,7 +136,7 @@ function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; 
     });
   };
   return (
-    <div data-notes-skip="" data-card-picker={rowId} dir="ltr" className="-mx-5 -mb-5 mt-4">
+    <div data-notes-skip="" data-card-picker={rowId} dir="ltr" className="-mx-5 -mt-5 mb-3">
       <button
         type="button"
         id={`${uid}-pick`}
@@ -144,13 +146,16 @@ function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; 
         data-match-trigger={rowId}
         onClick={open}
         className={cn(
-          "flex min-h-[50px] w-full items-center gap-3 border-t px-5 py-2 text-start text-[16px] font-semibold text-ex-ink disabled:cursor-not-allowed",
+          "flex min-h-[50px] w-full items-center gap-3 border-b px-5 py-2 text-start text-[16px] font-semibold text-ex-ink disabled:cursor-not-allowed",
           slotTone(!!chosen),
           current ? "shadow-[inset_0_0_0_2px_var(--color-ex-ink)]" : "hover:shadow-[inset_0_0_0_2px_var(--color-ex-ink)]",
         )}
       >
-        <span id={`${uid}-label`} lang="de" className="shrink-0 font-normal text-ex-soft">
+        <span id={`${uid}-label`} lang="de" className="shrink-0">
           {label}
+        </span>
+        <span aria-hidden className="shrink-0 font-normal text-ex-soft">
+          ·
         </span>
         {chosen ? (
           <>
@@ -158,10 +163,13 @@ function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; 
             <span lang="de" className="min-w-0 flex-1 truncate">
               {chosen.label}
             </span>
-            <span className="shrink-0 text-[14px] font-normal">{ti("slotChange")}</span>
+            <span aria-hidden className="shrink-0 font-normal text-ex-soft">
+              ·
+            </span>
+            <span className="shrink-0 text-[14px] font-normal underline underline-offset-2">{ti("slotChange")}</span>
           </>
         ) : (
-          <span className="min-w-0 flex-1">{ti("matchPlaceholder")}</span>
+          <span className="min-w-0 flex-1 font-normal">{ti("matchPlaceholder")}</span>
         )}
       </button>
     </div>
@@ -209,7 +217,7 @@ export type PassageMatch = {
  * found in the text, each gap marker ("(1) ________") becomes a button that
  * opens the list of sentences. When instead the item's rows are the cards of
  * the text ("Text 1" ... "Text 5", `rowCards`), each row's choice is drawn at
- * the bottom of its own card; the item's column then holds the targets as a
+ * the head of its own card; the item's column then holds the targets as a
  * reference list (MatchingView).
  *
  * The cards sit in one column unless the text has room for two short ones: the
@@ -258,6 +266,29 @@ export function PassageBody({
   const rowOrder = content?.left.map((l) => l.id) ?? [];
   /** The card row the list beside the text answers now (headings to texts). */
   const cardRowNow = cardRows ? currentRow([...cardRows.keys()], matches, ui.openRow) : null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lastRow = useRef<string | null | undefined>(undefined);
+  // A new current text (picked in the item card row, or the next empty one after a pick) comes into view in the text
+  // pane, its slot at the top. Only the pane scrolls (never scrollIntoView: that would move the page as well).
+  useEffect(() => {
+    const was = lastRow.current;
+    lastRow.current = cardRowNow;
+    if (was === undefined || was === cardRowNow || !cardRowNow) return;
+    const slot = rootRef.current?.querySelector<HTMLElement>(`[data-card-picker="${CSS.escape(cardRowNow)}"]`);
+    const scroller = slot?.closest<HTMLElement>('[data-role="text-scroll"]');
+    if (!slot || !scroller) return;
+    const card = slot.closest<HTMLElement>('[data-role="passage-card"]') ?? slot;
+    const toolbar = scroller.querySelector<HTMLElement>('[data-role="pane-toolbar"]')?.offsetHeight ?? 0;
+    const top = cardScrollTop({
+      cardTop: card.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+      scrollTop: scroller.scrollTop,
+      viewHeight: scroller.clientHeight,
+      topClear: toolbar + 12,
+    });
+    if (top === null) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+  }, [cardRowNow]);
   /**
    * Other matching whose targets are the adverts of this text (persons to adverts): each advert card says which rows
    * chose it, the way the prototype's ad grid does ("Chosen for no. 2"). The rows are numbered as in the row list.
@@ -337,7 +368,7 @@ export function PassageBody({
   });
   flush(blocks.length);
   return (
-    <div lang="de" className="@container mt-3 flex flex-col gap-4 text-passage text-ink">
+    <div ref={rootRef} lang="de" className="@container mt-3 flex flex-col gap-4 text-passage text-ink">
       {out}
     </div>
   );

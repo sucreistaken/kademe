@@ -7,7 +7,6 @@ import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/sa
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
-import { Instruction } from "./item-parts";
 import { ReadingPane } from "./ReadingPane";
 import { WIDE, fillHeight } from "./split-layout";
 import {
@@ -293,19 +292,9 @@ export function ReadingPartPage({
 
   return (
     <div data-role="reading-part" className="flex min-h-[360px] flex-col" style={{ height }}>
-      {/* The part's instruction line: stays put over both panes. */}
-      <div className="flex-none">
-        <div lang="de" className={cn("mx-auto flex items-baseline gap-3 px-7 pb-3 pt-3.5", WIDE)} data-role="part-header">
-          {part ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">{part.label}</span>
-          ) : null}
-          {instruction ? (
-            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[16px] [&>p]:font-semibold [&>p]:text-ex-soft" data-role="set-instruction">
-              <Instruction text={instruction} />
-            </div>
-          ) : null}
-        </div>
-      </div>
+      {/* The part's instruction line: stays put over both panes, one line; "Show all" opens the full wording over the page. */}
+      <InstructionStrip key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} />
+
 
       <div
         ref={middleRef}
@@ -373,22 +362,13 @@ export function ReadingPartPage({
 
         {/* The questions: never scroll, they page. */}
         <section ref={paneRef} aria-label={t("questionsPaneLabel")} className="relative flex min-h-0 flex-col" data-role="question-pane">
-          <div className="flex flex-none items-center justify-between gap-3 pb-3">
-            <p aria-live="polite" className="tnum flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 font-exam-head text-[19px] font-semibold text-ex-ink" data-role="question-page-title">
-              <span>{title}</span>
-              {multi && letter ? (
-                <span className="rounded-full border border-ex-line bg-white px-2.5 py-0.5 font-exam-body text-[14px] font-semibold text-ex-soft">{t("aboutText", { letter })}</span>
-              ) : null}
-              {pages.length > 1 ? <span className="sr-only">{t("questionPageOf", { n: pageAt + 1, total: pages.length })}</span> : null}
-            </p>
-            {pages.length > 1 ? (
-              <div aria-hidden className="flex shrink-0 gap-1.5" data-role="page-dots">
-                {pages.map((p, i) => (
-                  <i key={p.join(",")} className={cn("block h-2 w-[22px] rounded-full", i === pageAt ? "bg-ex-ink" : p.every(isDone) ? "bg-ex-done-line" : "bg-ex-empty-line/60")} />
-                ))}
-              </div>
-            ) : null}
-          </div>
+          {/* The item card row and the Teil chips say which questions are on screen (2026-12-14 shell): the page title is
+              only said to a screen reader, so the questions get the room. */}
+          <p aria-live="polite" className="sr-only" data-role="question-page-title">
+            {title}
+            {multi && letter ? `, ${t("aboutText", { letter })}` : ""}
+            {pages.length > 1 ? `, ${t("questionPageOf", { n: pageAt + 1, total: pages.length })}` : ""}
+          </p>
           <div className="relative min-h-0 flex-1">
             <div ref={listRef} className="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list">
               <div className="relative flex flex-col gap-4 p-[3px]" style={scale !== 1 ? { zoom: scale } : undefined}>
@@ -428,15 +408,18 @@ export function ReadingPartPage({
               </span>
             </div>
           </div>
-          {/* Always this tall, so the room the questions are paged in does not change with it. */}
-          <div className="flex h-12 flex-none items-center" data-role="question-page-hint">
-            {hint ? (
-              <span className={cn(CUE, "max-w-full")}>
-                <span className="truncate">{hint}</span>
-                <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" strokeWidth={2.5} />
-              </span>
-            ) : null}
-          </div>
+          {/* Always this tall, so the room the questions are paged in does not change with it. A page of one question
+              never has a next page, so it has no hint line at all. */}
+          {order.length > 1 ? (
+            <div className="flex h-11 flex-none items-center" data-role="question-page-hint">
+              {hint ? (
+                <span className={cn(CUE, "max-w-full")}>
+                  <span className="truncate">{hint}</span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" strokeWidth={2.5} />
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <div
             role="status"
             className={cn(
@@ -448,6 +431,90 @@ export function ReadingPartPage({
             {notice}
           </div>
         </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The line under the top bar: the part's name and its instruction cut to one line (lead review 2026-12-14: the
+ * questions need the room). When the wording does not fit, "Show all" opens the whole German instruction over the page
+ * (the page under it keeps its size, so no question page is measured again); "Show less", Escape or a click elsewhere
+ * closes it.
+ */
+function InstructionStrip({ label, instruction }: { label: string | null; instruction: string | null }) {
+  const s = useT("examShell");
+  const [open, setOpen] = useState(false);
+  const [clamped, setClamped] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+
+  // Whether the one line cuts the wording (measured again when the window changes).
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el || open) return;
+    const read = () => setClamped(el.scrollHeight > el.clientHeight + 1);
+    read();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [open, instruction]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && boxRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (!label && !instruction) return null;
+  return (
+    <div className="relative h-[46px] flex-none">
+      <div
+        ref={boxRef}
+        className={cn(
+          "mx-auto flex items-start gap-3 px-7 py-2.5",
+          WIDE,
+          open && "absolute inset-x-0 top-0 z-30 rounded-b-[18px] bg-ex-bg pb-4 shadow-[0_14px_34px_#1d232938]",
+        )}
+        data-role="part-header"
+      >
+        {label ? (
+          <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
+            {label}
+          </span>
+        ) : null}
+        {instruction ? (
+          <div
+            ref={textRef}
+            lang="de"
+            className={cn("min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft", !open && "line-clamp-1")}
+            data-role="set-instruction"
+          >
+            {instruction}
+          </div>
+        ) : null}
+        {instruction && (clamped || open) ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="h-[26px] shrink-0 whitespace-nowrap rounded-full border border-ex-ink bg-white px-3 font-exam-head text-[13.5px] font-semibold text-ex-ink hover:bg-ex-empty focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
+            data-role="instruction-toggle"
+          >
+            {open ? s("showLess") : s("showAll")}
+          </button>
+        ) : null}
       </div>
     </div>
   );

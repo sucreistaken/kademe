@@ -22,7 +22,7 @@ import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch 
  *    list (MatchPicker), and this column holds only the lettered sentences, as
  *    a reference that shows where each one has gone.
  *  - Rows that are the cards of the reading text ("Text 1" ... "Text 5" to
- *    headings A ... J, `rowCards`): each card ends in a slot (yellow empty,
+ *    headings A ... J, `rowCards`): each card is headed by a slot (yellow empty,
  *    blue chosen) and this column holds the headings as rows to click, for the
  *    text whose slot was clicked or the first without a heading (2026-12-14
  *    prototype "Which heading fits?"); a heading another text holds is dashed
@@ -40,8 +40,6 @@ const INSERT_INSTRUCTION = "Klicken Sie auf eine Lücke im Text und wählen Sie 
 const INSERT_ROWS_INSTRUCTION = "Wählen Sie für jede Lücke den passenden Satz. Jeden Satz können Sie nur einmal verwenden.";
 const PICTURE_INSTRUCTION = "Wählen Sie für jede Nummer das passende Bild.";
 export const MATCH_INSTRUCTION = "Wählen Sie für jede Nummer die passende Antwort.";
-/** The rows are the cards of the text: each choice is made at the bottom of its card. */
-export const CARD_ROWS_INSTRUCTION = "Wählen Sie unter jedem Text die passende Antwort aus der Liste.";
 
 export function matchInstruction(kind: { linked: boolean; gapRows: boolean; pictures: boolean }): string {
   if (kind.linked) return INSERT_INSTRUCTION;
@@ -92,7 +90,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
   };
   const usedKey = gapRows && !cards ? "insertUsedIn" : "matchUsedAt";
   const hintFor = (usedBy: string[]) => ti(usedKey, { n: usedBy.map(rowNumber).join(", ") });
-  const instruction = cards ? CARD_ROWS_INSTRUCTION : matchInstruction({ linked: link !== null, gapRows, pictures: gallery.length > 0 });
+  const instruction = matchInstruction({ linked: link !== null, gapRows, pictures: gallery.length > 0 });
   /** The targets as a reference beside the text: the choices are made in the text (its gaps, or its cards). */
   const inText = link !== null || cards !== null;
 
@@ -121,7 +119,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
     <div>
       {hidePrompt ? null : prompt}
       {/* On a page of several items with the same prompt, the note is said once too. */}
-      {hidePrompt ? null : (
+      {/* Headings to texts say it in their list's title ("Which one fits Text 1?"): no note, the room goes to the list. */}
+      {hidePrompt || cards ? null : (
         <p lang="de" className="mt-3 text-[15px] text-ex-soft">
           {instruction}
         </p>
@@ -142,7 +141,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
       {cards && cardNow ? (
         // Headings to texts (2026-12-14 look): the list answers one text at a time, the one whose slot was clicked, else
         // the first without a heading. A heading another text holds is dashed and says which; the pick is ink with a check.
-        <div className="mt-4" data-insert-list="" data-card-rows="">
+        <div className={hidePrompt ? undefined : "mt-3"} data-insert-list="" data-card-rows="">
           <h3 id={`${uid}-for`} className="font-exam-head text-[1.15em] font-semibold text-ex-ink">
             {ti("cardRowsTitle", { label: rowText(cardNow) })}
           </h3>

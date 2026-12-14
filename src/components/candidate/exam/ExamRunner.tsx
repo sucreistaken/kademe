@@ -834,7 +834,11 @@ export function ExamRunner({
    * prompt it does not repeat (default: the one before it on the page). `backFor`: the text it is asked about, for the
    * page's back button.
    */
-  const groupQuestion = (g: CandidateItem, separated: boolean, o: { backFor?: string; instructionAbove?: boolean; prev?: CandidateItem | null } = {}) => {
+  const groupQuestion = (
+    g: CandidateItem,
+    separated: boolean,
+    o: { backFor?: string; instructionAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden" } = {},
+  ) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
     const prev = o.prev !== undefined ? o.prev : at > 0 ? pageOrder[at - 1] : null;
     return (
@@ -846,6 +850,22 @@ export function ExamRunner({
         className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}
       >
         {o.instructionAbove ? null : instructionBlock(setInstructions.get(g.sequence), "mb-5")}
+        {o.bare ? (
+          // A Teil reading page (lead review 2026-12-14): the item card row and the chips carry the number, the filled
+          // count and Mark, so the question has no header row. A part of several questions keeps a small number line;
+          // a part of one question says it to a screen reader only. The heading stays the step's focus target.
+          <h2
+            id={`item-${g.sequence}-label`}
+            ref={g.sequence === item?.sequence ? headingRef : undefined}
+            tabIndex={-1}
+            className={cn(
+              "tnum outline-none",
+              o.bare === "number" ? "mb-1.5 font-exam-head text-[15px] font-semibold text-ex-soft" : "sr-only",
+            )}
+          >
+            {t("question", { n: numberOf(g.sequence) })}
+          </h2>
+        ) : (
         <ItemHeading
           variant="group"
           id={`item-${g.sequence}-label`}
@@ -856,6 +876,7 @@ export function ExamRunner({
           flagBusy={busy}
           onToggleFlag={nav ? () => void toggleFlag(g.sequence) : undefined}
         />
+        )}
         <ItemView
           key={g.sequence}
           item={g}
@@ -899,7 +920,16 @@ export function ExamRunner({
   const chips = nav ? teilChips(entries, nav.review ? null : (item?.sequence ?? null), sectionHere?.parts) : [];
   // A single question of a navigable section carries the Mark toggle in the card row, or beside Back without one; a
   // group page's questions carry theirs in their own headings.
-  const singleMark = questionScreen && nav && !group ? { flagged: flaggedHere, busy, onToggle: () => void toggleFlag() } : null;
+  // A Teil reading page has no question header rows (lead review 2026-12-14): Mark is in the card row (or beside Back)
+  // too, for the question the page was opened on (a card click opens its page on that question), else its first one.
+  const pageShown = readingPages[pageAt] ?? [];
+  const markSequence = readingPaged ? (pageShown.includes(pageCurrent) ? pageCurrent : (pageShown[0] ?? null)) : null;
+  const singleMark =
+    questionScreen && nav && !group
+      ? { flagged: flaggedHere, busy, onToggle: () => void toggleFlag() }
+      : questionScreen && nav && markSequence !== null
+        ? { flagged: flaggedAt(markSequence), busy, onToggle: () => void toggleFlag(markSequence) }
+        : null;
   const notices =
     failureNotice || leaveNotice || timeUpNotice ? (
       <>
@@ -1189,13 +1219,24 @@ export function ExamRunner({
               renderQuestion={(g, prev) => {
                 const block = blockOfItem.get(g.sequence);
                 const said = block ? lineInstructionOf(block) : null;
-                return groupQuestion(g, false, { prev, instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said });
+                return groupQuestion(g, false, {
+                  prev,
+                  instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said,
+                  bare: cards.length > 1 ? "number" : "hidden",
+                });
               }}
             />
           </MatchUiScope>
         ) : item ? (
           (() => {
-            const heading = (
+            // A Teil grammar text (lead review 2026-12-14): the chips and the card row carry the number and the filled count
+            // (the gaps' "0/10" beside "Question 1 of 3" disagreed with the chip's "0/1"); the heading is for a screen reader
+            // and the step's focus only. Mark stays in the card row or the bottom bar.
+            const heading = nav && item.part && item.content.kind === "GAP" ? (
+              <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+                {t("questionOf", { n: item.sequence, total: entries.length })}
+              </h2>
+            ) : (
               <ItemHeading
                 variant="single"
                 label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}

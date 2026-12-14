@@ -484,7 +484,12 @@
     "chipLabel": "{part}، تمت الإجابة عن {answered} من {total}",
     "nextTo": "التالي: {name}",
     "textName": "النص {letter}",
-    "reviewPartsLead": "الأزرق: تمت الإجابة. الأصفر: فارغ. انقر على سؤال للعودة إليه."
+    "reviewPartsLead": "الأزرق: تمت الإجابة. الأصفر: فارغ. انقر على سؤال للعودة إليه.",
+    "showAll": "عرض الكل",
+    "showLess": "عرض أقل",
+    "situationOf": "الموقف {n}/{total}",
+    "situationCard": "الموقف {n}",
+    "allSituations": "كل المواقف"
   },
   "examNav": {
     "back": "رجوع",

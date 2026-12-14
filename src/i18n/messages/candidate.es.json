@@ -484,7 +484,12 @@
     "chipLabel": "{part}, {answered} de {total} respondidas",
     "nextTo": "Siguiente: {name}",
     "textName": "Texto {letter}",
-    "reviewPartsLead": "Azul: respondida. Amarillo: vacía. Haga clic en una pregunta para volver a ella."
+    "reviewPartsLead": "Azul: respondida. Amarillo: vacía. Haga clic en una pregunta para volver a ella.",
+    "showAll": "Mostrar todo",
+    "showLess": "Mostrar menos",
+    "situationOf": "Situación {n}/{total}",
+    "situationCard": "Situación {n}",
+    "allSituations": "Todas las situaciones"
   },
   "examNav": {
     "back": "Atrás",

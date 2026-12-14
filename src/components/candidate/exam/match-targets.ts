@@ -143,3 +143,13 @@ export function pickerChoices(
     hint: usedBy.length > 0 ? hint(usedBy) : null,
   }));
 }
+
+/**
+ * Where the text pane scrolls to bring a card to its top (the current text of headings to texts): the card's top just
+ * under the pane's sticky toolbar (`topClear`). Null when the card's top already stands in the upper half of the view,
+ * under the toolbar: the pane then stays put. `cardTop` is measured from the pane's visible top.
+ */
+export function cardScrollTop(m: { cardTop: number; scrollTop: number; viewHeight: number; topClear: number }): number | null {
+  if (m.cardTop >= m.topClear && m.cardTop <= m.viewHeight / 2) return null;
+  return Math.max(0, Math.round(m.scrollTop + m.cardTop - m.topClear));
+}

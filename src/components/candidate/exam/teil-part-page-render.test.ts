@@ -160,9 +160,14 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(card(1)).toContain("inert");
     expect(card(1)).toContain("invisible absolute");
     expect(card(2)).toContain('aria-hidden="true"');
-    // The pane says which questions are on screen, of which, and about which text.
-    expect(html).toContain(">Questions 3-4 of 1-4<");
-    expect(html).toContain("about Text C");
+    // The pane says which questions are on screen, of which, and about which text, to a screen reader only (lead review
+    // 2026-12-14: the card row and the chips show it, the questions get the room).
+    const title = html.split('data-role="question-page-title"')[1]?.split("</p>")[0] ?? "";
+    expect(title).toContain("Questions 3-4 of 1-4, about Text C");
+    expect(html).toMatch(/<p aria-live="polite" class="sr-only" data-role="question-page-title">/);
+    // No visible question header rows: the number is a small line (the part has several questions), Mark is in the card row.
+    expect(html).toContain(">Question 3</h2>");
+    expect(count(html, 'id="flag-item"')).toBe(1);
   });
 
   it("says the part and the shown set's instruction once, in the line over the panes", () => {
@@ -197,7 +202,7 @@ describe("a Teil reading part of two sets on one page", () => {
     );
     expect(first).toContain("Rauchen ist verboten.");
     expect(first).not.toContain("Anna arbeitet viel.");
-    expect(first).toContain(">Question 1 of 1-4<");
+    expect(first.split('data-role="question-page-title"')[1]?.split("</p>")[0]).toContain("Question 1 of 1-4");
     expect(first).toContain("Next: Text B and its questions");
     // Back is still there (shown disabled at the start of the section); Next walks the question pages first.
     // The yellow button names where it goes (2026-12-14 redesign): the next text of the part.
@@ -255,10 +260,12 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
   const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
   const cards = html.split('data-role="passage-card"').slice(1);
 
-  it("draws each row's choice at the bottom of its own card, in the text", () => {
+  it("draws each row's choice at the head of its own card, in the text", () => {
     expect(cards).toHaveLength(2);
     expect(cards[0]).toContain("Die Linie 7");
-    expect(cards[0].indexOf("Die Linie 7")).toBeLessThan(cards[0].indexOf('data-card-picker="l1"'));
+    // At the head (lead review 2026-12-14): the pick is seen without scrolling to the card's end.
+    expect(cards[0].indexOf('data-card-picker="l1"')).toBeGreaterThan(-1);
+    expect(cards[0].indexOf('data-card-picker="l1"')).toBeLessThan(cards[0].indexOf("Die Linie 7"));
     expect(cards[0]).not.toContain('data-card-picker="l2"');
     expect(cards[1]).toContain('data-card-picker="l2"');
     // The row's own label, and the row's answer as before (keyed by its id): text 2 shows heading B.
@@ -278,7 +285,8 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(side).toContain("(Text 2)");
     expect(count(side, 'aria-pressed="true"')).toBe(0);
     expect(html).not.toContain("data-match-row=");
-    expect(html).toContain("Wählen Sie unter jedem Text die passende Antwort aus der Liste.");
+    // The list's title says what to do; no extra note under the prompt.
+    expect(html).not.toContain("Wählen Sie unter jedem Text");
   });
 });
 

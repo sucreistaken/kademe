@@ -484,7 +484,12 @@
     "chipLabel": "{part}, {total} sorudan {answered} cevaplandı",
     "nextTo": "Sonraki: {name}",
     "textName": "Metin {letter}",
-    "reviewPartsLead": "Mavi: cevaplandı. Sarı: boş. Bir soruya dönmek için üzerine tıklayın."
+    "reviewPartsLead": "Mavi: cevaplandı. Sarı: boş. Bir soruya dönmek için üzerine tıklayın.",
+    "showAll": "Tümünü göster",
+    "showLess": "Daha az göster",
+    "situationOf": "Durum {n}/{total}",
+    "situationCard": "Durum {n}",
+    "allSituations": "Bütün durumlar"
   },
   "examNav": {
     "back": "Geri",

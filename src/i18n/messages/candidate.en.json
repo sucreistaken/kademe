@@ -484,7 +484,12 @@
     "chipLabel": "{part}, {answered} of {total} answered",
     "nextTo": "Next: {name}",
     "textName": "Text {letter}",
-    "reviewPartsLead": "Blue: answered. Yellow: empty. Click a question to go back to it."
+    "reviewPartsLead": "Blue: answered. Yellow: empty. Click a question to go back to it.",
+    "showAll": "Show all",
+    "showLess": "Show less",
+    "situationOf": "Situation {n}/{total}",
+    "situationCard": "Situation {n}",
+    "allSituations": "All situations"
   },
   "examNav": {
     "back": "Back",
