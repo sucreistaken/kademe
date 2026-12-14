@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
+import { ownInstruction } from "./part-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { bankLetter, bankPick, poolPlacement, saysOnceRule } from "./bank-model";
@@ -52,7 +53,9 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
   const content = item.content.kind === "GAP" ? item.content : null;
   const pool = content?.pool ?? [];
   const known = new Set((content?.gaps ?? []).map((g) => g.id));
-  const { instruction, content: lead } = splitInstruction(item.prompt, "stem");
+  const split = splitInstruction(item.prompt, "stem");
+  const lead = split.content;
+  const instruction = ownInstruction(item, split.instruction);
   // The German title is the text's second paragraph: it heads the text, it is not its first line.
   const { title, text: passage } = splitTitle(lead);
   const parts = clozeParts(passage);

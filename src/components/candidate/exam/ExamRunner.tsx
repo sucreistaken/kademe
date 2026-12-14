@@ -14,7 +14,7 @@ import { ItemView } from "@/components/candidate/exam/ItemView";
 import { ListeningPlayer, SpeakingItem } from "@/components/candidate/exam/MediaItems";
 import { answerProgress, progressState } from "@/components/candidate/exam/answer-progress";
 import { showSelfView, speakingBarMode, speakingFooter } from "@/components/candidate/exam/exam-bar";
-import { answerPreview, examLevel, itemCards, nextStep, teilChips } from "@/components/candidate/exam/exam-shell";
+import { answerPreview, examLevel, itemCards, nextStep, partNumber, teilChips } from "@/components/candidate/exam/exam-shell";
 import { ExamBottomBar, TeilChips } from "@/components/candidate/exam/ExamBottomBar";
 import { ItemCardRow, MarkToggle, MatchCardRow } from "@/components/candidate/exam/ItemCards";
 import { initialSpeakingPhase, type SpeakingPhase } from "@/components/candidate/exam/speaking-flow";
@@ -58,7 +58,7 @@ import { ClozePage } from "@/components/candidate/exam/ClozePage";
 import { ReadingQuestionPage, ScrollPane } from "@/components/candidate/exam/ReadingQuestionPage";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
 import { MatchUiProvider, MatchUiScope } from "@/components/candidate/exam/match-ui";
-import { readingMatch } from "@/components/candidate/exam/match-targets";
+import { readingMatch, rowsMatch } from "@/components/candidate/exam/match-targets";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { stemsContentKey } from "@/components/candidate/exam/notes/notes-store";
 import { ListeningStems, StemNotes } from "@/components/candidate/exam/notes/StemNotes";
@@ -772,6 +772,16 @@ export function ExamRunner({
     </Notice>
   ) : null;
 
+  /**
+   * The number a question of the group page is shown with: its place in its Teil part, or in the section without parts
+   * (navigable, partNumber), or after the answered ones.
+   */
+  const numberOf = (sequence: number) => (nav ? partNumber(entries, sequence) : cur.answered + Math.max(0, (group ?? []).findIndex((g) => g.sequence === sequence)) + 1);
+  /** How many questions "Question 2 of 5" counts: those of the question's part, or of the section without parts. */
+  const totalOf = (sequence: number) => {
+    const part = entries.find((e) => e.sequence === sequence)?.part;
+    return part ? entries.filter((e) => e.part === part).length : entries.length;
+  };
   // The bar's "Question 3 of 20" text; only an open question shows it.
   const counter =
     state.step !== "ITEM"
@@ -780,8 +790,8 @@ export function ExamRunner({
         ? n("reviewTitle")
         : nav && item
           ? group && members.length > 1
-            ? t("questionRangeOf", { ...memberRange(members), total: entries.length })
-            : t("questionOf", { n: item.sequence, total: entries.length })
+            ? t("questionRangeOf", { from: numberOf(memberRange(members).from), to: numberOf(memberRange(members).to), total: totalOf(item.sequence) })
+            : t("questionOf", { n: numberOf(item.sequence), total: totalOf(item.sequence) })
           : group && members.length > 1
             ? cur.itemTotal
               ? t("questionRangeOf", { from: cur.answered + 1, to: cur.answered + members.length, total: cur.itemTotal })
@@ -789,9 +799,6 @@ export function ExamRunner({
             : cur.itemTotal
               ? t("questionOf", { n: cur.answered + 1, total: cur.itemTotal })
               : t("question", { n: cur.answered + 1 });
-
-  /** The number a question of the group page is shown with: its place in the section (navigable) or after the answered ones. */
-  const numberOf = (sequence: number) => (nav ? sequence : cur.answered + Math.max(0, (group ?? []).findIndex((g) => g.sequence === sequence)) + 1);
 
   /** A group page's questions under one text or recording, in order. */
   const blockItems = (b: { sequences: number[] }) => (group ?? []).filter((g) => b.sequences.includes(g.sequence));
@@ -1065,7 +1072,8 @@ export function ExamRunner({
         : null;
   // A Teil that is one matching question (headings to texts, situations to adverts) has a card per row instead (lead
   // review 2026-12-14): its texts or situations, the current one the row being answered.
-  const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && readingMatch(group[0]) ? group[0] : null;
+  // A matching question whose rows each have their own list gets a card per row too (user 2026-12-15).
+  const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && (readingMatch(group[0]) || rowsMatch(group[0])) ? group[0] : null;
   const itemRow =
     cards.length > 0 ? (
       <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} />
@@ -1392,12 +1400,12 @@ export function ExamRunner({
             // and the step's focus only. Mark stays in the card row or the bottom bar.
             const heading = nav && item.part && item.content.kind === "GAP" ? (
               <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-                {t("questionOf", { n: item.sequence, total: entries.length })}
+                {t("questionOf", { n: numberOf(item.sequence), total: totalOf(item.sequence) })}
               </h2>
             ) : (
               <ItemHeading
                 variant="single"
-                label={nav ? t("questionOf", { n: item.sequence, total: entries.length }) : t("question", { n: cur.answered + 1 })}
+                label={nav ? t("questionOf", { n: numberOf(item.sequence), total: totalOf(item.sequence) }) : t("question", { n: cur.answered + 1 })}
                 progress={progressOf.get(item.sequence)}
                 headingRef={headingRef}
                 flagged={flaggedHere}
@@ -1410,7 +1418,7 @@ export function ExamRunner({
             const soleInPart = !!herePart && entries.filter((e) => e.part === herePart).length === 1;
             const pageHeading = soleInPart ? (
               <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-                {t("questionOf", { n: item.sequence, total: entries.length })}
+                {t("questionOf", { n: numberOf(item.sequence), total: totalOf(item.sequence) })}
               </h2>
             ) : (
               heading

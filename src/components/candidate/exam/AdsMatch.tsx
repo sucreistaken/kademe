@@ -35,7 +35,10 @@ import { ADS_GRID_COLUMNS } from "./reading-width";
  * The current row is the open row the page shares with the item card row in the top bar (MatchCardRow).
  *
  * The page never scrolls: the situation list and the advert grid each scroll inside, the grid with the "More below" cue.
+ * Each side is one white panel on the cream ground (user 2026-12-15: "ikisi de beyaz doldurulmuş hissi versin"), so
+ * the page reads as two filled sheets rather than loose cards.
  */
+const PANEL = cn("rounded-[20px] bg-white", CARD_SHADOW);
 export function AdsMatch({
   match,
   stimulus,
@@ -125,14 +128,15 @@ export function AdsMatch({
   return (
     <div
       className={cn(
-        "grid min-h-0 flex-1 gap-x-6 gap-y-3",
+        // The bottom gap keeps the white panels off the bottom bar.
+        "grid min-h-0 flex-1 gap-x-6 gap-y-3 pb-3",
         stacked ? "grid-cols-1 grid-rows-[minmax(0,auto)_minmax(0,1fr)]" : "grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
       )}
       style={{ "--text-passage": passageSize(textSize) } as CSSProperties}
       data-role="ads-match"
     >
       {/* Every situation as a white row with its answer slot: the student sees at a glance what is answered. */}
-      <section aria-label={t("questionsPaneLabel")} className={cn("flex min-h-0 flex-col", stacked && "max-h-[46dvh]")}>
+      <section aria-label={t("questionsPaneLabel")} className={cn(PANEL, "flex min-h-0 flex-col p-2.5", stacked && "max-h-[46dvh]")}>
         <ol
           ref={list}
           aria-label={s("allSituations")}
@@ -232,12 +236,12 @@ export function AdsMatch({
       </section>
 
       {/* The adverts: named in one line over them ("Click the ad that fits situation 2"); the grid scrolls inside. */}
-      <section aria-label={t("textPaneLabel")} className="flex min-h-0 flex-col gap-2">
-        <p aria-live="polite" className="flex-none font-exam-head text-[16px] font-semibold text-ex-ink" data-role="ads-hint">
+      <section aria-label={t("textPaneLabel")} className={cn(PANEL, "flex min-h-0 flex-col gap-2 overflow-hidden pt-3")}>
+        <p aria-live="polite" className="flex-none px-4 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="ads-hint">
           {a("adClickHint", { n: at + 1 })}
         </p>
         <div className="relative min-h-0 flex-1">
-          <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
+          <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto px-3 pt-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
             <div lang="de" className="@container flex flex-col gap-3 text-passage text-ex-ink">
               <StimulusImages sequence={item.sequence} images={placed.above} />
               {pieces
@@ -335,7 +339,7 @@ export function AdsMatch({
           <div
             aria-hidden
             className={cn(
-              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-2.5 transition-opacity duration-200",
+              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-white/85 to-white pb-2.5 transition-opacity duration-200",
               atEnd && "opacity-0",
             )}
             data-role="scroll-hint"

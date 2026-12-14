@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { gapRowNumber, linkPassage } from "@/lib/exam/insertion-gaps";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
@@ -13,7 +13,7 @@ import { radioKeys } from "./item-parts";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
 import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
-import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch } from "./match-targets";
+import { cardLabel, cardNumbers, cardTitles, pickerChoices, rowCards, targetViews, withMatch } from "./match-targets";
 
 /**
  * Matching, the ways it is answered. Nothing is dragged; every row gets one choice.
@@ -55,10 +55,12 @@ const INLINE_MAX_LABEL = 24;
 /**
  * Whether a matching item's rows are answered with a button per target (names, a few words: "Anna", "Anzeige B")
  * instead of a list each row opens (user 2026-12-14: no drop-down where the options can be shown as buttons). Long
- * sentences and pictures keep the list: as buttons on every row they would fill the screen.
+ * sentences and pictures keep the list: as buttons on every row they would fill the screen. So do targets that name the
+ * numbered adverts of the text ("Anzeige 1" ... "Anzeige 6"): six buttons under every situation read as clutter, one
+ * list per situation is calmer (user 2026-12-15: "dropdown olsa daha sade durur").
  */
-export function inlineTargets(views: ReadonlyArray<{ label: string; image?: unknown }>): boolean {
-  return views.length > 0 && views.length <= INLINE_MAX_TARGETS && views.every((v) => !v.image && v.label.trim().length <= INLINE_MAX_LABEL);
+export function inlineTargets(views: ReadonlyArray<{ label: string; image?: unknown; numbered?: boolean }>): boolean {
+  return views.length > 0 && views.length <= INLINE_MAX_TARGETS && views.every((v) => !v.image && !v.numbered && v.label.trim().length <= INLINE_MAX_LABEL);
 }
 
 type MatchingViewProps = {
@@ -81,13 +83,26 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
   const ti = useT("examItems");
   const uid = useId();
   const ui = useMatchUi();
+  // A card of the top row opens a row's list (MatchCardRow): the row comes into view first, in its scrolling pane.
+  const rowList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (!ui.openRow) return;
+    const row = rowList.current?.querySelector<HTMLElement>(`[data-match-row="${CSS.escape(ui.openRow)}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+  }, [ui.openRow]);
   if (item.content.kind !== "MATCHING") return null;
   const rows = item.content.left;
   const rowOrder = rows.map((l) => l.id);
   const matches = answer.matches ?? {};
   // The advert titles and the gap markers live in the reading text beside the item.
   const reading = item.stimulus?.kind === "READING" ? item.stimulus : null;
-  const views = targetViews(item.content.right, reading ? cardTitles(reading.text, reading.title) : undefined);
+  const views = targetViews(
+    item.content.right,
+    reading ? cardTitles(reading.text, reading.title) : undefined,
+    reading ? cardNumbers(reading.text, reading.title) : undefined,
+  );
+  /** Short targets ("Anzeige 3"): the list's button need not be as wide as a sentence. */
+  const shortList = views.length > 0 && views.every((v) => v.numbered);
   const blocks = reading ? passageBlocks(reading.text, reading.title) : null;
   const link = blocks ? linkPassage(blocks, rows) : null;
   // The rows are the cards of the text ("Text 1" ... "Text 5"): their choices are drawn in the cards (PassageBody).
@@ -231,7 +246,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
           })}
         </ol>
       ) : (
-        <ol className="mt-4 flex flex-col gap-3">
+        <ol ref={rowList} className="mt-4 flex flex-col gap-3">
           {rows.map((l, n) => {
             const chosen = views.find((v) => v.id === matches[l.id]);
             const textId = `${uid}-row${n}`;
@@ -295,7 +310,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     triggerLabelledBy={`${textId} ${buttonId}`}
                     triggerAttrs={{ "data-match-trigger": l.id }}
                     triggerClassName={cn(
-                      "flex h-11 w-full max-w-[34rem] items-center gap-3 rounded-[12px] border px-3 text-start text-[16px] transition-colors disabled:cursor-not-allowed",
+                      "flex h-11 w-full items-center gap-3 rounded-[12px] border px-3 text-start text-[16px] transition-colors disabled:cursor-not-allowed",
+                      shortList ? "max-w-[16rem]" : "max-w-[34rem]",
                       chosen ? cn(slotTone(true), "font-semibold text-ex-ink hover:border-ex-ink") : OPTION_OPEN,
                       open && CURRENT_RING,
                     )}

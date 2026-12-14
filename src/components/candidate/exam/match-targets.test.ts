@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
-import { cardLabel, cardTitles, ownLettered, pickerChoices, printedLetter, rowCards, targetViews } from "./match-targets";
+import { cardLabel, cardNumbers, cardTitles, matchLayout, ownLettered, pickerChoices, printedLetter, rowCards, rowsMatch, targetViews } from "./match-targets";
 
 const list = (...texts: string[]) => texts.map((text, i) => ({ id: `r${i + 1}`, text }));
 
@@ -43,6 +43,61 @@ describe("targetViews: lettered adverts", () => {
       ["x", "keine Lösung"],
     ]);
     expect(targetViews(list("beide", "Frau Demir", "keiner von beiden")).every((v) => v.disc === null)).toBe(true);
+  });
+});
+
+describe("targetViews: targets that name the numbered adverts of the text", () => {
+  const text = "Anzeige 1\nSekretärin gesucht\n\nAnzeige 2\nFitnesscenter Olymp\n\nAnzeige 3\nBuchhandlung Steiner";
+  const numbers = cardNumbers(text, "Anzeigen");
+
+  it("reads the numbers of the text's cards", () => {
+    expect([...numbers]).toEqual(["1", "2", "3"]);
+  });
+
+  it("puts shuffled 'Anzeige 3, 1, 2' in the adverts' order, as printed, without a letter disc", () => {
+    const views = targetViews(list("Anzeige 3", "Anzeige 1", "Anzeige 2"), new Map(), numbers);
+    expect(views.map((v) => [v.label, v.badge, v.disc, v.ownLetter, v.numbered])).toEqual([
+      ["Anzeige 1", "1", null, true, true],
+      ["Anzeige 2", "2", null, true, true],
+      ["Anzeige 3", "3", null, true, true],
+    ]);
+  });
+
+  it("puts 'fits nobody' last, also with its own letter", () => {
+    const views = targetViews(list("Anzeige 2", "X: keine Lösung", "Anzeige 1"), new Map(), numbers);
+    expect(views.map((v) => [v.label, v.badge])).toEqual([
+      ["Anzeige 1", "1"],
+      ["Anzeige 2", "2"],
+      ["X: keine Lösung", "0"],
+    ]);
+  });
+
+  it("leaves other columns alone: no numbered cards, a number the text lacks, words", () => {
+    expect(targetViews(list("Anzeige 2", "Anzeige 1")).map((v) => [v.badge, v.numbered])).toEqual([
+      ["A", undefined],
+      ["B", undefined],
+    ]);
+    expect(targetViews(list("Anzeige 1", "Anzeige 7"), new Map(), numbers).some((v) => v.numbered)).toBe(false);
+    expect(targetViews(list("Anna", "Tom"), new Map(), numbers).some((v) => v.numbered)).toBe(false);
+  });
+});
+
+describe("numbered adverts (A1 Lesen 2): the advert grid, else a card per row", () => {
+  const ads = "Anzeige 1\nSekretärin gesucht\nVollzeit\n\nAnzeige 2\nFitnesscenter Olymp\nTäglich\n\nAnzeige 3\nBuchhandlung Steiner\nBücher";
+  const content = {
+    kind: "MATCHING" as const,
+    left: list("A: Sie suchen einen Job.", "B: Sie machen gern Sport."),
+    right: list("Anzeige 3", "Anzeige 1", "Anzeige 2"),
+  };
+
+  it("answers situations to numbered adverts on the advert grid", () => {
+    expect(matchLayout(content, { text: ads, title: "Anzeigen" })).toBe("ads");
+  });
+
+  it("gives a row-list matching item its targets for the card row, never the grid's", () => {
+    const people = { kind: "MATCHING" as const, left: list("Wer kocht gern?", "Wer reist viel?"), right: list("Anna", "Tom") };
+    expect(rowsMatch({ content: people, stimulus: null } as never)?.map((t) => t.label)).toEqual(["Anna", "Tom"]);
+    expect(rowsMatch({ content, stimulus: { kind: "READING", title: "Anzeigen", text: ads } } as never)).toBeNull();
   });
 });
 

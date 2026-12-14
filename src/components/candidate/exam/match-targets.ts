@@ -21,8 +21,13 @@ export type TargetView = {
   caption: string | null;
   /** The border class of the letter disc (the advert card's tone), or null for a neutral disc. */
   disc: string | null;
-  /** The label starts with the set's own letter ("e) Durch Sport ..."): the list shows it as printed and draws no disc. */
+  /**
+   * The label names itself: it starts with the set's own letter ("e) Durch Sport ...") or names a numbered card of the
+   * text ("Anzeige 3"). The list shows it as printed and draws no disc.
+   */
   ownLetter?: boolean;
+  /** The target names a numbered card of the text ("Anzeige 3"): the targets stand in the cards' order, chosen from a list. */
+  numbered?: boolean;
 };
 
 /** One option of a row's list. */
@@ -71,6 +76,38 @@ export function cardTitles(text: string, title: string): Map<string, string> {
     if (b.kind === "card" && b.marker && b.title && /^[A-Za-z]$/.test(b.marker)) out.set(b.marker, b.title);
   }
   return out;
+}
+
+/** The numbers of a passage's numbered cards (the card headed "Anzeige 3" is 3). */
+export function cardNumbers(text: string, title: string): Set<string> {
+  const out = new Set<string>();
+  for (const b of passageBlocks(text, title)) {
+    if (b.kind === "card" && b.marker && /^\d{1,2}$/.test(b.marker)) out.add(b.marker);
+  }
+  return out;
+}
+
+/** The number of the card a target names: "Anzeige 3", "Text 2" or a lone "3". Else null. */
+const refNumber = (label: string): string | null => /^(?:\p{L}+\s+)?(\d{1,2})$/u.exec(label.trim())?.[1] ?? null;
+
+/** "fits nobody", also with a letter of its own before it ("X: keine Lösung", as a column without other letters keeps it). */
+const isNoneTarget = (r: { badge: string; label: string }) => isNone(r) || /^[A-Za-z]\s*[:)]\s*(?:kein|in keinem\b)/iu.test(r.label.trim());
+
+/**
+ * Targets that each name a different numbered card of the text ("Anzeige 1" to "Anzeige 6" for the adverts 1 to 6),
+ * at most a "fits nobody" besides. The server sends them shuffled and the list would put a letter of its own before
+ * each ("A Anzeige 3", user 2026-12-15: "karışık"): they stand in the cards' order instead, as printed, without a
+ * disc, "fits nobody" last. The text names them anyway, so the order gives nothing away. Null for any other column.
+ */
+function numberedViews(targets: ReadonlyArray<{ id: string; badge: string; label: string; image?: unknown }>, numbers: ReadonlySet<string>): TargetView[] | null {
+  if (numbers.size < 2 || targets.some((t) => t.image)) return null;
+  const refs = targets.filter((t) => !isNoneTarget(t));
+  const nums = refs.map((t) => refNumber(t.label));
+  if (refs.length < 2 || refs.length < targets.length - 1) return null;
+  if (nums.some((n) => n === null || !numbers.has(n)) || new Set(nums).size !== nums.length) return null;
+  const view = (t: { id: string; label: string }, badge: string): TargetView => ({ id: t.id, badge, label: t.label.trim(), caption: null, disc: null, ownLetter: true, numbered: true });
+  const ordered = refs.map((t, i) => view(t, nums[i]!)).sort((a, b) => Number(a.badge) - Number(b.badge));
+  return [...ordered, ...targets.filter(isNoneTarget).map((t) => view(t, "0"))];
 }
 
 const fold = (s: string) => s.replace(/\s+/g, " ").trim().toLocaleLowerCase("de");
@@ -138,8 +175,14 @@ export function ownLettered(labels: readonly string[]): boolean {
   return new Set(letters.map((l) => l!.toLowerCase())).size === letters.length;
 }
 
-export function targetViews(right: ReadonlyArray<{ id: string; text: string; image?: CandidateImage }>, titles: ReadonlyMap<string, string> = new Map()): TargetView[] {
+export function targetViews(
+  right: ReadonlyArray<{ id: string; text: string; image?: CandidateImage }>,
+  titles: ReadonlyMap<string, string> = new Map(),
+  numbers: ReadonlySet<string> = new Set(),
+): TargetView[] {
   const targets = matchingTargets([...right]);
+  const numbered = numberedViews(targets, numbers);
+  if (numbered) return numbered;
   const bare = targets.every(isBare);
   const own = !bare && targets.every((r) => !r.image) && ownLettered(targets.map((r) => r.label));
   return targets.map((r, i) => {
@@ -205,7 +248,8 @@ export type AdPiece =
 export function adGrid(blocks: readonly PassageBlock[], views: readonly TargetView[]): { pieces: AdPiece[]; none: TargetView | null } | null {
   const targets = views.filter((v) => !isNone(v));
   if (targets.length < 2 || targets.some((v) => v.image)) return null;
-  const cards = blocks.flatMap((b, at) => (b.kind === "card" && b.marker && /^[A-Za-z]$/.test(b.marker) ? [{ card: b, at }] : []));
+  // Lettered adverts ("Anzeige A"), or numbered ones ("Anzeige 1" ... 6, A1 Lesen 2) whose targets name the numbers.
+  const cards = blocks.flatMap((b, at) => (b.kind === "card" && b.marker && /^(?:[A-Za-z]|\d{1,2})$/.test(b.marker) ? [{ card: b, at }] : []));
   const targetOf = (marker: string) => targets.find((v) => v.badge.toLowerCase() === marker.toLowerCase()) ?? null;
   if (!targets.every((v) => cards.some((c) => c.card.marker!.toLowerCase() === v.badge.toLowerCase()))) return null;
   // Adverts are short; texts of a hundred words and more (B2 Lesen 2's longer cards, C1 Lesen 2) are read as a text, not a grid.
@@ -231,7 +275,7 @@ export function matchLayout(
   const blocks = passageBlocks(reading.text, reading.title);
   if (linkPassage(blocks, content.left)) return "insert";
   if (rowCards(blocks, content.left)) return "cards";
-  if (adGrid(blocks, targetViews(content.right, cardTitles(reading.text, reading.title)))) return "ads";
+  if (adGrid(blocks, targetViews(content.right, cardTitles(reading.text, reading.title), cardNumbers(reading.text, reading.title)))) return "ads";
   return "rows";
 }
 
@@ -251,13 +295,31 @@ export type ReadingMatch = {
   grid: { pieces: AdPiece[]; none: TargetView | null } | null;
 };
 
+/**
+ * A matching item answered row by row, each row with its own list or buttons (situations to "Anzeige 1" ... "Anzeige 6",
+ * people to statements): its targets as the card row names a choice. Null for any other item (the gaps of a text,
+ * headings to texts, the advert grid). The card row then shows one card per row (user 2026-12-15: the question numbers
+ * always top right, an empty one yellow, a click goes there).
+ */
+export function rowsMatch(item: Pick<CandidateItem, "content" | "stimulus">): Array<{ id: string; badge: string; label: string }> | null {
+  if (item.content.kind !== "MATCHING" || item.content.left.length < 2) return null;
+  const reading = item.stimulus?.kind === "READING" ? item.stimulus : null;
+  if (matchLayout(item.content, reading) !== "rows") return null;
+  const views = targetViews(
+    item.content.right,
+    reading ? cardTitles(reading.text, reading.title) : undefined,
+    reading ? cardNumbers(reading.text, reading.title) : undefined,
+  );
+  return views.map((v) => ({ id: v.id, badge: v.badge, label: v.label }));
+}
+
 /** The headings-to-texts or situations-to-adverts model of a matching item with a reading text; null for any other item. */
 export function readingMatch(item: Pick<CandidateItem, "content" | "stimulus">): ReadingMatch | null {
   if (item.content.kind !== "MATCHING" || item.stimulus?.kind !== "READING") return null;
   const { text, title } = item.stimulus;
   const layout = matchLayout(item.content, { text, title });
   if (layout !== "cards" && layout !== "ads") return null;
-  const views = targetViews(item.content.right, cardTitles(text, title));
+  const views = targetViews(item.content.right, cardTitles(text, title), cardNumbers(text, title));
   const grid = layout === "ads" ? adGrid(passageBlocks(text, title), views) : null;
   const adOf = (id: string) => grid?.pieces.find((p): p is Extract<AdPiece, { kind: "ad" }> => p.kind === "ad" && p.target?.id === id);
   const targets = views.map((v) => {

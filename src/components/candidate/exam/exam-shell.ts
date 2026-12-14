@@ -149,6 +149,17 @@ export function teilChips(entries: readonly NavEntry[], currentSequence: number 
   return chips;
 }
 
+/**
+ * A question's number as the student sees it. In a section of Teile it counts within its own part, every part like an
+ * exam of its own (user 2026-12-15: Lesen 3 starts at Question 1, not at 7 after Lesen 1 and 2). Without parts, or for a
+ * question the entries do not hold, it is its place in the section.
+ */
+export function partNumber(entries: readonly NavEntry[], sequence: number): number {
+  const part = entries.find((e) => e.sequence === sequence)?.part;
+  if (!part) return sequence;
+  return entries.filter((e) => e.part === part && e.sequence <= sequence).length;
+}
+
 /** What the bottom bar's yellow button names: the next text, question or part, or finishing the section. */
 export type NextStep = { kind: "text"; letter: string } | { kind: "question"; number: number } | { kind: "part"; label: string } | { kind: "finish" };
 
@@ -193,17 +204,23 @@ export type MatchRowCard = {
  */
 export function matchRowCards(o: {
   rows: ReadonlyArray<{ id: string; text: string }>;
-  layout: "cards" | "ads";
+  /** "rows": situations or statements each with a list of their own (rowsMatch), named by their number like "ads". */
+  layout: "cards" | "ads" | "rows";
   targets: ReadonlyArray<{ id: string; badge: string; label: string }>;
   matches: Readonly<Record<string, string>>;
   current: string | null;
 }): MatchRowCard[] {
   return o.rows.map((row, i) => {
     const chosen = o.targets.find((t) => t.id === o.matches[row.id]);
-    // An ad reads "C: Partyservice"; the "no ad fits" choice carries its own wording ("–: keine passende Anzeige") and
-    // a placeholder badge, so it is shown as it is.
+    // An ad reads "C: Partyservice" (a numbered one "3: Buchhandlung Steiner"); the "no ad fits" choice carries its own
+    // wording ("–: keine passende Anzeige") and a placeholder badge, so it is shown as it is.
     const ownWording = /^[\p{L}\p{N}–-]\s*[:).]/u.test(chosen?.label.trim() ?? "");
-    const preview = !chosen ? null : o.layout === "ads" && chosen.label.trim() !== chosen.badge && !ownWording && /\p{L}/u.test(chosen.badge) ? `${chosen.badge}: ${chosen.label}` : chosen.label;
+    const preview =
+      !chosen
+        ? null
+        : o.layout === "ads" && chosen.label.trim() !== chosen.badge && !ownWording && (/\p{L}/u.test(chosen.badge) || /^[1-9]\d?$/.test(chosen.badge))
+          ? `${chosen.badge}: ${chosen.label}`
+          : chosen.label;
     return {
       rowId: row.id,
       number: i + 1,

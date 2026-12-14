@@ -26,3 +26,13 @@ export function promptSaidByPart(item: Pick<CandidateItem, "part" | "prompt">): 
   const prompt = flat(item.prompt);
   return prompt !== "" && instruction !== prompt && instruction.includes(prompt);
 }
+
+/**
+ * A gap text's own how-to line ("Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.") under the part's
+ * own instruction ("Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c.") says the same
+ * thing twice in other words (user 2026-12-15: "çift başlıklar"). When the part header shows its instruction, the
+ * item's own line is left out and the part's official wording stays; without one the item keeps its line.
+ */
+export function ownInstruction(item: Pick<CandidateItem, "part" | "prompt">, instruction: string | null): string | null {
+  return item.part && partInstructionShown(item.part, item.prompt) ? null : instruction;
+}

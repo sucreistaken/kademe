@@ -202,7 +202,7 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toContain("--text-passage:calc(17px * var(--exam-scale, 1))");
   });
 
-  it("opens the first text when its question is asked for, with the next text named under the questions", () => {
+  it("opens the first text when its question is asked for, the next text named only by Next", () => {
     const first = render(
       state("READING", items, 1, items, [
         { sequences: [1], listening: null },
@@ -213,7 +213,8 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(first).toContain("Rauchen ist verboten.");
     expect(first).not.toContain("Anna arbeitet viel.");
     expect(first.split('data-role="question-page-title"')[1]?.split("</p>")[0]).toContain("Question 1 of 1-4");
-    expect(first).toContain("Next: Text B and its questions");
+    // No second "Next: Text B and its questions" pill under the questions (user 2026-12-15): the bottom bar says it.
+    expect(first).not.toContain("and its questions");
     // Back is still there (shown disabled at the start of the section); Next walks the question pages first.
     // The yellow button names where it goes (2026-12-14 redesign): the next text of the part.
     expect(first).toMatch(/<button type="button" id="next-item"[^>]*><span class="truncate">Next: Text B<\/span><\/button>/);

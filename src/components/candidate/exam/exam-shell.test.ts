@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NavEntry } from "@/lib/exam/navigation";
-import { answerPreview, examLevel, itemCards, nextStep, nextTextSize, teilChips } from "./exam-shell";
+import { answerPreview, examLevel, itemCards, matchRowCards, nextStep, nextTextSize, partNumber, teilChips } from "./exam-shell";
 
 const entry = (sequence: number, part: string | undefined, filled = 0, total = 1, flagged = false): NavEntry => ({
   sequence,
@@ -97,5 +97,33 @@ describe("nextStep", () => {
     expect(nextStep({ ...o, next: 7, partNext: { id: "L2", label: "Lesen 2" } })).toEqual({ kind: "part", label: "Lesen 2" });
     expect(nextStep({ ...o, next: 7, partNext: { id: "L1", label: "Lesen 1" } })).toEqual({ kind: "question", number: 7 });
     expect(nextStep(o)).toEqual({ kind: "finish" });
+  });
+});
+
+describe("partNumber: every Teil counts its questions from 1", () => {
+  const e = (sequence: number, part?: string): NavEntry => ({ sequence, filled: 0, total: 1, flagged: false, ...(part ? { part } : {}) });
+  const entries = [e(1, "L1"), e(2, "L1"), e(3, "L1"), e(4, "L1"), e(5, "L1"), e(6, "L2"), e(7, "L3"), e(8, "L3")];
+
+  it("starts each part at 1", () => {
+    expect(entries.map((x) => partNumber(entries, x.sequence))).toEqual([1, 2, 3, 4, 5, 1, 1, 2]);
+  });
+
+  it("keeps the place in the section without parts, or for a question the entries do not hold", () => {
+    const plain = [e(1), e(2), e(3)];
+    expect(plain.map((x) => partNumber(plain, x.sequence))).toEqual([1, 2, 3]);
+    expect(partNumber(entries, 42)).toBe(42);
+  });
+});
+
+describe("matchRowCards: numbered adverts", () => {
+  it("previews a numbered advert as its number and title", () => {
+    const cards = matchRowCards({
+      rows: [{ id: "a", text: "A: Sie suchen einen Job." }],
+      layout: "ads",
+      targets: [{ id: "t3", badge: "3", label: "Buchhandlung Steiner" }],
+      matches: { a: "t3" },
+      current: "a",
+    });
+    expect(cards[0].preview).toBe("3: Buchhandlung Steiner");
   });
 });

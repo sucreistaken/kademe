@@ -705,9 +705,11 @@ describe("the progress strip of a Teil module", () => {
   it("draws a divider where a part begins and names the part on its first cell", () => {
     const html = inLocale("en", createElement(NavStrip, { entries: [entry(1, "L1"), entry(2, "L1"), entry(3, "L2"), entry(4, "L2")], current: 1, disabled: false, onJump: () => {}, onReview: null, compact: true }));
     expect(html.match(/data-role="part-divider"/g)).toHaveLength(1);
-    expect(html).toMatch(/aria-label="Lesen 1, [^"]*1/);
-    expect(html).toMatch(/aria-label="Lesen 2, [^"]*3/);
-    expect(html).not.toMatch(/aria-label="Lesen 2, [^"]*4/);
+    expect(html).toMatch(/aria-label="Lesen 1, Question 1,/);
+    // Every part counts from 1 (user 2026-12-15): Lesen 2 opens with Question 1, not 3.
+    expect(html).toMatch(/aria-label="Lesen 2, Question 1,/);
+    expect(html).not.toMatch(/aria-label="Lesen 2, Question 2,/);
+    expect(html).toMatch(/aria-label="Question 2,/);
   });
 
   it("is unchanged when the entries name no parts", () => {

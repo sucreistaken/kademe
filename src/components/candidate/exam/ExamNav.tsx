@@ -11,7 +11,7 @@ import { teilPartLabelOf } from "@/lib/exam/safe";
 import { partStarts } from "./teil-screens";
 import { ItemCardButton } from "./ItemCards";
 import { GO, PILL, SEC } from "./ExamBottomBar";
-import type { ItemCard } from "./exam-shell";
+import { partNumber, type ItemCard } from "./exam-shell";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
@@ -128,7 +128,7 @@ export function NavStrip({
     const here = Array.isArray(current) ? current.includes(e.sequence) : e.sequence === current;
     const part = e.part;
     const opensPart = !!part && (i === 0 || starts.has(e.sequence));
-    const label = [opensPart ? teilPartLabelOf(part) : null, n("cell", { n: e.sequence }), status[state], e.flagged ? n("statusFlagged") : null]
+    const label = [opensPart ? teilPartLabelOf(part) : null, n("cell", { n: partNumber(entries, e.sequence) }), status[state], e.flagged ? n("statusFlagged") : null]
       .filter(Boolean)
       .join(", ");
     const divider = starts.has(e.sequence) ? (
@@ -151,7 +151,7 @@ export function NavStrip({
             here && "ring-2 ring-ex-ink ring-offset-1 ring-offset-white",
           )}
         >
-          {e.sequence}
+          {partNumber(entries, e.sequence)}
           {e.flagged ? <MarkBadge className="absolute -end-1.5 -top-1.5" /> : null}
         </button>
       </li>,
@@ -256,7 +256,7 @@ export function ReviewScreen({
     const state = progressState(e);
     return {
       sequence: e.sequence,
-      number: e.sequence,
+      number: partNumber(entries, e.sequence),
       state,
       progress: { filled: e.filled, total: e.total },
       preview: state === "EMPTY" ? null : (previewOf?.(e.sequence) ?? null),

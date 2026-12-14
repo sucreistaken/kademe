@@ -26,7 +26,7 @@ export { withMatch } from "./match-targets";
 import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { formLayout } from "./form-layout";
-import { promptSaidByPart } from "./part-instruction";
+import { ownInstruction, promptSaidByPart } from "./part-instruction";
 import { statementName } from "./statement-cards";
 import { WritingItem } from "./WritingTask";
 export { wordCounter, WritingItem } from "./WritingTask";
@@ -446,7 +446,9 @@ function GapItem({ item, answer, onChange, disabled, inPane = false }: ItemProps
   // The stored C-test instruction asks to type letters; with the pool the student drags parts instead.
   // A word bank carries its own instruction.
   const prompt = pool && !wordBank ? withPoolInstruction(item.prompt) : item.prompt;
-  const { instruction, content: lead } = splitInstruction(prompt, "stem");
+  const split = splitInstruction(prompt, "stem");
+  const lead = split.content;
+  const instruction = ownInstruction(item, split.instruction);
   // A word-bank or open text has a German title as its second paragraph: it heads the text, it is not its first line.
   const { title, text: passage } = wordBank || open ? splitTitle(lead) : { title: null, text: lead };
   const parts = passage.split(/(\{\{[A-Za-z0-9_-]+\}\})/g);

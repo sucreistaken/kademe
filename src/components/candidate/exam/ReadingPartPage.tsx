@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import type { PassageMatch } from "@/components/candidate/exam/PassageBody";
 import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
@@ -297,11 +297,6 @@ export function ReadingPartPage({
   const allNumbers = order.map((g) => numberOf(g.sequence));
   const pageNumbers = page.map(numberOf);
   const title = t(pageNumbers.length === 1 ? "pageQuestionOf" : "pageQuestionsOf", { shown: numbersText(pageNumbers), all: numbersText(allNumbers) });
-  const nextPage = pages[pageAt + 1];
-  const nextLetter = nextPage ? letterOf(blockOf.get(nextPage[0]) ?? "") : null;
-  // Under the questions: that there is more, and where Next goes (user rule 2026-12-11: seen at once, no guessing).
-  const moreCount = pages.slice(pageAt + 1).reduce((n, p) => n + p.length, 0);
-  const hint = !nextPage ? null : multi && nextLetter && nextLetter !== letter ? t("nextTextHint", { letter: nextLetter }) : t("moreQuestionsHint", { count: moreCount });
 
   const height = fillHeight(topBar);
   const gridStyle: CSSProperties = stacked ? { gridTemplateRows: `minmax(0,1fr) ${band ? `${band}px` : "50%"}` } : {};
@@ -438,19 +433,6 @@ export function ReadingPartPage({
               </span>
             </div>
           </div>
-          {/* Always this tall, so the room the questions are paged in does not change with it. A page of one question
-              never has a next page, so it has no hint line at all. */}
-          {order.length > 1 ? (
-            <div className="flex h-11 flex-none items-center" data-role="question-page-hint">
-              {/* Answered in the text's cards: the bottom bar's "Next: Text B" says where Next goes, no second pill here. */}
-              {hint && !inText ? (
-                <span className={cn(CUE, "max-w-full")}>
-                  <span className="truncate">{hint}</span>
-                  <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" strokeWidth={2.5} />
-                </span>
-              ) : null}
-            </div>
-          ) : null}
           <div
             role="status"
             className={cn(

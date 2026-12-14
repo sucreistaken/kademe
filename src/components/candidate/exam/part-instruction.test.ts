@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partInstructionShown, promptSaidByPart } from "./part-instruction";
+import { ownInstruction, partInstructionShown, promptSaidByPart } from "./part-instruction";
 
 const part = (instruction: string) => ({ id: "L1", label: "Lesen 1", title: "Lesen 1", instruction });
 
@@ -35,5 +35,21 @@ describe("a prompt the part instruction already says", () => {
     expect(promptSaidByPart(item("Lesen Sie den Text.", "Richtig oder falsch?"))).toBe(false);
     expect(promptSaidByPart(item("Lesen Sie den Text.", " "))).toBe(false);
     expect(promptSaidByPart(item(null, "Richtig oder falsch?"))).toBe(false);
+  });
+});
+
+describe("ownInstruction: a gap text's own how-to line under its part's instruction", () => {
+  const own = "Lesen Sie den Text. Wählen Sie für jede Lücke das passende Wort.";
+  const prompt = `${own}\n\nLiebe Mia, ich {{g1}} gestern im Kino.`;
+  const part = { id: "p", label: "Sprachbausteine 1", instruction: "Lesen Sie die zwei Texte. Wählen Sie für jede Lücke das passende Wort: a, b oder c." };
+
+  it("leaves the item's line out when the part header shows its own", () => {
+    expect(ownInstruction({ part, prompt }, own)).toBeNull();
+  });
+
+  it("keeps it without a part, with an empty part instruction, or when the prompt already says the part's words", () => {
+    expect(ownInstruction({ prompt }, own)).toBe(own);
+    expect(ownInstruction({ part: { ...part, instruction: " " }, prompt }, own)).toBe(own);
+    expect(ownInstruction({ part: { ...part, instruction: own }, prompt }, own)).toBe(own);
   });
 });

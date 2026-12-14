@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
+import { ownInstruction } from "./part-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import {
@@ -61,7 +62,9 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
 
   const content = item.content.kind === "GAP" ? item.content : null;
   const gaps = new Map((content?.gaps ?? []).map((g) => [g.id, g]));
-  const { instruction, content: lead } = splitInstruction(item.prompt, "stem");
+  const split = splitInstruction(item.prompt, "stem");
+  const lead = split.content;
+  const instruction = ownInstruction(item, split.instruction);
   // The German title heads the text; it is not its first line.
   const { title, text: passage } = splitTitle(lead);
   const parts = clozeParts(passage);

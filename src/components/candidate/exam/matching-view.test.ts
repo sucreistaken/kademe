@@ -395,4 +395,7 @@ describe("inlineTargets", () => {
     expect(inlineTargets([v("Bild A", { slot: "a" }), v("Bild B")])).toBe(false);
     expect(inlineTargets([])).toBe(false);
   });
+  it("keeps the list for targets that name the numbered adverts of the text", () => {
+    expect(inlineTargets([1, 2, 3].map((n) => ({ label: `Anzeige ${n}`, numbered: true })))).toBe(false);
+  });
 });

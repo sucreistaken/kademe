@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { matchRowCards, type ItemCard } from "./exam-shell";
-import { readingMatch } from "./match-targets";
+import { readingMatch, rowsMatch } from "./match-targets";
 import { currentRow, useMatchUi } from "./match-ui";
 
 /**
@@ -173,8 +173,10 @@ export function ItemCardRow({
 /**
  * The card row of a Teil that is one matching question (lead review 2026-12-14): one card per row, a text ("Text 1",
  * headings to texts) or a situation ("Situation 1", situations to adverts), yellow "Empty" or blue with the chosen
- * heading or advert. The current card is the row the list answers now; a click makes that row current (the reading
- * page brings its text into view, or shows that situation). It reads and sets the open row the page shares
+ * heading or advert. A matching question whose rows each have their own list ("rows", situations to "Anzeige 1" ...)
+ * gets "Question 1" ... cards (user 2026-12-15). The current card is the row the list answers now; a click makes that row
+ * current (the reading page brings its text into view, or shows that situation; a row with its own list is scrolled
+ * into view and its list opens). It reads and sets the open row the page shares
  * (MatchUiProvider), so it must stand inside the same provider as the page.
  */
 export function MatchCardRow({
@@ -189,9 +191,13 @@ export function MatchCardRow({
   mark?: MarkProps | null;
 }) {
   const s = useT("examShell");
+  const e = useT("exam");
   const ui = useMatchUi();
   const model = item.content.kind === "MATCHING" ? readingMatch(item) : null;
-  if (!model || item.content.kind !== "MATCHING") return null;
+  // Rows that each have their own list (situations to "Anzeige 1" ... 6): a card per row too, named "Question 1" ...
+  const rowTargets = model ? null : rowsMatch(item);
+  const targets = model?.targets ?? rowTargets;
+  if (!targets || item.content.kind !== "MATCHING") return null;
   const rows = item.content.left;
   const matches = answer?.matches ?? {};
   const current = currentRow(
@@ -199,11 +205,11 @@ export function MatchCardRow({
     matches,
     ui.openRow,
   );
-  const cards = matchRowCards({ rows, layout: model.layout, targets: model.targets, matches, current });
+  const cards = matchRowCards({ rows, layout: model?.layout ?? "rows", targets, matches, current });
   return (
     <CardRowFrame currentKey={current ?? ""} mark={mark}>
       {cards.map((c) => {
-        const name = c.label ?? s("situationCard", { n: c.number });
+        const name = c.label ?? (model ? s("situationCard", { n: c.number }) : e("question", { n: c.number }));
         const status = c.preview ? c.preview : s("cardEmpty");
         return (
           <li key={c.rowId} className={ROW_SLOT}>
