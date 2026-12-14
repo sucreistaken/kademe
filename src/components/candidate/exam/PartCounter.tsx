@@ -14,7 +14,7 @@ export function PartCounter({ progress }: { progress: AnswerProgress | null | un
   const counter = partCounter(progress);
   if (!counter) return null;
   return (
-    <span className="tnum inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-[11.5px] font-semibold normal-case tracking-normal text-ink-2">
+    <span className="tnum inline-flex items-center rounded-full border border-ex-line bg-white px-2 py-0.5 text-[12px] font-semibold normal-case tracking-normal text-ex-soft">
       <span aria-hidden>
         {counter.filled}/{counter.total}
       </span>

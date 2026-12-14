@@ -6,7 +6,7 @@ import { useT } from "@/i18n/candidate-client";
 import { ABOVE_FOOTER, FOOTER_SPACE_VAR } from "@/components/visual/footer-action";
 import { backButton, backReduce, textOutOfView, workingText, type Span } from "./back-to-text";
 
-/** The exam's sticky top bar: 56px and its 1px border. */
+/** The exam's sticky top bar until it is measured: 56px and its 1px border (the item cards under it add to it). */
 const TOP_BAR = 57;
 
 const spanOf = (el: Element): Span => {
@@ -17,7 +17,8 @@ const spanOf = (el: Element): Span => {
 /** The stretch of the window the page shows: below the top bar, above the bottom bar (its measured room). */
 function viewSpan(): Span {
   const footer = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(FOOTER_SPACE_VAR)) || 112;
-  return { top: TOP_BAR, bottom: window.innerHeight - footer };
+  const bar = document.querySelector<HTMLElement>("[data-exam-top-bar]");
+  return { top: bar ? bar.getBoundingClientRect().bottom : TOP_BAR, bottom: window.innerHeight - footer };
 }
 
 const anchorIn = (root: HTMLElement | null, key: string) =>

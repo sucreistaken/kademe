@@ -31,7 +31,7 @@ export function PartHeader({
   const shown = all.filter((x) => partInstructionShown(x, x.prompt));
   return (
     <div lang="de" className={cn("mb-5 flex flex-col gap-2", className)} data-role="part-header">
-      <p className="text-overline uppercase text-muted">{part.label}</p>
+      <p className="font-exam-head text-[15px] font-semibold text-ex-soft">{part.label}</p>
       {shown.map((x, i) => (
         <Instruction key={i} text={x.instruction} />
       ))}
