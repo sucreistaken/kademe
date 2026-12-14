@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeGap, clickedFor, clozeParts, focusTarget, gapOrder, gapPosition, clozeKeyApplies, nextAfterPick, optionOfKey, tabStop } from "./cloze-model";
+import { activeGap, clickedFor, clozeParts, focusTarget, gapOrder, gapPosition, clozeKeyApplies, nextAfterPick, optionOfKey, pickForGap, scrollToShow, tabStop } from "./cloze-model";
 
 const ORDER = ["g1", "g2", "g3", "g4"];
 
@@ -137,5 +137,46 @@ describe("clozeKeyApplies", () => {
     expect(clozeKeyApplies({ insideItem: true, onOutsideControl: false })).toBe(true);
     expect(clozeKeyApplies({ insideItem: false, onOutsideControl: false })).toBe(true);
     expect(clozeKeyApplies({ insideItem: false, onOutsideControl: true })).toBe(false);
+  });
+});
+
+describe("a pick on the answer sheet", () => {
+  it("fills the gap and makes the next empty row current", () => {
+    expect(pickForGap(ORDER, {}, "g1", "bin")).toEqual({ gaps: { g1: "bin" }, next: "g2" });
+  });
+
+  it("skips filled rows and wraps round to an earlier empty one", () => {
+    expect(pickForGap(ORDER, { g1: "a", g3: "c" }, "g2", "b").next).toBe("g4");
+    expect(pickForGap(ORDER, { g2: "b", g3: "c" }, "g4", "d").next).toBe("g1");
+  });
+
+  it("stays on the row when every other gap is filled (nothing jumps while looking things over)", () => {
+    expect(pickForGap(ORDER, { g1: "a", g2: "b", g3: "c", g4: "d" }, "g2", "x")).toEqual({ gaps: { g1: "a", g2: "x", g3: "c", g4: "d" }, next: null });
+    expect(pickForGap(ORDER, { g1: "a", g2: "b", g3: "c" }, "g4", "d").next).toBeNull();
+  });
+
+  it("a changed word in a filled row moves on to the first empty row after it", () => {
+    expect(pickForGap(ORDER, { g1: "a", g2: "b" }, "g1", "z")).toEqual({ gaps: { g1: "z", g2: "b" }, next: "g3" });
+  });
+
+  it("never changes the answer it is given", () => {
+    const before = { g1: "a" };
+    pickForGap(ORDER, before, "g2", "b");
+    expect(before).toEqual({ g1: "a" });
+  });
+});
+
+describe("scrolling the answer sheet to a row", () => {
+  const box = { scrollTop: 100, height: 300 };
+
+  it("leaves a row that is whole in view", () => {
+    expect(scrollToShow({ top: 120, height: 50 }, box)).toBeNull();
+    expect(scrollToShow({ top: 350, height: 50 }, box)).toBeNull();
+  });
+
+  it("brings a row above or below the view to the top, with a small gap", () => {
+    expect(scrollToShow({ top: 40, height: 50 }, box)).toBe(32);
+    expect(scrollToShow({ top: 380, height: 50 }, box)).toBe(372);
+    expect(scrollToShow({ top: 4, height: 50 }, { scrollTop: 60, height: 300 })).toBe(0);
   });
 });

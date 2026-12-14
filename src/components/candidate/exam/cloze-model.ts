@@ -116,3 +116,30 @@ export function optionOfKey(key: string, count: number): number | null {
 export function clozeKeyApplies(focus: { insideItem: boolean; onOutsideControl: boolean }): boolean {
   return focus.insideItem || !focus.onOutsideControl;
 }
+
+/**
+ * A pick on the answer sheet (2026-12-14: every gap is a row with its words, no floating panel): the answer with `word`
+ * in `gapId`, and the row that becomes current. That is the next EMPTY gap after it (wrapping round); when every other
+ * gap is filled `next` is null and the current row stays, so nothing jumps while the student looks things over.
+ */
+export function pickForGap(
+  order: readonly string[],
+  gaps: Readonly<Record<string, string>> | undefined,
+  gapId: string,
+  word: string,
+): { gaps: Record<string, string>; next: string | null } {
+  const after = { ...(gaps ?? {}), [gapId]: word };
+  const next = nextAfterPick(order, after, gapId);
+  return { gaps: after, next: next === gapId ? null : next };
+}
+
+/**
+ * Where a scrolling list's top goes so that a row is in view: null when the row is already whole in view, else the row's
+ * top less `pad` (never below 0). A row taller than the box is brought to its top. Positions are the row's offset in the
+ * list and the list's scroll offset, in px.
+ */
+export function scrollToShow(row: { top: number; height: number }, box: { scrollTop: number; height: number }, pad = 8): number | null {
+  const inView = row.top >= box.scrollTop && row.top + row.height <= box.scrollTop + box.height;
+  if (inView) return null;
+  return Math.max(0, row.top - pad);
+}
