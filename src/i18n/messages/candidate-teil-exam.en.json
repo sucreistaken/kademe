@@ -87,7 +87,7 @@
     "pointsTitle": "{n, plural, one {Talk about this point} other {Talk about these # points}}"
   },
   "teilWriting": {
-    "checklistTitle": "{n, plural, one {Cover this point} other {Cover these # points}}",
+    "checklistTitle": "{n, plural, one {Write about this point:} other {Write about these # points:}}",
     "checklistHint": "Tick a point once you have written about it. Only you see the ticks.",
     "showSource": "Show text",
     "hideSource": "Hide text",

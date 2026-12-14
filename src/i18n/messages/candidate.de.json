@@ -421,7 +421,7 @@
     "connectionProblem": "Verbindungsproblem. Ihre Antwort ist noch auf diesem Gerät, versuchen Sie es erneut.",
     "retry": "Erneut versuchen",
     "reload": "Seite neu laden",
-    "writingPlaceholder": "Schreiben Sie Ihre Antwort auf Deutsch",
+    "writingPlaceholder": "Schreiben Sie Ihre Antwort hier auf Deutsch.",
     "shortPlaceholder": "Ihre Antwort",
     "clozeKeys": "Sie können auch mit den Tasten 1-{max} auf der Tastatur wählen.",
     "tfngCue": "Wählen Sie für jede Aussage eine Antwort.",

@@ -87,7 +87,7 @@
     "pointsTitle": "{n, plural, one {Hable de este punto} other {Hable de estos # puntos}}"
   },
   "teilWriting": {
-    "checklistTitle": "{n, plural, one {Trate este punto} other {Trate estos # puntos}}",
+    "checklistTitle": "{n, plural, one {Escriba sobre este punto:} other {Escriba sobre estos # puntos:}}",
     "checklistHint": "Marque un punto cuando haya escrito sobre él. Solo usted ve las marcas.",
     "showSource": "Mostrar el texto",
     "hideSource": "Ocultar el texto",

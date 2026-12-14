@@ -87,7 +87,7 @@
     "pointsTitle": "{n, plural, one {Bu noktadan bahsedin} other {Bu # noktadan bahsedin}}"
   },
   "teilWriting": {
-    "checklistTitle": "{n, plural, one {Bu noktaya değinin} other {Bu # noktaya değinin}}",
+    "checklistTitle": "{n, plural, one {Bu nokta hakkında yazın:} other {Bu # nokta hakkında yazın:}}",
     "checklistHint": "Bir nokta hakkında yazdığınızda işaretleyin. İşaretleri yalnızca siz görürsünüz.",
     "showSource": "Metni göster",
     "hideSource": "Metni gizle",

@@ -1,12 +1,13 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { ArrowDown, Check, ChevronDown, Info } from "lucide-react";
+import { ArrowDown, Check, ChevronDown } from "lucide-react";
 import { useLocale } from "next-intl";
 import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { writingLength, type WritingLength } from "@/lib/exam/writing-length";
-import { checklistKey, readTicks, writingTaskLayout, type WritingTaskLayout } from "@/lib/exam/writing-task";
+import { checklistKey, readTicks, writingCard, writingTaskLayout, type WritingCard } from "@/lib/exam/writing-task";
+import type { TaskView } from "@/lib/exam/task-prompt";
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { dirOf, isCandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
@@ -23,23 +24,20 @@ import { UmlautBar, insertAt } from "./umlaut-bar";
 import { EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
 
 /*
- * A writing task (user 2026-12-11, "not clear at all, make it understandable"; laid out with Sally's critique):
- * the student answers four questions in this order, so the page does too.
- *   1. What is going on?        the scene (the part's instruction and the prompt's own) and the text to react to
- *   2. What do I write?         "Your task": the task lines, the one heavy text of the page
- *   3. What must be in it?      the points to cover as a checklist the student ticks by hand (nothing is checked or
- *                               scored; the ticks stay in this tab only)
- *   4. Where do I write?        the box, with the word count and the target under it
- * Requirements after the points (salutation, order, closing) are quieter notes; what the text is assessed on is
- * behind a small "How it is assessed" disclosure.
+ * A writing task, read top to bottom like a card (user 2026-12-14, "where is the topic written, I don't understand"):
+ *   1. "Your task": one white card, the task sentence as its headline; the scene (the part's instruction, the prompt's
+ *      own lines before the task), the rest of the task and the pictures under it in the same card. The text the task
+ *      works from (an email to answer, an advert, a forum post) follows as a letter with its sender line.
+ *   2. "Write about these 3 points:": the points as numbered rows, a box to tick at the end of each (nothing is checked
+ *      or scored; the ticks stay in this tab only), then one small line: the German length rule and requirements, and
+ *      how the ticks work. A lead-in like "Sagen Sie:" is said by that heading instead (writingCard).
+ *   3. "How it is assessed", folded.
+ * The box, with the umlaut keys and the word count, is the place to write.
  *
- * On the exam page (`fill`) from READING_WIDE_MIN (1000px) the page is two fixed panes like a Teil reading page: the
- * scene, the task and the tickable points, then the text they work from (lead 2026-12-14: a long letter first hid what
- * to write) and the folded assessment on the start side, scrolling on their own, and only the box (with
- * the umlaut keys and the word count) on the end side, filling its height (user 2026-12-14, the prototype), so the box
- * is always in view and never squeezed by the task. Narrower, and anywhere else (a group page, the tutorial), it is one column in the page's scroll:
- * scene, task, points, notes, the text (folded, one tap to open), box. A task with nothing to read beside it stays one
- * column at every width.
+ * On the exam page (`fill`) from READING_WIDE_MIN (1000px) the page is two fixed panes, at most 1600px wide: the column
+ * above on the start side, scrolling on its own, and only the box on the end side, filling its height, so the box is
+ * always in view. Narrower, and anywhere else (a group page, the tutorial), it is one column in the page's scroll:
+ * the same order (the text folded, one tap to open), then the box.
  */
 
 /** The exam's top bar carries this attribute (ExamTopBar); the panes fill the window under its measured height. */
@@ -120,8 +118,12 @@ function useTicks(key: string | null, count: number): [number[], (i: number) => 
   return [ticks, toggle];
 }
 
-/** "Cover these 4 points": the points as boxes to tick by hand. The label is the interface; the points stay German. */
-function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: string[]; ordered: boolean; id: string; storageKey: string | null; disabled?: boolean; ui: UiText }) {
+/**
+ * "Write about these 3 points:": the points as numbered white rows, a box to tick at the end of each (ticked: the blue
+ * of an answered slot). The heading is the interface; the points stay German. Under them one small line: the length
+ * rule and the requirements in German, then how the ticks work.
+ */
+function Checklist({ items, rules, id, storageKey, disabled, ui }: { items: string[]; rules: string[]; id: string; storageKey: string | null; disabled?: boolean; ui: UiText }) {
   const w = useT("teilWriting");
   const [ticks, toggle] = useTicks(storageKey, items.length);
   const titleId = useId();
@@ -135,55 +137,71 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
           {ticks.length}/{items.length}
         </span>
       </div>
-      <ul role="list" className="mt-1.5 flex flex-col gap-1.5">
+      <ol role="list" className="mt-2 flex flex-col gap-1.5">
         {items.map((item, i) => {
           const on = ticks.includes(i);
           return (
             <li key={i}>
               <label
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-[14px] border bg-white px-4 py-2 shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink",
+                  "flex cursor-pointer items-center gap-3 rounded-[14px] border bg-white py-2.5 pe-3.5 ps-3 shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink",
                   on ? "border-ex-done-line" : "border-ex-line",
-                  disabled && "cursor-default hover:shadow-none",
+                  disabled && "cursor-default hover:translate-y-0 hover:shadow-none",
                 )}
+                data-role="point"
               >
+                <span aria-hidden className="tnum grid size-7 shrink-0 place-items-center rounded-full bg-ex-bg font-exam-head text-[14px] font-semibold text-ex-ink">
+                  {i + 1}
+                </span>
+                <span lang="de" className="min-w-0 flex-1 text-[16px] leading-[1.5] text-ex-ink">
+                  {item}
+                </span>
                 <input type="checkbox" className="peer sr-only" checked={on} disabled={disabled} onChange={() => toggle(i)} data-point={i} />
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-[3px] grid size-5 shrink-0 place-items-center rounded-[5px] border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ex-teal",
-                    on ? "border-ex-done-line bg-ex-done-line text-ex-ink" : "border-ex-ink/60 bg-white",
+                    "grid size-6 shrink-0 place-items-center rounded-[6px] border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ex-teal",
+                    on ? "border-ex-done-line bg-ex-done text-ex-ink" : "border-ex-ink/45 bg-white",
                   )}
+                  data-role="tick"
                 >
-                  {on ? <Check className="size-3" strokeWidth={3.5} /> : null}
-                </span>
-                <span lang="de" className="min-w-0 text-[16px] leading-[1.5] text-ex-ink">
-                  {ordered ? <span className="tnum me-1.5 text-ex-soft">{i + 1}.</span> : null}
-                  {item}
+                  {on ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
                 </span>
               </label>
             </li>
           );
         })}
-      </ul>
-      <p {...ui} className="mt-1.5 text-[14px] text-ex-soft">
-        {w("checklistHint")}
+      </ol>
+      <p className="mt-2 text-[14px] leading-[1.5] text-ex-soft" data-role="rules">
+        {rules.length > 0 ? (
+          <>
+            <span lang="de">{rules.join(" ")}</span>{" "}
+          </>
+        ) : null}
+        <span {...ui}>{w("checklistHint")}</span>
       </p>
     </section>
   );
 }
 
-/** The requirements after the points ("Vergessen Sie die Anrede nicht"), smaller and grey, each with a small mark. */
-function Notes({ views, ui }: { views: WritingTaskLayout["after"]; ui: UiText }) {
+/** The length rule and the requirements when there are no points to tick: the same small line, German only. */
+function Rules({ rules }: { rules: string[] }) {
+  if (rules.length === 0) return null;
+  return (
+    <p lang="de" className="text-[14px] leading-[1.5] text-ex-soft" data-role="rules">
+      {rules.join(" ")}
+    </p>
+  );
+}
+
+/** Whatever else follows the points (a further list, a line of running text), small and grey. */
+function After({ views, ui }: { views: TaskView[]; ui: UiText }) {
   if (views.length === 0) return null;
   return (
-    <div lang="de" className="flex gap-2.5 rounded-[14px] border border-ex-line bg-white/60 px-3.5 py-2.5 text-ex-soft [&_[data-role=note]]:text-[15px] [&_[data-role=text]]:text-[15px] [&_[data-role=task]]:text-[15px] [&_[data-role=task]]:font-normal [&_[data-role=items]]:text-[15px]" data-role="notes">
-      <Info aria-hidden className="mt-1 size-4 shrink-0 text-ex-soft" strokeWidth={2.25} />
-      <div className="flex min-w-0 flex-col gap-2">
-        {views.map((v, i) => (
-          <TaskPiece key={i} view={v} heading={null} ui={ui} />
-        ))}
-      </div>
+    <div lang="de" className="flex flex-col gap-2 text-ex-soft [&_[data-role=items]]:text-[15px] [&_[data-role=note]]:text-[15px] [&_[data-role=task]]:text-[15px] [&_[data-role=task]]:font-normal [&_[data-role=text]]:text-[15px]" data-role="notes">
+      {views.map((v, i) => (
+        <TaskPiece key={i} view={v} heading={null} ui={ui} />
+      ))}
     </div>
   );
 }
@@ -206,34 +224,70 @@ function Assessment() {
   );
 }
 
-/** The scene: the part's instruction and the prompt's own lines before the task, with the topic over them. */
-function Material({ item, situation, layout, ui }: { item: CandidateItem; situation: string | null; layout: WritingTaskLayout | null; ui: UiText }) {
+/**
+ * The task card: "Your task", the task sentence as the headline, then the scene (the part's instruction, the topic, the
+ * prompt's own material), the rest of the task and the pictures, all in one white card. Nothing is drawn for what is
+ * not there.
+ */
+function TaskCard({ item, card, topic, taskId, ui }: { item: CandidateItem; card: WritingCard; topic: string | null; taskId: string; ui: UiText }) {
+  const ti = useT("examItems");
   const images = item.content.kind === "WRITING" ? item.content.images : undefined;
-  const topic = layout?.topic ?? null;
-  const views = layout?.material ?? [];
-  if (!situation && !topic && views.length === 0 && !images?.length) return null;
+  const hasScene = card.scene.length > 0 || card.material.length > 0 || !!topic;
   return (
-    <div lang="de" className="flex flex-col gap-3 text-ex-ink" data-role="material">
-      <TaskImages sequence={item.sequence} images={images} />
-      {topic ? (
-        <div>
-          <div className={LABEL}>Thema</div>
-          <div className="mt-0.5 font-exam-head text-[24px] font-semibold leading-[1.3]">{topic}</div>
+    <section lang="de" className="rounded-[20px] bg-white px-6 py-5 text-[17px] text-ex-ink shadow-[0_1px_3px_#1d23291f] max-sm:px-4" data-role="task-card">
+      <div id={taskId} lang="de" className="flex flex-col" data-role="your-task">
+        <div {...ui} className={LABEL}>
+          {ti("taskHeading")}
+        </div>
+        {card.headline.length > 0 ? (
+          <div className="mt-1 flex flex-col gap-1 font-exam-head text-[1.35em] font-semibold leading-[1.35]" data-role="task">
+            {card.headline.map((l, i) => (
+              <p key={i}>
+                {l.text}
+                {l.example ? <span className="mt-1 block font-exam-body text-[0.75em] font-normal">{l.example}</span> : null}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {hasScene ? (
+        <div className="mt-3 flex flex-col gap-2.5 leading-[1.6] [&_[data-role=situation]]:p-0 [&_[data-role=situation]]:shadow-none" data-role="scene">
+          {topic ? (
+            <p>
+              <span className={cn(LABEL, "me-2")}>Thema</span>
+              <span className="font-semibold">{topic}</span>
+            </p>
+          ) : null}
+          {card.scene.map((l, i) => (
+            <p key={i} className="whitespace-pre-line" data-role="situation-line">
+              {l}
+            </p>
+          ))}
+          {card.material.map((v, i) => (
+            <TaskPiece key={i} view={v} heading={null} ui={ui} />
+          ))}
         </div>
       ) : null}
-      {situation ? (
-        <div className="whitespace-pre-line text-[18px] leading-[1.6]" data-role="situation">
-          {situation}
+      {card.more.length > 0 ? (
+        <div className="mt-3 flex flex-col gap-2" data-role="task-more">
+          {card.more.map((v, i) => (
+            <TaskPiece key={i} view={v} heading={null} ui={ui} />
+          ))}
         </div>
       ) : null}
-      {views.map((v, i) => (
-        <TaskPiece key={i} view={v} heading={null} ui={ui} />
-      ))}
-    </div>
+      {images?.length ? (
+        <figure className="mt-4 [&>div]:mb-0" data-role="task-images">
+          <TaskImages sequence={item.sequence} images={images} />
+        </figure>
+      ) : null}
+    </section>
   );
 }
 
-/** The text the task works from, as a card (open beside the task; folded in one column until the student opens it). */
+/**
+ * The text the task works from (an email to answer, an advert, a forum post) as a letter: its sender line on top, the
+ * text under it. Open on the exam page; folded in one column until the student opens it.
+ */
 function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
   const te = useT("teilExam");
   const w = useT("teilWriting");
@@ -247,22 +301,27 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
       <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} examLook />
     </>
   );
-  const title = s.title.trim() ? (
-    <h3 lang="de" className="mt-1 font-exam-head text-[20px] font-semibold text-ex-ink">
-      {s.title}
-    </h3>
-  ) : null;
+  const frame = "rounded-[20px] border-s-4 border-[#d9cfb3] bg-white shadow-[0_1px_3px_#1d23291f]";
+  const sender = (
+    <span className="min-w-0 flex-1">
+      <span className={cn(LABEL, "block")}>{te("sourceText")}</span>
+      {s.title.trim() ? (
+        <span lang="de" className={cn("mt-0.5 block font-exam-head text-[17px] font-semibold text-ex-ink", folded && "truncate")} data-role="sender">
+          {s.title}
+        </span>
+      ) : null}
+    </span>
+  );
   if (!folded) {
     return (
-      <section aria-label={te("sourceText")} className="rounded-[20px] bg-white px-6 py-5 shadow-[0_1px_3px_#1d23291f]" data-role="task-source">
-        <p className={LABEL}>{te("sourceText")}</p>
-        {title}
+      <section aria-label={te("sourceText")} className={cn(frame, "px-6 py-4 max-sm:px-4")} data-role="task-source">
+        <div className="flex border-b border-dashed border-ex-line pb-2.5">{sender}</div>
         {body}
       </section>
     );
   }
   return (
-    <section aria-label={te("sourceText")} className="rounded-[20px] bg-white shadow-[0_1px_3px_#1d23291f]" data-role="task-source">
+    <section aria-label={te("sourceText")} className={frame} data-role="task-source">
       <button
         type="button"
         aria-expanded={open}
@@ -270,14 +329,7 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-3 rounded-[20px] px-5 py-3.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
       >
-        <span className="min-w-0 flex-1">
-          <span className={cn(LABEL, "block")}>{te("sourceText")}</span>
-          {s.title.trim() ? (
-            <span lang="de" className="mt-0.5 block truncate font-exam-head text-[16px] font-semibold text-ex-ink">
-              {s.title}
-            </span>
-          ) : null}
-        </span>
+        {sender}
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ex-ink bg-white px-3 py-1 font-exam-head text-[14px] font-semibold text-ex-ink">
           {open ? w("hideSource") : w("showSource")}
           <ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} strokeWidth={2.75} />
@@ -301,11 +353,15 @@ export type WritingTaskProps = {
   heading?: ReactNode;
   /** The text size of the material (the top bar's A A A), in px. */
   textSize?: number;
+  /**
+   * The strip over the panes with the part's name and the heading. Off when the part has this one question only: the
+   * bottom bar's chip names the part, and the heading is for a screen reader (ExamRunner).
+   */
+  strip?: boolean;
 };
 
-export function WritingTask({ item, answer, onChange, disabled, fill = false, heading, textSize }: WritingTaskProps) {
+export function WritingTask({ item, answer, onChange, disabled, fill = false, heading, textSize, strip = true }: WritingTaskProps) {
   const t = useT("exam");
-  const ti = useT("examItems");
   const w = useT("teilWriting");
   const uiLocale = useLocale();
   const ui: UiText = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
@@ -317,10 +373,9 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
   const wide = useWide();
   const content = item.content.kind === "WRITING" ? item.content : null;
   const layout = content ? writingTaskLayout(item.prompt, content.studentPoints) : null;
-  const situation = item.part && partInstructionShown(item.part, item.prompt) ? item.part.instruction.trim() : null;
-  const hasSource = item.stimulus?.kind === "READING";
-  const hasMaterial = !!situation || !!layout?.topic || (layout?.material.length ?? 0) > 0 || hasSource || (content?.images?.length ?? 0) > 0;
-  const panes = fill && wide && hasMaterial;
+  const card = layout ? writingCard(layout, item.part?.instruction ?? null, item.prompt) : null;
+  // On the exam page the task and its box always stand side by side on a computer (the box stays in view).
+  const panes = fill && wide;
 
   if (!content) return null;
   const words = countWords(answer.text ?? "");
@@ -331,18 +386,23 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
   const storageKey = src && "token" in src ? checklistKey(src.token, src.position, item.sequence) : null;
   const sizeStyle = textSize ? ({ "--text-passage": passageSize(textSize) } as CSSProperties) : undefined;
 
-  const task = layout ? (
-    <div id={taskId} lang="de" className="flex flex-col gap-1.5 text-ex-ink" data-role="your-task">
-      {layout.task.map((v, i) => (
-        <TaskPiece key={i} view={v} heading={i === 0 ? ti("taskHeading") : null} ui={ui} />
-      ))}
-    </div>
-  ) : (
-    // A prompt this screen does not arrange (slides, a prompt card, a table): the general task card, as before.
-    <div id={taskId}>
-      <TaskPromptCard text={item.prompt} points={content.studentPoints} pointsId={pointsId} />
-    </div>
-  );
+  const fallbackScene = item.part && partInstructionShown(item.part, item.prompt) ? item.part.instruction.trim() : null;
+  const task =
+    layout && card ? (
+      <TaskCard item={item} card={card} topic={layout.topic} taskId={taskId} ui={ui} />
+    ) : (
+      // A prompt this screen does not arrange (slides, a prompt card, a table): the general task card, as before.
+      <div className="flex flex-col gap-3">
+        {fallbackScene ? (
+          <p lang="de" className="whitespace-pre-line text-[17px] leading-[1.6] text-ex-ink" data-role="situation">
+            {fallbackScene}
+          </p>
+        ) : null}
+        <div id={taskId}>
+          <TaskPromptCard text={item.prompt} points={content.studentPoints} pointsId={pointsId} />
+        </div>
+      </div>
+    );
 
   const box = (
     <div className={cn("flex min-w-0 flex-col", panes && "min-h-0 flex-1")} {...(panes ? {} : taskBackFor(item.sequence))}>
@@ -387,15 +447,19 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
     </div>
   );
 
-  const doing = (
+  // Top to bottom: the task card, the text it works from, the points with the small rule line, anything after them.
+  const column = (folded: boolean) => (
     <>
       {task}
-      {checklist ? <Checklist items={checklist.items} ordered={checklist.ordered} id={pointsId} storageKey={storageKey} disabled={disabled} ui={ui} /> : null}
-      {layout ? <Notes views={layout.after} ui={ui} /> : null}
+      <Source item={item} folded={folded} />
+      {checklist ? (
+        <Checklist items={checklist.items} rules={card?.rules ?? []} id={pointsId} storageKey={storageKey} disabled={disabled} ui={ui} />
+      ) : (
+        <Rules rules={card?.rules ?? []} />
+      )}
+      <After views={card?.after ?? []} ui={ui} />
     </>
   );
-
-  const material = <Material item={item} situation={situation} layout={layout} ui={ui} />;
 
   if (!panes) {
     return (
@@ -408,9 +472,7 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
               {item.part.label}
             </p>
           ) : null}
-          {material}
-          {doing}
-          <Source item={item} folded={fill} />
+          {column(fill)}
         </div>
         <div className="mt-5 flex flex-col gap-4">
           {box}
@@ -420,23 +482,23 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
     );
   }
 
-  return <WritingPanes heading={heading} item={item} material={material} doing={doing} box={box} sizeStyle={sizeStyle} paneLabels={{ material: w("materialPane"), task: w("taskPane") }} />;
+  return <WritingPanes heading={heading} strip={strip} item={item} column={column(false)} box={box} sizeStyle={sizeStyle} paneLabels={{ material: w("materialPane"), task: w("taskPane") }} />;
 }
 
 /** The two fixed panes of the exam page (from READING_WIDE_MIN): material on the start side, task and box on the end side. */
 function WritingPanes({
   heading,
+  strip,
   item,
-  material,
-  doing,
+  column,
   box,
   sizeStyle,
   paneLabels,
 }: {
   heading: ReactNode;
+  strip: boolean;
   item: CandidateItem;
-  material: ReactNode;
-  doing: ReactNode;
+  column: ReactNode;
   box: ReactNode;
   sizeStyle?: CSSProperties;
   paneLabels: { material: string; task: string };
@@ -486,19 +548,25 @@ function WritingPanes({
   const height = fillHeight(topBar);
   return (
     <div data-role="writing-page" className="flex min-h-[360px] bg-ex-bg font-exam-body text-ex-ink flex-col" style={{ height }}>
-      {/* The part and the question: stay put over both panes. */}
-      <div className="flex-none border-b border-ex-line">
-        <div className={cn("flex items-center gap-3 px-4 sm:px-6 min-[1600px]:px-8 py-2 [&>h2]:mb-0")} data-role="part-header">
-          {item.part ? (
-            <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
-              {item.part.label}
-            </span>
-          ) : null}
-          {heading}
+      {/* The part and the question: stay put over both panes. A part of one question has no strip (the bottom bar's chip
+          names it); its heading stays for a screen reader. */}
+      {strip ? (
+        <div className="flex-none border-b border-ex-line">
+          <div className="mx-auto flex w-full max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 min-[1600px]:px-8 [&>h2]:mb-0" data-role="part-header">
+            {item.part ? (
+              <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
+                {item.part.label}
+              </span>
+            ) : null}
+            {heading}
+          </div>
         </div>
-      </div>
-      <div className={cn("grid min-h-0 w-full flex-1 grid-cols-[minmax(0,40fr)_minmax(0,60fr)] gap-6 px-4 sm:px-6 min-[1600px]:px-8 max-[1240px]:gap-4")}>
-        {/* The scene and the text: the start pane, scrolling on its own. */}
+      ) : (
+        heading
+      )}
+      {/* Two columns, never wider than 1600px: on a wide screen the box does not run across the whole window. */}
+      <div className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-cols-[minmax(0,40fr)_minmax(0,60fr)] gap-6 px-4 sm:px-6 min-[1600px]:px-8 max-[1240px]:gap-4">
+        {/* The task card, the text, the points: the start pane, scrolling on its own. */}
         <section aria-label={paneLabels.material} className="relative min-h-0" style={sizeStyle}>
           <div
             ref={scrollRef}
@@ -509,10 +577,7 @@ function WritingPanes({
             className="reading-scroll absolute inset-0 overflow-y-auto pb-12 pe-1 pt-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal"
           >
             <div className="mx-auto flex max-w-[720px] flex-col gap-4" data-demo-task="">
-              {/* What to write comes first; the text it works from follows (it can be long). */}
-              {material}
-              {doing}
-              <Source item={item} folded={false} />
+              {column}
               <Assessment />
             </div>
           </div>

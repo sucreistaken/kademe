@@ -1382,7 +1382,18 @@ export function ExamRunner({
             );
             // A writing task (user 2026-12-11): its own page, two fixed panes on a computer (WritingTask).
             if (writingPage) {
-              return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={heading} textSize={textSize} />;
+              // A part of this one question (user 2026-12-14): no "Teil 1 | Question 1 of 1" strip, the bottom bar's chip
+              // names the part; the heading stays for a screen reader and the step's focus. Mark is in the bottom bar.
+              const herePart = entryOf(item.sequence)?.part;
+              const soleInPart = !!herePart && entries.filter((e) => e.part === herePart).length === 1;
+              const writingHeading = soleInPart ? (
+                <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+                  {t("questionOf", { n: item.sequence, total: entries.length })}
+                </h2>
+              ) : (
+                heading
+              );
+              return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={writingHeading} strip={!soleInPart} textSize={textSize} />;
             }
             // A multiple-choice cloze or a word bank (user 2026-12-14): the page fills the window; the letter, its answer
             // sheet or word box and a word bank's reading text scroll inside.

@@ -99,7 +99,7 @@ describe("picture matching", () => {
 });
 
 describe("task pictures", () => {
-  it("puts writing pictures above the task card", () => {
+  it("puts writing pictures in the task card, as a figure under the task sentence", () => {
     const html = render({
       sequence: 4,
       section: "WRITING",
@@ -112,7 +112,10 @@ describe("task pictures", () => {
     expect(html).toContain("/api/c/tok%20en/exam/image/2/4/p0");
     expect(html).toContain("/api/c/tok%20en/exam/image/2/4/p1");
     expect(html).toContain('alt="Ein Park"');
-    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("Beschreiben"));
+    const card = html.slice(html.indexOf('data-role="task-card"'));
+    expect(card.indexOf("Beschreiben")).toBeGreaterThan(-1);
+    expect(card.indexOf('data-role="task-images"')).toBeGreaterThan(card.indexOf("Beschreiben"));
+    expect(card.indexOf("<img")).toBeGreaterThan(card.indexOf('data-role="task-images"'));
   });
 });
 

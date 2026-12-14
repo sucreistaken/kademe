@@ -111,8 +111,10 @@ describe("what writing and speaking expect", () => {
   // The writing screen (WritingTask, user 2026-12-11): the task, the points as a checklist, the box with its count.
   it("puts the writing points in a checklist under the task line and the word target beside the box", () => {
     const html = render(writing);
-    const task = html.indexOf("Gehen Sie auf diese Punkte ein:");
+    const task = html.indexOf("Schreiben Sie ihm eine Nachricht.");
     const list = html.indexOf('data-role="checklist"');
+    // The lead-in that only announces the points is said by the checklist's own heading instead (user 2026-12-14).
+    expect(html).not.toContain("Gehen Sie auf diese Punkte ein:");
     expect(task).toBeGreaterThan(-1);
     expect(list).toBeGreaterThan(task);
     expect(html.indexOf("<textarea")).toBeGreaterThan(list);

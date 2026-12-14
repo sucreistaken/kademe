@@ -421,7 +421,7 @@
     "connectionProblem": "Connection problem. Your answer is still on this device, try again.",
     "retry": "Try again",
     "reload": "Reload the page",
-    "writingPlaceholder": "Write your answer in German",
+    "writingPlaceholder": "Write your answer in German here.",
     "shortPlaceholder": "Your answer",
     "clozeKeys": "You can also pick with the 1-{max} keys on the keyboard.",
     "tfngCue": "Choose an answer for each statement.",

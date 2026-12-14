@@ -421,7 +421,7 @@
     "connectionProblem": "Bağlantı sorunu. Cevabınız bu cihazda duruyor, tekrar deneyin.",
     "retry": "Tekrar dene",
     "reload": "Sayfayı yenile",
-    "writingPlaceholder": "Cevabınızı Almanca yazın",
+    "writingPlaceholder": "Cevabınızı buraya Almanca yazın.",
     "shortPlaceholder": "Cevabınız",
     "clozeKeys": "Klavyede 1-{max} tuşlarıyla da seçebilirsiniz.",
     "tfngCue": "Her ifade için bir cevap seçin.",
