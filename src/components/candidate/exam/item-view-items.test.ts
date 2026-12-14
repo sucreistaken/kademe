@@ -140,7 +140,7 @@ describe("true / false / not given", () => {
     expect(gs).toHaveLength(2);
     for (const [i, text] of ["Der Kurs beginnt am Montag.", "Der Kurs kostet nichts."].entries()) {
       const id = gs[i].match(/^ aria-labelledby="([^"]+)"/)?.[1];
-      expect(html).toContain(`id="${id}" lang="de" class="text-[16px] leading-[1.55] text-ink">${text}</p>`);
+      expect(html).toContain(`id="${id}" lang="de" class="text-[16px] leading-[1.45] text-ex-ink">${text}</p>`);
       expect(gs[i].match(/tabindex="0"/g)).toHaveLength(1);
     }
     expect(gs[1]).toMatch(/aria-checked="true" lang="de" tabindex="0"[^>]*>Falsch<\/button>/);
@@ -256,7 +256,7 @@ describe("German answer groups stay left to right on an Arabic page (the [dir=rt
 
   it("each true/false statement and its answer buttons sit in one German row", () => {
     const html = render(tfngItem("READING"));
-    expect(html.match(/<li[^>]*lang="de"[^>]*class="grid [^"]*rounded-\[10px\] border border-line bg-surface/g)).toHaveLength(2);
+    expect(html.match(/<li[^>]*lang="de"[^>]*class="flex [^"]*rounded-\[14px\] border [^"]*bg-ex-empty"/g)).toHaveLength(2);
     expect(openingTags(html, "radiogroup")).toHaveLength(2);
   });
 

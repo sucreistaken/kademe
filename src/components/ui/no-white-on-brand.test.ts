@@ -64,14 +64,8 @@ function actionClassLiterals(src: string): string[] {
  * action. Each entry names the file, the exact class literal and how many
  * buttons use it, so a new action with the same classes still fails the scan.
  */
-const STATE_TOGGLES = [
-  {
-    file: "src/components/candidate/exam/ItemView.tsx",
-    classes: "border-accent bg-accent text-white",
-    uses: 1, // the chosen True/False/Not given segment (a matching pick is a letter disc in a dropdown, not a filled button)
-    why: "a chosen answer in a role=radio group, not an action",
-  },
-];
+// Empty since the 2026-12-14 exam look: a chosen True/False/Not given pill is ink-filled (exam-look.ts), not bg-accent.
+const STATE_TOGGLES: Array<{ file: string; classes: string; uses: number; why: string }> = [];
 
 describe("filled actions use the brand primary, not a hand-rolled dark fill", () => {
   it("no button or link class string combines bg-accent with text-white", () => {

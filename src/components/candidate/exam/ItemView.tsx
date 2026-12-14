@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Check } from "lucide-react";
+import { useLocale } from "next-intl";
+import { dirOf, isCandidateLocale } from "@/i18n/locale";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { withPoolInstruction } from "@/lib/exam/ctest-instruction";
 import { GapTable } from "@/components/gap-table";
@@ -13,7 +16,10 @@ import { cn } from "@/lib/cn";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { dialogDone } from "./answer-progress";
 import { ClozeItem } from "./ClozeItem";
+import { nextAfterPick } from "./cloze-model";
+import { OPTION_IDLE, OPTION_ON, PAPER, slotTone } from "./exam-look";
 import { ExamImage, pictureCaption } from "./ExamImage";
+import { GAP_WORD, GAP_WORD_IDLE, GAP_WORD_ON, GAP_WORD_USED, GapPopover, gapPill } from "./GapPopover";
 import { Instruction, NO_ASSIST, radioKeys } from "./item-parts";
 import { MatchingView } from "./MatchingView";
 export { withMatch } from "./match-targets";
@@ -72,7 +78,15 @@ export function ItemView(props: ItemProps) {
     case "TFNG":
       return <TfngItem {...props} />;
     case "GAP":
-      return item.content.layout === "FORM" ? <FormItem {...props} /> : item.content.cloze ? <ClozeItem {...props} /> : <GapItem {...props} />;
+      return item.content.layout === "FORM" ? (
+        <FormItem {...props} />
+      ) : item.content.cloze ? (
+        <ClozeItem {...props} />
+      ) : item.content.pool && !item.content.attached ? (
+        <WordBankItem {...props} />
+      ) : (
+        <GapItem {...props} />
+      );
     case "MATCHING":
       return <MatchingItem {...props} />;
     case "SHORT_TEXT":
@@ -105,7 +119,7 @@ function Prompt({ text, id, mode = "stem" }: { text: string; id?: string; mode?:
         b.kind === "instruction" ? (
           <Instruction key={i} text={b.text} />
         ) : (
-          <p key={i} className="whitespace-pre-line text-body-lg font-bold text-ink">
+          <p key={i} className="whitespace-pre-line font-exam-head text-[18px] font-semibold leading-[1.4] text-ex-ink">
             {b.text}
           </p>
         ),
@@ -136,6 +150,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
   const pick = multiple ? item.content.pick : undefined;
   const picked = new Set(answer.choiceIds ?? []);
   const pictured = item.content.options.some((o) => o.image);
+  const short = item.content.options.length <= 4 && item.content.options.every((o) => o.text.length <= 20);
   const toggle = (id: string) => {
     if (multiple) {
       const before = answer.choiceIds ?? [];
@@ -159,7 +174,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
       ) : (
         <>
           <Prompt text={item.prompt} id={promptId} />
-          {pick !== undefined ? null : <p className="mt-2 text-[12.5px] text-muted">{multiple ? t("pickMany") : t("pickOne")}</p>}
+          {pick !== undefined ? null : <p className="mt-2 text-[14px] text-ex-soft">{multiple ? t("pickMany") : t("pickOne")}</p>}
         </>
       )}
       {pick !== undefined ? (
@@ -178,7 +193,15 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
         role={multiple ? "group" : "radiogroup"}
         aria-labelledby={promptId}
         lang="de"
-        className={cn("mt-4", pictured ? cn("grid max-w-[720px] gap-3", item.content.options.length === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2") : "flex flex-col gap-2")}
+        className={cn(
+          "mt-4",
+          pictured
+            ? cn("grid max-w-[720px] gap-3", item.content.options.length === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")
+            : // Short options (up to 20 letters each) side by side, longer ones stacked (2026-12-14 prototype).
+              short
+              ? "grid auto-cols-fr gap-2 max-sm:grid-flow-row sm:grid-flow-col"
+              : "flex flex-col gap-2",
+        )}
       >
         {item.content.options.map((o, i) => {
           const on = picked.has(o.id);
@@ -195,8 +218,8 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                 disabled={disabled}
                 onClick={() => toggle(o.id)}
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 rounded-[14px] border bg-surface p-2 text-start text-[16px] transition-colors",
-                  on ? "border-accent bg-accent-soft text-ink ring-2 ring-accent" : "border-line text-ink hover:border-line-strong",
+                  "flex min-w-0 flex-col gap-2 rounded-[16px] border bg-white p-2 text-start text-[16px] text-ex-ink transition-shadow",
+                  on ? "border-ex-ink shadow-[0_0_0_2px_var(--color-ex-ink)]" : "border-[#bfb490] hover:border-ex-ink",
                 )}
               >
                 {o.image ? <ExamImage sequence={item.sequence} image={o.image} /> : null}
@@ -204,18 +227,19 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                   <span
                     aria-hidden
                     className={cn(
-                      "flex size-6 shrink-0 items-center justify-center text-[12px] font-semibold",
+                      "flex size-6 shrink-0 items-center justify-center font-exam-head text-[13px] font-semibold",
                       multiple ? "rounded-[5px]" : "rounded-full",
-                      on ? "bg-accent text-white" : "border border-line-strong text-muted",
+                      on ? "bg-ex-ink text-white" : "border border-[#bfb490] text-ex-soft",
                     )}
                   >
-                    {String.fromCharCode(65 + i)}
+                    {on ? <Check className="size-3.5" strokeWidth={3} /> : String.fromCharCode(65 + i)}
                   </span>
                   {caption ? <span lang="de">{caption}</span> : null}
                 </span>
               </button>
             );
           }
+          // A white pill; the picked one filled with ink and a check (2026-12-14 look). The letter stays for reference.
           return (
             <button
               key={o.id}
@@ -226,21 +250,17 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
               disabled={disabled}
               onClick={() => toggle(o.id)}
               className={cn(
-                "flex min-h-12 w-full items-center gap-3 rounded-[10px] border bg-surface px-4 py-3 text-start text-[16px] transition-colors",
-                on ? "border-accent bg-accent-soft text-ink" : "border-line text-ink hover:border-line-strong",
+                "flex min-h-[42px] w-full min-w-0 items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
+                on ? OPTION_ON : OPTION_IDLE,
               )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center text-[12px] font-semibold",
-                  multiple ? "rounded-[5px]" : "rounded-full",
-                  on ? "bg-accent text-white" : "border border-line-strong text-muted",
-                )}
-              >
+              <span aria-hidden className={cn("shrink-0 font-exam-head text-[14px] font-semibold", on ? "text-white/75" : "text-ex-soft")}>
                 {String.fromCharCode(65 + i)}
               </span>
-              <span lang="de">{o.text}</span>
+              <span lang="de" className="min-w-0 flex-1">
+                {o.text}
+              </span>
+              {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
             </button>
           );
         })}
@@ -255,9 +275,11 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
  * sagt dazu nichts" for Ja/Nein items), the exam's language;
  * bare letters confused students (school feedback 2026-10-16).
  *
- * Each statement is a numbered row: the number and the statement (16px), and
- * under the statement a segmented control of equal parts, the same width on
- * every row, so the choices line up down the page.
+ * Each statement is a numbered row (2026-12-14 look): yellow until answered,
+ * then blue; the statement on the start side and the words as pill buttons on
+ * the end side (under it when the row is narrow), the picked one ink-filled.
+ * The full words stay (not the prototype's "R / F / NiT"): bare letters
+ * confused students (school feedback 2026-10-16).
  */
 function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   const uid = useId();
@@ -267,23 +289,22 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   return (
     <div>
       {noPrompt ? null : <Prompt text={item.prompt} mode="whole" />}
-      <ol className={cn("flex flex-col gap-3", noPrompt ? "mt-1" : "mt-4")}>
+      <ol className={cn("flex flex-col gap-2.5", noPrompt ? "mt-1" : "mt-4")}>
         {item.content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;
+          // The statement's row is yellow until it has an answer, then blue (answered, never right or wrong).
           return (
-            <li key={s.id} lang="de" className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-[10px] border border-line bg-surface px-4 py-3.5">
-              <span aria-hidden className="tnum mt-0.5 flex size-7 items-center justify-center rounded-full bg-cream text-[13px] font-bold text-ink-2">
-                {n + 1}
+            <li key={s.id} lang="de" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] border py-2.5 pe-3 ps-4", slotTone(!!picked))}>
+              <span className="flex min-w-[12rem] flex-1 items-baseline gap-2">
+                <span aria-hidden className="tnum shrink-0 font-exam-head text-[16px] font-semibold text-ex-ink">
+                  {n + 1}.
+                </span>
+                <p id={textId} lang="de" className="text-[16px] leading-[1.45] text-ex-ink">
+                  {s.text}
+                </p>
               </span>
-              <p id={textId} lang="de" className="text-[16px] leading-[1.55] text-ink">
-                {s.text}
-              </p>
-              <div
-                role="radiogroup"
-                aria-labelledby={textId}
-                className={cn("col-start-2 grid w-full rounded-[10px] border border-line-strong", values.length === 3 ? "max-w-[32rem] grid-cols-3" : "max-w-[22rem] grid-cols-2")}
-              >
+              <div role="radiogroup" aria-labelledby={textId} className="flex shrink-0 flex-wrap gap-1.5">
                 {values.map(([v, label], i) => {
                   const on = picked === v;
                   return (
@@ -299,8 +320,8 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
                       onClick={() => onChange({ tfng: { ...(answer.tfng ?? {}), [s.id]: v } })}
                       data-demo-option={`${s.id}:${v}`}
                       className={cn(
-                        "flex min-h-10 items-center justify-center border-s border-line-strong px-2 py-1.5 text-center text-[14px] font-semibold leading-tight first:rounded-s-[9px] first:border-s-0 last:rounded-e-[9px]",
-                        on ? "border-accent bg-accent text-white" : "bg-surface text-ink-2 hover:bg-canvas hover:text-ink",
+                        "flex min-h-[38px] min-w-[3.25rem] items-center justify-center rounded-[10px] border px-3 py-1 text-center font-exam-head text-[15px] font-semibold leading-tight disabled:cursor-not-allowed",
+                        on ? OPTION_ON : OPTION_IDLE,
                       )}
                     >
                       {label}
@@ -336,6 +357,170 @@ export function poolPlacement(pool: string[], gapIds: string[], gaps: Record<str
     }
   }
   return { used, at };
+}
+
+/**
+ * A word bank (Sprachbausteine with a list of words, 2026-12-14 look): the German text as one white letter card with
+ * numbered gaps, yellow while empty and blue with their word. A click on a gap opens the whole list of words in a small
+ * dark panel right under it (GapPopover); nothing is dragged. A word another gap holds is dashed and says which gap; a
+ * pick moves it here (every word is used once), and clicking the gap's own word takes it back. A pick opens the next
+ * empty gap; clicking the open gap, Escape or a click elsewhere closes the panel.
+ */
+function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
+  const ti = useT("examItems");
+  const uiLocale = useLocale();
+  const ui = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
+  const root = useRef<HTMLDivElement | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
+  const panelId = useId();
+  const headingId = useId();
+  // The gap the student opened (null: they closed the panel), on this question; until then the first empty gap is open,
+  // as in the multiple-choice cloze.
+  const [openAt, setOpenAt] = useState<{ sequence: number; gapId: string | null } | null>(null);
+  const chosenOpen = openAt?.sequence === item.sequence ? openAt.gapId : undefined;
+  const content = item.content.kind === "GAP" ? item.content : null;
+  const firstEmpty = content
+    ? ([...item.prompt.matchAll(/\{\{([A-Za-z0-9_-]+)\}\}/g)].map((m) => m[1]).find((id) => content.gaps.some((g) => g.id === id) && !answer.gaps?.[id]?.trim()) ?? null)
+    : null;
+  const open = chosenOpen === undefined ? firstEmpty : chosenOpen;
+  const close = () => setOpenAt({ sequence: item.sequence, gapId: null });
+  // A panel the student opened takes the focus: the gap's word, else the first word (never on arrival).
+  const touched = chosenOpen !== undefined;
+  useEffect(() => {
+    if (!open || !touched) return;
+    const panel = card.current?.querySelector<HTMLElement>("[data-gap-pop]");
+    (panel?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? panel?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+  }, [open, touched]);
+  // A click outside the panel and the gaps closes the panel.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || el.closest("[data-gap-pop], [data-gap-slot]")) return;
+      setOpenAt({ sequence: item.sequence, gapId: null });
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open, item.sequence]);
+  if (!content?.pool) return null;
+  const pool = content.pool;
+  const known = new Map(content.gaps.map((g) => [g.id, g]));
+  const { instruction, content: lead } = splitInstruction(item.prompt, "stem");
+  // The German title is the text's second paragraph: it heads the text, it is not its first line.
+  const { title, text: passage } = splitTitle(lead);
+  const parts = passage.split(/(\{\{[A-Za-z0-9_-]+\}\})/g);
+  const marker = (part: string | undefined) => part?.match(/^\{\{([A-Za-z0-9_-]+)\}\}$/) ?? null;
+  const order = [...new Set(parts.flatMap((p) => marker(p)?.[1] ?? []))].filter((id) => known.has(id));
+  const gapNo = new Map(order.map((id, i) => [id, i + 1]));
+  const gapLabel = (id: string) => ti("gapLabel", { n: gapNo.get(id) ?? 0 });
+  const placement = poolPlacement(pool, order, answer.gaps);
+  const holderOf = (idx: number) => order.find((id) => placement.at.get(id) === idx) ?? null;
+  // Every slot as wide as the longest word, so the width says nothing about the answer.
+  const slotWidth = `${Math.max(4, ...pool.map((c) => c.length)) + 3}ch`;
+  const focusGap = (id: string) => root.current?.querySelector<HTMLElement>(`[data-gap-slot="${id}"]`)?.focus({ preventScroll: true });
+
+  const pick = (idx: number) => {
+    if (disabled || !open) return;
+    const next = { ...(answer.gaps ?? {}) };
+    if (placement.at.get(open) === idx) {
+      // Its own word again: the gap is emptied (never stored as "").
+      delete next[open];
+      onChange({ gaps: next });
+      return;
+    }
+    const holder = holderOf(idx);
+    if (holder && holder !== open) delete next[holder];
+    next[open] = pool[idx];
+    onChange({ gaps: next });
+    const after = nextAfterPick(order, next, open);
+    if (after === open) {
+      close();
+      focusGap(open);
+    } else setOpenAt({ sequence: item.sequence, gapId: after });
+  };
+  const clickGap = (id: string) => {
+    if (disabled) return;
+    setOpenAt({ sequence: item.sequence, gapId: open === id ? null : id });
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Escape" || !open) return;
+    e.preventDefault();
+    close();
+    focusGap(open);
+  };
+
+  return (
+    <div ref={root} onKeyDown={onKeyDown}>
+      {instruction ? (
+        <div lang="de" className="mx-auto mb-4 w-full max-w-[1160px]">
+          <Instruction text={instruction} />
+        </div>
+      ) : null}
+      <div ref={card} lang="de" className={cn(PAPER, "relative mx-auto w-full max-w-[1160px] rounded-[28px_28px_0_28px] px-6 py-6 sm:px-14")} data-role="word-bank-letter">
+        {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
+        <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">
+          {parts.map((part, i) => {
+            const m = marker(part);
+            if (!m) return part ? <span key={i}>{part}</span> : null;
+            if (!known.has(m[1])) return <span key={i}>____</span>;
+            const id = m[1];
+            const value = answer.gaps?.[id] ?? "";
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={disabled}
+                aria-label={`${gapLabel(id)}: ${value || ti("gapEmpty")}`}
+                aria-expanded={open === id}
+                aria-controls={open === id ? panelId : undefined}
+                data-gap-slot={id}
+                onClick={() => clickGap(id)}
+                style={{ minWidth: slotWidth }}
+                className={gapPill(!!value.trim(), open === id)}
+              >
+                <span aria-hidden className="tnum text-[0.75em] font-normal text-ex-soft">
+                  {gapNo.get(id)}
+                </span>
+                {value ? <span lang="de">{value}</span> : null}
+              </button>
+            );
+          })}
+        </p>
+        {open ? (
+          <GapPopover card={card} gap={`[data-gap-slot="${open}"]`} id={panelId}>
+            <h3 {...ui} id={headingId} className="tnum mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc]">
+              {gapLabel(open)}
+            </h3>
+            <div role="group" aria-labelledby={headingId} lang="de" className="flex flex-wrap gap-2" data-role="word-pool">
+              {pool.map((word, idx) => {
+                const own = placement.at.get(open) === idx;
+                const holder = own ? null : holderOf(idx);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-pressed={own}
+                    disabled={disabled}
+                    data-demo-option={`${open}:${idx}`}
+                    onClick={() => pick(idx)}
+                    className={cn(GAP_WORD, own ? GAP_WORD_ON : holder ? GAP_WORD_USED : GAP_WORD_IDLE)}
+                  >
+                    <span lang="de">{word}</span>
+                    {holder ? (
+                      <span {...ui} className="text-[13px]">
+                        {ti("insertUsedIn", { n: gapNo.get(holder) ?? 0 })}
+                      </span>
+                    ) : null}
+                    {own ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </GapPopover>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 function GapItem({ item, answer, onChange, disabled }: ItemProps) {
@@ -424,7 +609,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
           disabled={disabled}
           {...label}
           onChange={(e) => pick(id, e.target.value)}
-          className="mx-1 h-9 rounded-[8px] border border-line-strong bg-surface px-2 text-[16px] text-ink"
+          className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
         >
           <option value="">{t("matchingPick")}</option>
           {gap.choices.map((c) => (
@@ -442,7 +627,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
           onFocus={(e) => (lastFocused.current = { id, el: e.currentTarget })}
           onChange={(e) => set(id, e.target.value)}
           size={Math.max(8, value.length + 2)}
-          className="mx-1 h-9 rounded-[8px] border border-line-strong bg-surface px-2 text-[16px] text-ink"
+          className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
           {...NO_ASSIST}
         />
       );
@@ -540,7 +725,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
                   className={cn(
                     "ms-0 me-0.5 inline-flex h-8 items-center rounded-[6px] border align-middle text-[16px] leading-none text-ink",
                     wordBank ? "mx-0.5 justify-center px-2" : "justify-start px-0.5",
-                    value ? "border-line-strong bg-surface" : "border-dashed border-line-strong bg-canvas",
+                    slotTone(!!value),
                     (isSelected || drag?.over === gap.id) && "border-solid border-accent bg-accent-soft ring-2 ring-accent",
                   )}
                 >
@@ -562,7 +747,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
                   onChange={(e) => set(gap.id, e.target.value)}
                   // The missing part is as long as the stem or one letter longer.
                   size={Math.max(stem.length + 1, value.length + 1, 2)}
-                  className="ms-0 me-0.5 h-8 rounded-[6px] border border-line-strong bg-surface px-1 text-[16px] text-ink"
+                  className={cn("ms-0 me-0.5 h-8 rounded-[8px] border px-1 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
                   {...NO_ASSIST}
                 />
               </span>
@@ -575,7 +760,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
               disabled={disabled}
               aria-label={gapLabel(gap.id)}
               onChange={(e) => pick(gap.id, e.target.value)}
-              className="mx-1 h-9 rounded-[8px] border border-line-strong bg-surface px-2 text-[16px] text-ink"
+              className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
             >
               <option value="">{t("matchingPick")}</option>
               {gap.choices.map((c) => (
@@ -594,7 +779,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
               onChange={(e) => set(gap.id, e.target.value)}
               // Open cloze: one width for every gap, so the size says nothing about the word (the key never reaches the browser).
               size={open ? Math.max(10, value.length + 2) : Math.max(8, value.length + 2)}
-              className="mx-1 h-9 rounded-[8px] border border-line-strong bg-surface px-2 text-[16px] text-ink"
+              className={cn("mx-1 h-9 rounded-[10px] border px-2.5 text-[16px] font-semibold text-ex-ink", slotTone(!!value.trim()))}
               {...NO_ASSIST}
             />
           );
@@ -622,7 +807,7 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
                       if (!isDragClick()) clickChip(idx);
                     }}
                     className={cn(
-                      "h-8 min-w-8 cursor-grab touch-none select-none rounded-[8px] border border-line-strong bg-surface px-2.5 text-[15px] text-ink hover:bg-canvas",
+                      "h-8 min-w-8 cursor-grab touch-none select-none rounded-[10px] border border-[#bfb490] bg-white px-2.5 text-[15px] font-semibold text-ex-ink hover:border-ex-ink",
                       wordBank && "h-9 px-3 text-[16px]",
                       drag?.key === idx && "opacity-40",
                     )}

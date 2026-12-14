@@ -69,6 +69,25 @@ export function useHasMatchUi(): boolean {
   return useContext(MatchUiContext) !== null;
 }
 
+/**
+ * The row a list of choices answers when the rows are the cards of the text (headings to texts, 2026-12-14 look):
+ * the row whose card slot was clicked (the open row), else the first row without a choice, else the first row.
+ */
+export function currentRow(rowIds: readonly string[], matches: Readonly<Record<string, string>>, openRow: string | null): string | null {
+  if (openRow !== null && rowIds.includes(openRow)) return openRow;
+  return rowIds.find((id) => !matches[id]) ?? rowIds[0] ?? null;
+}
+
+/** The row after `from` that has no choice yet (wrapping round), or `from` itself when every other row has one. */
+export function nextEmptyRow(rowIds: readonly string[], matches: Readonly<Record<string, string>>, from: string): string {
+  const at = rowIds.indexOf(from);
+  for (let step = 1; step < rowIds.length; step++) {
+    const id = rowIds[(at + step) % rowIds.length];
+    if (!matches[id]) return id;
+  }
+  return from;
+}
+
 export function useMatchUi(): MatchUi {
   const shared = useContext(MatchUiContext);
   const [own, setOwn] = useState<string | null>(null);

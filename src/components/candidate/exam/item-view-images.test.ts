@@ -61,9 +61,9 @@ describe("picture choice", () => {
     expect(html).toContain("Am Bahnhof");
   });
 
-  it("leaves a text-only choice item as the plain list", () => {
+  it("leaves a text-only choice item without pictures: short options side by side (2026-12-14 look)", () => {
     const html = render(choice([{ id: "o1", text: "Der Bus" }, { id: "o2", text: "Der Zug" }]));
-    expect(html).toContain("flex flex-col gap-2");
+    expect(html).toContain("grid auto-cols-fr");
     expect(html).not.toContain("grid-cols");
     expect(html).not.toContain("<img");
   });

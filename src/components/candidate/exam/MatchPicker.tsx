@@ -24,7 +24,7 @@ export function LetterDisc({ badge, tone, small = false }: { badge: string; tone
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border-2 text-ink",
+        "flex shrink-0 items-center justify-center rounded-full border-2 font-exam-head text-ink",
         small ? "size-5 text-[12px] font-extrabold leading-none" : "size-7 text-label",
         tone ? cn("bg-surface", tone) : "border-line bg-cream",
       )}
@@ -34,13 +34,16 @@ export function LetterDisc({ badge, tone, small = false }: { badge: string; tone
   );
 }
 
-/** Keeps the list as tall as the room, scrolling inside. The popover's own variables come from Radix. */
-const PANEL = "flex flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1.5 text-popover-foreground shadow-overlay ring-1 ring-foreground/10 outline-hidden";
-const RADIX_PANEL = "max-h-[min(24rem,var(--radix-popover-content-available-height))] gap-0.5 overflow-y-auto overscroll-contain p-1.5";
+/**
+ * Keeps the list as tall as the room, scrolling inside. The popover's own variables come from Radix. The 2026-12-14
+ * look: a white menu with an ink edge, the pick filled with ink and a check, the hovered option yellow.
+ */
+const PANEL = "flex flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] outline-hidden";
+const RADIX_PANEL = "max-h-[min(24rem,var(--radix-popover-content-available-height))] gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] ring-0";
 
 /** The options of a list, as the elements the keyboard handler walks. */
 function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choices: readonly PickerChoice[]; clearLabel: string | null; onPick: (targetId: string | null) => void }) {
-  const row = "flex cursor-pointer items-start gap-3 rounded-[10px] px-3 py-2 text-start text-[15px] leading-[1.45] [--focus-offset:-2px]";
+  const row = "flex cursor-pointer items-start gap-3 rounded-[12px] px-3 py-2 text-start text-[16px] leading-[1.4] [--focus-offset:-2px]";
   return (
     <>
       {choices.map((c) => (
@@ -52,14 +55,14 @@ function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choice
           data-badge={c.badge}
           data-demo-option={`${rowId}:${c.id}`}
           onClick={() => onPick(c.id)}
-          className={cn(row, c.selected ? "bg-accent-soft" : "hover:bg-canvas focus:bg-canvas", c.hint ? "text-ink-3" : "text-ink")}
+          className={cn(row, c.selected ? "bg-ex-ink font-semibold text-white" : cn("hover:bg-ex-yellow focus:bg-ex-yellow", c.hint ? "text-ink-3 hover:text-ex-ink focus:text-ex-ink" : "text-ex-ink"))}
         >
           <LetterDisc badge={c.badge} tone={c.disc} />
           <span lang="de" className="min-w-0 flex-1 pt-0.5">
             {c.label}
           </span>
-          {c.hint ? <span className="mt-0.5 shrink-0 rounded-full bg-cream px-2 py-0.5 text-[12px] font-bold text-ink-2">{c.hint}</span> : null}
-          {c.selected ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-accent" strokeWidth={3} /> : null}
+          {c.hint ? <span className="mt-0.5 shrink-0 rounded-full bg-ex-bg px-2 py-0.5 text-[13px] font-semibold text-ex-soft">{c.hint}</span> : null}
+          {c.selected ? <Check aria-hidden className="mt-1 size-4 shrink-0" strokeWidth={3} /> : null}
         </span>
       ))}
       {clearLabel ? (
@@ -70,7 +73,7 @@ function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choice
           data-badge=""
           data-demo-option={`${rowId}:`}
           onClick={() => onPick(null)}
-          className={cn(row, "mt-1 items-center border-t border-line pt-3 text-ink-2 hover:bg-canvas focus:bg-canvas")}
+          className={cn(row, "mt-1 items-center border-t border-ex-line pt-3 text-ex-soft hover:bg-ex-yellow hover:text-ex-ink focus:bg-ex-yellow focus:text-ex-ink")}
         >
           <X aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
           <span>{clearLabel}</span>

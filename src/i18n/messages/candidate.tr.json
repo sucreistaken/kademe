@@ -1210,7 +1210,10 @@
     "expectLength": "Uzunluk: {min}-{max} kelime",
     "expectLengthMin": "Uzunluk: en az {min} kelime",
     "expectLengthAbout": "Uzunluk: yaklaşık {n} kelime",
-    "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn"
+    "expectTimes": "Düşünme süresi {think} sn, konuşma süresi {answer} sn",
+    "cardRowsTitle": "{label} için hangisi uyuyor?",
+    "slotChange": "Değiştir",
+    "adChosenFor": "{n} numara için seçildi"
   },
   "visual": {
     "orgPill": "{org} sizi davet etti",

@@ -6,6 +6,7 @@ import type { PassageMatch } from "@/components/candidate/exam/PassageBody";
 import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { CARD_SHADOW, CUE, slotTone } from "./exam-look";
 import { Instruction } from "./item-parts";
 import { ReadingPane } from "./ReadingPane";
 import { WIDE } from "./split-layout";
@@ -28,13 +29,16 @@ import {
  * "one page scroll" rule for these pages). The page itself never scrolls: the top bar, the part's instruction line and
  * the bottom bar stay put and the middle fills the window.
  *
- *  - From READING_WIDE_MIN (1000px) the text stands on the start side (3fr) and its questions on the end side (2fr);
- *    below it the text is on top and its questions under it, both in view.
+ *  - From READING_WIDE_MIN (1000px) the text stands on the start side and its questions on the end side (about half
+ *    each, the 2026-12-14 prototype); below it the text is on top and its questions under it, both in view.
+ *  - The 2026-12-14 look: the text is a white card on the cream ground headed by its name ("Text B"), a question a
+ *    yellow card until it is answered, then blue (exam-look.ts). The texts of a part are reached from the item card row
+ *    in the top bar (ExamTopBar), so the page has no text tabs of its own; the "Now Text B" notice stays.
  *  - Only the text scrolls, with a thick scrollbar and a "Scroll the text" hint at its foot until its end is reached.
  *  - The questions never scroll: they come in pages of as many whole questions as fit the pane (question-pages.ts),
  *    measured from their rendered heights and measured again when the window or the text size changes. The bottom
  *    bar's Next and Back move through these pages before they leave the part.
- *  - A part with several texts shows one text and only its questions at a time, the texts as a row of tabs over it.
+ *  - A part with several texts shows one text and only its questions at a time, the texts reached from the top bar's item card row.
  *    A question page never mixes two texts; moving on to the next text says so in a short notice.
  *  - No "show in the text" link from a question: it would give the answer away.
  */
@@ -83,7 +87,6 @@ export function ReadingPartPage({
   pages,
   onPages,
   current,
-  onOpen,
   textSize,
   numberOf,
   isDone,
@@ -106,7 +109,7 @@ export function ReadingPartPage({
   onPages: (pages: number[][]) => void;
   /** A sequence on the page shown. */
   current: number;
-  /** Opens the page holding this sequence. */
+  /** Opens the page holding this sequence (kept for the caller; the top bar's item card row opens pages now). */
   onOpen: (sequence: number) => void;
   textSize: TextSize;
   /** The number a question is shown with. */
@@ -291,11 +294,13 @@ export function ReadingPartPage({
   return (
     <div data-role="reading-part" className="flex min-h-[360px] flex-col" style={{ height }}>
       {/* The part's instruction line: stays put over both panes. */}
-      <div className="flex-none border-b border-line">
-        <div lang="de" className={cn("mx-auto flex items-baseline gap-3 px-6 py-2.5", WIDE)} data-role="part-header">
-          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-cream px-2.5 py-0.5 text-[12.5px] font-black text-ink">{part.label}</span> : null}
+      <div className="flex-none">
+        <div lang="de" className={cn("mx-auto flex items-baseline gap-3 px-7 pb-3 pt-3.5", WIDE)} data-role="part-header">
+          {part ? (
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">{part.label}</span>
+          ) : null}
           {instruction ? (
-            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:font-semibold [&>p]:text-ink-2" data-role="set-instruction">
+            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[16px] [&>p]:font-semibold [&>p]:text-ex-soft" data-role="set-instruction">
               <Instruction text={instruction} />
             </div>
           ) : null}
@@ -304,50 +309,16 @@ export function ReadingPartPage({
 
       <div
         ref={middleRef}
-        className={cn("mx-auto grid min-h-0 w-full flex-1 min-[1281px]:border-x min-[1281px]:border-line", WIDE, stacked ? "grid-cols-1" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}
+        className={cn(
+          "mx-auto grid min-h-0 w-full flex-1",
+          WIDE,
+          stacked ? "grid-cols-1 gap-y-3 px-4" : "grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] gap-x-6 px-7",
+        )}
         style={gridStyle}
       >
         {/* The text: the one thing on the page that scrolls. */}
-        <section
-          aria-label={t("textPaneLabel")}
-          className={cn("relative flex min-h-0 flex-col bg-canvas", stacked ? "border-b-2 border-line" : "border-e border-line")}
-          style={{ "--text-passage": `${textSize}px` } as CSSProperties}
-        >
-          {multi ? (
-            <div className="flex flex-none items-center gap-2 overflow-x-auto border-b border-line bg-surface px-5 py-2" role="group" aria-label={t("textTabsLabel")} data-role="text-tabs">
-              {blocks.map((b) => {
-                const l = letterOf(b.key);
-                const done = b.items.filter((g) => isDone(g.sequence)).length;
-                const here = b.key === shownBlock?.key;
-                const count = t("textTabAnswered", { done, total: b.items.length });
-                const name = l ? t("textTab", { letter: l }) : numbersText(b.items.map((g) => numberOf(g.sequence)));
-                return (
-                  <button
-                    key={b.key}
-                    type="button"
-                    aria-current={here ? "true" : undefined}
-                    onClick={() => b.items[0] && onOpen(b.items[0].sequence)}
-                    data-text-tab={b.key}
-                    className={cn(
-                      "inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full border-2 bg-surface ps-1.5 pe-3.5 text-[14px] font-extrabold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                      here ? "border-ink text-ink" : "border-line text-ink-2 hover:border-line-strong",
-                    )}
-                  >
-                    <span aria-hidden className={cn("grid size-7 place-items-center rounded-full text-[13px] font-black", here ? "bg-ink text-white" : "bg-cream text-ink")}>
-                      {l ?? "?"}
-                    </span>
-                    <span>{name}</span>
-                    {b.stimulus?.title ? (
-                      <span lang="de" className="max-w-[16ch] truncate font-bold text-ink-2" aria-hidden>
-                        · {b.stimulus.title}
-                      </span>
-                    ) : null}
-                    <span className={cn("text-[12.5px] font-bold", done === b.items.length ? "text-accent" : "text-muted")}>{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+        <section aria-label={t("textPaneLabel")} className="relative flex min-h-0 flex-col gap-3" style={{ "--text-passage": `${textSize}px` } as CSSProperties}>
+          {/* The texts of a part are reached from the item card row in the top bar (shell, 2026-12-14); no tabs here. */}
           <div className="relative min-h-0 flex-1">
             <div
               ref={scrollRef}
@@ -356,10 +327,10 @@ export function ReadingPartPage({
               role="region"
               aria-label={t("textPaneLabel")}
               data-role="text-scroll"
-              className={cn("reading-scroll absolute inset-0 overflow-y-auto pb-12 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink", stacked ? "px-4 pt-3.5" : "px-7 pt-5")}
+              className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal"
             >
               {shownBlock?.stimulus ? (
-                <div key={shownBlock.key} className="mx-auto max-w-[720px] motion-safe:animate-[reading-text-in_.45s_ease]">
+                <div key={shownBlock.key} className="motion-safe:animate-[reading-text-in_.45s_ease]">
                   <ReadingPane
                     title={shownBlock.stimulus.title}
                     text={shownBlock.stimulus.text}
@@ -377,13 +348,13 @@ export function ReadingPartPage({
             <div
               aria-hidden
               className={cn(
-                "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-24 items-end justify-center bg-gradient-to-b from-transparent via-canvas/85 to-canvas pb-3 transition-opacity duration-200",
+                "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-24 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-2.5 transition-opacity duration-200",
                 atEnd && "opacity-0",
               )}
               data-role="scroll-hint"
             >
               {/* Plain to see at once (user rule 2026-12-11): the text goes on below. */}
-              <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-surface px-4 py-1.5 text-[15px] font-black text-accent shadow-lip-soft">
+              <span className={cn(CUE, CARD_SHADOW)}>
                 <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
                 {t("scrollText")}
               </span>
@@ -391,7 +362,7 @@ export function ReadingPartPage({
             <div
               role="status"
               className={cn(
-                "pointer-events-none absolute start-1/2 top-3.5 z-20 -translate-x-1/2 whitespace-nowrap rounded-[12px] bg-ink px-4 py-2 text-[14px] font-extrabold text-white shadow-panel transition-opacity duration-200 rtl:translate-x-1/2",
+                "pointer-events-none absolute start-1/2 top-3.5 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-ex-ink px-4 py-2 font-exam-head text-[15px] font-semibold text-white shadow-panel transition-opacity duration-200 rtl:translate-x-1/2",
                 toastLetter ? "opacity-100" : "opacity-0",
               )}
             >
@@ -401,68 +372,66 @@ export function ReadingPartPage({
         </section>
 
         {/* The questions: never scroll, they page. */}
-        <section ref={paneRef} aria-label={t("questionsPaneLabel")} className={cn("relative flex min-h-0 flex-col", stacked ? "px-4 pb-1.5 pt-3" : "px-5 pb-2 pt-4")} data-role="question-pane">
-          <div className="flex flex-none items-center justify-between gap-3 pb-2.5">
-            <p aria-live="polite" className="tnum flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-black text-ink" data-role="question-page-title">
+        <section ref={paneRef} aria-label={t("questionsPaneLabel")} className="relative flex min-h-0 flex-col" data-role="question-pane">
+          <div className="flex flex-none items-center justify-between gap-3 pb-3">
+            <p aria-live="polite" className="tnum flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 font-exam-head text-[19px] font-semibold text-ex-ink" data-role="question-page-title">
               <span>{title}</span>
               {multi && letter ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-cream py-0.5 ps-0.5 pe-2.5 text-[12.5px] font-black text-ink">
-                  <span aria-hidden className="grid size-5 place-items-center rounded-full bg-ink text-[11.5px] text-white">
-                    {letter}
-                  </span>
-                  {t("aboutText", { letter })}
-                </span>
+                <span className="rounded-full border border-ex-line bg-white px-2.5 py-0.5 font-exam-body text-[14px] font-semibold text-ex-soft">{t("aboutText", { letter })}</span>
               ) : null}
               {pages.length > 1 ? <span className="sr-only">{t("questionPageOf", { n: pageAt + 1, total: pages.length })}</span> : null}
             </p>
             {pages.length > 1 ? (
               <div aria-hidden className="flex shrink-0 gap-1.5" data-role="page-dots">
                 {pages.map((p, i) => (
-                  <i key={p.join(",")} className={cn("block h-1.5 w-[22px] rounded-full", i === pageAt ? "bg-ink" : p.every(isDone) ? "bg-brand" : "bg-track")} />
+                  <i key={p.join(",")} className={cn("block h-2 w-[22px] rounded-full", i === pageAt ? "bg-ex-ink" : p.every(isDone) ? "bg-ex-done-line" : "bg-ex-empty-line/60")} />
                 ))}
               </div>
             ) : null}
           </div>
           <div className="relative min-h-0 flex-1">
             <div ref={listRef} className="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list">
-            <div className="relative flex flex-col gap-4" style={scale !== 1 ? { zoom: scale } : undefined}>
-              {order.map((g) => {
-                const on = onPage.has(g.sequence);
-                const at = page.indexOf(g.sequence);
-                const prev = at > 0 ? (order.find((x) => x.sequence === page[at - 1]) ?? null) : null;
-                return (
-                  <div
-                    key={g.sequence}
-                    data-page-question={g.sequence}
-                    data-page-block={blockOf.get(g.sequence)}
-                    inert={!on}
-                    aria-hidden={on ? undefined : true}
-                    className={cn("rounded-[14px] border border-line bg-surface px-4 pb-4 pt-3.5", !on && "invisible absolute inset-x-0 top-0")}
-                  >
-                    {renderQuestion(g, prev)}
-                  </div>
-                );
-              })}
+              <div className="relative flex flex-col gap-4 p-[3px]" style={scale !== 1 ? { zoom: scale } : undefined}>
+                {order.map((g) => {
+                  const on = onPage.has(g.sequence);
+                  const at = page.indexOf(g.sequence);
+                  const prev = at > 0 ? (order.find((x) => x.sequence === page[at - 1]) ?? null) : null;
+                  // A question with rows of its own (true/false statements, matching rows) colours each row; any other
+                  // question is one card, yellow until it is answered, then blue.
+                  const rows = g.content.kind === "TFNG" || g.content.kind === "MATCHING";
+                  return (
+                    <div
+                      key={g.sequence}
+                      data-page-question={g.sequence}
+                      data-page-block={blockOf.get(g.sequence)}
+                      inert={!on}
+                      aria-hidden={on ? undefined : true}
+                      className={cn(rows ? "px-0.5" : cn("rounded-[14px] border px-[18px] pb-4 pt-3", slotTone(isDone(g.sequence))), !on && "invisible absolute inset-x-0 top-0")}
+                    >
+                      {renderQuestion(g, prev)}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
             <div
               aria-hidden
               className={cn(
-                "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-16 items-end justify-center bg-gradient-to-b from-transparent to-canvas pb-1.5 transition-opacity duration-200",
+                "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-16 items-end justify-center bg-gradient-to-b from-transparent to-ex-bg pb-1.5 transition-opacity duration-200",
                 listAtEnd && "opacity-0",
               )}
               data-role="list-scroll-hint"
             >
-              <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[14px] font-black text-accent shadow-lip-soft">
+              <span className={cn(CUE, CARD_SHADOW)}>
                 <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
                 {t("scrollAnswers")}
               </span>
             </div>
           </div>
           {/* Always this tall, so the room the questions are paged in does not change with it. */}
-          <div className="flex h-11 flex-none items-center" data-role="question-page-hint">
+          <div className="flex h-12 flex-none items-center" data-role="question-page-hint">
             {hint ? (
-              <span className="inline-flex max-w-full items-center gap-2 rounded-full border-2 border-accent bg-accent-soft px-3.5 py-1 text-[14px] font-extrabold text-ink">
+              <span className={cn(CUE, "max-w-full")}>
                 <span className="truncate">{hint}</span>
                 <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" strokeWidth={2.5} />
               </span>
@@ -471,7 +440,7 @@ export function ReadingPartPage({
           <div
             role="status"
             className={cn(
-              "pointer-events-none absolute start-1/2 top-3 z-20 max-w-[90%] -translate-x-1/2 rounded-[12px] bg-ink px-4 py-2 text-center text-[14px] font-extrabold text-white shadow-panel transition-opacity duration-200 rtl:translate-x-1/2",
+              "pointer-events-none absolute start-1/2 top-3 z-20 max-w-[90%] -translate-x-1/2 rounded-[14px] bg-ex-ink px-4 py-2 text-center text-[15px] font-semibold text-white shadow-panel transition-opacity duration-200 rtl:translate-x-1/2",
               notice ? "opacity-100" : "opacity-0",
             )}
             data-role="question-notice"

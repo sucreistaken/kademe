@@ -133,8 +133,8 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toMatch(/data-role="text-scroll" class="reading-scroll absolute inset-0 overflow-y-auto/);
     expect(html).toContain(`class="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list"`);
     expect(html).toContain('data-role="list-scroll-hint"');
-    // Text on the start side (3fr), questions on the end side (2fr), the bars' width.
-    expect(html).toContain("grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+    // Text on the start side, questions on the end side, about half each (2026-12-14 prototype), the bars' width.
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]");
     expect(html).toMatch(/<header[^>]*data-exam-top-bar=""[\s\S]*?max-w-\[1280px\]/);
     expect(html).not.toContain('data-role="split-row"');
     expect(html).not.toContain(READING_SPLIT);
@@ -142,20 +142,16 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).toContain("More text below");
   });
 
-  it("shows one text and only its questions: the text the question asked for, the others as tabs", () => {
+  it("shows one text and only its questions: the text the question asked for, no text tabs (the top bar's item cards reach the others)", () => {
     // Question 3 asked for: text C (Annas Tag) and its questions 3 and 4.
     expect(count(html, 'data-role="reading-text"')).toBe(1);
     expect(count(html, "Anna arbeitet viel.")).toBe(1);
     expect(html).not.toContain("Rauchen ist verboten.");
     expect(html).not.toContain("Geöffnet bis 18 Uhr.");
-    // A tab per text, lettered, the shown one current, each with its answered count.
-    expect(count(html, "data-text-tab=")).toBe(3);
-    expect(html).toMatch(/<button type="button" aria-current="true"[^>]*data-text-tab="3"/);
-    expect(html).toMatch(/data-text-tab="1"[\s\S]*?>Text A<[\s\S]*?0\/1 answered/);
-    expect(html).toContain(">Text C<");
-    expect(html).toContain(">0/2 answered<");
-    // The text names itself the same way.
-    expect(html).toContain('<p class="text-overline uppercase text-muted">Text C</p>');
+    // No tabs of its own since the 2026-12-14 shell: the item card row in the top bar reaches every question.
+    expect(count(html, "data-text-tab=")).toBe(0);
+    // The text names itself at the top of its card.
+    expect(html).toContain('<p class="font-exam-head text-[19px] font-semibold text-ex-ink">Text C</p>');
     // Every question is in the page once; only the shown text's are on screen, the others hidden and inert.
     for (const n of [1, 2, 3, 4]) expect(count(html, `id="item-${n}"`)).toBe(1);
     const card = (n: number) => html.match(new RegExp(`<div data-page-question="${n}"[^>]*>`))?.[0] ?? "";
@@ -273,11 +269,14 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(trigger("l1")).not.toContain("Bibliothek");
   });
 
-  it("keeps the headings as a reference list beside the text, saying where each one went, and no row list", () => {
+  it("lists the headings beside the text for the first text without one, saying where each other one went, and no row list", () => {
     const side = html.split(`data-role="question-pane"`)[1];
     expect(side).toContain("data-card-rows");
+    expect(side).toContain("Which one fits Text 1?");
     expect(count(side, "data-insert-sentence=")).toBe(3);
-    expect(side).toContain("→ 2");
+    // Heading B is Text 2's: dashed, named, still pickable; the others are free.
+    expect(side).toContain("(Text 2)");
+    expect(count(side, 'aria-pressed="true"')).toBe(0);
     expect(html).not.toContain("data-match-row=");
     expect(html).toContain("Wählen Sie unter jedem Text die passende Antwort aus der Liste.");
   });
