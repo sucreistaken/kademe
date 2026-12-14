@@ -244,7 +244,7 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
   const body = (
     <>
       <StimulusImages sequence={item.sequence} images={imagesAboveText(s.text, s.title, s.images)} className="mt-3" />
-      <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} />
+      <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} examLook />
     </>
   );
   const title = s.title.trim() ? (
@@ -273,7 +273,7 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
         <span className="min-w-0 flex-1">
           <span className={cn(LABEL, "block")}>{te("sourceText")}</span>
           {s.title.trim() ? (
-            <span lang="de" className="mt-0.5 block truncate text-[16px] font-bold text-ex-ink">
+            <span lang="de" className="mt-0.5 block truncate font-exam-head text-[16px] font-semibold text-ex-ink">
               {s.title}
             </span>
           ) : null}

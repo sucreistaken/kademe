@@ -180,12 +180,38 @@ function CardSlot({ rowId, label, chosen, current, disabled }: { rowId: string; 
  * The worked example ("Beispiel"): a muted card on the page ground with a dashed edge and the word "Beispiel" (German,
  * it is exam content), so it never reads as a question to answer. Its solution is a line inside it.
  */
-function ExampleCard({ block, sequence, images, renderImage }: { block: Example; sequence?: number; images?: CandidateImage[]; renderImage?: RenderImage }) {
+function ExampleCard({
+  block,
+  sequence,
+  images,
+  renderImage,
+  examLook = false,
+}: {
+  block: Example;
+  sequence?: number;
+  images?: CandidateImage[];
+  renderImage?: RenderImage;
+  examLook?: boolean;
+}) {
   return (
-    <section className="rounded-[22px] border-2 border-dashed border-line-strong bg-canvas p-5 text-ink-2 break-words" data-role="passage-example">
+    <section
+      className={cn(
+        "break-words border-dashed p-5",
+        // The exam look: no fill on the cream ground, the prototype's dashed warm edge (as a used option).
+        examLook ? "rounded-[16px] border border-[#8c815f] text-ex-soft" : "rounded-[22px] border-2 border-line-strong bg-canvas text-ink-2",
+      )}
+      data-role="passage-example"
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="rounded-full bg-line px-2.5 py-0.5 text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink-2">Beispiel</span>
-        {block.title ? <h3 className="min-w-0 text-[17px] font-bold leading-[1.3] text-ink-2">{block.title}</h3> : null}
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5 text-[13px] uppercase tracking-[0.06em]",
+            examLook ? "bg-ex-line font-semibold text-ex-ink" : "bg-line font-extrabold text-ink-2",
+          )}
+        >
+          Beispiel
+        </span>
+        {block.title ? <h3 className={cn("min-w-0 text-[17px] leading-[1.3]", examLook ? "font-exam-head font-semibold text-ex-ink" : "font-bold text-ink-2")}>{block.title}</h3> : null}
       </div>
       {block.lines.map((line, j) => (
         <p key={j} className="mt-2">
@@ -354,7 +380,7 @@ export function PassageBody({
     }
     flush(i);
     if (b.kind === "example") {
-      out.push(<ExampleCard key={i} block={b} sequence={sequence} images={inBlock.get(i)} renderImage={renderImage} />);
+      out.push(<ExampleCard key={i} block={b} sequence={sequence} images={inBlock.get(i)} renderImage={renderImage} examLook={examLook} />);
       return;
     }
     const pieces = link?.pieces[i];

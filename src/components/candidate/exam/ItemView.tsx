@@ -691,12 +691,12 @@ function GapItem({ item, answer, onChange, disabled }: ItemProps) {
         </div>
       ) : null}
       {title ? (
-        <h3 lang="de" className="mb-2 text-[20px] font-bold leading-[1.3] text-ink">
+        <h3 lang="de" className="mb-2 text-[20px] font-semibold leading-[1.3] text-ink">
           {title}
         </h3>
       ) : null}
-      {/* A C-test or open passage is long running text, so it stays medium; a single sentence is the question and gets the stem weight. */}
-      <p lang="de" className={cn("whitespace-pre-line text-[17px] leading-[2.1] text-ink", attached || open ? "font-medium" : "font-semibold")}>
+      {/* A C-test or open passage is long running text, so it is regular; a single sentence is the question and gets the stem weight. */}
+      <p lang="de" className={cn("whitespace-pre-line text-[17px] leading-[2.1] text-ink", attached || open ? "font-normal" : "font-semibold")}>
         {parts.map((part, i) => {
           const m = marker(part);
           if (!m) {

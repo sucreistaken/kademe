@@ -113,7 +113,7 @@ describe("text insertion: the gaps are in the text", () => {
     const item = (id: string) => column.match(new RegExp(`<li[^>]*data-insert-sentence="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
     expect(item("rB")).toContain("→ 1");
     expect(item("rB")).toContain("insertUsedIn(1)");
-    expect(item("rB")).toContain("text-ink-3");
+    expect(item("rB")).toContain("border-dashed border-[#8c815f] bg-transparent text-ex-soft");
     for (const free of ["rA", "rC"]) {
       expect(item(free)).not.toContain("→");
       expect(item(free)).not.toContain("text-ink-3");

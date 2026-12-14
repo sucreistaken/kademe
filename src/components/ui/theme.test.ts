@@ -326,3 +326,21 @@ describe("shadcn variables carry the soft values", () => {
     expect(css).toContain("@custom-variant dark (&:is(.dark *));");
   });
 });
+
+describe("the exam surface takes the prototype's text weights", () => {
+  // `.exam-theme` sits inside `@layer base`, so it is indented: read its rule by hand.
+  const start = css.indexOf("  .exam-theme {");
+  const rule = css.slice(start, css.indexOf("\n  }", start));
+  const weight = (name: string) => rule.match(new RegExp(`--text-${name}--font-weight:\\s*(\\d+);`))?.[1];
+
+  it("sets reading text and body copy to 400, labels and headings to 600, under .exam-theme only", () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(weight("passage")).toBe("400");
+    expect(weight("body")).toBe("400");
+    expect(weight("label")).toBe("600");
+    expect(weight("overline")).toBe("600");
+    expect(weight("title")).toBe("600");
+    // The panel keeps its own heavier scale.
+    expect(theme["--text-passage--font-weight"]).toBe("600");
+  });
+});

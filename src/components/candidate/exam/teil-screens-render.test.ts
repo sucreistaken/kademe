@@ -366,7 +366,9 @@ describe("the presentation syntax of a text", () => {
     expect(example).toContain(">Kino</h3>");
     expect(example).toContain("Lösung: Ja");
     expect(example).not.toContain("Beispiel:");
-    expect(html.split('data-role="passage-example"')[0]).toMatch(/border-dashed[^"]*bg-canvas[^"]*"\s*$/);
+    // The exam look: the prototype's dashed warm edge on the cream ground, no panel fill.
+    expect(html.split('data-role="passage-example"')[0]).toMatch(/border-dashed[^"]*border-\[#8c815f\][^"]*"\s*$/);
+    expect(html.split('data-role="passage-example"')[0]).not.toMatch(/bg-canvas[^"]*"\s*$/);
     expect(html.match(/data-role="passage-card"/g)).toHaveLength(2);
   });
 });

@@ -674,6 +674,26 @@ html:has([data-step-footer]) {
     font-family: var(--font-exam-body);
     background-color: var(--color-ex-bg);
     color: var(--color-ex-ink);
+    /*
+     * The prototype's weights (its `body`, `.op`, `.txt` and heading rules): text and options at 400, labels and
+     * picked options at 600, headings Outfit 600. The panel's type scale is heavier (600 to 900), so its weights are
+     * set again for the exam only; sizes and line heights stay.
+     */
+    --text-passage--font-weight: 400;
+    --text-body--font-weight: 400;
+    --text-body-lg--font-weight: 400;
+    --text-caption--font-weight: 400;
+    --text-label--font-weight: 600;
+    --text-label-sm--font-weight: 600;
+    --text-overline--font-weight: 600;
+    --text-button--font-weight: 600;
+    --text-button-lg--font-weight: 600;
+    --text-numeral--font-weight: 600;
+    --text-title--font-weight: 600;
+    --text-title-lg--font-weight: 600;
+    --text-headline--font-weight: 600;
+    --text-headline-lg--font-weight: 600;
+    --text-display--font-weight: 600;
   }
   .exam-theme :is(h1, h2, h3, h4) {
     font-family: var(--font-exam-head);
