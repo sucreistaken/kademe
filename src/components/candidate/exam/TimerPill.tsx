@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
@@ -27,11 +26,9 @@ function writeShown(key: string, shown: string[]): void {
 }
 
 /**
- * The exam clock, centered in the top bar: a white pill that turns yellow-soft
- * when time runs low, never red and never blinking. When the clock steps into
- * "low" or "last" a small callout under it says so once per section run.
- * `aside` hangs on the pill's trailing side (the recording chip), so the clock
- * itself stays exactly in the middle of the bar.
+ * The exam clock in the dark top bar (2026-12-14 redesign, prototype `.time`): big bold white digits that sit on a
+ * yellow pill with ink text when time runs low, never red and never blinking. When the clock steps into "low" or
+ * "last" a small callout under it says so once per section run. `aside` follows the clock (the recording chip).
  */
 export function TimerPill({
   remainingMs,
@@ -73,22 +70,21 @@ export function TimerPill({
 
   const warm = cue === "low" || cue === "last";
   return (
-    <div className="absolute inset-y-0 start-1/2 flex -translate-x-1/2 items-center rtl:translate-x-1/2">
+    <div className="relative flex shrink-0 items-center gap-3">
       <span className="sr-only">{t("timeLeft")}</span>
       <span
         data-cue={cue}
         className={cn(
-          "inline-flex h-11 items-center gap-2 rounded-full border-2 px-4 shadow-lip-soft",
-          warm ? "border-sun-fill bg-sun-soft" : "border-line bg-surface",
+          "tnum rounded-full px-2.5 py-0.5 font-exam-head text-[19px] font-semibold leading-7",
+          warm ? "bg-ex-yellow text-ex-ink" : "text-white",
         )}
       >
-        <Clock aria-hidden className="size-5 text-ink-2" strokeWidth={2} />
-        <span className="tnum text-button-lg text-ink">{formatCountdown(remainingMs)}</span>
+        {formatCountdown(remainingMs)}
       </span>
-      {aside ? <div className="absolute start-full top-1/2 ms-3 w-max -translate-y-1/2">{aside}</div> : null}
-      <div role="status" aria-live="polite" className="absolute start-1/2 top-full -translate-x-1/2 rtl:translate-x-1/2">
+      {aside}
+      <div role="status" aria-live="polite" className="absolute end-0 top-full z-30">
         {notice ? (
-          <div className="mt-2 flex w-max max-w-[360px] items-center gap-3 rounded-[12px] border border-sun-fill bg-sun-soft px-4 py-2 text-[14px] font-semibold text-ink shadow-lip-soft">
+          <div className="mt-3 flex w-max max-w-[360px] items-center gap-3 rounded-[14px] border border-ex-empty-line bg-ex-empty px-4 py-2 text-[15px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
             <span>{notice.cue === "low" ? t("timeNoticeLow", { minutes: notice.minutes }) : t("timeNoticeLast")}</span>
             <Button type="button" size="sm" onClick={() => setNotice(null)}>
               {t("timeNoticeOk")}

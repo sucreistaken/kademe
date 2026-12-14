@@ -5,10 +5,9 @@ import { Loader2 } from "lucide-react";
 import { CandidateColumn } from "@/components/candidate/Shell";
 import { useProctor } from "@/components/candidate/proctor/ProctorProvider";
 import { SystemCheck } from "@/components/candidate/proctor/SystemCheck";
-import { buttonVariants, DisabledReason } from "@/components/ui/button";
+import { DisabledReason } from "@/components/ui/button";
 import { Mascot } from "@/components/visual/mascot";
 import { useT } from "@/i18n/candidate-client";
-import { cn } from "@/lib/cn";
 import type { Section } from "@/lib/exam/types";
 import type { ProctoringPolicy } from "@/lib/proctor/policy";
 import { FINISH_DRAIN_MS, finishUploadPhase } from "@/lib/proctor/recording-status";
@@ -68,42 +67,46 @@ export function SittingBreak({
   const sending = upload === "sending";
 
   return (
-    <CandidateColumn width={640}>
-      <div className="flex flex-col items-center text-center">
-        <Mascot pose="celebrate" size="small" className="mt-5" />
-        <p className="tnum mt-4 text-[14px] font-bold text-accent">{te("sittingOf", { n: 2, total: 2 })}</p>
-        <h1 className="mt-2 text-[30px] leading-[38px] font-extrabold tracking-[-0.01em] text-ink">{te("breakTitle")}</h1>
-        <p className="mt-3 max-w-[520px] text-[17px] leading-[26px] text-ink-2">{te("breakPause")}</p>
-        <p className="tnum mt-3 max-w-[520px] text-[17px] leading-[26px] text-ink">
-          {te("breakNext", { modules: sections.map((s) => sec(s)).join(", "), minutes })}
-        </p>
-        <p className="mt-3 max-w-[520px] text-[15px] leading-[24px] text-muted">{te("breakLastDay", { date: lastDay })}</p>
-
-        {sending || upload === "slow" ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-5 flex max-w-[460px] items-start justify-center gap-2.5 rounded-xl bg-sun-soft px-4 py-3 text-start text-[14px] font-semibold leading-[1.5] text-ink"
-          >
-            {sending ? <Loader2 aria-hidden className="mt-0.5 size-4 shrink-0 text-sun motion-safe:animate-spin" strokeWidth={2.5} /> : null}
-            <span>{upload === "slow" ? rec("slow", { count: pending }) : pending > 0 ? rec("sendingCount", { count: pending }) : rec("sending")}</span>
+    <CandidateColumn width={1080}>
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-center">
+        <div className="flex min-w-0 flex-col">
+          <Mascot pose="celebrate" size="small" className="mb-4" />
+          <p className="tnum text-[14px] font-semibold uppercase tracking-[0.04em] text-ex-soft">{te("sittingOf", { n: 2, total: 2 })}</p>
+          <h1 className="mt-2 font-exam-head text-[34px] leading-[1.15] font-semibold tracking-[-0.01em] text-ex-ink">{te("breakTitle")}</h1>
+          <p className="mt-3 max-w-[520px] text-[18px] leading-[1.5] text-ex-soft">{te("breakPause")}</p>
+        </div>
+        <div className="min-w-0 rounded-[18px] bg-white p-6 shadow-[0_1px_3px_#1d23291f] sm:p-8">
+          <p className="tnum text-[18px] leading-[1.5] text-ex-ink">
+            {te("breakNext", { modules: sections.map((s) => sec(s)).join(", "), minutes })}
           </p>
-        ) : null}
+          <p className="mt-3 text-[16px] leading-[1.5] text-ex-soft">{te("breakLastDay", { date: lastDay })}</p>
 
-        <button
-          type="button"
-          disabled={sending}
-          aria-describedby={sending ? WAIT_ID : undefined}
-          onClick={() => onContinue(ranSittingOne.current)}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-6 h-14 w-full max-w-[420px] px-6 text-[17px]")}
-        >
-          {te("breakStart")}
-        </button>
-        {sending ? (
-          <DisabledReason id={WAIT_ID} className="mt-2 text-[14px]">
-            {te("breakWait")}
-          </DisabledReason>
-        ) : null}
+          {sending || upload === "slow" ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-ex-empty-line bg-ex-empty px-4 py-3 text-start text-[15px] font-semibold leading-[1.5] text-ex-ink"
+            >
+              {sending ? <Loader2 aria-hidden className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin" strokeWidth={2.5} /> : null}
+              <span>{upload === "slow" ? rec("slow", { count: pending }) : pending > 0 ? rec("sendingCount", { count: pending }) : rec("sending")}</span>
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={sending}
+            aria-describedby={sending ? WAIT_ID : undefined}
+            onClick={() => onContinue(ranSittingOne.current)}
+            className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-ex-yellow px-8 font-exam-head text-[17px] font-semibold text-ex-ink transition-colors hover:bg-[#ffe04f] disabled:cursor-not-allowed disabled:bg-[#e6e2d8] disabled:text-[#59626a] sm:w-auto"
+          >
+            {te("breakStart")}
+          </button>
+          {sending ? (
+            <DisabledReason id={WAIT_ID} className="mt-2 text-[14px] text-ex-soft">
+              {te("breakWait")}
+            </DisabledReason>
+          ) : null}
+        </div>
       </div>
     </CandidateColumn>
   );

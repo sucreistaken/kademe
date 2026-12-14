@@ -471,6 +471,21 @@
     "ruleWRITING": "Spell check and pasting are off. Your answer is saved as you type.",
     "ruleSPEAKING": "Each task has a short thinking time, then recording time. Answer out loud in German."
   },
+  "examShell": {
+    "examTitleLevel": "German {level} level exam",
+    "examTitle": "German exam",
+    "sectionsLabel": "Sections of the exam",
+    "help": "Help",
+    "itemsLabel": "Questions in this part",
+    "cardEmpty": "Empty",
+    "cardAnswered": "Answered",
+    "cardPartial": "{filled} of {total} filled",
+    "partsLabel": "Parts of this section",
+    "chipLabel": "{part}, {answered} of {total} answered",
+    "nextTo": "Next: {name}",
+    "textName": "Text {letter}",
+    "reviewPartsLead": "Blue: answered. Yellow: empty. Click a question to go back to it."
+  },
   "examNav": {
     "back": "Back",
     "finish": "Finish",
@@ -1228,7 +1243,10 @@
     "mobileWhyScreensAny": "The exam screens need more room than a phone screen has.",
     "mobileStepOpenAny": "Open this link on a computer or a tablet. The link in your invitation email is the same.",
     "mobileStepBrowserAny": "Use a current browser (Chrome, Edge or Safari).",
-    "mobileStepCameraAny": "Make sure the device has a camera and a microphone."
+    "mobileStepCameraAny": "Make sure the device has a camera and a microphone.",
+    "finishedThanks": "Exam finished, thank you",
+    "answersSaved": "Your answers are saved",
+    "rowDone": "Done"
   },
   "examDevice": {
     "leadBetweenAny": "This exam cannot be taken on a phone. The sections you finished are saved; the next section's time does not run until you start it on a computer or a tablet.",
@@ -1283,7 +1301,10 @@
     "mediaPermission": "Camera or microphone permission was not given. Allow it from the permission icon in the address bar of your browser and try again.",
     "mediaNoDevice": "No camera or microphone was found, or another application is using it. Check the device and try again.",
     "mediaGeneric": "Recording did not work. Try again; if it still fails, you can type your answer.",
-    "speakingTextLabel": "Written answer for the speaking task"
+    "speakingTextLabel": "Written answer for the speaking task",
+    "introWelcome": "Welcome to the exam",
+    "introSaved": "Your answers are saved",
+    "introSummary": "{sections, plural, one {# section} other {# sections}}, {minutes} minutes in total. The time for a section starts when you press Start."
   },
   "examCheck": {
     "stepOf": "Step {n} / {total}",

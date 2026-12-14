@@ -20,30 +20,31 @@ afterEach(() => {
   proctor.snap = null;
 });
 
-describe("ExamTopBar left group", () => {
-  it("truncates a long section name, keeps its full text in title and the counter unshrinkable", () => {
-    const name = "Schreiben: Ein formeller Brief an die Hausverwaltung";
-    const html = renderToStaticMarkup(
-      createElement(ExamTopBar, {
-        inQuestion: true,
-        sectionName: name,
-        counter: "Frage 3 von 20",
-        wide: false,
-        showLanguagePicker: false,
-        lang: "de",
-        locales: [],
-        proctored: false,
-        recLabel: null,
-        screenShare: false,
-        remainingMs: 600_000,
-        sectionMs: 1_200_000,
-        token: "t",
-        sectionPosition: 1,
-      } as never),
-    );
-    expect(html).toMatch(new RegExp(`<span title="${name}" class="[^"]*\\bmin-w-0\\b[^"]*\\btruncate\\b`));
-    expect(html).toContain("max-w-[calc(50%-6rem)]");
-    expect(html).toMatch(/<span class="tnum shrink-0 whitespace-nowrap[^"]*">Frage 3 von 20/);
+describe("ExamTopBar left group and section path", () => {
+  it("shows the petals and the exam's name (cut with an ellipsis, hidden below xl) on the dark bar", () => {
+    const html = bar({ inQuestion: true, examTitle: "German B1 level exam" });
+    expect(html).toMatch(/data-role="exam-bar"/);
+    expect(html).toMatch(/<div class="flex h-14 items-center gap-4 bg-ex-ink/);
+    expect(html).toMatch(/<span title="German B1 level exam" class="hidden min-w-0 truncate whitespace-nowrap xl:inline">German B1 level exam<\/span>/);
+    expect(html).toContain('class="fill-red"');
+  });
+
+  it("lists every section with the open one a yellow pill that is status, not a link or a button", () => {
+    const sections = [
+      { key: "1", name: "Lesen", current: false },
+      { key: "2", name: "Hören", current: true },
+      { key: "3", name: "Schreiben", current: false },
+    ];
+    const html = bar({ inQuestion: true, sections });
+    const path = html.split('aria-label="sectionsLabel"')[1].split("</ol>")[0];
+    expect(path.match(/<li /g)).toHaveLength(3);
+    expect(path).toMatch(/<li aria-current="step" title="Hören" class="[^"]*bg-ex-yellow[^"]*text-ex-ink">Hören<\/li>/);
+    expect(path).not.toMatch(/<a |<button /);
+  });
+
+  it("falls back to the open section's name alone (the tutorial's demo bar)", () => {
+    const html = bar({ inQuestion: true });
+    expect(html).toMatch(/<li aria-current="step" title="Lesen"[^>]*>Lesen<\/li>/);
   });
 });
 
@@ -64,17 +65,28 @@ const base = {
 };
 const bar = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(ExamTopBar, { ...base, ...props } as never));
 
-describe("ExamTopBar how-it-works button", () => {
-  it("shows on a question screen, icon-only below lg, and not on the introduction", () => {
+describe("ExamTopBar help and text size pills", () => {
+  it("shows Help on a question screen, opening the how-it-works video, and not on the introduction", () => {
     const html = bar({ inQuestion: true, onWatchTutorial: () => {} });
-    expect(html).toMatch(/<button type="button" title="howItWorks"/);
-    expect(html).not.toContain("aria-label");
-    expect(html).toMatch(/<span class="sr-only xl:not-sr-only[^"]*">howItWorks<\/span>/);
+    expect(html).toMatch(/<button type="button" title="howItWorks" class="[^"]*rounded-full border[^"]*">help<\/button>/);
     expect(bar({ inQuestion: false, onWatchTutorial: () => {} })).not.toContain("howItWorks");
   });
 
   it("is absent in the tutorial's own demo bar (no handler)", () => {
     expect(bar({ inQuestion: true })).not.toContain("howItWorks");
+  });
+
+  it("offers A+ only where the size changes something, saying the size in use", () => {
+    const html = bar({ inQuestion: true, textSize: { value: 19, onChange: () => {} } });
+    expect(html).toMatch(/<button type="button" aria-label="textSize: textSizeLarger"[^>]*data-role="text-size" data-size="19"/);
+    expect(html).toContain(">A+<");
+    expect(bar({ inQuestion: true })).not.toContain('data-role="text-size"');
+  });
+
+  it("hangs the item card row under the dark bar, inside the measured header", () => {
+    const html = bar({ inQuestion: true, itemRow: createElement("div", { "data-role": "item-cards" }) });
+    expect(html.indexOf('data-role="exam-bar"')).toBeLessThan(html.indexOf('data-role="item-cards"'));
+    expect(html.indexOf('data-role="item-cards"')).toBeLessThan(html.indexOf("</header>"));
   });
 });
 
@@ -97,15 +109,11 @@ describe("the exam runner's how-it-works video", () => {
 });
 
 describe("ExamTopBar right group", () => {
-  it("is width-capped like the left one, with an unshrinkable button and no recording copy of its own", () => {
+  it("has unshrinkable tool pills and the recording said once, in the chip", () => {
     const html = bar({ inQuestion: true, proctored: true, recLabel: null, onWatchTutorial: () => {} });
-    expect(html.match(/max-w-\[calc\(50%-6rem\)\]/g)).toHaveLength(2);
-    expect(html).toMatch(/<div class="flex min-w-0 max-w-\[calc\(50%-6rem\)\] items-center gap-5">/);
     expect(html).toMatch(/<button[^>]*class="[^"]*\bshrink-0\b/);
-    // The small grey line at the far right is gone: the chip beside the clock replaced it.
-    const right = html.split('items-center gap-5">')[1].split('<div class="absolute inset-y-0')[0];
-    expect(right).not.toContain("data-recording-chip");
-    expect(right).not.toContain("cameraOn");
+    expect(html.match(/data-recording-chip/g)).toHaveLength(1);
+    expect(html.match(/>cameraOn</g)).toHaveLength(1);
   });
 });
 
@@ -124,11 +132,9 @@ describe("recordingChipKind", () => {
 });
 
 describe("ExamTopBar recording chip", () => {
-  it("sits on the clock's trailing side, in the centre group, with the full text in its tooltip", () => {
+  it("sits right after the clock, with the full text in its tooltip", () => {
     const html = bar({ inQuestion: true, proctored: true, recLabel: "cameraAudioScreen" });
-    const centre = html.match(/<div class="absolute inset-y-0 start-1\/2 flex -translate-x-1\/2[^"]*">(.*)$/);
-    expect(centre?.[1]).toMatch(/data-cue="normal"/);
-    expect(centre?.[1]).toMatch(/<div class="absolute start-full top-1\/2 ms-3 w-max -translate-y-1\/2"><span title="cameraAudioScreen" data-recording-chip/);
+    expect(html).toMatch(/data-cue="normal"[^>]*>[^<]*<\/span><span title="cameraAudioScreen" data-recording-chip/);
     expect(html.match(/data-recording-chip/g)).toHaveLength(1);
     // Short words for the bar, the whole list for the tooltip and for a screen reader.
     expect(html).toMatch(/<span aria-hidden="true" class="min-w-0 truncate">recordingChipScreen<\/span><span class="sr-only">cameraAudioScreen<\/span>/);
@@ -141,13 +147,13 @@ describe("ExamTopBar recording chip", () => {
     expect(bar({ inQuestion: true, proctored: true, recLabel: null, screenShare: true })).toContain(">recordingChipScreen<");
   });
 
-  it("has a red dot that breathes only when motion is allowed, on an ink-on-white chip", () => {
+  it("has a red dot that breathes only when motion is allowed, on an outlined chip on the dark bar", () => {
     const html = bar({ inQuestion: true, proctored: true, recLabel: "screen" });
     expect(html).toMatch(/<span aria-hidden="true" class="size-2\.5 shrink-0 rounded-full bg-red motion-safe:animate-\[rec-pulse_1\.6s_ease-in-out_infinite\]">/);
     expect(html).not.toMatch(/(?<!motion-safe:)animate-/);
     const chip = html.match(/<span title="screen" data-recording-chip="true" class="([^"]*)"/)?.[1] ?? "";
-    expect(chip).toContain("text-ink");
-    expect(chip).toContain("bg-surface");
+    expect(chip).toContain("text-white");
+    expect(chip).toContain("border");
     expect(chip).not.toMatch(/danger|red/);
   });
 
@@ -155,7 +161,7 @@ describe("ExamTopBar recording chip", () => {
     const html = bar({ inQuestion: true, proctored: true, recLabel: "screen" });
     const chip = html.match(/data-recording-chip="true" class="([^"]*)"/)?.[1] ?? "";
     expect(chip).toMatch(/\bhidden\b.*\bmd:inline-flex\b/);
-    expect(chip).toContain("max-w-[230px]");
+    expect(chip).toContain("max-w-[210px]");
     expect(chip).toContain("whitespace-nowrap");
     expect(html).toMatch(/class="min-w-0 truncate">recordingChipScreen/);
   });
@@ -165,10 +171,10 @@ describe("ExamTopBar recording chip", () => {
     expect(bar({ inQuestion: false, proctored: false })).not.toContain("data-recording-chip");
   });
 
-  it("stands alone in the middle on a section introduction, where there is no clock", () => {
+  it("stands alone where the clock will be on a section introduction", () => {
     const html = bar({ inQuestion: false, proctored: true, recLabel: "screen" });
     expect(html).not.toContain("data-cue");
-    expect(html).toMatch(/<div class="absolute inset-y-0 start-1\/2 flex -translate-x-1\/2 items-center rtl:translate-x-1\/2"><span title="screen" data-recording-chip/);
+    expect(html).toMatch(/<\/ol><span title="screen" data-recording-chip/);
   });
 
   it("uses words short enough for the middle of a 1366px bar in all five languages", () => {
@@ -182,9 +188,10 @@ describe("ExamTopBar recording chip", () => {
     }
   });
 
-  it("follows the text direction: logical offsets only, so Arabic mirrors the centre group", () => {
-    expect(readFileSync(path.resolve(__dirname, "TimerPill.tsx"), "utf8")).toContain("absolute start-full top-1/2 ms-3");
-    expect(readFileSync(path.resolve(__dirname, "ExamTopBar.tsx"), "utf8")).toContain("start-1/2 flex -translate-x-1/2 items-center rtl:translate-x-1/2");
+  it("follows the text direction: logical offsets only, so Arabic mirrors the bar", () => {
+    const pill = readFileSync(path.resolve(__dirname, "TimerPill.tsx"), "utf8");
+    expect(pill).toContain("absolute end-0 top-full");
+    expect(pill).not.toMatch(/\b(left|right)-/);
   });
 });
 
@@ -203,13 +210,13 @@ describe("ExamTopBar proctor notice (voice, no face)", () => {
   it("shows a missing face as a large card with a face glyph, a 19px semibold line and a second line", () => {
     const html = show({ kind: "act", reason: "NO_FACE" });
     const card = html.match(/<div data-proctor-notice="NO_FACE" class="([^"]*)">(.*?)<\/div><\/div><\/div>/);
-    expect(card?.[1]).toContain("bg-yellow-soft");
-    expect(card?.[1]).toContain("border-2 border-yellow-lip");
+    expect(card?.[1]).toContain("bg-ex-empty");
+    expect(card?.[1]).toContain("border-2 border-ex-empty-line");
     expect(card?.[1]).toContain("shadow-overlay");
     expect(card?.[1]).toContain("py-4");
     expect(card?.[2]).toContain("lucide-user-round");
-    expect(card?.[2]).toMatch(/<p class="text-\[19px\] font-semibold leading-\[26px\] text-ink">NO_FACE<\/p>/);
-    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[15px\] leading-\[22px\] text-ink-2">NO_FACEHint<\/p>/);
+    expect(card?.[2]).toMatch(/<p class="font-exam-head text-\[19px\] font-semibold leading-\[26px\] text-ex-ink">NO_FACE<\/p>/);
+    expect(card?.[2]).toMatch(/<p class="mt-0\.5 text-\[16px\] leading-\[22px\] text-ex-soft">NO_FACEHint<\/p>/);
   });
 
   it("sits inside the live region, ahead of the bar's row, and never takes a click", () => {
@@ -217,7 +224,7 @@ describe("ExamTopBar proctor notice (voice, no face)", () => {
     const region = html.indexOf('aria-live="polite"');
     expect(region).toBeGreaterThan(-1);
     expect(region).toBeLessThan(html.indexOf('data-proctor-notice="NO_FACE"'));
-    expect(html.indexOf('data-proctor-notice="NO_FACE"')).toBeLessThan(html.indexOf('<div class="relative mx-auto flex h-14'));
+    expect(html.indexOf('data-proctor-notice="NO_FACE"')).toBeLessThan(html.indexOf('data-role="exam-bar"'));
     expect(html).toContain("pointer-events-none absolute inset-x-0 top-full");
     // One region carries the notice (the clock keeps its own for the time callout), and its text is on the page once.
     expect(html.match(/aria-atomic="true"/g)).toHaveLength(1);

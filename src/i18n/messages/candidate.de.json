@@ -471,6 +471,21 @@
     "ruleWRITING": "Rechtschreibprüfung und Einfügen sind ausgeschaltet. Ihre Antwort wird beim Tippen gespeichert.",
     "ruleSPEAKING": "Jede Aufgabe hat eine kurze Bedenkzeit, danach folgt die Aufnahmezeit. Antworten Sie laut auf Deutsch."
   },
+  "examShell": {
+    "examTitleLevel": "Deutschprüfung Niveau {level}",
+    "examTitle": "Deutschprüfung",
+    "sectionsLabel": "Prüfungsteile",
+    "help": "Hilfe",
+    "itemsLabel": "Fragen in diesem Teil",
+    "cardEmpty": "Leer",
+    "cardAnswered": "Beantwortet",
+    "cardPartial": "{filled} von {total} ausgefüllt",
+    "partsLabel": "Teile dieses Abschnitts",
+    "chipLabel": "{part}, {answered} von {total} beantwortet",
+    "nextTo": "Weiter: {name}",
+    "textName": "Text {letter}",
+    "reviewPartsLead": "Blau: beantwortet. Gelb: leer. Klicken Sie auf eine Frage, um zu ihr zurückzugehen."
+  },
   "examNav": {
     "back": "Zurück",
     "finish": "Beenden",
@@ -1228,7 +1243,10 @@
     "mobileWhyScreensAny": "Die Prüfungsseiten brauchen mehr Platz, als ein Smartphone-Bildschirm bietet.",
     "mobileStepOpenAny": "Öffnen Sie diesen Link auf einem Computer oder Tablet. Der Link in Ihrer Einladungs-E-Mail ist derselbe.",
     "mobileStepBrowserAny": "Verwenden Sie einen aktuellen Browser (Chrome, Edge oder Safari).",
-    "mobileStepCameraAny": "Das Gerät braucht eine Kamera und ein Mikrofon."
+    "mobileStepCameraAny": "Das Gerät braucht eine Kamera und ein Mikrofon.",
+    "finishedThanks": "Prüfung beendet, vielen Dank",
+    "answersSaved": "Ihre Antworten sind gespeichert",
+    "rowDone": "Erledigt"
   },
   "examDevice": {
     "leadBetweenAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Ihre abgeschlossenen Teile sind gespeichert; die Zeit des nächsten Teils läuft erst, wenn Sie ihn auf einem Computer oder Tablet starten.",
@@ -1283,7 +1301,10 @@
     "mediaPermission": "Die Berechtigung für Kamera oder Mikrofon wurde nicht erteilt. Erlauben Sie den Zugriff über das Berechtigungssymbol in der Adressleiste Ihres Browsers und versuchen Sie es erneut.",
     "mediaNoDevice": "Es wurde keine Kamera und kein Mikrofon gefunden, oder eine andere Anwendung nutzt sie. Prüfen Sie das Gerät und versuchen Sie es erneut.",
     "mediaGeneric": "Die Aufnahme hat nicht funktioniert. Versuchen Sie es erneut; wenn es weiterhin fehlschlägt, können Sie Ihre Antwort tippen.",
-    "speakingTextLabel": "Schriftliche Antwort zur Sprechaufgabe"
+    "speakingTextLabel": "Schriftliche Antwort zur Sprechaufgabe",
+    "introWelcome": "Willkommen zur Prüfung",
+    "introSaved": "Ihre Antworten sind gespeichert",
+    "introSummary": "{sections, plural, one {# Abschnitt} other {# Abschnitte}}, insgesamt {minutes} Minuten. Die Zeit eines Abschnitts beginnt, wenn Sie ihn starten."
   },
   "examCheck": {
     "stepOf": "Schritt {n} / {total}",
