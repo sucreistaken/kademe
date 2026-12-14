@@ -880,11 +880,12 @@ export function ListeningFocusPage({
   // The text on screen (prototype: one h2, the recording's title), and the set's instruction as one soft line under it.
   // After the recording all texts are listed, each under its own title: no single title on top.
   const header =
-    shown !== null && !ended ? (
+    shown !== null && (!ended || instruction) ? (
       <div className="flex-none" data-role="part-header">
-        <h2 lang={titleOf(shown).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="focus-heading">
+        {/* After the recording each text has its own title in the list; the instruction still says what to do. */}
+        {!ended ? <h2 lang={titleOf(shown).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="focus-heading">
           {titleOf(shown).text}
-        </h2>
+        </h2> : null}
         {instruction ? (
           <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
             <Instruction text={instruction} />
