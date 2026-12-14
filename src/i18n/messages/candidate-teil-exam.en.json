@@ -97,6 +97,10 @@
   "mediaLook": {
     "playerLabel": "Recording",
     "volume": "Volume",
+    "soundTitle": "Turn your sound on",
+    "testSound": "Test sound",
+    "soundHint": "Can you hear the tone? If it is quiet, turn up your computer's volume.",
+    "volumeLow": "Your volume is low",
     "voiceLowTitle": "Please speak a little louder",
     "voiceLowBody": "We can hear you, but your voice is quiet. The recording goes on.",
     "voiceSilentTitle": "We cannot hear you",

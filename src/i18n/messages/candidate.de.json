@@ -1511,7 +1511,7 @@
   "listeningPart": {
     "readTitle": "Lesen Sie die Aufgaben zu Text {n} von {total}",
     "readTitleOther": "Lesen Sie die weiteren Aufgaben",
-    "readSub": "Die Aufnahme startet in {time}",
+    "startAuto": "Oder sie startet von selbst in {time}",
     "countdown": "Die Aufnahme startet in {n} …",
     "start": "Aufnahme starten",
     "nextQuestions": "Nächste Aufgaben: {name}",

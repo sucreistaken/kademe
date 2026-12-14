@@ -97,6 +97,10 @@
   "mediaLook": {
     "playerLabel": "Aufnahme",
     "volume": "Lautstärke",
+    "soundTitle": "Schalten Sie den Ton ein",
+    "testSound": "Ton testen",
+    "soundHint": "Hören Sie den Ton? Wenn er leise ist, stellen Sie Ihren Computer lauter.",
+    "volumeLow": "Ihre Lautstärke ist niedrig",
     "voiceLowTitle": "Bitte sprechen Sie etwas lauter",
     "voiceLowBody": "Wir hören Sie, aber Ihre Stimme ist leise. Die Aufnahme läuft weiter.",
     "voiceSilentTitle": "Wir hören Sie nicht",

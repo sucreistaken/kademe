@@ -97,6 +97,10 @@
   "mediaLook": {
     "playerLabel": "Grabación",
     "volume": "Volumen",
+    "soundTitle": "Active el sonido",
+    "testSound": "Probar el sonido",
+    "soundHint": "¿Oye el tono? Si suena bajo, suba el volumen de su ordenador.",
+    "volumeLow": "Su volumen está bajo",
     "voiceLowTitle": "Hable un poco más alto, por favor",
     "voiceLowBody": "Le oímos, pero su voz se oye baja. La grabación continúa.",
     "voiceSilentTitle": "No le oímos",

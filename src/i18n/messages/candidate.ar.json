@@ -1511,7 +1511,7 @@
   "listeningPart": {
     "readTitle": "اقرأ أسئلة النص {n} من {total}",
     "readTitleOther": "اقرأ الأسئلة الأخرى",
-    "readSub": "يبدأ التسجيل بعد {time}",
+    "startAuto": "أو يبدأ تلقائيًا بعد {time}",
     "countdown": "يبدأ التسجيل خلال {n} …",
     "start": "ابدأ التسجيل",
     "nextQuestions": "الأسئلة التالية: {name}",

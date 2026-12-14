@@ -97,6 +97,10 @@
   "mediaLook": {
     "playerLabel": "Kayıt",
     "volume": "Ses",
+    "soundTitle": "Sesinizi açın",
+    "testSound": "Sesi deneyin",
+    "soundHint": "Sesi duyuyor musunuz? Kısıksa bilgisayarınızın sesini açın.",
+    "volumeLow": "Ses seviyeniz düşük",
     "voiceLowTitle": "Biraz daha yüksek sesle konuşun",
     "voiceLowBody": "Sizi duyuyoruz ama sesiniz kısık. Kayıt sürüyor.",
     "voiceSilentTitle": "Sizi duyamıyoruz",

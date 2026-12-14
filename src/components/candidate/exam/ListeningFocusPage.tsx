@@ -2,7 +2,7 @@
 
 import { fillHeight } from "./split-layout";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, Play } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Play, Volume2 } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { apiSend } from "@/lib/client/api";
@@ -26,6 +26,7 @@ import {
   type Timeline,
 } from "./listening-sequence";
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
+import { TEST_TONE_MS, isLowVolume, playTestTone, playerControls } from "./listening-player-look";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
@@ -34,8 +35,9 @@ import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
  * itself: the student never has to find which question belongs to which recording.
  *
  *  - Reading time first (readingMs: 10 s per question, 30 to 90 s): the questions text by text in the same place,
- *    "Next questions: Text 2", and on the last text "Start the recording". The recording starts by itself when the
- *    time is over.
+ *    "Next questions: Text 2", and on every text "Start the recording" in the player (user 2026-12-14: the student
+ *    did not see how to start), with "Or it starts by itself in 0:46" under it and a sound check above it. The
+ *    recording starts by itself when the time is over.
  *  - While it plays: no pause, no seek, no choice of clip. The text before can be opened with one outlined button (its
  *    answers stay editable); a text still ahead cannot. The screen goes back to the text heard when the next one starts.
  *  - After it: every text with all its questions, each under its own title.
@@ -416,6 +418,22 @@ export function ListeningFocusPage({
     go(next >= 0 ? next : nextClipPlay(timelineRef.current, p.index));
   }
 
+  /** The test tone is playing: a second press waits for it to end. */
+  const toning = useRef(false);
+  function testSound() {
+    if (toning.current) return;
+    if (!playTestTone(volume)) return;
+    toning.current = true;
+    // The tone comes out of the speakers: the proctoring microphone must not take it for the student talking.
+    voice(true);
+    window.setTimeout(() => {
+      toning.current = false;
+      // Only while nothing of the recording plays: a play that started meanwhile keeps its own suppression.
+      const k = phaseRef.current.k;
+      if (k === "reading" || k === "countdown") voice(false);
+    }, TEST_TONE_MS);
+  }
+
   // Report the running recording upward; stop everything when the page goes.
   const running = phase.k === "countdown" || phase.k === "run";
   const ended = phase.k === "ended";
@@ -564,7 +582,8 @@ export function ListeningFocusPage({
   if (phase.k === "reading" || phase.k === "countdown") {
     const c = shown !== null ? clipOfBlock(shown) : -1;
     title = c >= 0 ? t("readTitle", { n: c + 1, total }) : t("readTitleOther");
-    sub = phase.k === "countdown" ? t("countdown", { n: phase.n }) : t("readSub", { time: fmt(readEnd === null ? readingMs(questions) : Math.max(0, readEnd - now)) });
+    // In the reading time the seconds left stand under the start button ("Or it starts by itself in 0:46").
+    sub = phase.k === "countdown" ? t("countdown", { n: phase.n }) : null;
   } else if (phase.k === "run" && seg?.kind === "play") {
     const max = initial[seg.clip]?.maxPlays ?? 1;
     title = max > 1 ? t("hearing", { n: seg.clip + 1, total, pass: String(Math.min(seg.pass, 3)) }) : t("hearingOnce", { n: seg.clip + 1, total });
@@ -591,28 +610,61 @@ export function ListeningFocusPage({
   const playsLeft = initial[cardClip] ? Math.max(0, initial[cardClip].maxPlays - used.current[cardClip]) : 0;
   const playing = phase.k === "run" && seg?.kind === "play" && !phase.loading;
 
-  // The player card's one button: start (on the last text of the reading time) or go on after a stop.
+  // What the card shows in this phase (listening-player-look.ts): the sound check before anything plays, the start
+  // button on every text of the reading time, no wave and no volume once the recording has ended.
+  const controls = playerControls(phase.k);
+  const lowVolume = controls.volume && isLowVolume(volume);
+
+  // The card's one button: start (on any text of the reading time, as the time running out would) or go on after a stop.
   let action: ReactNode = null;
-  if (phase.k === "reading" && (shown ?? 0) >= blocks.length - 1) {
+  if (controls.start) {
     action = (
-      <button type="button" onClick={() => startCountdown(true)} className={EX_GO} data-role="start-recording">
+      <button type="button" onClick={() => startCountdown(true)} className={cn(EX_GO, "w-full")} data-role="start-recording">
         <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
         {t("start")}
       </button>
     );
-  } else if (phase.k === "halted") {
+  } else if (controls.goOn) {
     action = (
-      <button type="button" onClick={goOn} className={EX_GO}>
+      <button type="button" onClick={goOn} className={cn(EX_GO, "w-full")}>
         <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
         {t("goOn")}
       </button>
     );
   }
+  const autoStart = controls.start ? (
+    <p className="tnum text-center text-[14px] leading-snug text-[#d5d9dc]" data-role="auto-start">
+      {t("startAuto", { time: fmt(readEnd === null ? readingMs(questions) : Math.max(0, readEnd - now)) })}
+    </p>
+  ) : null;
 
-  // The recording as a plain dark card (prototype `#player`): one line saying where it is, the one yellow button when
-  // there is something to press, a grey wave, the plays left and the volume.
+  // "Test sound": a short tone through Web Audio at the player's volume; never the exam audio, never a counted play.
+  const soundCheck = controls.soundCheck ? (
+    <div className="flex flex-col gap-1.5 border-b border-white/15 pb-3 [@media(max-height:760px)]:pb-2.5" data-role="sound-check">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <p className="inline-flex items-center gap-2 font-exam-head text-[15px] font-semibold">
+          <Volume2 aria-hidden className="size-[18px] flex-none rtl:-scale-x-100" strokeWidth={2.25} />
+          {m("soundTitle")}
+        </p>
+        <button
+          type="button"
+          onClick={testSound}
+          className="inline-flex h-8 items-center justify-center rounded-full border-[1.5px] border-white/75 px-3.5 font-exam-head text-[14px] font-semibold whitespace-nowrap text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-yellow"
+          data-role="test-sound"
+        >
+          {m("testSound")}
+        </button>
+      </div>
+      <p className="text-[13px] leading-snug text-[#d5d9dc]">{m("soundHint")}</p>
+    </div>
+  ) : null;
+
+  // The recording as a plain dark card (prototype `#player`): the sound check before anything plays, one line saying
+  // where the recording is, the one yellow button when there is something to press, a grey wave, the plays left and the
+  // volume (with a calm note when it is low). After the end only the line and "No plays left" stay.
   const player = (
     <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-2 rounded-[28px] rounded-ee-none bg-ex-ink px-6 py-5 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3 [@media(max-height:760px)]:py-4" data-role="player-card">
+      {soundCheck}
       {/* Only the line is announced; the soft one under it counts seconds. */}
       <div className="min-w-0" data-role="now">
         <p role="status" aria-live="polite" className="font-exam-head text-[16px] font-semibold leading-snug">
@@ -620,23 +672,40 @@ export function ListeningFocusPage({
         </p>
         {sub ? <p className="tnum text-[15px] leading-snug text-[#d5d9dc]">{sub}</p> : null}
       </div>
-      {action ? <div className="flex">{action}</div> : null}
-      <div aria-hidden className="my-1.5 flex h-11 items-center gap-1 max-lg:h-7 [@media(max-height:760px)]:h-8" data-role="wave">
-        {WAVE_HEIGHTS.map((h, i) => (
-          <i
-            key={i}
-            className={cn("flex-1 rounded-[4px] bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
-            style={{ height: `${h}%`, animationDelay: playing ? `${(i % 6) * 120}ms` : undefined }}
-          />
-        ))}
-      </div>
+      {action ? (
+        <div className="flex flex-col gap-1">
+          {action}
+          {autoStart}
+        </div>
+      ) : null}
+      {controls.wave ? (
+        <div aria-hidden className="my-1.5 flex h-11 items-center gap-1 max-lg:h-7 [@media(max-height:760px)]:my-1 [@media(max-height:760px)]:h-8" data-role="wave">
+          {WAVE_HEIGHTS.map((h, i) => (
+            <i
+              key={i}
+              className={cn("flex-1 rounded-[4px] bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
+              style={{ height: `${h}%`, animationDelay: playing ? `${(i % 6) * 120}ms` : undefined }}
+            />
+          ))}
+        </div>
+      ) : null}
       <p className="tnum text-[15px] text-[#d5d9dc]" data-role="plays-left">
-        {playsLeft > 0 ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
+        {playsLeft > 0 && !ended ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
       </p>
-      <label className="inline-flex items-center gap-2 text-[15px]">
-        {m("volume")}
-        <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[130px] accent-ex-yellow" data-role="volume" />
-      </label>
+      {controls.volume ? (
+        <div className="flex flex-col items-start gap-1.5">
+          <label className="inline-flex items-center gap-2 text-[15px]">
+            {m("volume")}
+            <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[130px] accent-ex-yellow" data-role="volume" />
+          </label>
+          {/* Only the slider can be read: the computer's own volume is out of the browser's reach. */}
+          {lowVolume ? (
+            <p role="status" className="rounded-[10px] border border-ex-empty-line bg-ex-empty px-2.5 py-1 text-[14px] font-semibold text-ex-ink" data-role="volume-low">
+              {m("volumeLow")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 

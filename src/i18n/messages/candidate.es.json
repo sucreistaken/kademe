@@ -1511,7 +1511,7 @@
   "listeningPart": {
     "readTitle": "Lea las preguntas del texto {n} de {total}",
     "readTitleOther": "Lea las demás preguntas",
-    "readSub": "La grabación empieza en {time}",
+    "startAuto": "O empieza sola en {time}",
     "countdown": "La grabación empieza en {n} …",
     "start": "Iniciar la grabación",
     "nextQuestions": "Siguientes preguntas: {name}",

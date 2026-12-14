@@ -563,7 +563,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(html).not.toContain("I have read the questions, start listening");
     // Big "now" line: the text being read, counted within the part, never the section-wide "Listening text 1 of 9".
     expect(html).toContain("Read the questions for Text 1 of 2");
-    expect(html).toContain("The recording starts in 0:30");
+    expect(html).toContain("Or it starts by itself in 0:30");
     expect(html).not.toContain("Listening text");
     expect(html).not.toContain(" of 9");
     // One card with only Text 1's question; Text 2's questions are not on the page yet.
@@ -573,11 +573,11 @@ describe("a Teil listening part with several recordings", () => {
     expect(html).not.toContain('id="item-2"');
     expect(html).not.toContain('id="item-3"');
     // No strip of texts in the player (user 2026-12-14: "very simple"); the pager goes on to Text 2's questions; the
-    // start button waits for the last text.
+    // start button is there from the first text on (user 2026-12-14: the student did not see how to start).
     expect(count(html, "data-strip-text=")).toBe(0);
     expect(html).not.toContain('data-role="text-strip"');
     expect(html).toContain("Next questions: Text 2");
-    expect(html).not.toContain('data-role="start-recording"');
+    expect(count(html, 'data-role="start-recording"')).toBe(1);
     // The A A A control is in the top bar here too.
     expect(html).toContain('data-role="text-size"');
   });
@@ -617,11 +617,31 @@ describe("a Teil listening part with several recordings", () => {
     expect(player.split('data-role="wave"')[1].split('data-role="plays-left"')[0]).not.toContain("bg-ex-yellow");
     expect(player).toContain('data-role="plays-left"');
     expect(player).toContain('data-role="volume"');
+    // Full volume: no low-volume note.
+    expect(player).not.toContain('data-role="volume-low"');
     expect(count(html, 'data-role="notes-plain"')).toBe(1);
     expect(html).toContain("Your notes");
     expect(html).toContain("Notes are not graded.");
     expect(html).not.toContain(">Draw<");
     expect(html).not.toContain("not saved after the exam");
+  });
+
+  it("asks for sound before the recording: a sound check on top, then the full-width start button and its auto line", () => {
+    const player = html.split('data-role="player-card"')[1].split("</section>")[0];
+    expect(count(player, 'data-role="sound-check"')).toBe(1);
+    expect(player).toContain("Turn your sound on");
+    expect(player).toContain("Can you hear the tone? If it is quiet, turn up your computer&#x27;s volume.");
+    // The test button is outlined light, never the yellow main action.
+    const test = player.split('data-role="test-sound"')[0].split("<button").pop() ?? "";
+    expect(test).not.toContain("bg-ex-yellow");
+    expect(player).toMatch(/data-role="test-sound">Test sound<\/button>/);
+    // Order: sound check, the line, the start button, "Or it starts by itself", the wave.
+    const at = (s: string) => player.indexOf(s);
+    expect(at('data-role="sound-check"')).toBeLessThan(at('data-role="now"'));
+    expect(at('data-role="now"')).toBeLessThan(at('data-role="start-recording"'));
+    expect(at('data-role="start-recording"')).toBeLessThan(at('data-role="auto-start"'));
+    expect(at('data-role="auto-start"')).toBeLessThan(at('data-role="wave"'));
+    expect(player.split('data-role="start-recording"')[0].split("<button").pop()).toContain("w-full");
   });
 
   const withPlays = (left: number[]) =>
@@ -637,6 +657,11 @@ describe("a Teil listening part with several recordings", () => {
     const h = render(state("LISTENING", its, 1, its, blocks));
     expect(h).toContain("The recording stopped");
     expect(h).toContain("Continue the recording");
+    // Something has played already: no sound check, no start button; the wave and the volume stay.
+    expect(h).not.toContain('data-role="sound-check"');
+    expect(h).not.toContain('data-role="start-recording"');
+    expect(h).toContain('data-role="wave"');
+    expect(h).toContain('data-role="volume"');
     expect(h).toContain('id="item-1"');
     expect(h).not.toContain('id="item-2"');
   });
@@ -646,6 +671,13 @@ describe("a Teil listening part with several recordings", () => {
     const h = render(state("LISTENING", its, 1, its, blocks));
     expect(h).toContain("The recording has ended");
     expect(h).toContain("Check your answers. Then press Next.");
+    // Nothing can play any more: no wave, no volume, no sound check; the plays line says none are left.
+    const player = h.split('data-role="player-card"')[1].split("</section>")[0];
+    expect(player).not.toContain('data-role="wave"');
+    expect(player).not.toContain('data-role="volume"');
+    expect(player).not.toContain('data-role="sound-check"');
+    expect(player).not.toContain('data-role="start-recording"');
+    expect(player).toContain("No plays left");
     // The a/b/c question of Text 2 is a choice row with its options open.
     expect(h).toContain('data-listen-row="choice"');
     // No tab strip of texts: every text is on screen under its own name, with every question.
