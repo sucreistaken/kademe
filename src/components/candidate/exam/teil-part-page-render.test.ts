@@ -315,7 +315,7 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(html).toMatch(/class="grid gap-4 items-start[^"]*"><section/);
   });
 
-  it("shows the heading chosen for the current text in the answered blue with a check, one line, the whole heading in its title", () => {
+  it("shows the heading chosen for the current text in the answered blue with a check, every heading whole (wrapping)", () => {
     const aId = right.find((r) => r.text.startsWith("A:"))!.id;
     const chosen = { ...items[0], answer: { matches: { l1: bId, l2: aId } } };
     const h = render(state("READING", [chosen], 1, [chosen], [{ sequences: [1], listening: null }]));
@@ -328,9 +328,10 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(pressed).toContain("text-ex-ink");
     expect(pressed).not.toContain("bg-ex-ink");
     expect(pressed).toMatch(/title="[^"]*Bibliothek länger geöffnet"/);
-    // Every row: one line, the same height.
-    for (const b of side.match(/<button[^>]*data-demo-option=[^>]*>/g) ?? []) expect(b).toContain("h-[42px]");
-    expect(side).toMatch(/<span lang="de" class="min-w-0 flex-1 truncate">/);
+    // Every row at least one line high; a long heading wraps and is never cut (user 2026-12-15).
+    for (const b of side.match(/<button[^>]*data-demo-option=[^>]*>/g) ?? []) expect(b).toContain("min-h-[42px]");
+    expect(side).toMatch(/<span lang="de" class="min-w-0 flex-1">/);
+    expect(side).not.toMatch(/<span lang="de" class="min-w-0 flex-1 truncate">/);
   });
 
   it("keeps its one question block at the top of the question pane", () => {

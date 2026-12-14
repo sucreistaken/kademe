@@ -183,7 +183,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
               const where = holders.map(rowText).join(", ");
               return (
                 <li key={v.id} data-insert-sentence={v.id}>
-                  {/* One line per heading, all rows the same height; a long heading is cut and said whole in its title. */}
+                  {/* A long heading wraps (user 2026-12-15: "tam metni görmüyor"): it is read whole, never cut. */}
                   <button
                     type="button"
                     aria-pressed={on}
@@ -192,12 +192,12 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     data-demo-option={`${cardNow}:${v.id}`}
                     onClick={() => pickForCard(v.id)}
                     className={cn(
-                      "flex h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-3 text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
+                      "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-3 py-1.5 text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
                       on ? OPTION_DONE : holders.length ? OPTION_USED : OPTION_IDLE,
                     )}
                   >
                     {v.ownLetter ? null : <LetterDisc badge={v.badge} tone={v.disc} small />}
-                    <span lang="de" className="min-w-0 flex-1 truncate">
+                    <span lang="de" className="min-w-0 flex-1">
                       {v.label}
                     </span>
                     {holders.length && !on ? (

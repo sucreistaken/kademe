@@ -67,7 +67,10 @@ export const isNone = (r: { badge: string; label: string }) => r.badge === "0" |
  * "Anzeige A", "Abschnitt C" and the publishers' "Anzeige a" only repeat the letter: the title lives on the card in the
  * text. The "fits nobody" target goes with them.
  */
-const isBare = (r: { badge: string; label: string }) => isNone(r) || /^(?:\p{L}+\s+)?[A-Za-z]$/u.test(r.label.trim());
+const isBare = (r: { badge: string; label: string }) => isNone(r) || /^(?:\p{L}+\s+)?[A-Za-z](?:\s*\([^()]*\))?$/u.test(r.label.trim());
+
+/** The name a bare target carries after its letter ("Äußerung b (Ravi, Genf)" gives "Ravi, Genf"), else null. */
+const nameAfterLetter = (label: string): string | null => /^(?:\p{L}+\s+)?[A-Za-z]\s*\(([^()]+)\)$/u.exec(label.trim())?.[1]?.trim() ?? null;
 
 /** The title of each lettered card of a passage ("A  Computerkurs" gives A: Computerkurs; "a Holger" gives a: Holger). */
 export function cardTitles(text: string, title: string): Map<string, string> {
@@ -188,7 +191,7 @@ export function targetViews(
   return targets.map((r, i) => {
     const caption = r.image ? (repeatsNumber(r) ? null : pictureCaption(r.text)) : null;
     const lettered = bare && !isNone(r);
-    const label = r.image ? (caption ?? r.image.alt) : lettered ? (titles.get(r.badge) ?? r.label) : r.label;
+    const label = r.image ? (caption ?? r.image.alt) : lettered ? (titles.get(r.badge) ?? nameAfterLetter(r.label) ?? r.label) : r.label;
     const disc = !r.image && lettered ? AD_TONE_CLASSES[adTone(r.badge, i)].disc : null;
     return { id: r.id, badge: r.badge, label, image: r.image, caption, disc, ...(own ? { ownLetter: true } : {}) };
   });
@@ -232,6 +235,20 @@ type Card = Extract<PassageBlock, { kind: "card" }>;
 export const AD_GRID_MAX_WORDS = 80;
 const wordsOf = (card: Card) => card.lines.join(" ").split(/\s+/).filter(Boolean).length;
 
+/**
+ * The longest first line an advert's title has, in words. An advert names itself in a few words ("Fitnesscenter
+ * Olymp", "Sie suchen jemanden, der Ihre Wäsche wäscht und bügelt?"); an opinion opens with a whole sentence ("Bei
+ * vielen Vorzügen, die ehrenamtliches Engagement für den Einzelnen hat, besteht doch oft ..."), and as a "title" the
+ * grid drew that whole paragraph in bold in narrow columns (user 2026-12-15, B2 Lesen 2: "Lesen 1 gibi olsun").
+ */
+export const AD_TITLE_MAX_WORDS = 12;
+
+/** A card the advert grid can draw: its own title line, or a first line short enough to be one. */
+export function adLike(card: Card): boolean {
+  if (card.title) return true;
+  return (card.lines[0] ?? "").split(/\s+/).filter(Boolean).length <= AD_TITLE_MAX_WORDS;
+}
+
 /** One piece of the advert grid of situations to adverts, in the text's order. */
 export type AdPiece =
   | { kind: "text"; lines: string[] }
@@ -254,6 +271,9 @@ export function adGrid(blocks: readonly PassageBlock[], views: readonly TargetVi
   if (!targets.every((v) => cards.some((c) => c.card.marker!.toLowerCase() === v.badge.toLowerCase()))) return null;
   // Adverts are short; texts of a hundred words and more (B2 Lesen 2's longer cards, C1 Lesen 2) are read as a text, not a grid.
   if (cards.some((c) => wordsOf(c.card) > AD_GRID_MAX_WORDS)) return null;
+  // Adverts name themselves in a few words; when every card opens with a whole sentence (opinions, letters), it is a
+  // set of texts, read like any text (user 2026-12-15: "ilansa ilana göre", the Lesen 3 look for the rest).
+  if (!cards.some((c) => adLike(c.card))) return null;
   let index = 0;
   const pieces: AdPiece[] = blocks.flatMap((b, at): AdPiece[] => {
     if (b.kind === "text") return [{ kind: "text", lines: b.lines }];

@@ -9,9 +9,10 @@ import { cn } from "@/lib/cn";
 import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
+import { onePickNote, PickNoteAbove } from "./pick-note";
 import { ReadingPane } from "./ReadingPane";
 import { fillHeight } from "./split-layout";
-import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_COLUMNS_SLIM, READING_GUTTER, textCardsClass } from "./reading-width";
+import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_COLUMNS_HEADINGS, READING_COLUMNS_SLIM, READING_GUTTER, textCardsClass } from "./reading-width";
 import { answersInText } from "./statement-cards";
 import {
   numbersText,
@@ -133,6 +134,8 @@ export function ReadingPartPage({
   const blockOf = new Map(order.map((g) => [g.sequence, blocks.find((b) => b.items.includes(g))!.key]));
   const pageAt = pageIndexOf(pages, current);
   const page = pages[pageAt] ?? [];
+  /** Every question on this page is a one-answer choice: "Choose one option" is said once above them. */
+  const pickOnce = onePickNote(order.filter((g) => page.includes(g.sequence)));
   const onPage = new Set(page);
   const shownBlock = blocks.find((b) => b.key === blockOf.get(page[0] ?? -1)) ?? blocks[0];
   const multi = blocks.length > 1;
@@ -213,9 +216,9 @@ export function ReadingPartPage({
       // Pages that still fit stay as they are (no question jumps while the candidate answers); a cap stops a loop
       // between two paginations whose heights depend on each other (a prompt said once per page).
       let next = now;
-      if (fresh || (!pagesFit(now, boxes, room, gap) && repacks.current < 3)) {
+      if (fresh || (!pagesFit(now, boxes) && repacks.current < 3)) {
         if (!fresh) repacks.current += 1;
-        next = paginateQuestions(boxes, room, gap);
+        next = paginateQuestions(boxes);
       }
       if (!samePages(next, now)) onPagesRef.current(next);
       setBand(stacked ? stackedBand({ pages: next, boxes, gap, chrome, middle: middleH }) : null);
@@ -293,6 +296,8 @@ export function ReadingPartPage({
   const instruction = shownBlock ? lineInstruction(shownBlock) : null;
   /** A text of one matching question whose rows are situations and whose targets are its adverts: drawn as AdsMatch. */
   const adsMatch = shownBlock?.match && shownBlock.items.length === 1 && readingMatch(shownBlock.match.item)?.layout === "ads" ? shownBlock.match : null;
+  /** Headings to texts: the heading list gets the wider column (READING_COLUMNS_HEADINGS). */
+  const headingsMatch = !!shownBlock?.match && shownBlock.items.length === 1 && readingMatch(shownBlock.match.item)?.layout === "cards";
   const letter = shownBlock ? letterOf(shownBlock.key) : null;
   const allNumbers = order.map((g) => numberOf(g.sequence));
   const pageNumbers = page.map(numberOf);
@@ -317,7 +322,7 @@ export function ReadingPartPage({
         ref={middleRef}
         className={cn(
           "grid min-h-0 w-full flex-1",
-          stacked ? "grid-cols-1 gap-y-3" : cn(inText ? READING_COLUMNS_SLIM : READING_COLUMNS, "gap-x-6"),
+          stacked ? "grid-cols-1 gap-y-3" : cn(inText ? READING_COLUMNS_SLIM : headingsMatch ? READING_COLUMNS_HEADINGS : READING_COLUMNS, "gap-x-6"),
           READING_GUTTER,
         )}
         style={gridStyle}
@@ -388,6 +393,12 @@ export function ReadingPartPage({
             {multi && letter ? `, ${t("aboutText", { letter })}` : ""}
             {pages.length > 1 ? `, ${t("questionPageOf", { n: pageAt + 1, total: pages.length })}` : ""}
           </p>
+          {/* "Choose one option" once over the page's questions when they are all one-answer choices (pick-note.ts). */}
+          {pickOnce ? (
+            <p className="flex-none pb-2 ps-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
+              {t("pickOne")}
+            </p>
+          ) : null}
           <div className="relative min-h-0 flex-1">
             <div ref={listRef} className="reading-scroll absolute inset-0 overflow-y-auto" data-role="question-list">
               <div className={cn("relative flex flex-col gap-4 p-[3px]", QUESTION_LIST_COLUMNS)} style={scale !== 1 ? { zoom: scale } : undefined}>
@@ -413,7 +424,7 @@ export function ReadingPartPage({
                         on && page.length === 1 && "sticky top-0",
                       )}
                     >
-                      {renderQuestion(g, prev, inTextKeys.has(blockOf.get(g.sequence) ?? ""))}
+                      <PickNoteAbove.Provider value={pickOnce}>{renderQuestion(g, prev, inTextKeys.has(blockOf.get(g.sequence) ?? ""))}</PickNoteAbove.Provider>
                     </div>
                   );
                 })}
@@ -451,85 +462,24 @@ export function ReadingPartPage({
 }
 
 /**
- * The line under the top bar: the part's name and its instruction cut to one line (lead review 2026-12-14: the
- * questions need the room). When the wording does not fit, "Show all" opens the whole German instruction over the page
- * (the page under it keeps its size, so no question page is measured again); "Show less", Escape or a click elsewhere
- * closes it.
+ * The line under the top bar: the part's name and its whole instruction, wrapped over as many lines as it needs (user
+ * 2026-12-15: the one-line cut with "Show all" / "Show less" was "kötü"). The question pages are measured under it, so
+ * a longer instruction only gives them less room.
  */
 function InstructionStrip({ label, instruction }: { label: string | null; instruction: string | null }) {
-  const s = useT("examShell");
-  const [open, setOpen] = useState(false);
-  const [clamped, setClamped] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-
-  // Whether the one line cuts the wording (measured again when the window changes).
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || open) return;
-    const read = () => setClamped(el.scrollHeight > el.clientHeight + 1);
-    read();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [open, instruction]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && boxRef.current?.contains(e.target)) return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   if (!label && !instruction) return null;
   return (
-    <div className="relative h-[46px] flex-none">
-      <div
-        ref={boxRef}
-        className={cn(
-          "flex items-start gap-3 py-2.5",
-          READING_GUTTER,
-          open && "absolute inset-x-0 top-0 z-30 rounded-b-[18px] bg-ex-bg pb-4 shadow-[0_14px_34px_#1d232938]",
-        )}
-        data-role="part-header"
-      >
-        {label ? (
-          <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
-            {label}
-          </span>
-        ) : null}
-        {instruction ? (
-          <div
-            ref={textRef}
-            lang="de"
-            className={cn("min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft", !open && "line-clamp-1")}
-            data-role="set-instruction"
-          >
-            {instruction}
-          </div>
-        ) : null}
-        {instruction && (clamped || open) ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="h-[26px] shrink-0 whitespace-nowrap rounded-full border border-ex-ink bg-white px-3 font-exam-head text-[13.5px] font-semibold text-ex-ink hover:bg-ex-empty focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
-            data-role="instruction-toggle"
-          >
-            {open ? s("showLess") : s("showAll")}
-          </button>
-        ) : null}
-      </div>
+    <div className={cn("flex flex-none items-start gap-3 py-2.5", READING_GUTTER)} data-role="part-header">
+      {label ? (
+        <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
+          {label}
+        </span>
+      ) : null}
+      {instruction ? (
+        <div lang="de" className="min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
+          {instruction}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -112,12 +112,16 @@ export type CandidateItem = {
   part?: CandidatePart;
 };
 
-/** The letter a matching target names itself by: "Anzeige A", "Abschnitt C", "B: Tobias Hahn". */
+/**
+ * The letter a matching target names itself by: "Anzeige A", "Abschnitt C", "B: Tobias Hahn", also with the writer's
+ * name after it ("Äußerung B (Ravi, Genf)"). Without that last form such a column got A, B, C by position, so with the
+ * worked example's text "a" left out every letter pointed at the next text (B2 Lesen 2, found 2026-12-15).
+ */
 function ownLetter(text: string): { letter: string; label: string } | null {
   const t = text.trim();
   const prefixed = t.match(/^([A-Z])\s*[:)]\s+(\S[\s\S]*)$/u);
   if (prefixed) return { letter: prefixed[1], label: prefixed[2] };
-  const suffixed = t.match(/^(?:\p{L}+\s+)?([A-Z])$/u);
+  const suffixed = t.match(/^(?:\p{L}+\s+)?([A-Z])(?:\s*\([^()]*\))?$/u);
   if (suffixed) return { letter: suffixed[1], label: t };
   return null;
 }
@@ -146,7 +150,7 @@ function ownLowerLetter(text: string): { letter: string; label: string } | null 
   const t = text.trim();
   const prefixed = t.match(/^([a-z])\s*:\s+(\S[\s\S]*)$/u);
   if (prefixed) return { letter: prefixed[1], label: prefixed[2] };
-  const suffixed = t.match(/^(?:\p{L}+\s+)?([a-z])$/u);
+  const suffixed = t.match(/^(?:\p{L}+\s+)?([a-z])(?:\s*\([^()]*\))?$/u);
   return suffixed ? { letter: suffixed[1], label: t } : null;
 }
 

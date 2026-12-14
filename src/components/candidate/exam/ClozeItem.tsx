@@ -8,20 +8,8 @@ import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
 import { ownInstruction } from "./part-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import {
-  activeGap,
-  clickedFor,
-  clozeKeyApplies,
-  clozeParts,
-  focusTarget,
-  gapOrder,
-  gapPosition,
-  optionOfKey,
-  pickForGap,
-  scrollToShow,
-  tabStop,
-  type ClickedGap,
-} from "./cloze-model";
+import { activeGap, clickedFor, clozeKeyApplies, clozeParts, focusTarget, gapOrder, gapPosition, optionOfKey, pickForGap, scrollToShow, tabStop, type ClickedGap, withoutGap } from "./cloze-model";
+import { GapClearWrap } from "./GapChoices";
 import { CURRENT_RING, OPTION_DONE, OPTION_IDLE, PAPER, gapPill, slotTone } from "./exam-look";
 import { Instruction } from "./item-parts";
 import type { ItemProps } from "./ItemView";
@@ -154,7 +142,8 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
       ) : null}
       <div
         className={cn(
-          "mx-auto grid w-full max-w-[1480px] min-h-0 flex-1 gap-3",
+          // The window's whole width (user 2026-12-15: on a big screen the side margins were wasted room).
+          "grid w-full min-h-0 flex-1 gap-3",
           "grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)]",
           "min-[1000px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[1000px]:grid-rows-[minmax(0,1fr)] min-[1000px]:gap-6",
         )}
@@ -171,8 +160,8 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
                 const value = answer.gaps?.[gap.id] ?? "";
                 const isCurrent = gap.id === current;
                 return (
+                  <GapClearWrap key={i} filled={!!value} disabled={disabled} label={`${label(gap.id)}: ${ti("matchClear")}`} onClear={() => onChange({ gaps: withoutGap(answer.gaps, gap.id) })}>
                   <button
-                    key={i}
                     type="button"
                     disabled={disabled}
                     aria-label={`${label(gap.id)}: ${value || ti("gapEmpty")}`}
@@ -195,6 +184,7 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
                       <span className="tnum text-[0.8em] text-ex-soft">{number(gap.id)}</span>
                     )}
                   </button>
+                  </GapClearWrap>
                 );
               })}
             </p>

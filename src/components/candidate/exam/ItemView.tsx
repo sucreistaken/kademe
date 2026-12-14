@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { withPoolInstruction } from "@/lib/exam/ctest-instruction";
@@ -27,6 +27,7 @@ import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { formLayout } from "./form-layout";
 import { ownInstruction, promptSaidByPart } from "./part-instruction";
+import { PickNoteAbove } from "./pick-note";
 import { statementName } from "./statement-cards";
 import { WritingItem } from "./WritingTask";
 export { wordCounter, WritingItem } from "./WritingTask";
@@ -161,6 +162,8 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
   const [fullHint, setFullHint] = useState(false);
   const fullTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(fullTimer.current), []);
+  // The page says "Choose one option" once above its questions (pick-note.ts).
+  const noteAbove = useContext(PickNoteAbove);
   if (item.content.kind !== "CHOICE") return null;
   const multiple = item.content.multiple;
   const pick = multiple ? item.content.pick : undefined;
@@ -190,7 +193,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
       ) : (
         <>
           <Prompt text={item.prompt} id={promptId} />
-          {pick !== undefined ? null : <p className="mt-2 text-[14px] text-ex-soft">{multiple ? t("pickMany") : t("pickOne")}</p>}
+          {pick !== undefined || (noteAbove && !multiple) ? null : <p className="mt-2 text-[14px] text-ex-soft">{multiple ? t("pickMany") : t("pickOne")}</p>}
         </>
       )}
       {pick !== undefined ? (
@@ -505,6 +508,8 @@ function GapItem({ item, answer, onChange, disabled, inPane = false }: ItemProps
       emptyLabel={ti("gapEmpty")}
       disabled={disabled}
       onClick={() => setClickedChoice({ sequence: item.sequence, gapId: id })}
+      onClear={() => pick(id, "")}
+      clearLabel={`${gapLabel(id)}: ${ti("matchClear")}`}
     />
   );
   const choiceSheet = (

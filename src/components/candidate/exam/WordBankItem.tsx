@@ -8,7 +8,8 @@ import { ownInstruction } from "./part-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { bankLetter, bankPick, poolPlacement, saysOnceRule } from "./bank-model";
-import { activeGap, clickedFor, clozeParts, gapOrder, gapPosition, scrollToShow, type ClickedGap } from "./cloze-model";
+import { activeGap, clickedFor, clozeParts, gapOrder, gapPosition, scrollToShow, type ClickedGap, withoutGap } from "./cloze-model";
+import { GapClearWrap } from "./GapChoices";
 import { OPTION_DONE, OPTION_IDLE, PAPER, gapPill } from "./exam-look";
 import { Instruction } from "./item-parts";
 import type { ItemProps } from "./ItemView";
@@ -132,8 +133,8 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
             const value = answer.gaps?.[id] ?? "";
             const isCurrent = id === current;
             return (
+              <GapClearWrap key={i} filled={!!value.trim()} disabled={disabled} label={`${gapLabel(id)}: ${ti("matchClear")}`} onClear={() => onChange({ gaps: withoutGap(answer.gaps, id) })}>
               <button
-                key={i}
                 type="button"
                 disabled={disabled}
                 aria-label={`${gapLabel(id)}: ${value || ti("gapEmpty")}`}
@@ -148,6 +149,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
                 </span>
                 {value ? <span lang="de">{value}</span> : null}
               </button>
+              </GapClearWrap>
             );
           })}
         </p>

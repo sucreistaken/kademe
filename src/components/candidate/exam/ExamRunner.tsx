@@ -1517,7 +1517,7 @@ export function ExamRunner({
                   answerId={`item-${item.sequence}-answer`}
                   header={
                     <>
-                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-3" /> : null}
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} inline /> : null}
                       {heading}
                     </>
                   }

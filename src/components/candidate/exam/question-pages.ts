@@ -1,62 +1,37 @@
 /*
  * The Teil reading page (owner and user, approved 2026-12-11; replaces the 2026-12-10 "one page scroll" rule for these
- * pages): the page itself never scrolls, only the text pane does, and the questions never scroll: they come in pages
- * of as many WHOLE questions as fit the question pane's real height. A page never mixes two texts and never cuts a
- * question. Pure, so the rule is tested without a browser; ReadingPartPage measures the rendered heights.
+ * pages): the page itself never scrolls, only the text pane and the question pane do. The questions come one page per
+ * text, all of that text's questions one under the other (user 2026-12-15); a page never mixes two texts. Pure, so the
+ * rule is tested without a browser; ReadingPartPage measures the rendered heights for the narrow-screen band.
  */
 
 /** One question as the pagination sees it: its sequence, the text (block) it is asked about, its rendered height. */
 export type QuestionBox = { sequence: number; block: string; height: number };
 
 /**
- * Greedy pages in page order: a question joins the page while the page's height (heights plus `gap` between them)
- * stays within `available`. A new text starts a new page. A question taller than `available` is a page of its own
- * (the pane then lets that one question scroll rather than cut it).
+ * One page per text, every question of that text on it, one under the other (user 2026-12-15: "bir metinle alakalı tüm
+ * sorular alt alta olsun", it saves time). Before, a text's questions were cut into pages of what fitted the pane; now
+ * the pane scrolls inside when a text's questions are taller than it, with its "more below" cue.
  */
-export function paginateQuestions(boxes: readonly QuestionBox[], available: number, gap: number): number[][] {
+export function paginateQuestions(boxes: readonly QuestionBox[]): number[][] {
   const pages: number[][] = [];
-  let cur: number[] = [];
-  let used = 0;
   let block: string | null = null;
   for (const b of boxes) {
-    const h = Math.max(0, b.height);
-    if (cur.length > 0 && (b.block !== block || used + gap + h > available)) {
-      pages.push(cur);
-      cur = [];
-      used = 0;
-    }
-    used += cur.length > 0 ? gap + h : h;
-    cur.push(b.sequence);
+    if (pages.length === 0 || b.block !== block) pages.push([]);
+    pages[pages.length - 1].push(b.sequence);
     block = b.block;
   }
-  if (cur.length > 0) pages.push(cur);
   return pages;
 }
 
-/** The height a page takes: its questions' heights and the gaps between them. */
 export function pageHeight(page: readonly number[], heightOf: ReadonlyMap<number, number>, gap: number): number {
   return page.reduce((sum, s, i) => sum + (heightOf.get(s) ?? 0) + (i > 0 ? gap : 0), 0);
 }
 
-/**
- * Whether the pages still fit with the heights as they are now (an answer can make a question a little taller or
- * shorter): every page of two or more questions within `available`, never a page across two texts. A page of one
- * question always fits (it scrolls if it must). Pages that still fit are kept, so questions do not jump between pages
- * while the candidate answers.
- */
-export function pagesFit(
-  pages: readonly (readonly number[])[],
-  boxes: readonly QuestionBox[],
-  available: number,
-  gap: number,
-): boolean {
-  const heightOf = new Map(boxes.map((b) => [b.sequence, b.height]));
-  const blockOf = new Map(boxes.map((b) => [b.sequence, b.block]));
-  const seen = pages.flat();
-  if (seen.length !== boxes.length || boxes.some((b) => !seen.includes(b.sequence))) return false;
-  return pages.every(
-    (p) => p.length > 0 && p.every((s) => blockOf.get(s) === blockOf.get(p[0])) && (p.length === 1 || pageHeight(p, heightOf, gap) <= available + 0.5),
-  );
+/** Whether the pages are still one per text with every question (they are rebuilt when the questions change). */
+export function pagesFit(pages: readonly (readonly number[])[], boxes: readonly QuestionBox[]): boolean {
+  const fresh = paginateQuestions(boxes);
+  return fresh.length === pages.length && fresh.every((p, i) => p.length === pages[i].length && p.every((s, j) => s === pages[i][j]));
 }
 
 /** Whether two paginations are the same. */

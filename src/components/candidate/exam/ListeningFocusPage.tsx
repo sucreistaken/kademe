@@ -7,6 +7,7 @@ import { useT } from "@/i18n/candidate-client";
 import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { apiSend } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
+import { onePickNote, PickNoteAbove } from "./pick-note";
 import type { CandidateItem, CandidateStimulus } from "@/lib/exam/safe";
 import { Instruction } from "./item-parts";
 import { EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
@@ -897,7 +898,11 @@ export function ListeningFocusPage({
     ) : null;
 
   // The questions of the text on screen, each its own box: yellow while open, blue once answered (never right or wrong).
+  const listed = shownBlock ? (ended ? blocks : [shownBlock]) : [];
+  /** Every question on screen is a one-answer choice: "Choose one option" is said once in the header (pick-note.ts). */
+  const pickOnce = onePickNote(listed.flatMap((b) => b.items));
   const card = shownBlock ? (
+    <PickNoteAbove.Provider value={pickOnce}>
     <div className="relative flex min-h-0 flex-[0_1_auto] flex-col">
       <div
         ref={cardRef}
@@ -939,6 +944,7 @@ export function ListeningFocusPage({
         </span>
       </div>
     </div>
+    </PickNoteAbove.Provider>
   ) : null;
 
   // The text on screen (prototype: one h2, the recording's title), and the set's instruction as one soft line under it.
@@ -954,6 +960,11 @@ export function ListeningFocusPage({
           <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
             <Instruction text={instruction} />
           </div>
+        ) : null}
+        {pickOnce ? (
+          <p className="mt-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
+            {ex("pickOne")}
+          </p>
         ) : null}
       </div>
     ) : null;

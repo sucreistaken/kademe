@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeGap, clickedFor, clozeParts, focusTarget, gapOrder, gapPosition, clozeKeyApplies, nextAfterPick, optionOfKey, pickForGap, scrollToShow, tabStop } from "./cloze-model";
+import { activeGap, clickedFor, clozeParts, focusTarget, gapOrder, gapPosition, clozeKeyApplies, nextAfterPick, optionOfKey, pickForGap, scrollToShow, tabStop, withoutGap } from "./cloze-model";
 
 const ORDER = ["g1", "g2", "g3", "g4"];
 
@@ -178,5 +178,12 @@ describe("scrolling the answer sheet to a row", () => {
     expect(scrollToShow({ top: 40, height: 50 }, box)).toBe(32);
     expect(scrollToShow({ top: 380, height: 50 }, box)).toBe(372);
     expect(scrollToShow({ top: 4, height: 50 }, { scrollTop: 60, height: 300 })).toBe(0);
+  });
+});
+
+describe("withoutGap: the × on a filled gap (user 2026-12-15)", () => {
+  it("removes the gap's word and keeps the others", () => {
+    expect(withoutGap({ g1: "Daher", g2: "für" }, "g2")).toEqual({ g1: "Daher" });
+    expect(withoutGap(undefined, "g1")).toEqual({});
   });
 });

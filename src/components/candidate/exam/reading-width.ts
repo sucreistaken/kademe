@@ -10,6 +10,12 @@ export const READING_GUTTER = "px-4 sm:px-6 min-[1600px]:px-8";
 /** The text pane takes about 55 % of the width, the question pane about 45 %. */
 export const READING_COLUMNS = "grid-cols-[minmax(0,55fr)_minmax(0,45fr)]";
 
+/**
+ * Headings to texts: the text pane 40 %, the heading list 60 % (user 2026-12-15: "sağda tam metni görmüyor, 40'a 60"),
+ * so a heading is read whole instead of being cut.
+ */
+export const READING_COLUMNS_HEADINGS = "grid-cols-[minmax(0,40fr)_minmax(0,60fr)]";
+
 /** From this window width the text pane may lay several text cards in two columns. */
 export const TEXT_TWO_COLUMNS_MIN = 1500;
 /** From this window width short-statement question cards (true/false, yes/no) come in two columns. */

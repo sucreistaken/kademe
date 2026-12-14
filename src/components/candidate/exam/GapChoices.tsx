@@ -1,6 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, X } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { CURRENT_RING, OPTION_IDLE, OPTION_ON, gapPill, slotTone } from "./exam-look";
@@ -14,6 +15,30 @@ import { radioKeys } from "./item-parts";
  * and under the text one short line says what to do, then each such gap's words as buttons, always in view.
  */
 
+/**
+ * A filled gap with a light "×" on its corner that takes the word out again (user 2026-12-15: "hepsinde hafif bir çarpı
+ * olsun"). The "×" is a button of its own beside the gap's button (a button never holds another), set on the gap's
+ * corner so the text never moves. Not drawn while the gap is empty or the inputs are off.
+ */
+export function GapClearWrap({ filled, disabled, label, onClear, children }: { filled: boolean; disabled?: boolean; label: string; onClear?: () => void; children: ReactNode }) {
+  if (!onClear || !filled || disabled) return <>{children}</>;
+  return (
+    <span className="relative inline-flex align-baseline">
+      {children}
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={onClear}
+        data-gap-clear=""
+        className="absolute -end-1 -top-2 z-10 inline-flex size-[18px] items-center justify-center rounded-full border border-ex-line bg-white text-ex-soft shadow-[0_1px_2px_#1d23291f] hover:border-ex-ink hover:text-ex-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ex-teal"
+      >
+        <X aria-hidden className="size-3" strokeWidth={3} />
+      </button>
+    </span>
+  );
+}
+
 /** The gap in the running text: a pill with its number, or its number and the chosen word. A click makes it current. */
 export function ChoiceGapPill({
   number,
@@ -23,6 +48,8 @@ export function ChoiceGapPill({
   emptyLabel,
   disabled,
   onClick,
+  onClear,
+  clearLabel = "",
 }: {
   number: number;
   value: string;
@@ -32,8 +59,12 @@ export function ChoiceGapPill({
   emptyLabel: string;
   disabled?: boolean;
   onClick: () => void;
+  /** Takes the word out of the gap (the "×" on a filled gap). */
+  onClear?: () => void;
+  clearLabel?: string;
 }) {
   return (
+    <GapClearWrap filled={!!value.trim()} disabled={disabled} label={clearLabel} onClear={onClear}>
     <button
       type="button"
       lang="de"
@@ -49,6 +80,7 @@ export function ChoiceGapPill({
       </span>
       {value ? <span lang="de">{value}</span> : null}
     </button>
+    </GapClearWrap>
   );
 }
 

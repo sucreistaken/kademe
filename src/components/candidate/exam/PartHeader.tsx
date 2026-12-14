@@ -17,6 +17,7 @@ export function PartHeader({
   prompt,
   instructions,
   className,
+  inline = false,
 }: {
   part: CandidatePart;
   prompt?: string;
@@ -26,9 +27,28 @@ export function PartHeader({
    */
   instructions?: ReadonlyArray<{ instruction: string; prompt: string }>;
   className?: string;
+  /**
+   * One row: the part's name as a pill and its instruction beside it, like the reading page's line (user 2026-12-15:
+   * the two lines over a gap text took room the text needs).
+   */
+  inline?: boolean;
 }) {
   const all: ReadonlyArray<{ instruction: string; prompt?: string }> = instructions ?? [{ instruction: part.instruction, prompt }];
   const shown = all.filter((x) => partInstructionShown(x, x.prompt));
+  if (inline) {
+    return (
+      <div lang="de" className={cn("mb-3 flex items-start gap-3", className)} data-role="part-header">
+        <span className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
+          {part.label}
+        </span>
+        {shown.length ? (
+          <div className="min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
+            {shown.map((x) => x.instruction).join("\n")}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div lang="de" className={cn("mb-5 flex flex-col gap-2", className)} data-role="part-header">
       <p className="font-exam-head text-[15px] font-semibold text-ex-soft">{part.label}</p>

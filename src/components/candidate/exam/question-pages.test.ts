@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  pageHeight,
   pageIndexOf,
   pagesByBlock,
   pagesFit,
@@ -17,62 +16,37 @@ import {
 
 const box = (sequence: number, height: number, block = "A"): QuestionBox => ({ sequence, block, height });
 
-describe("paginateQuestions", () => {
-  it("puts as many whole questions on a page as fit, gaps included", () => {
-    const boxes = [box(1, 100), box(2, 100), box(3, 100), box(4, 100), box(5, 100)];
-    // 100 + 12 + 100 + 12 + 100 = 324 fits in 330; a fourth would need 436.
-    expect(paginateQuestions(boxes, 330, 12)).toEqual([[1, 2, 3], [4, 5]]);
-    // Exactly the room is still a fit.
-    expect(paginateQuestions(boxes, 324, 12)).toEqual([[1, 2, 3], [4, 5]]);
-    expect(paginateQuestions(boxes, 323, 12)).toEqual([[1, 2], [3, 4], [5]]);
+describe("paginateQuestions: one page per text, all its questions one under the other (user 2026-12-15)", () => {
+  it("keeps every question of a text on one page, however tall", () => {
+    const boxes = [box(1, 300), box(2, 400), box(3, 500), box(4, 100)];
+    expect(paginateQuestions(boxes)).toEqual([[1, 2, 3, 4]]);
   });
 
-  it("never cuts a question: every page's height is within the room unless it holds one question", () => {
-    const heights = [80, 210, 40, 150, 95, 300, 20, 60, 130];
-    const boxes = heights.map((h, i) => box(i + 1, h));
-    for (const room of [100, 160, 250, 333, 500]) {
-      const pages = paginateQuestions(boxes, room, 12);
-      const heightOf = new Map(boxes.map((b) => [b.sequence, b.height]));
-      for (const p of pages) if (p.length > 1) expect(pageHeight(p, heightOf, 12)).toBeLessThanOrEqual(room);
-      // Every question once, in order.
-      expect(pages.flat()).toEqual(boxes.map((b) => b.sequence));
-    }
-  });
-
-  it("gives a question taller than the room a page of its own", () => {
-    expect(paginateQuestions([box(1, 50), box(2, 400), box(3, 50)], 200, 10)).toEqual([[1], [2], [3]]);
-  });
-
-  it("never mixes two texts on one page, even when they would fit", () => {
+  it("starts a new page with each new text", () => {
     const boxes = [box(1, 50, "A"), box(2, 50, "A"), box(3, 50, "A"), box(4, 50, "B"), box(5, 50, "B")];
-    expect(paginateQuestions(boxes, 1000, 12)).toEqual([[1, 2, 3], [4, 5]]);
-    expect(paginateQuestions(boxes, 112, 12)).toEqual([[1, 2], [3], [4, 5]]);
+    expect(paginateQuestions(boxes)).toEqual([[1, 2, 3], [4, 5]]);
   });
 
   it("keeps page order when a text's questions are not consecutive (two sets sharing one text)", () => {
     const boxes = [box(1, 50, "A"), box(6, 50, "A"), box(2, 50, "B")];
-    expect(paginateQuestions(boxes, 1000, 0)).toEqual([[1, 6], [2]]);
+    expect(paginateQuestions(boxes)).toEqual([[1, 6], [2]]);
   });
 
   it("returns no pages for no questions", () => {
-    expect(paginateQuestions([], 300, 12)).toEqual([]);
+    expect(paginateQuestions([])).toEqual([]);
   });
 });
 
 describe("pagesFit", () => {
   const boxes = [box(1, 100), box(2, 100), box(3, 100, "B")];
-  it("keeps pages that still fit", () => {
-    expect(pagesFit([[1, 2], [3]], boxes, 212, 12)).toBe(true);
+  it("keeps pages that are one per text", () => {
+    expect(pagesFit([[1, 2], [3]], boxes)).toBe(true);
+    expect(pagesFit([[1, 2], [3]], [box(1, 900), box(2, 900), box(3, 10, "B")])).toBe(true);
   });
-  it("drops pages a grown question no longer fits on", () => {
-    expect(pagesFit([[1, 2], [3]], [box(1, 100), box(2, 140), box(3, 100, "B")], 212, 12)).toBe(false);
-  });
-  it("drops pages that mix texts or miss a question", () => {
-    expect(pagesFit([[1, 2, 3]], boxes, 1000, 12)).toBe(false);
-    expect(pagesFit([[1, 2]], boxes, 1000, 12)).toBe(false);
-  });
-  it("accepts a lone question taller than the room", () => {
-    expect(pagesFit([[1], [2], [3]], [box(1, 900), box(2, 10), box(3, 10, "B")], 200, 12)).toBe(true);
+  it("drops pages that mix texts, split a text or miss a question", () => {
+    expect(pagesFit([[1, 2, 3]], boxes)).toBe(false);
+    expect(pagesFit([[1], [2], [3]], boxes)).toBe(false);
+    expect(pagesFit([[1, 2]], boxes)).toBe(false);
   });
 });
 

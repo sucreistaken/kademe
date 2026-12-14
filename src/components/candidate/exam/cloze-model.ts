@@ -143,3 +143,10 @@ export function scrollToShow(row: { top: number; height: number }, box: { scroll
   if (inView) return null;
   return Math.max(0, row.top - pad);
 }
+
+/** The answer without a gap's word (the "×" on a filled gap): the gap is removed, never stored as "". */
+export function withoutGap(gaps: Record<string, string> | undefined, id: string): Record<string, string> {
+  const rest = { ...(gaps ?? {}) };
+  delete rest[id];
+  return rest;
+}
