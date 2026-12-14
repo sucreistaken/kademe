@@ -207,3 +207,25 @@ describe("cardLabel: how a row whose card holds its picker is named in hints and
     expect(cardLabel(letters[1], "Mira, 22, Wien")).toBe("Mira, 22, Wien");
   });
 });
+
+describe("opinions named by letter and writer (B2 Lesen 2, found 2026-12-15)", () => {
+  const opinions =
+    "a\nBei vielen Vorzügen, die ehrenamtliches Engagement für den Einzelnen hat, besteht doch oft die Befürchtung, dass man seine Aufgaben nicht gut bewältigen kann.\nJelka, Hamburg\n\n" +
+    "b\nFreiwilliges Engagement für die Gesellschaft nennt man ehrenamtliche Arbeit, und nach aktuellen Umfragen ist jeder Dritte in Deutschland aktiv.\nRavi, Genf\n\n" +
+    "c\nFür viele mag es überraschend klingen, gerade Schülerinnen und Schüler sind sehr offen für soziales Engagement in ihrer Freizeit.\nBenjamin, Frankfurt";
+  const right = [
+    { id: "b", text: "Äußerung b (Ravi, Genf)" },
+    { id: "c", text: "Äußerung c (Benjamin, Frankfurt)" },
+  ];
+
+  it("keeps each target's own letter, so text b answers b (no shift by the worked example's text a)", () => {
+    expect(targetViews(right).map((v) => [v.id, v.badge, v.label])).toEqual([
+      ["b", "b", "Ravi, Genf"],
+      ["c", "c", "Benjamin, Frankfurt"],
+    ]);
+  });
+
+  it("reads a set whose every card opens with a whole sentence as texts, not as an advert grid", () => {
+    expect(matchLayout({ left: list("Hilfe bei der Berufsfindung"), right }, { text: opinions, title: "Ehrenamt" })).not.toBe("ads");
+  });
+});
