@@ -30,13 +30,13 @@ export const SPEAKING_VIDEO = "aspect-[4/3] w-full rounded-[14px] bg-ink object-
 const METER_BARS = 12;
 
 /** The panel's one button: wide, but not wider than a hand's reach on a large screen. */
-const BIG_BUTTON = "h-14 w-full max-w-[380px] self-center text-[17px]";
+const BIG_BUTTON = "h-14 [@media(max-height:760px)]:h-11 w-full max-w-[380px] self-center text-[17px]";
 
 function Steps({ phase }: { phase: SpeakingPhase }) {
   const t = useT("exam");
   const labels = { prepare: t("speakingStepPrepare"), speak: t("speakingStepSpeak"), saved: t("speakingStepSaved") };
   return (
-    <ol aria-label={t("speakingSteps")} className="flex flex-wrap items-center justify-center gap-y-2">
+    <ol aria-label={t("speakingSteps")} className="flex flex-wrap items-center justify-center gap-y-1">
       {SPEAKING_STEPS.map((id, i) => {
         const state = speakingStepState(phase, i);
         return (
@@ -65,12 +65,12 @@ function Steps({ phase }: { phase: SpeakingPhase }) {
 export function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
   const fraction = timeLeftFraction(leftMs, totalMs);
   return (
-    <div className="flex w-full flex-col items-center gap-1.5">
+    <div className="flex w-full flex-col items-center gap-1.5 [@media(max-height:760px)]:gap-0.5">
       <p className="text-[16px] font-semibold text-ex-ink">{label}</p>
-      <span role="timer" aria-label={label} className="tnum font-exam-head text-[64px] font-semibold leading-none text-ex-ink max-sm:text-[48px]">
+      <span role="timer" aria-label={label} className="tnum font-exam-head text-[64px] [@media(max-height:760px)]:text-[44px] font-semibold leading-none text-ex-ink max-sm:text-[48px]">
         {formatCountdown(leftMs)}
       </span>
-      <span aria-hidden className="mt-1 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-white" data-role="clock-bar">
+      <span aria-hidden className="mt-1 [@media(max-height:760px)]:mt-0.5 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-white" data-role="clock-bar">
         <span className="block h-full rounded-full bg-ex-ink motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-linear" style={{ width: `${Math.round(fraction * 1000) / 10}%` }} />
       </span>
     </div>
@@ -96,7 +96,7 @@ export function LevelMeter({ level, label }: { level: number; label: string }) {
 function RecordingWave({ level }: { level: number | null }) {
   const k = level === null ? 0.35 : Math.max(0.08, Math.min(1, level * 4));
   return (
-    <div aria-hidden className="flex h-14 w-full max-w-[420px] items-center gap-1" data-role="recording-wave">
+    <div aria-hidden className="flex h-14 [@media(max-height:760px)]:h-9 w-full max-w-[420px] items-center gap-1" data-role="recording-wave">
       {WAVE_HEIGHTS.map((h, i) => (
         <i key={i} className="flex-1 rounded-[4px] bg-ex-ink motion-safe:transition-[height] motion-safe:duration-200" style={{ height: `${Math.max(6, Math.round(h * k))}%` }} />
       ))}
@@ -236,14 +236,14 @@ export function SpeakingPanel({
     // Beside the task from lg, under it below (item-parts.tsx): as tall as its content, the page scrolls.
     <div
       data-speaking-phase={phase}
-      className={cn("flex flex-col gap-4 rounded-[28px] rounded-ee-none p-5 font-exam-body text-ex-ink lg:flex-1", phase === "DONE" ? EX_DONE : "border border-ex-empty-line bg-ex-empty")}
+      className={cn("flex flex-col gap-4 [@media(max-height:760px)]:gap-2.5 rounded-[28px] rounded-ee-none p-5 [@media(max-height:760px)]:p-3.5 font-exam-body text-ex-ink lg:flex-1", phase === "DONE" ? EX_DONE : "border border-ex-empty-line bg-ex-empty")}
     >
       <Steps phase={phase} />
 
       {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <div className="relative mx-auto w-full max-w-[220px]">{video}</div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 [@media(max-height:760px)]:gap-2 text-center">
+        <div className="relative mx-auto w-full max-w-[220px] [@media(max-height:760px)]:max-w-[132px]">{video}</div>
         {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
         {recording ? (
           <>
