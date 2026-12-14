@@ -200,7 +200,10 @@ export function matchRowCards(o: {
 }): MatchRowCard[] {
   return o.rows.map((row, i) => {
     const chosen = o.targets.find((t) => t.id === o.matches[row.id]);
-    const preview = !chosen ? null : o.layout === "ads" && chosen.label.trim() !== chosen.badge ? `${chosen.badge}: ${chosen.label}` : chosen.label;
+    // An ad reads "C: Partyservice"; the "no ad fits" choice carries its own wording ("–: keine passende Anzeige") and
+    // a placeholder badge, so it is shown as it is.
+    const ownWording = /^[\p{L}\p{N}–-]\s*[:).]/u.test(chosen?.label.trim() ?? "");
+    const preview = !chosen ? null : o.layout === "ads" && chosen.label.trim() !== chosen.badge && !ownWording && /\p{L}/u.test(chosen.badge) ? `${chosen.badge}: ${chosen.label}` : chosen.label;
     return {
       rowId: row.id,
       number: i + 1,
