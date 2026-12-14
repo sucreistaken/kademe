@@ -1260,6 +1260,12 @@
     "leadBetweenAny": "Bu sınav telefondan yapılamıyor. Bitirdiğiniz bölümler kaydedildi; sıradaki bölümün süresi, siz onu bilgisayarda ya da tablette başlatana kadar işlemez.",
     "leadRunningAny": "Bu sınav telefondan yapılamıyor. Bu bölümün süresi işliyor: linki şimdi bilgisayarda ya da tablette açın, kayıtlı cevaplarınızla kaldığınız yerden devam edin."
   },
+  "examCues": {
+    "adClickHint": "Durum {n} için uygun ilana tıklayın",
+    "answerAd": "Cevap: ilan {letter}",
+    "answerNone": "Cevap: {label}",
+    "tfngHint": "Her ifade için {words} seçin"
+  },
   "recordingSafety": {
     "cameraAudioScreen": "Kamera, ses ve ekran kaydediliyor",
     "cameraScreen": "Kamera ve ekran kaydediliyor",

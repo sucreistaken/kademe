@@ -1260,6 +1260,12 @@
     "leadBetweenAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Ihre abgeschlossenen Teile sind gespeichert; die Zeit des nächsten Teils läuft erst, wenn Sie ihn auf einem Computer oder Tablet starten.",
     "leadRunningAny": "Diese Prüfung kann nicht auf einem Smartphone abgelegt werden. Die Zeit dieses Teils läuft: Öffnen Sie den Link jetzt auf einem Computer oder Tablet und machen Sie mit Ihren gespeicherten Antworten weiter."
   },
+  "examCues": {
+    "adClickHint": "Klicken Sie auf die Anzeige, die zu Situation {n} passt",
+    "answerAd": "Antwort: Anzeige {letter}",
+    "answerNone": "Antwort: {label}",
+    "tfngHint": "Wählen Sie für jede Aussage {words}"
+  },
   "recordingSafety": {
     "cameraAudioScreen": "Kamera, Ton und Bildschirm werden aufgezeichnet",
     "cameraScreen": "Kamera und Bildschirm werden aufgezeichnet",

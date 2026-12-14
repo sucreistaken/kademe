@@ -7,7 +7,7 @@ import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, passageSize, slotTone } from "./exam-look";
+import { ANSWER_CARD, CARD_SHADOW, CLICK_LIFT, CUE, OPTION_DONE, OPTION_IDLE, passageSize, statePill } from "./exam-look";
 import { LetterDisc } from "./MatchPicker";
 import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
 import { adTitle, printedLetter, readingMatch, withMatch } from "./match-targets";
@@ -16,13 +16,15 @@ import { StimulusImages } from "./StimulusImages";
 import { ADS_GRID_COLUMNS } from "./reading-width";
 
 /**
- * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). On the
- * start side the situation being answered as a big yellow card (blue once it has an advert), with "fits nobody" where
- * the Teil has it, and under it a button per situation (yellow empty, blue answered with a check, the current one
- * ink-ringed). On the end side the adverts as a grid of white cards (three across from about 1280px, the prototype's
- * `.adg`), the chosen one filled with ink: a click gives that advert to the current situation and moves on to the next
- * empty one; a click on the situation's own advert takes it back. An advert another
- * situation holds is dashed and says which. Nothing is dragged; every row keeps one choice and an advert may still be
+ * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). Colour
+ * rule (user 2026-12-14): every card is white, only small pills carry the state. On the start side the situation being
+ * answered as a white card, its pill "Empty" (yellow) or "Answer: ad C" (blue), with "fits nobody" where the Teil has
+ * it; the situations by number are the top bar's item card row, so there is no second number grid here. On the end
+ * side one line names what to click ("Click the ad that fits situation 2"), then the adverts as a grid of white cards
+ * (three across from about 1280px, the prototype's `.adg`) that lift with an ink rim on hover: a click gives that
+ * advert to the current situation and moves on to the next empty one; a click on the situation's own advert takes it
+ * back. An advert carries a blue "Situation N" tag for every situation that holds it, and an ink rim when the current
+ * one does. Nothing is dragged; every row keeps one choice and an advert may still be
  * picked for two situations, as before (the answer shape is unchanged). The current situation is the open row the page
  * shares with the item card row in the top bar (MatchCardRow).
  *
@@ -42,6 +44,7 @@ export function AdsMatch({
   const t = useT("exam");
   const s = useT("examShell");
   const ti = useT("examItems");
+  const a = useT("examCues");
   const uiLocale = useLocale();
   const ui = useMatchUi();
   const scroller = useRef<HTMLDivElement>(null);
@@ -96,16 +99,17 @@ export function AdsMatch({
       style={{ "--text-passage": passageSize(textSize) } as CSSProperties}
       data-role="ads-match"
     >
-      {/* The situation being answered, and every situation by number. */}
+      {/* The situation being answered: a white card whose small pill carries the state (colour rule, user 2026-12-14).
+          The situations by number are the item card row's in the top bar, so the page has no second number grid. */}
       <section aria-label={t("questionsPaneLabel")} className={cn("reading-scroll flex min-h-0 flex-col gap-3 overflow-y-auto p-[3px]", stacked && "max-h-[46dvh]")}>
-        <div className={cn("rounded-[28px_28px_28px_0] border px-6 pb-5 pt-4", slotTone(!!chosen))} data-role="situation-card" data-row={now}>
+        <div className={cn(ANSWER_CARD, "rounded-[28px_28px_28px_0] px-6 pb-5 pt-4")} data-role="situation-card" data-row={now}>
           <div className="flex items-center justify-between gap-3 text-[15px]">
             <span className="tnum font-exam-head font-semibold text-ex-ink">{s("situationOf", { n: at + 1, total: rows.length })}</span>
-            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-[#07505f]" : "text-[#5c4800]")}>
+            <span className={statePill(!!chosen)} data-role="situation-state">
               {chosen ? (
                 <>
-                  <Check aria-hidden className="size-4" strokeWidth={3} />
-                  <span lang="de">{chosen.badge === "0" ? chosen.label : chosen.badge}</span>
+                  <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                  {chosen.id === none?.id || chosen.badge === "0" ? a("answerNone", { label: chosen.label }) : a("answerAd", { letter: chosen.badge })}
                 </>
               ) : (
                 s("cardEmpty")
@@ -124,7 +128,7 @@ export function AdsMatch({
               data-ad-choice={none.id}
               className={cn(
                 "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] disabled:cursor-not-allowed",
-                matches[now] === none.id ? OPTION_ON : OPTION_IDLE,
+                matches[now] === none.id ? OPTION_DONE : OPTION_IDLE,
               )}
             >
               <span lang="de" className="min-w-0 flex-1">
@@ -134,34 +138,14 @@ export function AdsMatch({
             </button>
           ) : null}
         </div>
-        <h3 className="mt-1 font-exam-head text-[16px] font-semibold text-ex-ink">{s("allSituations")}</h3>
-        <nav aria-label={s("allSituations")} className={cn("grid gap-2", rows.length > 8 ? "grid-cols-5" : "grid-flow-col auto-cols-fr")}>
-          {rows.map((r, n) => {
-            const done = !!matches[r.id];
-            return (
-              <button
-                key={r.id}
-                type="button"
-                aria-current={r.id === now ? "step" : undefined}
-                aria-label={`${s("situationCard", { n: n + 1 })}, ${done ? s("cardAnswered") : s("cardEmpty")}`}
-                onClick={() => ui.setOpenRow(r.id)}
-                data-situation={r.id}
-                className={cn(
-                  "tnum inline-flex h-11 items-center justify-center gap-1 rounded-[14px] border font-exam-body text-[16px] font-semibold text-ex-ink hover:border-ex-ink",
-                  slotTone(done),
-                  r.id === now && CURRENT_RING,
-                )}
-              >
-                {n + 1}
-                {done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
-              </button>
-            );
-          })}
-        </nav>
       </section>
 
-      {/* The adverts: the one thing that scrolls. */}
-      <section aria-label={t("textPaneLabel")} className="relative min-h-0">
+      {/* The adverts: the one thing that scrolls, named in one line over it ("Click the ad that fits situation 2"). */}
+      <section aria-label={t("textPaneLabel")} className="flex min-h-0 flex-col gap-2">
+        <p aria-live="polite" className="flex-none font-exam-head text-[16px] font-semibold text-ex-ink" data-role="ads-hint">
+          {a("adClickHint", { n: at + 1 })}
+        </p>
+        <div className="relative min-h-0 flex-1">
         <div ref={scroller} tabIndex={0} className="reading-scroll absolute inset-0 overflow-y-auto p-[3px] pb-14 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal" data-role="text-scroll">
           <div lang="de" className="@container flex flex-col gap-3 text-passage text-ex-ink">
             <StimulusImages sequence={item.sequence} images={placed.above} />
@@ -222,7 +206,8 @@ export function AdsMatch({
                   );
                 }
                 const on = matches[now] === p.target.id;
-                const held = holders(p.target.id);
+                // Every situation that holds this advert, the current one first: each a small blue tag on the card.
+                const tags = [...(on ? [at + 1] : []), ...holders(p.target.id)];
                 return (
                   <button
                     key={p.at}
@@ -233,17 +218,24 @@ export function AdsMatch({
                     data-ad-choice={p.target.id}
                     data-role="ad-card"
                     className={cn(
-                      "relative flex flex-col items-stretch rounded-[16px] border px-[18px] py-[13px] text-start transition-colors disabled:cursor-not-allowed",
-                      on ? cn(OPTION_ON, "font-normal") : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
+                      // White like every card (colour rule, user 2026-12-14); the one the current situation holds has an ink
+                      // rim, and the blue tags say which situations hold it.
+                      "relative flex flex-col items-stretch rounded-[16px] border bg-white px-[18px] py-[13px] text-start text-ex-ink disabled:cursor-not-allowed disabled:hover:translate-y-0",
+                      CARD_SHADOW,
+                      on ? "border-ex-ink shadow-[0_0_0_2px_var(--color-ex-ink)]" : cn("border-[#bfb490]", CLICK_LIFT),
                     )}
                   >
-                    {body}
-                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4" strokeWidth={3} /> : null}
-                    {held.length && !on ? (
-                      <small lang={uiLocale} className="mt-1.5 block text-[0.9em] font-semibold">
-                        {ti("adChosenFor", { n: held.join(", ") })}
-                      </small>
+                    {tags.length ? (
+                      <span lang={uiLocale} className="mb-2 flex flex-wrap gap-1.5" data-role="ad-tags">
+                        {tags.map((n) => (
+                          <span key={n} className={statePill(true)}>
+                            {n === at + 1 && on ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
+                            {s("situationCard", { n })}
+                          </span>
+                        ))}
+                      </span>
                     ) : null}
+                    {body}
                   </button>
                 );
               })}
@@ -262,6 +254,7 @@ export function AdsMatch({
             <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
             {t("scrollAnswers")}
           </span>
+        </div>
         </div>
       </section>
     </div>

@@ -50,5 +50,20 @@ export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-e
 /** The ring of the slot that is open or current. */
 export const CURRENT_RING = "shadow-[0_0_0_2px_var(--color-ex-ink)]";
 
+/**
+ * A white answer container on the cream ground (colour rule, user 2026-12-14): a question card, a statement row, the
+ * situation card. It never carries the answer state; the small control or pill inside it does.
+ */
+export const ANSWER_CARD = cn("rounded-[14px] border border-ex-line bg-white", CARD_SHADOW);
+
+/** A big thing to click (an advert card): an ink rim and a slight lift on hover, so it reads as clickable. */
+export const CLICK_LIFT =
+  "hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink),0_6px_16px_#1d232924] motion-safe:transition-[transform,box-shadow,border-color] motion-safe:hover:-translate-y-0.5";
+
+/** A small state pill ("Empty" yellow, "Answered" or "Answer: ad C" blue): the answer state, never right or wrong. */
+export function statePill(done: boolean): string {
+  return cn("inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-px text-[13px] font-semibold leading-[1.5] text-ex-ink", slotTone(done));
+}
+
 /** A calm cue that there is more ("More text below", "2 more questions"): yellow-soft with ink text, never red. */
 export const CUE = "inline-flex items-center gap-2 rounded-full border border-ex-empty-line bg-ex-empty px-3.5 py-1 text-[15px] font-semibold text-ex-ink";

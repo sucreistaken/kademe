@@ -1260,6 +1260,12 @@
     "leadBetweenAny": "Este examen no se puede hacer en un móvil. Las secciones que terminó están guardadas; el tiempo de la siguiente no corre hasta que la empiece en un ordenador o una tableta.",
     "leadRunningAny": "Este examen no se puede hacer en un móvil. El tiempo de esta sección está corriendo: abra ahora el enlace en un ordenador o una tableta y continúe donde lo dejó, con sus respuestas guardadas."
   },
+  "examCues": {
+    "adClickHint": "Haga clic en el anuncio que corresponde a la situación {n}",
+    "answerAd": "Respuesta: anuncio {letter}",
+    "answerNone": "Respuesta: {label}",
+    "tfngHint": "Elija {words} para cada afirmación"
+  },
   "recordingSafety": {
     "cameraAudioScreen": "Se están grabando la cámara, el sonido y la pantalla",
     "cameraScreen": "Se están grabando la cámara y la pantalla",
