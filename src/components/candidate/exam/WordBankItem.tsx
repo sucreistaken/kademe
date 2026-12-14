@@ -196,7 +196,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
               data-demo-option={current ? `${current}:${idx}` : undefined}
               onClick={() => pick(idx)}
               className={cn(
-                "inline-flex min-h-[38px] items-center gap-2 rounded-[12px] border px-3 py-1 text-[1.02em] leading-[1.2] transition-[border-color,box-shadow,transform,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-not-allowed",
+                "inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border px-4 py-1 text-[17px] font-semibold leading-[1.2] transition-[border-color,box-shadow,transform,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-not-allowed",
                 own ? OPTION_DONE : holder ? WORD_USED : OPTION_IDLE,
               )}
             >
