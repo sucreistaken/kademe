@@ -56,16 +56,16 @@ const writing: CandidateItem = {
 };
 
 describe("question typography", () => {
-  it("sets a plain question stem at 17px semibold ink with no instruction block", () => {
+  it("sets a plain question stem in the heading face at 18px semibold ink with no instruction block", () => {
     const html = render(choice);
-    expect(html).toContain('class="whitespace-pre-line text-body-lg font-bold text-ink">Wann fährt der Zug ab?</p>');
+    expect(html).toContain('class="whitespace-pre-line font-exam-head text-[18px] font-semibold leading-[1.4] text-ex-ink">Wann fährt der Zug ab?</p>');
     expect(html).not.toContain("border-l-[3px]");
   });
 
   it("sets options at 16px ink instead of ink-2", () => {
     const html = render(choice);
     expect(html).toContain("text-[16px]");
-    expect(html).toContain("border-line text-ink hover:border-line-strong");
+    expect(html).toContain("bg-white text-ex-ink");
     expect(html).not.toContain("text-ink-2");
   });
 
@@ -78,7 +78,7 @@ describe("question typography", () => {
       content: { kind: "MATCHING", left: [{ id: "l1", text: "Sie suchen einen Kurs." }], right: [{ id: "oaaaaa", text: "Anzeige A" }] },
     });
     expect(html).toMatch(/border-s-\[3px\] border-brand[^>]*>Lesen Sie die Situationen\.<\/p>/);
-    expect(html).toContain('class="whitespace-pre-line text-body-lg font-bold text-ink">Welche Anzeige passt?</p>');
+    expect(html).toContain('class="whitespace-pre-line font-exam-head text-[18px] font-semibold leading-[1.4] text-ex-ink">Welche Anzeige passt?</p>');
     expect(html).toMatch(/border-s-\[3px\] border-brand[^>]*>Jede Anzeige passt höchstens einmal\.<\/p>/);
   });
 

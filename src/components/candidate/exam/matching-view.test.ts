@@ -6,6 +6,9 @@ vi.mock("@/i18n/candidate-client", () => ({
   useT: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}(${Object.values(values).join(",")})` : key),
 }));
 
+// The reading text marks the interface words it draws inside the German text ("Chosen for no. 2") with the page language.
+vi.mock("next-intl", () => ({ useLocale: () => "en" }));
+
 import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { ItemView } from "./ItemView";
@@ -75,8 +78,9 @@ describe("text insertion: the gaps are in the text", () => {
     expect(tag).toContain('aria-haspopup="listbox"');
     expect(tag).toContain('aria-expanded="false"');
     expect(tag).toContain('aria-label="gapLabel(1), gapEmpty"');
-    expect(tag).toContain("border-dashed");
-    expect(pane).toMatch(/aria-hidden="true" class="tnum text-ink-2">1<\/span>/);
+    // Empty: the yellow slot (2026-12-14 look).
+    expect(tag).toContain("bg-ex-empty");
+    expect(pane).toMatch(/aria-hidden="true" class="tnum text-\[13px\] text-ex-soft">1<\/span>/);
   });
 
   it("shows the picked sentence in its gap: the letter and the start of the sentence", () => {
@@ -85,7 +89,7 @@ describe("text insertion: the gaps are in the text", () => {
     expect(slot).toContain('aria-label="gapLabel(1), clozeChosen(B)"');
     expect(slot).toMatch(/>B<\/span>/);
     expect(slot).toMatch(/<span lang="de" class="min-w-0 max-w-\[13rem\] truncate font-semibold">Dann öffnet das Café am Wehr\.<\/span>/);
-    expect(slot).not.toContain("border-dashed");
+    expect(slot).toContain("bg-ex-done");
     // The other gap is still empty.
     expect(pane).toContain('aria-label="gapLabel(2), gapEmpty"');
   });

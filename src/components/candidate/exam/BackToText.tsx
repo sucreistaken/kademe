@@ -115,7 +115,7 @@ export function BackToText({ view, root }: { view: string; root: RefObject<HTMLE
       onClick={go}
       data-role="back-to-text"
       style={{ bottom: `calc(${ABOVE_FOOTER} + 4px)` }}
-      className="fixed start-4 z-30 inline-flex h-11 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border-2 border-line-strong bg-surface px-4 text-[14px] font-bold text-ink shadow-panel transition-colors hover:bg-subtle"
+      className="fixed start-4 z-30 inline-flex h-10 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border-[1.5px] border-ex-ink bg-white px-[19px] font-exam-head text-[15px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-colors hover:bg-ex-bg"
     >
       {toText ? <ArrowUp aria-hidden className="size-4 shrink-0" strokeWidth={2.5} /> : <ArrowDown aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />}
       <span className="truncate">{label}</span>

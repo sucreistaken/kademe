@@ -106,6 +106,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
   /** Headings to texts: the text the list answers now (its slot clicked, else the first without a heading). */
   const cardIds = cards ? rowOrder.filter((id) => cards.has(id)) : [];
   const cardNow = cards ? currentRow(cardIds, matches, ui.openRow) : null;
+  /** A card row by its own words ("Text 2", German exam content), as its slot in the text says it. */
+  const rowText = (rowId: string) => rows.find((l) => l.id === rowId)?.text.trim() ?? String(rowNumber(rowId));
   /** One heading per text: a click picks it for the current text (again: takes it back), then the next empty text is current. */
   const pickForCard = (targetId: string) => {
     if (disabled || !cardNow) return;
@@ -142,13 +144,13 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
         // the first without a heading. A heading another text holds is dashed and says which; the pick is ink with a check.
         <div className="mt-4" data-insert-list="" data-card-rows="">
           <h3 id={`${uid}-for`} className="font-exam-head text-[1.15em] font-semibold text-ex-ink">
-            {ti("cardRowsTitle", { label: rowNumber(cardNow) })}
+            {ti("cardRowsTitle", { label: rowText(cardNow) })}
           </h3>
           <ol role="group" aria-labelledby={`${uid}-for`} dir="ltr" className="mt-2.5 flex flex-col gap-2">
             {views.map((v) => {
               const holders = rows.filter((l) => l.id !== cardNow && matches[l.id] === v.id).map((l) => l.id);
               const on = matches[cardNow] === v.id;
-              const where = holders.map(rowNumber).join(", ");
+              const where = holders.map(rowText).join(", ");
               return (
                 <li key={v.id} data-insert-sentence={v.id}>
                   <button

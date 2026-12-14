@@ -72,7 +72,7 @@ function wordBank(title = ""): CandidateItem {
 describe("the title of a cloze and a word-bank text", () => {
   it("heads the cloze text as a heading, not as its first line", () => {
     const html = render(cloze(3));
-    expect(html).toMatch(/<h3 class="mb-3 text-\[20px\] font-bold[^>]*>Mein Tag<\/h3>/);
+    expect(html).toMatch(/<h3 class="mb-3 font-exam-head[^>]*>Mein Tag<\/h3>/);
     expect(html.indexOf("Mein Tag")).toBeLessThan(html.indexOf("Satz 1"));
     // The text paragraph starts with the first sentence.
     expect(html).toMatch(/<p class="whitespace-pre-line[^>]*><span>Satz 1 mit /);
@@ -80,9 +80,9 @@ describe("the title of a cloze and a word-bank text", () => {
 
   it("heads the word-bank text as a heading and leaves a bank without a title as it was", () => {
     const html = render(wordBank("Mein Wochenende"));
-    expect(html).toMatch(/<h3 lang="de" class="mb-2 text-\[20px\] font-bold[^>]*>Mein Wochenende<\/h3>/);
-    expect(html).toMatch(/<p lang="de"[^>]*><span>Ich /);
-    expect(render(wordBank())).not.toContain("<h3");
+    expect(html).toMatch(/<h3 class="mb-3 font-exam-head[^>]*>Mein Wochenende<\/h3>/);
+    expect(html).toMatch(/<p class="whitespace-pre-line[^>]*><span>Ich /);
+    expect(render(wordBank())).not.toMatch(/<h3 class="mb-3 font-exam-head/);
   });
 });
 
@@ -100,7 +100,7 @@ describe("cloze item", () => {
     expect(html).toContain('lang="de"');
     expect(html).toContain("Wählen Sie für jede Lücke das passende Wort.");
     expect((html.match(/data-cloze-gap=/g) ?? []).length).toBe(12);
-    for (const n of [1, 6, 12]) expect(html).toContain(`>${n}</button>`);
+    for (const n of [1, 6, 12]) expect(html).toContain(`>${n}</span></button>`);
     expect(html).not.toContain("{{g1}}");
   });
 
@@ -121,9 +121,9 @@ describe("cloze item", () => {
     const html = render(item, { gaps: { g1: "falsch", g2: "anders" } });
     expect(html).toContain("gapLabel(3)");
     // The two filled gaps show the chosen word in the text.
-    expect(html).toMatch(/data-cloze-gap="g1"[^>]*><span lang="de">falsch<\/span><\/button>/);
-    expect(html).toMatch(/data-cloze-gap="g2"[^>]*><span lang="de">anders<\/span><\/button>/);
-    expect(html).toMatch(/data-cloze-gap="g3"[^>]*>3<\/button>/);
+    expect(html).toMatch(/data-cloze-gap="g1"[^>]*>(?:(?!<\/button>).)*<span lang="de">falsch<\/span><\/button>/);
+    expect(html).toMatch(/data-cloze-gap="g2"[^>]*>(?:(?!<\/button>).)*<span lang="de">anders<\/span><\/button>/);
+    expect(html).toMatch(/data-cloze-gap="g3"[^>]*><span[^>]*>3<\/span><\/button>/);
   });
 
   it("marks the open gap as pressed and the chosen option as checked when every gap is filled", () => {
@@ -149,10 +149,13 @@ describe("cloze item", () => {
     expect(hasAnyAnswer(item, { gaps: { g2: "falsch" } })).toBe(true);
   });
 
-  it("lays out two columns at desktop width with a sticky option panel", () => {
+  it("draws the text as one letter card, the open gap's words in a panel under it (2026-12-14 look)", () => {
     const html = render(cloze(12));
-    expect(html).toContain("lg:grid-cols-");
-    expect(html).toContain("lg:sticky");
+    expect(html).toContain('data-role="cloze-letter"');
+    expect((html.match(/data-gap-pop=""/g) ?? []).length).toBe(1);
+    expect(html).not.toContain("lg:sticky");
+    // The open gap is ringed; the empty gaps are yellow.
+    expect(html).toMatch(/aria-pressed="true"[^>]*data-cloze-gap="g1"[^>]*bg-ex-empty/);
   });
 });
 
@@ -172,7 +175,7 @@ describe("cloze keyboard and announcements", () => {
 
   it("links every gap to the option panel and makes the panel focusable by script", () => {
     const html = render(cloze(2));
-    const panelId = html.match(/<div id="([^"]+)" class="rounded-\[14px\][^"]*lg:sticky/)?.[1];
+    const panelId = html.match(/<div id="([^"]+)" data-gap-pop=""/)?.[1];
     expect(panelId).toBeTruthy();
     expect((html.match(new RegExp(`aria-controls="${panelId}"`, "g")) ?? []).length).toBe(2);
     expect(html).toMatch(/<h3[^>]*tabindex="-1"/);
@@ -240,20 +243,19 @@ describe("cloze item with three words per gap (a/b/c, course tests)", () => {
 });
 
 describe("word-bank item", () => {
-  it("draws slots without stems, numbered, and a tray of whole words (answers and distractors)", () => {
+  const panelOf = (html: string) => html.slice(html.indexOf('data-role="word-pool"'));
+  const words = (html: string) => [...panelOf(html).matchAll(/<button[^>]*><span lang="de">([^<]+)<\/span>/g)].map((m) => m[1]);
+
+  it("draws numbered slots without stems and opens the first empty one with every word in a panel under it (no tray, nothing to drag)", () => {
     const html = render(wordBank());
     expect((html.match(/data-gap-slot=/g) ?? []).length).toBe(3);
-    expect(html).toContain("wordPool");
     expect(html).not.toContain("ctestPool");
     expect(html).not.toContain("<input");
     expect(html).not.toContain("<select");
-    const tray = html.slice(html.indexOf('aria-label="wordPool"'));
-    for (const w of ["heiße", "wohne", "gehe", "Hund", "blau", "gestern", "Straßenbahnhaltestelle"]) expect(tray, w).toContain(`>${w}</button>`);
-    expect((tray.match(/cursor-grab/g) ?? []).length).toBe(7);
-  });
-
-  it("pins the tray above the bar and above a notice over it, so a save failure never hides the words", () => {
-    expect(render(wordBank())).toContain('style="bottom:calc(var(--step-footer-space, 112px) + var(--step-notice-space, 0px))"');
+    expect(html).not.toContain("cursor-grab");
+    expect(html).toContain("gapLabel(1)");
+    expect(html).toMatch(/aria-expanded="true"[^>]*data-gap-slot="g1"/);
+    expect(words(html).sort()).toEqual(["Hund", "Straßenbahnhaltestelle", "blau", "gehe", "gestern", "heiße", "wohne"]);
   });
 
   it("keeps the text next to a slot as it is: no word stem is cut off the text before a gap", () => {
@@ -274,16 +276,16 @@ describe("word-bank item", () => {
     expect(html).not.toContain("Wortteile");
   });
 
-  it("shows a placed word in its slot, leaves it out of the tray, and keeps a twin chip for a second use", () => {
-    const item = wordBank();
-    const html = render(item, { gaps: { g1: "heiße" } });
-    expect(html).toMatch(/data-gap-slot="g1"[^>]*>heiße<\/button>/);
-    const tray = html.slice(html.indexOf('aria-label="wordPool"'));
-    expect(tray).not.toContain(">heiße</button>");
-    expect((tray.match(/cursor-grab/g) ?? []).length).toBe(6);
+  it("shows a placed word in its blue slot and, in the next gap's panel, as dashed with the gap that holds it", () => {
+    const html = render(wordBank(), { gaps: { g1: "heiße" } });
+    expect(html).toMatch(/data-gap-slot="g1"[^>]*bg-ex-done[^>]*>(?:(?!<\/button>).)*<span lang="de">heiße<\/span><\/button>/);
+    // Gap 2 is open now; heiße is still in the list, marked as used in gap 1.
+    expect(html).toContain("gapLabel(2)");
+    expect(words(html)).toContain("heiße");
+    expect(panelOf(html)).toMatch(/border-dashed[^>]*><span lang="de">heiße<\/span><span[^>]*>insertUsedIn\(1\)<\/span>/);
   });
 
-  it("a word that fits two gaps is two identical chips; placing it once leaves one chip", () => {
+  it("a word that fits two gaps is two identical words; each placed copy says its gap", () => {
     const twice = toCandidateItem(
       snapshot(
         WORD_BANK_SKILL_TAG,
@@ -296,13 +298,9 @@ describe("word-bank item", () => {
       1,
       { maxPlays: 0 },
     );
-    const chips = (html: string) => [...html.slice(html.indexOf('aria-label="wordPool"')).matchAll(/cursor-grab[^>]*>([^<]+)<\/button>/g)].map((m) => m[1]);
-    expect(chips(render(twice)).filter((w) => w === "nach")).toHaveLength(2);
-    const once = render(twice, { gaps: { g1: "nach" } });
-    expect(chips(once).filter((w) => w === "nach")).toHaveLength(1);
-    expect(once).toMatch(/data-gap-slot="g1"[^>]*>nach<\/button>/);
+    expect(words(render(twice)).filter((w) => w === "nach")).toHaveLength(2);
     const both = render(twice, { gaps: { g1: "nach", g2: "nach" } });
-    expect(chips(both).filter((w) => w === "nach")).toHaveLength(0);
+    expect(panelOf(both).match(/insertUsedIn\(\d\)/g)?.sort()).toEqual(["insertUsedIn(1)", "insertUsedIn(2)"]);
   });
 
   it("serves the pool without telling which word fits which gap", () => {
@@ -317,14 +315,15 @@ describe("German answer groups in the cloze and the word bank (left to right on 
 
   it("the multiple-choice cloze grid and its option list are German; the interface texts inside carry their own language and direction", () => {
     const html = render(cloze(3));
-    expect(html).toMatch(/<div lang="de" class="grid gap-6/);
+    expect(html).toMatch(/<div lang="de" class="[^"]*" data-role="cloze-letter"/);
     expect(tagOf(html, 'role="radiogroup"')).toContain('lang="de"');
     expect(tagOf(html, 'role="status"')).toMatch(/lang="en" dir="ltr"/);
     expect(html).toMatch(/<h3 lang="en" dir="ltr"/);
   });
 
-  it("the word-bank chips sit in a German row inside a group whose label is the interface's", () => {
+  it("the word-bank words sit in a German group whose heading is the interface's", () => {
     const html = render(wordBank());
-    expect(html).toMatch(/role="group" aria-label="[^"]*"><div lang="de" class="flex flex-wrap gap-1.5">/);
+    expect(html).toMatch(/role="group" aria-labelledby="[^"]+" lang="de"[^>]*data-role="word-pool"/);
+    expect(html).toMatch(/<h3 lang="en" dir="ltr"[^>]*>gapLabel\(1\)<\/h3>/);
   });
 });

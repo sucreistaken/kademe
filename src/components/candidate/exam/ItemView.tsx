@@ -374,28 +374,37 @@ function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
   const card = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
   const headingId = useId();
-  const [openAt, setOpenAt] = useState<{ sequence: number; gapId: string } | null>(null);
-  const open = openAt?.sequence === item.sequence ? openAt.gapId : null;
-  // The open panel takes the focus: the gap's word, else the first word.
+  // The gap the student opened (null: they closed the panel), on this question; until then the first empty gap is open,
+  // as in the multiple-choice cloze.
+  const [openAt, setOpenAt] = useState<{ sequence: number; gapId: string | null } | null>(null);
+  const chosenOpen = openAt?.sequence === item.sequence ? openAt.gapId : undefined;
+  const content = item.content.kind === "GAP" ? item.content : null;
+  const firstEmpty = content
+    ? ([...item.prompt.matchAll(/\{\{([A-Za-z0-9_-]+)\}\}/g)].map((m) => m[1]).find((id) => content.gaps.some((g) => g.id === id) && !answer.gaps?.[id]?.trim()) ?? null)
+    : null;
+  const open = chosenOpen === undefined ? firstEmpty : chosenOpen;
+  const close = () => setOpenAt({ sequence: item.sequence, gapId: null });
+  // A panel the student opened takes the focus: the gap's word, else the first word (never on arrival).
+  const touched = chosenOpen !== undefined;
   useEffect(() => {
-    if (!open) return;
+    if (!open || !touched) return;
     const panel = card.current?.querySelector<HTMLElement>("[data-gap-pop]");
     (panel?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? panel?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, touched]);
   // A click outside the panel and the gaps closes the panel.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const el = e.target instanceof Element ? e.target : null;
       if (!el || el.closest("[data-gap-pop], [data-gap-slot]")) return;
-      setOpenAt(null);
+      setOpenAt({ sequence: item.sequence, gapId: null });
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [open]);
-  if (item.content.kind !== "GAP" || !item.content.pool) return null;
-  const pool = item.content.pool;
-  const known = new Map(item.content.gaps.map((g) => [g.id, g]));
+  }, [open, item.sequence]);
+  if (!content?.pool) return null;
+  const pool = content.pool;
+  const known = new Map(content.gaps.map((g) => [g.id, g]));
   const { instruction, content: lead } = splitInstruction(item.prompt, "stem");
   // The German title is the text's second paragraph: it heads the text, it is not its first line.
   const { title, text: passage } = splitTitle(lead);
@@ -425,18 +434,18 @@ function WordBankItem({ item, answer, onChange, disabled }: ItemProps) {
     onChange({ gaps: next });
     const after = nextAfterPick(order, next, open);
     if (after === open) {
-      setOpenAt(null);
+      close();
       focusGap(open);
     } else setOpenAt({ sequence: item.sequence, gapId: after });
   };
   const clickGap = (id: string) => {
     if (disabled) return;
-    setOpenAt(open === id ? null : { sequence: item.sequence, gapId: id });
+    setOpenAt({ sequence: item.sequence, gapId: open === id ? null : id });
   };
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Escape" || !open) return;
     e.preventDefault();
-    setOpenAt(null);
+    close();
     focusGap(open);
   };
 
