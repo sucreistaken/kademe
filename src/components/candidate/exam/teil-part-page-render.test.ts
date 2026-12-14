@@ -172,6 +172,14 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(count(html, 'id="flag-item"')).toBe(1);
   });
 
+  it("draws a choice question as a white card whose small pill says 'Empty' (colour rule, user 2026-12-14)", () => {
+    const card = html.match(/<div data-page-question="3"[^>]*>/)?.[0] ?? "";
+    expect(card).toContain("bg-white");
+    expect(card).not.toMatch(/bg-ex-(?:empty|done)/);
+    const head = html.split('id="item-3"')[1]?.split("</h2>")[1]?.split("</div>")[0] ?? "";
+    expect(head).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="question-state">Empty<\/span>/);
+  });
+
   it("says the part and the shown set's instruction once, in the line over the panes", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     const line = html.split('data-role="part-header"')[1].split("</div></div>")[0];
@@ -396,19 +404,26 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
   const items = [{ ...one, answer: { matches: { l1: aId } } }];
   const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
 
-  it("shows the first empty situation big, with 'fits nobody' and a button per situation", () => {
-    const card = html.split('data-role="situation-card"')[1]?.split("<h3")[0] ?? "";
+  it("shows the first empty situation as a white card with a yellow 'Empty' pill and 'fits nobody', no second number grid", () => {
+    const card = html.split('data-role="situation-card"')[1]?.split("</section>")[0] ?? "";
     expect(card).toContain("Situation 2/2");
     expect(card).toContain("Giovanna sucht Hörbücher.");
     expect(card).toContain("Keine Anzeige passt");
-    expect(count(html, "data-situation=")).toBe(2);
-    expect(html).toMatch(/aria-current="step"[^>]*data-situation="l2"/);
+    // Colour rule (user 2026-12-14): the card is white, only the pill is yellow.
+    expect(html).toMatch(/class="[^"]*bg-white[^"]*" data-role="situation-card"/);
+    expect(html).not.toMatch(/bg-ex-(?:empty|done)[^"]*" data-role="situation-card"/);
+    expect(html).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="situation-state">Empty</);
+    // The item card row in the top bar lists the situations; the page has no number grid of its own.
+    expect(count(html, "data-situation=")).toBe(0);
   });
 
-  it("draws the adverts as clickable cards, the one situation 1 holds saying so", () => {
+  it("names what to click over the adverts and tags the advert situation 1 holds", () => {
+    expect(html).toContain('data-role="ads-hint">Click the ad that fits situation 2</p>');
     expect(count(html, 'data-role="ad-card"')).toBe(2);
     expect(html).toContain("Sprachkurse am Abend");
-    expect(html).toContain("Chosen for no. 1");
+    const tags = html.split('data-role="ad-tags"')[1]?.split("</span></span>")[0] ?? "";
+    expect(tags).toContain("bg-ex-done");
+    expect(tags).toContain("Situation 1");
     // No reading pane, no row list.
     expect(html).not.toContain('data-role="question-pane"');
     expect(html).not.toContain("data-match-row=");
@@ -421,13 +436,18 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
     expect(row).toContain("Situation 2");
   });
 
-  it("has the prototype's look: three advert columns from about 1280px, 'fits nobody' a white pill, the current number ink-ringed", () => {
+  it("has the prototype's look: three advert columns from about 1280px, 'fits nobody' a white pill, white adverts that lift", () => {
     expect(html).toMatch(/class="grid grid-cols-1 gap-3 @min-\[30rem\]:grid-cols-2 @min-\[46rem\]:grid-cols-3 min-\[1500px\]:@min-\[46rem\]:grid-cols-4" style="font-size:calc\(var\(--text-passage\) \* 0.82\)" data-role="ad-grid"/);
     const none = html.split("data-ad-choice=")[1]?.split(">")[0] ?? "";
     expect(none).toContain("border-[#bfb490] bg-white");
-    expect(html).toMatch(/aria-current="step"[^>]*data-situation="l2" class="[^"]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\]/);
-    // Situation 2 is the one on screen and holds nothing, so no advert is ink-filled.
-    expect(html).not.toMatch(/data-role="ad-card" class="[^"]*bg-ex-ink/);
+    // Every advert is white with a hover lift; situation 2 holds nothing, so none is ink-rimmed or ink-filled.
+    const ads = [...html.matchAll(/data-role="ad-card" class="([^"]*)"/g)].map((m) => m[1]);
+    expect(ads).toHaveLength(2);
+    for (const c of ads) {
+      expect(c).toContain("bg-white");
+      expect(c).toContain("hover:-translate-y-0.5");
+      expect(c).not.toContain("bg-ex-ink");
+    }
   });
 });
 
@@ -447,8 +467,13 @@ describe("situations to adverts: the advert the current situation holds", () => 
   const items = [{ ...one, answer: { matches: { l1: aId } } }];
   const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
 
-  it("is filled with ink and white text, as in the prototype", () => {
-    expect(html).toMatch(/aria-pressed="true"[^>]*data-role="ad-card" class="[^"]*border-ex-ink bg-ex-ink[^"]*text-white/);
+  it("stays white with an ink rim and a blue 'Situation 1' tag; the situation card says 'Answer: ad A'", () => {
+    const card = html.match(/aria-pressed="true"[^>]*data-role="ad-card" class="([^"]*)"/)?.[1] ?? "";
+    expect(card).toContain("bg-white");
+    expect(card).toContain("shadow-[0_0_0_2px_var(--color-ex-ink)]");
+    expect(card).not.toContain("bg-ex-ink");
+    expect(html).toMatch(/data-role="ad-tags"><span class="[^"]*bg-ex-done[^"]*">.*?Situation 1<\/span>/);
+    expect(html).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-state">.*?Answer: ad A<\/span>/);
   });
 });
 

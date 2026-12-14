@@ -1265,8 +1265,7 @@
   "examCues": {
     "adClickHint": "Durum {n} için uygun ilana tıklayın",
     "answerAd": "Cevap: ilan {letter}",
-    "answerNone": "Cevap: {label}",
-    "tfngHint": "Her ifade için {words} seçin"
+    "answerNone": "Cevap: {label}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "Kamera, ses ve ekran kaydediliyor",

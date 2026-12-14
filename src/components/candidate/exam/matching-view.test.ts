@@ -159,6 +159,13 @@ describe("text insertion whose gaps cannot be found in the text", () => {
     expect(column).not.toContain("data-insert-list");
     expect(column.match(/data-match-row="/g)).toHaveLength(2);
     expect(column.match(/aria-haspopup="listbox"/g)).toHaveLength(2);
+    // Colour rule (user 2026-12-14): the rows are white; the "Choose" field carries the state.
+    for (const row of column.match(/<li[^>]*data-match-row="[^"]+"[^>]*>/g) ?? []) {
+      expect(row).toContain("bg-white");
+      expect(row).not.toMatch(/bg-ex-(?:empty|done)/);
+    }
+    expect(column.match(/<button[^>]*data-match-trigger="l1"[^>]*>/)?.[0]).toContain("bg-ex-done");
+    expect(column.match(/<button[^>]*data-match-trigger="l2"[^>]*>/)?.[0]).toContain("bg-ex-empty");
   });
 
   it("names the gap, not a row number, where a sentence is already used", () => {

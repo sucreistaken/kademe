@@ -6,7 +6,7 @@ import type { PassageMatch } from "@/components/candidate/exam/PassageBody";
 import type { CandidateImage, CandidateItem, CandidatePart } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize, slotTone } from "./exam-look";
+import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
 import { ReadingPane } from "./ReadingPane";
@@ -34,7 +34,7 @@ import {
  *  - From READING_WIDE_MIN (1000px) the text stands on the start side and its questions on the end side (about half
  *    each, the 2026-12-14 prototype); below it the text is on top and its questions under it, both in view.
  *  - The 2026-12-14 look: the text is a white card on the cream ground headed by its name ("Text B"), a question a
- *    yellow card until it is answered, then blue (exam-look.ts). The texts of a part are reached from the item card row
+ *    white card too; only its small controls and state pill are yellow (empty) or blue (answered) (exam-look.ts). The texts of a part are reached from the item card row
  *    in the top bar (ExamTopBar), so the page has no text tabs of its own; the "Now Text B" notice stays.
  *  - Only the text scrolls, with a thick scrollbar and a "Scroll the text" hint at its foot until its end is reached.
  *  - The questions never scroll: they come in pages of as many whole questions as fit the pane (question-pages.ts),
@@ -91,7 +91,6 @@ export function ReadingPartPage({
   current,
   textSize,
   numberOf,
-  isDone,
   renderQuestion,
   notice = null,
 }: {
@@ -116,7 +115,7 @@ export function ReadingPartPage({
   textSize: TextSize;
   /** The number a question is shown with. */
   numberOf: (sequence: number) => number;
-  /** Whether a question is fully answered (for the tabs and the page dots). */
+  /** Whether a question is fully answered (kept for the caller; the question's own pill says it now, ExamRunner). */
   isDone: (sequence: number) => boolean;
   /** One question; `prev` is the question before it on the same page (its prompt is not repeated). */
   renderQuestion: (item: CandidateItem, prev: CandidateItem | null) => ReactNode;
@@ -387,8 +386,9 @@ export function ReadingPartPage({
                   const on = onPage.has(g.sequence);
                   const at = page.indexOf(g.sequence);
                   const prev = at > 0 ? (order.find((x) => x.sequence === page[at - 1]) ?? null) : null;
-                  // A question with rows of its own (true/false statements, matching rows) colours each row; any other
-                  // question is one card, yellow until it is answered, then blue.
+                  // A question with rows of its own (true/false statements, matching rows) is drawn as its rows; any other
+                  // question is one white card (colour rule, user 2026-12-14): its options and its "Empty" / "Answered" pill
+                  // over it carry the state, never the card.
                   const rows = g.content.kind === "TFNG" || g.content.kind === "MATCHING";
                   return (
                     <div
@@ -398,7 +398,7 @@ export function ReadingPartPage({
                       inert={!on}
                       aria-hidden={on ? undefined : true}
                       className={cn(
-                        rows ? "px-0.5" : cn("rounded-[14px] border px-[18px] pb-4 pt-3", slotTone(isDone(g.sequence))),
+                        rows ? "px-0.5" : cn(ANSWER_CARD, "px-[18px] pb-4 pt-3"),
                         !on && "invisible absolute inset-x-0 top-0",
                         // The one question of a page (a heading list) stays at the pane's top (UX review 2026-12-14).
                         on && page.length === 1 && "sticky top-0",

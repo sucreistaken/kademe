@@ -1265,8 +1265,7 @@
   "examCues": {
     "adClickHint": "Haga clic en el anuncio que corresponde a la situación {n}",
     "answerAd": "Respuesta: anuncio {letter}",
-    "answerNone": "Respuesta: {label}",
-    "tfngHint": "Elija {words} para cada afirmación"
+    "answerNone": "Respuesta: {label}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "Se están grabando la cámara, el sonido y la pantalla",

@@ -8,7 +8,7 @@ import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_USED, slotTone } from "./exam-look";
+import { ANSWER_CARD, CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_OPEN, OPTION_USED, slotTone } from "./exam-look";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
 import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
@@ -28,8 +28,8 @@ import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch 
  *    prototype "Which heading fits?"); a heading another text holds is dashed
  *    and names it, the pick is answered blue with an ink check.
  *  - Every other matching item (and an insertion whose gaps cannot be found):
- *    each row is a numbered statement, yellow until chosen and blue after, with
- *    one "Choose" button that opens the list.
+ *    each row is a numbered white statement with one "Choose" button that opens
+ *    the list; the button and the number are yellow until chosen, blue after.
  *
  * Rows hold the aliased target ids the server sent; a cleared row is removed,
  * never stored as "".
@@ -226,10 +226,11 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 key={l.id}
                 data-match-row={l.id}
                 dir="ltr"
-                // Yellow while the row has no choice, blue once it has one (answered, never right or wrong).
-                className={cn("grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-[14px] border px-4 py-3.5", slotTone(!!chosen))}
+                // A white row (colour rule, user 2026-12-14); its number chip and its "Choose" field carry the state: yellow
+                // while the row has no choice, blue once it has one (answered, never right or wrong), the open one ink-ringed.
+                className={cn(ANSWER_CARD, "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-3.5")}
               >
-                <span aria-hidden className="tnum mt-0.5 flex size-7 items-center justify-center rounded-full bg-white/80 font-exam-head text-[14px] font-semibold text-ex-ink">
+                <span aria-hidden className={cn("tnum mt-0.5 flex size-7 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold text-ex-ink", slotTone(!!chosen))}>
                   {n + 1}
                 </span>
                 <p id={textId} lang="de" className="text-[16px] leading-[1.5] text-ex-ink">
@@ -249,7 +250,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     triggerAttrs={{ "data-match-trigger": l.id }}
                     triggerClassName={cn(
                       "flex h-11 w-full max-w-[34rem] items-center gap-3 rounded-[12px] border px-3 text-start text-[16px] transition-colors disabled:cursor-not-allowed",
-                      open ? cn(OPTION_IDLE, CURRENT_RING) : chosen ? cn(OPTION_IDLE, "font-semibold") : OPTION_IDLE,
+                      chosen ? cn(slotTone(true), "font-semibold text-ex-ink hover:border-ex-ink") : OPTION_OPEN,
+                      open && CURRENT_RING,
                     )}
                     triggerChildren={
                       <>

@@ -1265,8 +1265,7 @@
   "examCues": {
     "adClickHint": "انقر على الإعلان المناسب للموقف {n}",
     "answerAd": "الإجابة: الإعلان {letter}",
-    "answerNone": "الإجابة: {label}",
-    "tfngHint": "اختر {words} لكل عبارة"
+    "answerNone": "الإجابة: {label}"
   },
   "recordingSafety": {
     "cameraAudioScreen": "تُسجَّل الكاميرا والصوت والشاشة",

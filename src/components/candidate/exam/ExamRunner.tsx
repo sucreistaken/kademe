@@ -63,6 +63,8 @@ import { StimulusImages } from "@/components/candidate/exam/StimulusImages";
 import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
+import { Check } from "lucide-react";
+import { statePill } from "./exam-look";
 
 /**
  * The exam: section introductions and questions on one page, so moving on
@@ -862,7 +864,30 @@ export function ExamRunner({
         className={cn("scroll-mt-24", separated && "border-t border-line pt-8")}
       >
         {o.instructionAbove ? null : instructionBlock(setInstructions.get(g.sequence), "mb-5")}
-        {o.bare ? (
+        {o.bare === "number" && g.content.kind !== "TFNG" && g.content.kind !== "MATCHING" ? (
+          // A white question card's small number line also carries its state pill (colour rule, user 2026-12-14): the card
+          // stays white, the pill says "Empty" (yellow) or "Answered" (blue). Rows of their own (true/false, matching) show it per row.
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <h2
+              id={`item-${g.sequence}-label`}
+              ref={g.sequence === item?.sequence ? headingRef : undefined}
+              tabIndex={-1}
+              className="tnum font-exam-head text-[15px] font-semibold text-ex-soft outline-none"
+            >
+              {t("question", { n: numberOf(g.sequence) })}
+            </h2>
+            {(() => {
+              const p = progressOf.get(g.sequence);
+              const done = !!p && p.total > 0 && p.filled === p.total;
+              return (
+                <span className={statePill(done)} data-role="question-state">
+                  {done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
+                  {shell(done ? "cardAnswered" : "cardEmpty")}
+                </span>
+              );
+            })()}
+          </div>
+        ) : o.bare ? (
           // A Teil reading page (lead review 2026-12-14): the item card row and the chips carry the number, the filled
           // count and Mark, so the question has no header row. A part of several questions keeps a small number line;
           // a part of one question says it to a screen reader only. The heading stays the step's focus target.
