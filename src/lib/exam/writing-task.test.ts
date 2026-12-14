@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutTaskBlocks, parseTaskPrompt, presentTask } from "@/lib/exam/task-prompt";
-import { checklistKey, readTicks, writingCard, writingTaskLayout } from "./writing-task";
+import { checklistKey, readTicks, splitLetter, writingCard, writingTaskLayout, writingTaskLine } from "./writing-task";
 
 const ZIMMER =
   "Schreiben Sie an den Wohnungsservice.\nSchreiben Sie in Ihrem Brief etwas zu den folgenden vier Punkten:\n\n– Zeitraum, für den Sie ein Zimmer suchen (Wann? Wie lange?)\n– Preise und Kosten?\n– Bad? Küche? Waschmaschine?\n– Fragen Sie nach weiteren Details (z. B. Einrichtung, Garage, Balkon … )\n\nÜberlegen Sie sich dabei eine passende Reihenfolge der Punkte.\nVergessen Sie Datum und Anrede nicht und schreiben Sie auch eine passende Einleitung und einen passenden Schluss.";
@@ -55,7 +55,8 @@ describe("writingTaskLayout", () => {
 
   it("loses and adds no piece of the prompt", () => {
     for (const p of [ZIMMER, KRANK, MARIE, FITNESS, MUSEUM, TIM]) {
-      const views = presentTask(layoutTaskBlocks(parseTaskPrompt(p).blocks));
+      const blocks = parseTaskPrompt(p).blocks;
+      const views = presentTask(layoutTaskBlocks(blocks, writingTaskLine(blocks.flatMap((b) => (b.kind === "text" ? b.lines : [])))));
       const l = writingTaskLayout(p)!;
       // The checklist is one of the prompt's lists; every other piece keeps its place in the order.
       const isList = (v: unknown) => JSON.stringify(v) === JSON.stringify(l.checklist?.fromPrompt ? { kind: "points", ordered: l.checklist.ordered, items: l.checklist.items } : null);
@@ -133,5 +134,105 @@ describe("writingCard", () => {
     const c = card(MARIE);
     expect(c.rules).toEqual(["Schreib 20–30 Wörter.", "Schreib zu allen drei Punkten."]);
     expect(c.after).toEqual([]);
+  });
+});
+
+/** Fit in Deutsch 1, Schreiben (user 2026-12-14, "is this understandable?"): the task, then the email it refers to. */
+const LIAM =
+  "Du hast diese E-Mail bekommen. Antworte darauf bitte mit mindestens 30 Wörtern.\n\nHallo!\nMein Name ist Liam und ich bin 14 Jahre alt. Ich komme aus den USA und wohne in New York. Ich besuche die 8. Klasse. Ich fahre jeden Tag mit dem Schulbus zur Schule, dafür brauche ich 40 Minuten. Im Bus lese ich gern Bücher, am liebsten Comics. Liest du auch gern?\nSchreib mir bald!\nliamanderson@example.com";
+const LIAM_TASK = "Du hast diese E-Mail bekommen. Antworte darauf bitte mit mindestens 30 Wörtern.";
+
+describe("du-form tasks and letters in the prompt", () => {
+  it("sets the Liam task as the headline and the email apart as a letter, in its own lines", () => {
+    const l = writingTaskLayout(LIAM)!;
+    expect(l.letter).toEqual({
+      from: "liamanderson@example.com",
+      lines: [
+        "Hallo!",
+        "Mein Name ist Liam und ich bin 14 Jahre alt. Ich komme aus den USA und wohne in New York. Ich besuche die 8. Klasse. Ich fahre jeden Tag mit dem Schulbus zur Schule, dafür brauche ich 40 Minuten. Im Bus lese ich gern Bücher, am liebsten Comics. Liest du auch gern?",
+        "Schreib mir bald!",
+      ],
+    });
+    const c = card(LIAM, LIAM_TASK);
+    expect(texts(c.headline)).toEqual(["Du hast diese E-Mail bekommen.", "Antworte darauf bitte mit mindestens 30 Wörtern."]);
+    // The part's instruction says the same: it is not repeated as a scene.
+    expect(c.scene).toEqual([]);
+    expect(c.material).toEqual([]);
+    expect(c.more).toEqual([]);
+    expect(JSON.stringify(c)).not.toContain("Hallo!");
+  });
+
+  it("takes the headline from the part's instruction when the prompt is the email only", () => {
+    const natalie = "Hallo!\nIch heiße Natalie und bin 15 Jahre alt.\nIch freue mich auf deine E-Mail!\nnataliebrehier@example.com";
+    const l = writingTaskLayout(natalie)!;
+    expect(l.letter?.from).toBe("nataliebrehier@example.com");
+    const c = card(natalie, LIAM_TASK);
+    expect(texts(c.headline)).toEqual(["Du hast diese E-Mail bekommen.", "Antworte darauf bitte mit mindestens 30 Wörtern."]);
+    expect(c.scene).toEqual([]);
+  });
+
+  it("finds a letter after a Sie scene, without an address, and leaves a quoted message alone", () => {
+    const erik = "Situation: Ihr Freund Erik hat Sie eingeladen und Sie bekommen folgende E-Mail:\n\nHallo!\nDu möchtest mich besuchen. Toll!\nViele Grüße\nErik\n\nAntworten Sie Erik.";
+    const { prompt, letter } = splitLetter(erik);
+    expect(letter).toEqual({ from: null, lines: ["Hallo!", "Du möchtest mich besuchen. Toll!", "Viele Grüße", "Erik"] });
+    expect(prompt).toBe("Situation: Ihr Freund Erik hat Sie eingeladen und Sie bekommen folgende E-Mail:\n\nAntworten Sie Erik.");
+    expect(texts(card(erik).headline)).toEqual(["Antworten Sie Erik."]);
+    expect(splitLetter(TIM).letter).toBeNull();
+  });
+
+  it("heads a du-form SMS task with its task sentence and keeps the scene apart", () => {
+    const c = card(MARIE);
+    expect(texts(c.headline)).toEqual(["Antworte Marie mit einer SMS."]);
+    expect(c.material).toEqual([{ kind: "situation", lines: ["Deine Mitschülerin Marie schickt dir eine SMS und lädt dich zu ihrer Gartenparty am Freitag um 19 Uhr ein."] }]);
+    const sebastian = card("Du bist nicht sehr gut in Englisch und schreibst am kommenden Montag eine Klassenarbeit. Du schickst eine SMS an deinen Freund Sebastian.\n– Sag Sebastian, warum du ihm schreibst.\n– Frag, ob er dir helfen kann.\n\nSchreib 20–30 Wörter.");
+    expect(texts(sebastian.headline)).toEqual(["Du schickst eine SMS an deinen Freund Sebastian."]);
+    expect(sebastian.rules).toEqual(["Schreib 20–30 Wörter."]);
+  });
+
+  it("does not take an advert's slogan as the task (ÖSD B2, 'Genießen Sie.')", () => {
+    const party =
+      "Situation: Sie möchten eine große Party feiern und beauftragen einen Partyservice:\n\nGenießen Sie. Wir machen den Rest.\n\nErfahren Sie mehr auf unserer Website.\n\nIhre Notizen:\nunfreundliche Bedienung\nKeine Desserts\n\nDa Sie sich sehr geärgert haben, schreiben Sie nun ein E-Mail an den Partyservice. Gehen Sie in Ihrem E-Mail auf Ihre Notizen (siehe oben) ein und schreiben Sie mindestens 120 Wörter.";
+    const c = card(party, "Schreiben Sie ein E-Mail an den Partyservice. Gehen Sie in Ihrem E-Mail auf Ihre Notizen ein und schreiben Sie mindestens 120 Wörter.");
+    expect(texts(c.headline)[0]).toBe("Da Sie sich sehr geärgert haben, schreiben Sie nun ein E-Mail an den Partyservice.");
+    expect(JSON.stringify(c.material)).toContain("Genießen Sie.");
+    expect(JSON.stringify(c.material)).toContain("Erfahren Sie mehr");
+    // The instruction repeats the prompt nearly word for word: no scene line.
+    expect(c.scene).toEqual([]);
+  });
+
+  it("starts the task at the line that asks for the text when the first only says to read", () => {
+    const c = card("Lesen Sie folgende Werbeanzeige:\n\nSie haben die Anzeige gelesen.\n\nSchreiben Sie einen Brief an den Verein.");
+    expect(texts(c.headline)).toEqual(["Schreiben Sie einen Brief an den Verein."]);
+    expect(c.material).toEqual([
+      { kind: "situation", lines: ["Lesen Sie folgende Werbeanzeige:"] },
+      { kind: "text", lines: ["Sie haben die Anzeige gelesen."] },
+    ]);
+  });
+
+  it("drops an instruction sentence the prompt says with another ending, keeps one that adds a word", () => {
+    const michael = "Situation: Sie bekommen von Ihrem Freund Michael folgendes E-Mail:\n\nSchreiben Sie ein E-Mail an Michael.";
+    expect(card(michael, "Sie bekommen von Ihrem Freund Michael folgende E-Mail.").scene).toEqual([]);
+    expect(card("Schreiben Sie ihm eine E-Mail.", "Sie schreiben eine formelle E-Mail.").scene).toEqual(["Sie schreiben eine formelle E-Mail."]);
+  });
+});
+
+describe("writingTaskLayout keeps every word", () => {
+  const words = (s: string) =>
+    (s.match(/[\p{L}\d@.-]+/gu) ?? [])
+      .map((w) => w.replace(/^[.-]+|[.-]+$/g, ""))
+      .filter(Boolean)
+      .sort();
+  const strings = (v: unknown): string[] =>
+    typeof v === "string"
+      ? [v]
+      : Array.isArray(v)
+        ? v.flatMap(strings)
+        : v && typeof v === "object"
+          ? Object.entries(v).flatMap(([k, x]) => (k === "kind" || k === "ordered" || k === "fromPrompt" ? [] : strings(x)))
+          : [];
+  it.each([LIAM, MARIE, ZIMMER, KRANK, TIM, "Lesen Sie folgende Werbeanzeige:\n\nSie haben die Anzeige gelesen.\n\nSchreiben Sie einen Brief an den Verein."])("%s", (p) => {
+    const l = writingTaskLayout(p)!;
+    const shown = strings([l.topic, l.material, l.task, l.checklist?.fromPrompt ? l.checklist.items : [], l.after, l.letter]).join(" ");
+    expect(words(shown)).toEqual(words(p));
   });
 });

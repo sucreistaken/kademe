@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { writingLength, type WritingLength } from "@/lib/exam/writing-length";
-import { checklistKey, readTicks, writingCard, writingTaskLayout, type WritingCard } from "@/lib/exam/writing-task";
+import { checklistKey, readTicks, writingCard, writingTaskLayout, type WritingCard, type WritingLetter } from "@/lib/exam/writing-task";
 import type { TaskView } from "@/lib/exam/task-prompt";
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { dirOf, isCandidateLocale } from "@/i18n/locale";
@@ -288,26 +288,40 @@ function TaskCard({ item, card, topic, taskId, ui }: { item: CandidateItem; card
  * The text the task works from (an email to answer, an advert, a forum post) as a letter: its sender line on top, the
  * text under it. Open on the exam page; folded in one column until the student opens it.
  */
-function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
+function Source({ item, folded, letter }: { item: CandidateItem; folded: boolean; letter: WritingLetter | null }) {
   const te = useT("teilExam");
   const w = useT("teilWriting");
   const [open, setOpen] = useState(false);
   const bodyId = useId();
-  const s = item.stimulus;
-  if (s?.kind !== "READING") return null;
+  const s = item.stimulus?.kind === "READING" ? item.stimulus : null;
+  if (!s && !letter) return null;
+  // The item's text and the letter the prompt carries (an email to answer): the letter's lines as written, a blank line
+  // a paragraph gap, so the greeting, the body and the closing read as a letter and not one sentence per line. Its
+  // address is the sender line when the item's text has no title.
+  const title = s?.title.trim() ? s.title : (letter?.from ?? "");
   const body = (
     <>
-      <StimulusImages sequence={item.sequence} images={imagesAboveText(s.text, s.title, s.images)} className="mt-3" />
-      <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} examLook />
+      {s ? (
+        <>
+          <StimulusImages sequence={item.sequence} images={imagesAboveText(s.text, s.title, s.images)} className="mt-3" />
+          <PassageBody text={s.text} title={s.title} images={s.images} sequence={item.sequence} examLook />
+        </>
+      ) : null}
+      {letter ? (
+        <div lang="de" className="mt-3 flex flex-col gap-2 text-passage font-normal text-ex-ink" data-role="letter">
+          {letter.from && letter.from !== title ? <p className="font-semibold">{letter.from}</p> : null}
+          {letter.lines.map((l, i) => (l ? <p key={i}>{l}</p> : <span key={i} aria-hidden className="block h-1" />))}
+        </div>
+      ) : null}
     </>
   );
   const frame = "rounded-[20px] border-s-4 border-[#d9cfb3] bg-white shadow-[0_1px_3px_#1d23291f]";
   const sender = (
     <span className="min-w-0 flex-1">
       <span className={cn(LABEL, "block")}>{te("sourceText")}</span>
-      {s.title.trim() ? (
+      {title.trim() ? (
         <span lang="de" className={cn("mt-0.5 block font-exam-head text-[17px] font-semibold text-ex-ink", folded && "truncate")} data-role="sender">
-          {s.title}
+          {title}
         </span>
       ) : null}
     </span>
@@ -451,7 +465,7 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
   const column = (folded: boolean) => (
     <>
       {task}
-      <Source item={item} folded={folded} />
+      <Source item={item} folded={folded} letter={layout?.letter ?? null} />
       {checklist ? (
         <Checklist items={checklist.items} rules={card?.rules ?? []} id={pointsId} storageKey={storageKey} disabled={disabled} ui={ui} />
       ) : (

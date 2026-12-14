@@ -178,6 +178,33 @@ describe("the writing task in one column (a group page, the tutorial)", () => {
   });
 });
 
+/** Fit in Deutsch 1 (user 2026-12-14, "is this understandable?"): a du-form task over the email it refers to. */
+const liam: CandidateItem = {
+  sequence: 1,
+  section: "WRITING",
+  type: "WRITING_PROMPT",
+  prompt:
+    "Du hast diese E-Mail bekommen. Antworte darauf bitte mit mindestens 30 Wörtern.\n\nHallo!\nMein Name ist Liam und ich bin 14 Jahre alt. Ich besuche die 8. Klasse. Liest du auch gern?\nSchreib mir bald!\nliamanderson@example.com",
+  content: { kind: "WRITING", minWords: 30 },
+  stimulus: null,
+  answer: null,
+  part: { id: "p1", label: "Schreiben", title: "Schreiben", instruction: "Du hast diese E-Mail bekommen. Antworte darauf bitte mit mindestens 30 Wörtern." },
+} as CandidateItem;
+
+describe("a du-form task with the email in its prompt", () => {
+  it("heads the card with the task and draws the email as a letter under it, from its address, in its own lines", () => {
+    current.locale = "en";
+    const html = render({ item: liam, fill: true });
+    const card = html.slice(at(html, 'data-role="task-card"'), at(html, 'data-role="task-source"'));
+    expect(card).toContain("Du hast diese E-Mail bekommen.");
+    expect(card).toContain("Antworte darauf bitte mit mindestens 30 Wörtern.");
+    expect(card).not.toContain("Hallo!");
+    inOrder(html, ['data-role="task-card"', "Text for this task", 'data-role="sender">liamanderson@example.com', 'data-role="letter"', "<p>Hallo!</p>", "die 8. Klasse. Liest du auch gern?</p>", "<p>Schreib mir bald!</p>", "<textarea"]);
+    // The address is the sender line only, not a line of the letter too.
+    expect(html.split("liamanderson@example.com").length).toBe(2);
+  });
+});
+
 describe("the writing task in every candidate language", () => {
   it.each(CANDIDATE_LOCALES)("%s: says the checklist and the panes with no raw key or placeholder", (locale) => {
     current.locale = locale;
