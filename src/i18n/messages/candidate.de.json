@@ -441,6 +441,7 @@
     "speakingPrepareLabel": "Vorbereitungszeit",
     "speakingSpeakLabel": "Sprechzeit",
     "speakingPrepareHint": "Die Aufnahme startet von selbst, wenn die Zeit abgelaufen ist.",
+    "speakingPrepareSpeech": "Sie sprechen, aber die Aufnahme läuft noch nicht. Klicken Sie auf „{button}“.",
     "speakingStart": "Jetzt mit dem Sprechen beginnen",
     "speakingRecording": "Aufnahme läuft",
     "speakingMic": "Mikrofonpegel",

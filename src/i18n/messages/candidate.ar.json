@@ -441,6 +441,7 @@
     "speakingPrepareLabel": "وقت التحضير",
     "speakingSpeakLabel": "وقت التحدث",
     "speakingPrepareHint": "يبدأ التسجيل تلقائيًا عند انتهاء الوقت.",
+    "speakingPrepareSpeech": "أنت تتحدث، لكن التسجيل لم يبدأ بعد. انقر على «{button}».",
     "speakingStart": "بدء التحدث الآن",
     "speakingRecording": "جارٍ التسجيل",
     "speakingMic": "مستوى الميكروفون",

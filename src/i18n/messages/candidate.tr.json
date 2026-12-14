@@ -441,6 +441,7 @@
     "speakingPrepareLabel": "Hazırlanma süresi",
     "speakingSpeakLabel": "Konuşma süresi",
     "speakingPrepareHint": "Süre dolunca kayıt kendiliğinden başlar.",
+    "speakingPrepareSpeech": "Konuşuyorsunuz ama kayıt henüz başlamadı. “{button}” düğmesine tıklayın.",
     "speakingStart": "Şimdi konuşmaya başla",
     "speakingRecording": "Kayıt yapılıyor",
     "speakingMic": "Mikrofon düzeyi",

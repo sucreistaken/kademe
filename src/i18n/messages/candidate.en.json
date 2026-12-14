@@ -441,6 +441,7 @@
     "speakingPrepareLabel": "Preparation time",
     "speakingSpeakLabel": "Speaking time",
     "speakingPrepareHint": "Recording starts by itself when the time is up.",
+    "speakingPrepareSpeech": "You are speaking, but nothing is being recorded yet. Click “{button}”.",
     "speakingStart": "Start speaking now",
     "speakingRecording": "Recording in progress",
     "speakingMic": "Microphone level",

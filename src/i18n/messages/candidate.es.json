@@ -441,6 +441,7 @@
     "speakingPrepareLabel": "Tiempo de preparación",
     "speakingSpeakLabel": "Tiempo para hablar",
     "speakingPrepareHint": "La grabación empieza sola cuando termina el tiempo.",
+    "speakingPrepareSpeech": "Está hablando, pero la grabación aún no ha empezado. Haga clic en «{button}».",
     "speakingStart": "Empezar a hablar ahora",
     "speakingRecording": "Grabando",
     "speakingMic": "Nivel del micrófono",

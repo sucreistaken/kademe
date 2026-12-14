@@ -47,7 +47,8 @@ import { startMicLevel } from "./mic-level";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TASK_BACK_ANCHOR, TASK_LEFT, TASK_RIGHT, TASK_SPLIT, taskBackFor } from "./item-parts";
 import { PartHeader } from "./PartHeader";
-import { SPEAKING_VIDEO } from "./SpeakingPanel";
+import { startPrepareSpeech, watchPrepareSpeech } from "./prepare-speech";
+import { PrepareSpeechNote, SPEAKING_VIDEO, START_ATTENTION } from "./SpeakingPanel";
 import { litBars, timeLeftFraction, type SpeakingPhase } from "./speaking-flow";
 import { durationText } from "./TaskExpectations";
 import { TaskPromptCard, type UiText } from "./TaskPromptCard";
@@ -343,6 +344,7 @@ export function DialogPanel({
   autoEnd = false,
   log = {},
   firstTurn,
+  speaking = false,
 }: {
   flow: DialogFlow;
   partner: string;
@@ -373,6 +375,8 @@ export function DialogPanel({
   log?: ThreadLog;
   /** The turn the page opened at; earlier turns are one "saved" line. Defaults to the turn on screen. */
   firstTurn?: number;
+  /** The student is talking while preparing (prepare-speech.ts): the "not recorded yet" note shows by the button. */
+  speaking?: boolean;
 }) {
   const t = useT("exam");
   const td = useT("teilDialog");
@@ -391,7 +395,8 @@ export function DialogPanel({
       strip = (
         <>
           <StripHead icon={<Avatar partner={partner} />} title={td("prepareTitle")} side={<TimeLeft label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} />} />
-          <button type="button" onClick={onBegin} className={BIG_BUTTON}>
+          <PrepareSpeechNote show={speaking} button={td("begin")} />
+          <button type="button" onClick={onBegin} className={cn(BIG_BUTTON, speaking && START_ATTENTION)}>
             {td("begin")}
           </button>
           {hint(td("prepareHint"))}
@@ -720,6 +725,25 @@ export function DialogTask({
   /** The live answer's silence tracking (automatic end), reset with each recording. */
   const silenceRef = useRef<SilenceTracker | null>(null);
   const micRef = useRef<number | null>(micLevel);
+  // Talking while the Prepare step runs: nothing is recorded yet (prepare-speech.ts). Reads the level already there.
+  const [speakingEarly, setSpeakingEarly] = useState(false);
+  const preparing = flow.phase === "PREPARE";
+  const canHear = micLevel !== null;
+  useEffect(() => {
+    if (!preparing || !canHear) return;
+    let watch = startPrepareSpeech();
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const at = Date.now();
+      watch = watchPrepareSpeech(watch, micRef.current ?? 0, at - last);
+      last = at;
+      setSpeakingEarly(watch.showing);
+    }, 200);
+    return () => {
+      window.clearInterval(id);
+      setSpeakingEarly(false);
+    };
+  }, [preparing, canHear]);
 
   const flowRef = useRef(flow);
   const answerRef = useRef(answer);
@@ -1109,6 +1133,7 @@ export function DialogTask({
           autoEnd={flow.liveMode && micLevel !== null}
           log={log}
           firstTurn={firstTurn}
+          speaking={preparing && speakingEarly}
           notice={mediaError ? <Notice role="alert">{mediaError}</Notice> : null}
           fallback={
             <DialogTypedFallback

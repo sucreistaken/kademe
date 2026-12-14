@@ -23,6 +23,8 @@ import { AssessmentFold, speakingTimesLine } from "./TaskExpectations";
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 import { ListeningGateCard, ListeningPlayerCard } from "./media-cards";
 import { READING_WIDE_MIN } from "./question-pages";
+import { startPrepareSpeech, watchPrepareSpeech } from "./prepare-speech";
+import { startMicLevel } from "./mic-level";
 import { SPEAKING_VIDEO, SpeakingPanel, SpeakingStepList, type CameraState } from "./SpeakingPanel";
 import { SpeakingTaskCard } from "./SpeakingTaskCard";
 import { initialSpeakingPhase, type SpeakingPhase } from "./speaking-flow";
@@ -470,6 +472,44 @@ function MonologueItem({
     };
   }, [phase, hasLevel]);
 
+  // Talking while the Prepare step runs: nothing is recorded yet, so a calm note says so (prepare-speech.ts). The level
+  // is the proctoring meter's; without it (a test link, an unproctored sitting) the task's own camera stream, which is
+  // already open for the picture, is read. No microphone is asked for earlier because of this.
+  const [ownLevel, setOwnLevel] = useState<number | null>(null);
+  const [speakingEarly, setSpeakingEarly] = useState(false);
+  const preparing = phase === "THINKING";
+  useEffect(() => {
+    if (!preparing || hasLevel || cameraState !== "on") return;
+    const stream = cameraRef.current?.current();
+    if (!stream) return;
+    const stop = startMicLevel(stream, setOwnLevel);
+    return () => {
+      stop();
+      setOwnLevel(null);
+    };
+  }, [preparing, hasLevel, cameraState]);
+  const prepareLevel = micLevel ?? ownLevel;
+  const prepareLevelRef = useRef(prepareLevel);
+  useEffect(() => {
+    prepareLevelRef.current = prepareLevel;
+  });
+  const canHear = prepareLevel !== null;
+  useEffect(() => {
+    if (!preparing || !canHear) return;
+    let watch = startPrepareSpeech();
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const at = Date.now();
+      watch = watchPrepareSpeech(watch, prepareLevelRef.current ?? 0, at - last);
+      last = at;
+      setSpeakingEarly(watch.showing);
+    }, 200);
+    return () => {
+      window.clearInterval(id);
+      setSpeakingEarly(false);
+    };
+  }, [preparing, canHear]);
+
   const reportPhase = useRef(onPhaseChange);
   useEffect(() => {
     reportPhase.current = onPhaseChange;
@@ -634,6 +674,7 @@ function MonologueItem({
       wide={panes}
       micLevel={micLevel}
       voiceWarning={phase === "RECORDING" ? voiceWarning : null}
+      speaking={preparing && speakingEarly}
       retakesLeft={Math.max(0, maxTakes - takes)}
       onStart={() => void begin()}
       onStop={stop}

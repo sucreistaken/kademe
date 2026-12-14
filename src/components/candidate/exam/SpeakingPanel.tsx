@@ -146,6 +146,23 @@ export function VoiceNote({ warning }: { warning: VoiceWarning }) {
   );
 }
 
+/**
+ * While preparing, when the student is already talking (prepare-speech.ts): a calm yellow-soft note, ink text, never
+ * red, that nothing is recorded yet and which button starts it. It stands by the start button.
+ */
+export function PrepareSpeechNote({ show, button }: { show: boolean; button: string }) {
+  const t = useT("exam");
+  if (!show) return null;
+  return (
+    <p role="status" data-role="prepare-speech-note" className={cn(EX_WARN, "w-full max-w-[380px] self-center text-center text-[16px] font-semibold leading-[1.4]")}>
+      {t("speakingPrepareSpeech", { button })}
+    </p>
+  );
+}
+
+/** The gentle ring that draws the eye to the start button while the note shows. */
+export const START_ATTENTION = "ring-4 ring-ex-ink/30 motion-safe:animate-pulse";
+
 /** A sub-question on screen while recording (Teil exams, plan D12). */
 export type SpeakingStepView = { index: number; total: number; text: string; leftMs: number };
 
@@ -250,6 +267,7 @@ export function SpeakingPanel({
   camera = "on",
   times = null,
   wide = false,
+  speaking = false,
 }: {
   phase: SpeakingPhase;
   /** The running phase's time left (preparation or speaking). */
@@ -291,6 +309,8 @@ export function SpeakingPanel({
    * above them, so the panel is short and the notes under it stay in view.
    */
   wide?: boolean;
+  /** The student is talking while preparing (prepare-speech.ts): shows the "not recorded yet" note by the button. */
+  speaking?: boolean;
 }) {
   const t = useT("exam");
   const recording = phase === "RECORDING";
@@ -344,7 +364,8 @@ export function SpeakingPanel({
     <>
       {phase === "THINKING" ? (
         <>
-          <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(EX_GO_LG, BIG_BUTTON)}>
+          <PrepareSpeechNote show={speaking && !disabled} button={t("speakingStart")} />
+          <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(EX_GO_LG, BIG_BUTTON, speaking && !disabled && START_ATTENTION)}>
             {t("speakingStart")}
           </button>
           {disabled ? null : <p className="-mt-1 text-center text-[15px] leading-[1.4] text-ex-ink">{t("speakingPrepareHint")}</p>}
