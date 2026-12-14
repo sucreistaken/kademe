@@ -613,8 +613,10 @@ describe("a Teil listening part with several recordings", () => {
 
   it("keeps the player and the notes plain: no Draw mode, no umlaut keys, a short not-graded line", () => {
     const player = html.split('data-role="player-card"')[1].split("</section>")[0];
-    // A grey wave, never lit yellow.
+    // Before anything plays: a grey wave, no clock and no track of the texts (the reading card is the tallest one).
     expect(player.split('data-role="wave"')[1].split('data-role="plays-left"')[0]).not.toContain("bg-ex-yellow");
+    expect(player).not.toContain('data-role="clip-clock"');
+    expect(player).not.toContain('data-role="text-track"');
     expect(player).toContain('data-role="plays-left"');
     expect(player).toContain('data-role="volume"');
     // Full volume: no low-volume note.
@@ -662,6 +664,20 @@ describe("a Teil listening part with several recordings", () => {
     expect(h).not.toContain('data-role="start-recording"');
     expect(h).toContain('data-role="wave"');
     expect(h).toContain('data-role="volume"');
+    // Progress (user 2026-12-14: "nothing moves"): the second play of Text 1 waits at 0, so the wave is not lit yet, the
+    // clock says 0:00 of the clip's 30 s, and the track of both texts has Text 1 half through (play 1 and its pause
+    // heard: 35 s of 65 s) with the playhead and the bold number on it, Text 2 still grey.
+    const player = h.split('data-role="player-card"')[1].split("</section>")[0];
+    expect(player).toContain('data-lit="0"');
+    expect(player).toMatch(/data-role="clip-clock">0:00 \/ 0:30</);
+    expect(count(player, 'data-role="text-track"')).toBe(1);
+    expect(count(player, "data-track-text=")).toBe(2);
+    const fills = [...player.matchAll(/style="width:([\d.]+)%" data-role="track-fill"/g)].map((m) => Number(m[1]));
+    expect(fills[0]).toBeCloseTo((35 / 65) * 100, 5);
+    expect(fills[1]).toBe(0);
+    expect(count(player, 'data-role="track-head"')).toBe(1);
+    expect(player.split('data-track-text="2"')[0]).toContain('data-role="track-head"');
+    expect(player).toMatch(/font-bold text-white underline[^"]*">1<\/span>/);
     expect(h).toContain('id="item-1"');
     expect(h).not.toContain('id="item-2"');
   });
@@ -674,6 +690,8 @@ describe("a Teil listening part with several recordings", () => {
     // Nothing can play any more: no wave, no volume, no sound check; the plays line says none are left.
     const player = h.split('data-role="player-card"')[1].split("</section>")[0];
     expect(player).not.toContain('data-role="wave"');
+    expect(player).not.toContain('data-role="clip-clock"');
+    expect(player).not.toContain('data-role="text-track"');
     expect(player).not.toContain('data-role="volume"');
     expect(player).not.toContain('data-role="sound-check"');
     expect(player).not.toContain('data-role="start-recording"');

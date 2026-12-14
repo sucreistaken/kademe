@@ -23,10 +23,11 @@ import {
   playIndex,
   readingMs,
   resumePoint,
+  trackAt,
   type Timeline,
 } from "./listening-sequence";
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
-import { TEST_TONE_MS, isLowVolume, playTestTone, playerControls } from "./listening-player-look";
+import { TEST_TONE_MS, clipClock, countdownClock, isLowVolume, litBars, playFraction, playTestTone, playerControls, recordingTrack } from "./listening-player-look";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
@@ -49,7 +50,10 @@ import { TEST_TONE_MS, isLowVolume, playTestTone, playerControls } from "./liste
  *    (ListeningQuestion: the row yellow while open and blue once answered, the options white buttons, the picked one
  *    ink). No card row above, no part pill, no per-row Mark (Mark is in the bottom bar). A fixed end column (290px,
  *    370px from 1241px) holds a plain dark player card (one line saying where the recording is, the yellow button when
- *    there is something to press, a grey wave, the plays left, the volume) and a plain notes box filling the rest. The
+ *    there is something to press, a wave, the plays left, the volume) and a plain notes box filling the rest. Once the
+ *    recording is under way (user 2026-12-14: "nothing moves, I want to see where I am and when Text 2 comes") the wave
+ *    fills yellow with the play heard, a clock says "0:23 / 0:48", a slim track shows every text of the part filling as
+ *    it is heard, and a pause counts down to what comes next ("Pause · Text 2 starts in 0:08"). The
  *    next text's questions in the reading time are an outlined button: the one yellow Next is the bottom bar's. Below
  *    lg the player is on top and the notes are left out.
  *
@@ -578,6 +582,8 @@ export function ListeningFocusPage({
   };
 
   let title: string;
+  /** What the live region says when the visible title counts seconds (null: the title itself). */
+  let announce: string | null = null;
   let sub: ReactNode;
   if (phase.k === "reading" || phase.k === "countdown") {
     const c = shown !== null ? clipOfBlock(shown) : -1;
@@ -591,8 +597,21 @@ export function ListeningFocusPage({
     sub = phase.loading ? t("loading") : aboutLine(blockOfClip(seg.clip));
   } else if (phase.k === "run" && seg?.kind === "pause") {
     const last = seg.clip === total - 1;
-    title = !seg.after ? t("pauseAgain", { n: seg.clip + 1 }) : last ? t("pauseLast") : t("pauseNext", { n: seg.clip + 2 });
-    sub = t("pauseSub", { s: Math.max(0, Math.ceil((seg.durationMs - intoMs) / 1000)) });
+    const left = Math.max(0, seg.durationMs - intoMs);
+    // What comes next and when, counted down in the title ("Pause · Text 2 starts in 0:08"); the live region keeps the
+    // words without the seconds, so a screen reader is not told every second.
+    if (!seg.after) {
+      title = t("pauseAgainIn", { n: seg.clip + 1, time: countdownClock(left) });
+      announce = t("pauseAgain", { n: seg.clip + 1 });
+      sub = t("pauseAuto");
+    } else if (last) {
+      title = t("pauseLast");
+      sub = t("pauseSub", { s: Math.ceil(left / 1000) });
+    } else {
+      title = t("pauseNextIn", { n: seg.clip + 2, time: countdownClock(left) });
+      announce = t("pauseNext", { n: seg.clip + 2 });
+      sub = t("pauseAuto");
+    }
   } else if (phase.k === "halted") {
     title = t("interruptedTitle");
     sub = phase.reason === "interrupted" ? t("interruptedSub", { n: (atClip ?? 0) + 1 }) : phase.reason === "blocked" ? t("blocked") : t("failed");
@@ -614,6 +633,17 @@ export function ListeningFocusPage({
   // button on every text of the reading time, no wave and no volume once the recording has ended.
   const controls = playerControls(phase.k);
   const lowVolume = controls.volume && isLowVolume(volume);
+
+  // Progress (user 2026-12-14: "while I listen nothing moves"): the play heard fills the wave and its clock, the head
+  // of the whole recording fills the track of the texts. Read from the existing state only; nothing here steers audio.
+  const atSeg = phase.k === "run" || phase.k === "halted" ? (timeline.segments[phase.index] ?? null) : null;
+  const atLength = atSeg ? durations[atSeg.clip] : null;
+  // In a pause the play before it is over: the wave stays full until the next play starts at 0.
+  const atHeard = atSeg?.kind === "pause" ? (atLength ?? 0) : heardMs;
+  const waveLit = controls.progress && atSeg ? litBars(atSeg.kind === "pause" ? 1 : playFraction(atHeard, atLength), WAVE_HEIGHTS.length) : 0;
+  const clipTime = controls.progress && atSeg ? clipClock(atHeard, atLength) : null;
+  const head = atSeg ? trackAt(timeline, index, phase.k === "run" ? intoMs : heardMs) : 0;
+  const trackParts = controls.progress ? recordingTrack(timeline, head, atClip) : [];
 
   // The card's one button: start (on any text of the reading time, as the time running out would) or go on after a stop.
   let action: ReactNode = null;
@@ -667,9 +697,20 @@ export function ListeningFocusPage({
       {soundCheck}
       {/* Only the line is announced; the soft one under it counts seconds. */}
       <div className="min-w-0" data-role="now">
-        <p role="status" aria-live="polite" className="font-exam-head text-[16px] font-semibold leading-snug">
-          {title}
-        </p>
+        {announce !== null ? (
+          <>
+            <p role="status" aria-live="polite" className="sr-only">
+              {announce}
+            </p>
+            <p aria-hidden className="tnum font-exam-head text-[16px] font-semibold leading-snug" data-role="title-countdown">
+              {title}
+            </p>
+          </>
+        ) : (
+          <p role="status" aria-live="polite" className="font-exam-head text-[16px] font-semibold leading-snug">
+            {title}
+          </p>
+        )}
         {sub ? <p className="tnum text-[15px] leading-snug text-[#d5d9dc]">{sub}</p> : null}
       </div>
       {action ? (
@@ -679,19 +720,53 @@ export function ListeningFocusPage({
         </div>
       ) : null}
       {controls.wave ? (
-        <div aria-hidden className="my-1.5 flex h-11 items-center gap-1 max-lg:h-7 [@media(max-height:760px)]:my-1 [@media(max-height:760px)]:h-8" data-role="wave">
-          {WAVE_HEIGHTS.map((h, i) => (
-            <i
-              key={i}
-              className={cn("flex-1 rounded-[4px] bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
-              style={{ height: `${h}%`, animationDelay: playing ? `${(i % 6) * 120}ms` : undefined }}
-            />
+        // The wave is the play heard: yellow up to the playhead, grey after it (all grey before anything plays).
+        <div aria-hidden className="my-1.5 flex h-11 items-center gap-1 max-lg:h-7 [@media(max-height:760px)]:my-1 [@media(max-height:760px)]:h-8" data-role="wave" data-lit={waveLit}>
+          {WAVE_HEIGHTS.map((h, i) => {
+            const lit = i < waveLit;
+            return (
+              <i
+                key={i}
+                className={cn("flex-1 rounded-[4px]", lit ? "bg-ex-yellow" : "bg-[#5a6570]", playing && lit && "motion-safe:animate-pulse")}
+                style={{ height: `${h}%`, animationDelay: playing && lit ? `${(i % 6) * 120}ms` : undefined }}
+              />
+            );
+          })}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] text-[#d5d9dc]">
+        {clipTime ? (
+          <span className="tnum font-semibold text-white" data-role="clip-clock">
+            {clipTime}
+          </span>
+        ) : null}
+        <p className="tnum" data-role="plays-left">
+          {playsLeft > 0 && !ended ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
+        </p>
+      </div>
+      {trackParts.length > 1 ? (
+        // The whole recording: one segment per text (as wide as its plays), the pause after a text as the thin gap,
+        // finished texts full yellow, the current one filling with a small white playhead. Its number under it is bold.
+        <div aria-hidden className="mt-0.5 flex gap-1.5" data-role="text-track">
+          {trackParts.map((p) => (
+            <div key={p.clip} className="flex min-w-[14px] flex-col items-center gap-1" style={{ flexGrow: p.weight, flexBasis: 0 }} data-track-text={p.clip + 1}>
+              <div className="relative h-1.5 w-full rounded-full bg-[#4a5560]">
+                <div className="absolute inset-y-0 start-0 rounded-full bg-ex-yellow motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-linear" style={{ width: `${p.fill * 100}%` }} data-role="track-fill" />
+                {p.current ? (
+                  <span
+                    className="absolute top-1/2 size-2.5 -translate-y-1/2 rounded-full bg-white ring-2 ring-ex-ink"
+                    style={{ insetInlineStart: `calc(${p.fill * 100}% - 5px)` }}
+                    data-role="track-head"
+                  />
+                ) : null}
+              </div>
+              <span className={cn("tnum text-[12px] leading-none", p.current ? "font-bold text-white underline decoration-2 underline-offset-2" : p.fill >= 1 ? "text-[#d5d9dc]" : "text-[#8a949d]")}>
+                {p.clip + 1}
+              </span>
+            </div>
           ))}
         </div>
       ) : null}
-      <p className="tnum text-[15px] text-[#d5d9dc]" data-role="plays-left">
-        {playsLeft > 0 && !ended ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
-      </p>
       {controls.volume ? (
         <div className="flex flex-col items-start gap-1.5">
           <label className="inline-flex items-center gap-2 text-[15px]">
