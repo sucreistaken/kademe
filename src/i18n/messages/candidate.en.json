@@ -471,6 +471,21 @@
     "ruleWRITING": "Spell check and pasting are off. Your answer is saved as you type.",
     "ruleSPEAKING": "Each task has a short thinking time, then recording time. Answer out loud in German."
   },
+  "examShell": {
+    "examTitleLevel": "German {level} level exam",
+    "examTitle": "German exam",
+    "sectionsLabel": "Sections of the exam",
+    "help": "Help",
+    "itemsLabel": "Questions in this part",
+    "cardEmpty": "Empty",
+    "cardAnswered": "Answered",
+    "cardPartial": "{filled} of {total} filled",
+    "partsLabel": "Parts of this section",
+    "chipLabel": "{part}, {answered} of {total} answered",
+    "nextTo": "Next: {name}",
+    "textName": "Text {letter}",
+    "reviewPartsLead": "Blue: answered. Yellow: empty. Click a question to go back to it."
+  },
   "examNav": {
     "back": "Back",
     "finish": "Finish",

@@ -471,6 +471,21 @@
     "ruleWRITING": "التدقيق الإملائي واللصق معطّلان. تُحفظ إجابتك أثناء الكتابة.",
     "ruleSPEAKING": "لكل مهمة وقت قصير للتفكير، ثم وقت للتسجيل. تكون الإجابة شفهيًا باللغة الألمانية."
   },
+  "examShell": {
+    "examTitleLevel": "امتحان اللغة الألمانية للمستوى {level}",
+    "examTitle": "امتحان اللغة الألمانية",
+    "sectionsLabel": "أقسام الامتحان",
+    "help": "مساعدة",
+    "itemsLabel": "أسئلة هذا الجزء",
+    "cardEmpty": "فارغ",
+    "cardAnswered": "تمت الإجابة",
+    "cardPartial": "{filled} من {total} مكتمل",
+    "partsLabel": "أجزاء هذا القسم",
+    "chipLabel": "{part}، تمت الإجابة عن {answered} من {total}",
+    "nextTo": "التالي: {name}",
+    "textName": "النص {letter}",
+    "reviewPartsLead": "الأزرق: تمت الإجابة. الأصفر: فارغ. انقر على سؤال للعودة إليه."
+  },
   "examNav": {
     "back": "رجوع",
     "finish": "إنهاء",

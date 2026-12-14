@@ -471,6 +471,21 @@
     "ruleWRITING": "Rechtschreibprüfung und Einfügen sind ausgeschaltet. Ihre Antwort wird beim Tippen gespeichert.",
     "ruleSPEAKING": "Jede Aufgabe hat eine kurze Bedenkzeit, danach folgt die Aufnahmezeit. Antworten Sie laut auf Deutsch."
   },
+  "examShell": {
+    "examTitleLevel": "Deutschprüfung Niveau {level}",
+    "examTitle": "Deutschprüfung",
+    "sectionsLabel": "Prüfungsteile",
+    "help": "Hilfe",
+    "itemsLabel": "Fragen in diesem Teil",
+    "cardEmpty": "Leer",
+    "cardAnswered": "Beantwortet",
+    "cardPartial": "{filled} von {total} ausgefüllt",
+    "partsLabel": "Teile dieses Abschnitts",
+    "chipLabel": "{part}, {answered} von {total} beantwortet",
+    "nextTo": "Weiter: {name}",
+    "textName": "Text {letter}",
+    "reviewPartsLead": "Blau: beantwortet. Gelb: leer. Klicken Sie auf eine Frage, um zu ihr zurückzugehen."
+  },
   "examNav": {
     "back": "Zurück",
     "finish": "Beenden",

@@ -471,6 +471,21 @@
     "ruleWRITING": "El corrector ortográfico y el pegado están desactivados. Su respuesta se guarda mientras escribe.",
     "ruleSPEAKING": "Cada tarea tiene un breve tiempo para pensar y después el tiempo de grabación. Responda en voz alta en alemán."
   },
+  "examShell": {
+    "examTitleLevel": "Examen de alemán nivel {level}",
+    "examTitle": "Examen de alemán",
+    "sectionsLabel": "Secciones del examen",
+    "help": "Ayuda",
+    "itemsLabel": "Preguntas de esta parte",
+    "cardEmpty": "Vacía",
+    "cardAnswered": "Respondida",
+    "cardPartial": "{filled} de {total} completadas",
+    "partsLabel": "Partes de esta sección",
+    "chipLabel": "{part}, {answered} de {total} respondidas",
+    "nextTo": "Siguiente: {name}",
+    "textName": "Texto {letter}",
+    "reviewPartsLead": "Azul: respondida. Amarillo: vacía. Haga clic en una pregunta para volver a ella."
+  },
   "examNav": {
     "back": "Atrás",
     "finish": "Terminar",

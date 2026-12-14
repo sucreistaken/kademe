@@ -471,6 +471,21 @@
     "ruleWRITING": "Yazım denetimi ve yapıştırma kapalıdır. Cevabınız siz yazdıkça kaydedilir.",
     "ruleSPEAKING": "Her görevde önce kısa bir düşünme süresi, sonra kayıt süresi var. Cevabınızı Almanca ve yüksek sesle verin."
   },
+  "examShell": {
+    "examTitleLevel": "Almanca {level} seviye sınavı",
+    "examTitle": "Almanca sınavı",
+    "sectionsLabel": "Sınavın bölümleri",
+    "help": "Yardım",
+    "itemsLabel": "Bu kısımdaki sorular",
+    "cardEmpty": "Boş",
+    "cardAnswered": "Cevaplandı",
+    "cardPartial": "{total} parçadan {filled} dolu",
+    "partsLabel": "Bu bölümün kısımları",
+    "chipLabel": "{part}, {total} sorudan {answered} cevaplandı",
+    "nextTo": "Sonraki: {name}",
+    "textName": "Metin {letter}",
+    "reviewPartsLead": "Mavi: cevaplandı. Sarı: boş. Bir soruya dönmek için üzerine tıklayın."
+  },
   "examNav": {
     "back": "Geri",
     "finish": "Bitir",
