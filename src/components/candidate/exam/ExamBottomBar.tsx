@@ -9,9 +9,9 @@ import { cn } from "@/lib/cn";
 import type { TeilChip } from "./exam-shell";
 
 /** The prototype's `.go` (yellow, ink text) and `.sec` (outlined ink) pills. */
-const GO = "bg-ex-yellow text-ex-ink hover:bg-[#ffe04f]";
-const SEC = "border-[1.5px] border-ex-ink bg-white text-ex-ink hover:bg-ex-bg";
-const PILL =
+export const GO = "bg-ex-yellow text-ex-ink hover:bg-[#ffe04f]";
+export const SEC = "border-[1.5px] border-ex-ink bg-white text-ex-ink hover:bg-ex-bg";
+export const PILL =
   "inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-5 font-exam-head text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-default disabled:border-transparent disabled:bg-[#e6e2d8] disabled:text-[#59626a]";
 
 function ActionPill({ action, look }: { action: FooterAction & { kind: "button" }; look: "go" | "sec" }) {

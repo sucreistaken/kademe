@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type Ref } from "react";
 import { CircleHelp, Bookmark } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { progressState } from "@/components/candidate/exam/answer-progress";
@@ -11,6 +10,7 @@ import type { NavEntry } from "@/lib/exam/navigation";
 import { teilPartLabelOf } from "@/lib/exam/safe";
 import { partStarts } from "./teil-screens";
 import { ItemCardButton } from "./ItemCards";
+import { GO, PILL, SEC } from "./ExamBottomBar";
 import type { ItemCard } from "./exam-shell";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
@@ -295,6 +295,10 @@ export function ReviewScreen({
   );
 }
 
+/** The bottom bar's pills (ExamBottomBar): the outlined ink one for the safe choice, the yellow one with ink text to go on. */
+const EXAM_SECONDARY = cn(PILL, SEC);
+const EXAM_PRIMARY = cn(PILL, GO);
+
 /** A step that cannot be undone asks once, in words, with the safe choice first. */
 export function ConfirmDialog({
   open,
@@ -319,19 +323,15 @@ export function ConfirmDialog({
   const n = useT("examNav");
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      <DialogContent showCloseButton={false} className="gap-0 rounded-[14px] bg-surface p-6 sm:max-w-[460px]">
-        <DialogTitle className="text-[20px] font-bold leading-[1.3] text-ink">{title}</DialogTitle>
-        <DialogDescription className="mt-2 text-[14.5px] leading-[1.6] text-ink-2">{body}</DialogDescription>
+      {/* Portalled outside the exam root, so the dialog carries `.exam-theme` itself (the exam's fonts and tokens). */}
+      <DialogContent showCloseButton={false} className="exam-theme gap-0 rounded-[18px] border-ex-line bg-white p-6 sm:max-w-[460px]">
+        <DialogTitle className="font-exam-head text-[20px] font-semibold leading-[1.3] text-ex-ink">{title}</DialogTitle>
+        <DialogDescription className="mt-2 text-[15px] leading-[1.6] text-ex-ink">{body}</DialogDescription>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={onCancel} className={buttonVariants({ variant: "secondary", size: "lg" })}>
+          <button type="button" onClick={onCancel} className={EXAM_SECONDARY}>
             {cancelLabel ?? n("cancel")}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onConfirm}
-            className={buttonVariants({ variant: "primary", size: "lg" })}
-          >
+          <button type="button" disabled={busy} onClick={onConfirm} className={EXAM_PRIMARY}>
             {confirmLabel}
           </button>
         </div>

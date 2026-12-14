@@ -58,12 +58,13 @@ export function ItemHeading({
             disabled={flagBusy}
             onClick={onToggleFlag}
             data-demo-mark=""
+            // The exam's Mark look (MarkToggle): an outlined ink pill, ink-filled once marked. Never yellow: yellow says "empty".
             className={cn(
-              "ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium normal-case tracking-normal disabled:cursor-not-allowed",
-              flagged ? "border-sun-fill bg-sun-fill text-ink" : "border-line bg-surface text-ink-2 hover:border-line-strong",
+              "ms-auto inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-ex-ink px-3.5 font-exam-head text-[14px] font-semibold normal-case tracking-normal disabled:cursor-not-allowed",
+              flagged ? "bg-ex-ink text-white" : "bg-white text-ex-ink hover:bg-ex-bg",
             )}
           >
-            <Bookmark aria-hidden className={cn("size-3.5", flagged && "fill-ink")} strokeWidth={2} />
+            <Bookmark aria-hidden className={cn("size-4", flagged && "fill-white")} strokeWidth={2} />
             {flagged ? cw("flagSet") : n("flag")}
           </button>
         ) : null}
@@ -82,8 +83,8 @@ export function ItemHeading({
       {label}
       <PartCounter progress={progress} />
       {flagged ? (
-        <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2 py-0.5 text-[11.5px] font-semibold normal-case tracking-normal text-sun">
-          <Bookmark aria-hidden className="size-3 fill-sun-fill" strokeWidth={2} />
+        <span className="inline-flex items-center gap-1 rounded-full bg-ex-ink px-2.5 py-0.5 text-[12px] font-semibold normal-case tracking-normal text-white" data-role="marked-tag">
+          <Bookmark aria-hidden className="size-3 fill-white" strokeWidth={2} />
           {n("flaggedTag")}
         </span>
       ) : null}

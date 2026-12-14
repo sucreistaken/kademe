@@ -55,7 +55,8 @@ export function TutorialPlayer({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/40 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0" />
         <DialogPrimitive.Content
           translate="no"
-          className="notranslate fixed inset-3 z-50 flex flex-col overflow-hidden rounded-[16px] bg-paper shadow-modal outline-none sm:inset-4"
+          // Portalled outside the exam root: `.exam-theme` gives the demo the exam's own fonts and ground.
+          className="exam-theme notranslate fixed inset-3 z-50 flex flex-col overflow-hidden rounded-[16px] bg-paper shadow-modal outline-none sm:inset-4"
         >
           {open ? <PlayerBody script={script} note={note} /> : null}
         </DialogPrimitive.Content>
