@@ -662,7 +662,10 @@ export function ExamRunner({
   // its reading text (an advert) beside them when it has one (WordBankItem). One with a recording keeps the old page.
   const bankHere = item?.content.kind === "GAP" && !!item.content.pool && !item.content.attached && !item.content.cloze && item.content.layout !== "FORM";
   const bankPage = state.step === "ITEM" && !nav?.review && !group && bankHere && (!item?.stimulus || item.stimulus.kind === "READING");
-  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage;
+  // A spoken monologue on its own page too (user 2026-12-14, "everything at a glance"): the task card beside the recorder
+  // and the notes (MediaItems SpeakingPanes). A dialogue keeps its own page (DialogTask).
+  const speakingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "SPEAKING" && !item.content.dialog;
+  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage || speakingPage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -1380,20 +1383,40 @@ export function ExamRunner({
                 compact={taskSplit}
               />
             );
+            // A part of this one question (user 2026-12-14): no "Teil 1 | Question 1 of 1" strip, the bottom bar's chip
+            // names the part; the heading stays for a screen reader and the step's focus. Mark is in the bottom bar.
+            const herePart = entryOf(item.sequence)?.part;
+            const soleInPart = !!herePart && entries.filter((e) => e.part === herePart).length === 1;
+            const pageHeading = soleInPart ? (
+              <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+                {t("questionOf", { n: item.sequence, total: entries.length })}
+              </h2>
+            ) : (
+              heading
+            );
             // A writing task (user 2026-12-11): its own page, two fixed panes on a computer (WritingTask).
             if (writingPage) {
-              // A part of this one question (user 2026-12-14): no "Teil 1 | Question 1 of 1" strip, the bottom bar's chip
-              // names the part; the heading stays for a screen reader and the step's focus. Mark is in the bottom bar.
-              const herePart = entryOf(item.sequence)?.part;
-              const soleInPart = !!herePart && entries.filter((e) => e.part === herePart).length === 1;
-              const writingHeading = soleInPart ? (
-                <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-                  {t("questionOf", { n: item.sequence, total: entries.length })}
-                </h2>
-              ) : (
-                heading
+              return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={pageHeading} strip={!soleInPart} textSize={textSize} />;
+            }
+            // A spoken monologue (user 2026-12-14): its own page, the task card beside the recorder and the notes.
+            if (speakingPage) {
+              return (
+                <SpeakingItem
+                  key={item.sequence}
+                  token={token}
+                  sectionPosition={cur.position}
+                  item={item}
+                  answer={answer}
+                  onChange={change}
+                  engine={engine}
+                  onPhaseChange={(phase) => setSpeakingPhase(phase ? { sequence: item.sequence, phase } : null)}
+                  // A Teil Abschlusstest is a COURSE_TEST too, but it is not the course test: no mascot there.
+                  courseTest={state.mode === "COURSE_TEST" && !state.teil}
+                  fill
+                  heading={pageHeading}
+                  strip={!soleInPart}
+                />
               );
-              return <WritingTask key={item.sequence} fill item={item} answer={answer} onChange={change} disabled={inputsOff} heading={writingHeading} strip={!soleInPart} textSize={textSize} />;
             }
             // A multiple-choice cloze or a word bank (user 2026-12-14): the page fills the window; the letter, its answer
             // sheet or word box and a word bank's reading text scroll inside.

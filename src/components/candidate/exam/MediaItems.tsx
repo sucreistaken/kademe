@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowDown } from "lucide-react";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { useProctor } from "@/components/candidate/proctor/ProctorProvider";
 import { Notice } from "@/components/ui/notice";
@@ -18,14 +19,15 @@ import { isGateOpen, markRevealed, playButtonMode, readRevealed } from "./listen
 import { mascotLine } from "./mascot-line";
 import { sessionStore } from "./pending-answer";
 import { SpeakingMascot } from "./SpeakingMascot";
-import { TaskExpectations } from "./TaskExpectations";
-import { TaskImages } from "./ExamImage";
-import { TaskPromptCard } from "./TaskPromptCard";
+import { AssessmentFold, speakingTimesLine } from "./TaskExpectations";
+import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 import { ListeningGateCard, ListeningPlayerCard } from "./media-cards";
-import { SPEAKING_VIDEO, SpeakingPanel, SpeakingStepList } from "./SpeakingPanel";
+import { READING_WIDE_MIN } from "./question-pages";
+import { SPEAKING_VIDEO, SpeakingPanel, SpeakingStepList, type CameraState } from "./SpeakingPanel";
+import { SpeakingTaskCard } from "./SpeakingTaskCard";
 import { initialSpeakingPhase, type SpeakingPhase } from "./speaking-flow";
 import { canAdvance, stepAt } from "./speaking-steps";
-import { PartHeader } from "./PartHeader";
+import { fillHeight } from "./split-layout";
 import { StimulusImages } from "./StimulusImages";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TaskSourceText } from "./TaskSource";
@@ -355,7 +357,26 @@ type Phase = SpeakingPhase;
  */
 export function SpeakingItem(props: SpeakingItemProps) {
   const dialog = props.item.content.kind === "SPEAKING" ? props.item.content.dialog : undefined;
-  return dialog ? <DialogTask {...props} dialog={dialog} /> : <MonologueItem {...props} />;
+  if (!dialog) return <MonologueItem {...props} />;
+  // The dialogue keeps its own page; the page props of a monologue mean nothing to it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { fill, heading, strip, ...rest } = props;
+  return <DialogTask {...rest} dialog={dialog} />;
+}
+
+/** A monologue takes its own page from READING_WIDE_MIN (the server's markup assumes a computer, like the reading page). */
+const wideQuery = `(min-width: ${READING_WIDE_MIN}px)`;
+function subscribeWide(onChange: () => void) {
+  const mq = window.matchMedia(wideQuery);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(wideQuery).matches,
+    () => true,
+  );
 }
 
 type SpeakingItemProps = {
@@ -369,12 +390,37 @@ type SpeakingItemProps = {
   onPhaseChange?: (phase: SpeakingPhase | null) => void;
   /** This exam is a course test: the mascot says the task. */
   courseTest?: boolean;
+  /**
+   * The exam page (a monologue only): from READING_WIDE_MIN the page fills the window between the bars, the task card
+   * on the start side and the recorder with the notes on the end side (SpeakingPanes); narrower, one column.
+   */
+  fill?: boolean;
+  /** The question heading ("Question 1 of 3"), drawn in the page's own place for it (with `fill`). */
+  heading?: ReactNode;
+  /** The compact line over the panes with the part and the heading; off for a part of this one question. */
+  strip?: boolean;
 };
 
-function MonologueItem({ token, sectionPosition, item, answer, onChange, engine, onPhaseChange, courseTest = false }: SpeakingItemProps) {
+function MonologueItem({
+  token,
+  sectionPosition,
+  item,
+  answer,
+  onChange,
+  engine,
+  onPhaseChange,
+  courseTest = false,
+  fill = false,
+  heading,
+  strip = true,
+}: SpeakingItemProps) {
   const t = useT("exam");
   const f = useT("examFlow");
   const te = useT("teilExam");
+  const ti = useT("examItems");
+  const wide = useWide();
+  // The camera box shows a calm cover until the picture comes (never an empty block).
+  const [cameraState, setCameraState] = useState<CameraState>("starting");
   const { snap } = useProctor();
   // The meter reads the proctoring microphone; with no such microphone there is no level to show.
   const micLevel = snap && snap.mic === "ok" ? snap.micLevel : null;
@@ -448,8 +494,14 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
     const camera = followTaskCamera({
       engine,
       openOwn: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
-      onStream: (stream) => showStream(videoRef.current, stream),
-      onError: (err) => setError(errorText.current(MEDIA_ERROR_KEY[mediaErrorKind(err)])),
+      onStream: (stream) => {
+        showStream(videoRef.current, stream);
+        setCameraState("on");
+      },
+      onError: (err) => {
+        setCameraState("blocked");
+        setError(errorText.current(MEDIA_ERROR_KEY[mediaErrorKind(err)]));
+      },
     });
     cameraRef.current = camera;
     return () => {
@@ -534,74 +586,242 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
   const at = steps && recording ? stepAt(elapsed, steps, advancedAt) : null;
   const nextStep =
     steps && recording && canAdvance(elapsed, steps, advancedAt) ? () => setAdvancedAt((a) => [...a, Date.now() - startedAt.current]) : null;
-  return (
-    <div className={TASK_SPLIT}>
-      <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
-        {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
-        {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
-        {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
-        {source ? (
-          <div className="mb-4" data-role="task-source-audio">
-            <ListeningPlayer
-              token={token}
-              sectionPosition={sectionPosition}
-              sequence={item.sequence}
-              stimulus={source}
-              engine={engine}
-              heading={te("sourceAudio")}
-              onActiveChange={(active) => {
-                // A play that has run (to its end, or until it failed) lets the preparation time start.
-                if (sourcePlaying.current && !active) setHeard(true);
-                sourcePlaying.current = active;
-              }}
-            />
-            <StimulusImages sequence={item.sequence} images={source.images} className="mt-3" />
-            {heard ? null : <p className="mt-2 text-[15px] leading-[1.45] text-ex-soft">{te("sourceFirst")}</p>}
-          </div>
-        ) : null}
-        <TaskImages sequence={item.sequence} images={content.images} />
-        <TaskPromptCard text={item.prompt} points={content.studentPoints} />
-        {steps ? <SpeakingStepList steps={steps} current={at && !at.done ? at.index : null} /> : null}
-        <TaskSourceText item={item} />
-        <TaskExpectations section="SPEAKING" thinkSeconds={content.thinkSeconds} answerSeconds={content.answerSeconds} />
-        <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`speaking-${item.sequence}`} collapsible defaultOpen={false} />
+  const panes = fill && wide;
+
+  // The task column, top to bottom: the mascot (a course test), the recording the task works from, the task card with
+  // its picture and its helping questions, the sub-questions, a text the task works from, and the assessment, folded.
+  const task = (
+    <>
+      {/* The line is typed in only while the student prepares; opened later, or while recording, it is already whole. */}
+      {mascotSays ? <SpeakingMascot line={mascotSays} talk={phase === "THINKING"} /> : null}
+      {source ? (
+        <div className="mb-4" data-role="task-source-audio">
+          <ListeningPlayer
+            token={token}
+            sectionPosition={sectionPosition}
+            sequence={item.sequence}
+            stimulus={source}
+            engine={engine}
+            heading={te("sourceAudio")}
+            onActiveChange={(active) => {
+              // A play that has run (to its end, or until it failed) lets the preparation time start.
+              if (sourcePlaying.current && !active) setHeard(true);
+              sourcePlaying.current = active;
+            }}
+          />
+          <StimulusImages sequence={item.sequence} images={source.images} className="mt-3" />
+          {heard ? null : <p className="mt-2 text-[15px] leading-[1.45] text-ex-soft">{te("sourceFirst")}</p>}
+        </div>
+      ) : null}
+      <SpeakingTaskCard item={item} />
+      {steps ? <SpeakingStepList steps={steps} current={at && !at.done ? at.index : null} /> : null}
+      <TaskSourceText item={item} />
+      <div className="mt-3">
+        <AssessmentFold section="SPEAKING" />
       </div>
-      <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
-        <SpeakingPanel
-          phase={phase}
-          leftMs={left}
-          totalMs={(phase === "RECORDING" ? content.answerSeconds : content.thinkSeconds) * 1000}
-          video={<video ref={videoRef} muted playsInline aria-label={t("speakingCamera")} className={SPEAKING_VIDEO} />}
-          micLevel={micLevel}
-          voiceWarning={phase === "RECORDING" ? voiceWarning : null}
-          retakesLeft={Math.max(0, maxTakes - takes)}
-          onStart={() => void begin()}
-          onStop={stop}
-          onRetake={again}
-          step={steps && at && !at.done ? { index: at.index, total: steps.length, text: steps[at.index].text, leftMs: at.remainingMs } : null}
-          onNextStep={nextStep}
-          notice={error ? <Notice role="alert">{error}</Notice> : null}
-          fallback={
-            failed ? (
-              <div>
-                <button type="button" onClick={() => setTyping(true)} className={cn("text-[15px] font-semibold text-ex-teal underline underline-offset-2", typing && "hidden")}>
-                  {t("speakingTextAlt")}
-                </button>
-                {typing ? (
-                  <textarea
-                    lang="de"
-                    aria-label={f("speakingTextLabel")}
-                    rows={6}
-                    value={answer.text ?? ""}
-                    onChange={(e) => onChange({ ...answer, text: e.target.value, usedTextAlternative: true })}
-                    className="w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink"
-                    spellCheck={false}
-                  />
-                ) : null}
-              </div>
-            ) : null
-          }
-        />
+    </>
+  );
+
+  const panel = (
+    <SpeakingPanel
+      phase={phase}
+      leftMs={left}
+      totalMs={(phase === "RECORDING" ? content.answerSeconds : content.thinkSeconds) * 1000}
+      video={<video ref={videoRef} muted playsInline aria-label={t("speakingCamera")} className={SPEAKING_VIDEO} />}
+      camera={cameraState}
+      times={speakingTimesLine(ti, te, content.thinkSeconds, content.answerSeconds)}
+      wide={panes}
+      micLevel={micLevel}
+      voiceWarning={phase === "RECORDING" ? voiceWarning : null}
+      retakesLeft={Math.max(0, maxTakes - takes)}
+      onStart={() => void begin()}
+      onStop={stop}
+      onRetake={again}
+      step={steps && at && !at.done ? { index: at.index, total: steps.length, text: steps[at.index].text, leftMs: at.remainingMs } : null}
+      onNextStep={nextStep}
+      notice={error ? <Notice role="alert">{error}</Notice> : null}
+      fallback={
+        failed ? (
+          <div>
+            <button type="button" onClick={() => setTyping(true)} className={cn("text-[15px] font-semibold text-ex-teal underline underline-offset-2", typing && "hidden")}>
+              {t("speakingTextAlt")}
+            </button>
+            {typing ? (
+              <textarea
+                lang="de"
+                aria-label={f("speakingTextLabel")}
+                rows={6}
+                value={answer.text ?? ""}
+                onChange={(e) => onChange({ ...answer, text: e.target.value, usedTextAlternative: true })}
+                className="w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink"
+                spellCheck={false}
+              />
+            ) : null}
+          </div>
+        ) : null
+      }
+    />
+  );
+
+  // The notes: open from the start, under the recorder, usable while preparing (never graded).
+  const notes = (fillRoom: boolean) => (
+    <ScratchPad
+      token={token}
+      sectionPosition={sectionPosition}
+      padKey={`speaking-${item.sequence}`}
+      plain
+      className={fillRoom ? "min-h-[150px] flex-1" : "mt-4"}
+    />
+  );
+
+  if (panes) {
+    return (
+      <SpeakingPanes heading={heading} strip={strip} item={item} task={task} panel={panel} notes={notes(true)} paneLabels={{ task: ti("taskHeading"), answer: t("speakingSteps") }} />
+    );
+  }
+
+  return (
+    <div className={fill ? "mx-auto max-w-[760px] px-4 pb-24 pt-4 sm:px-7" : undefined} data-role="speaking-task">
+      {fill ? heading : null}
+      <div className={TASK_SPLIT}>
+        <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
+          {item.part ? (
+            <p lang="de" className="text-overline mb-2 uppercase text-ex-soft" data-role="part-header">
+              {item.part.label}
+            </p>
+          ) : null}
+          {task}
+        </div>
+        <div {...split.end(TASK_RIGHT)} {...taskBackFor(item.sequence)}>
+          {panel}
+          {notes(false)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The exam's speaking page from READING_WIDE_MIN (user 2026-12-14, "everything at a glance"): it fills the window
+ * between the bars and never scrolls as a whole. The task card on the start side (scrolling on its own when a long
+ * presentation task needs it, with the "More text below" cue), the recorder and the notes under it on the end side, the
+ * notes taking the rest of the height. Never wider than 1600px. A part of more than one question keeps one compact
+ * line over the panes with its name and the question; a part of one question has none (the bottom bar names it).
+ */
+function SpeakingPanes({
+  heading,
+  strip,
+  item,
+  task,
+  panel,
+  notes,
+  paneLabels,
+}: {
+  heading: ReactNode;
+  strip: boolean;
+  item: CandidateItem;
+  task: ReactNode;
+  panel: ReactNode;
+  notes: ReactNode;
+  paneLabels: { task: string; answer: string };
+}) {
+  const t = useT("exam");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [topBar, setTopBar] = useState(EXAM_TOP_BAR_FALLBACK);
+  const [atEnd, setAtEnd] = useState(true);
+
+  // The page never scrolls: the window's own scroll is off while the panes show.
+  useEffect(() => {
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    window.scrollTo({ top: 0 });
+    return () => {
+      html.style.overflow = before;
+    };
+  }, []);
+
+  // The top bar's height (its proctor notices come and go).
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>("[data-exam-top-bar]");
+    if (!bar) return;
+    const read = () => setTopBar(bar.getBoundingClientRect().height);
+    read();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(bar);
+    return () => ro?.disconnect();
+  }, []);
+
+  // "More text below" until the end of the task column is in view.
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const read = () => setAtEnd(scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 30);
+    read();
+    scroller.addEventListener("scroll", read, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(scroller);
+    if (scroller.firstElementChild) ro?.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", read);
+      ro?.disconnect();
+    };
+  }, []);
+
+  return (
+    <div data-role="speaking-page" className="flex min-h-[360px] flex-col bg-ex-bg font-exam-body text-ex-ink" style={{ height: fillHeight(topBar) }}>
+      {strip ? (
+        <div className="flex-none border-b border-ex-line">
+          <div className="mx-auto flex w-full max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 min-[1600px]:px-8 [&>h2]:mb-0" data-role="part-header">
+            {item.part ? (
+              <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
+                {item.part.label}
+              </span>
+            ) : null}
+            {heading}
+          </div>
+        </div>
+      ) : (
+        heading
+      )}
+      <div className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-cols-[minmax(0,55fr)_minmax(0,45fr)] gap-6 px-4 sm:px-6 min-[1600px]:px-8 max-[1240px]:gap-4">
+        <section aria-label={paneLabels.task} className="relative min-h-0">
+          <div
+            ref={scrollRef}
+            tabIndex={0}
+            role="region"
+            aria-label={paneLabels.task}
+            data-role="task-scroll"
+            className="reading-scroll absolute inset-0 overflow-y-auto pb-12 pe-1 pt-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal [@media(max-height:760px)]:pt-3"
+          >
+            <div className="mx-auto flex max-w-[820px] flex-col" data-demo-task="">
+              {task}
+            </div>
+          </div>
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-3 transition-opacity duration-200",
+              atEnd && "opacity-0",
+            )}
+            data-role="scroll-hint"
+          >
+            <span className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-ex-ink bg-white px-4 py-1.5 text-[15px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
+              <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
+              {t("scrollText")}
+            </span>
+          </div>
+        </section>
+        {/* The recorder, then the notes filling the rest; on a very short window the column scrolls rather than cut. */}
+        <section
+          aria-label={paneLabels.answer}
+          id={`task-${item.sequence}-answer`}
+          className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-2 pt-4 [@media(max-height:760px)]:pt-3"
+          data-role="recorder-pane"
+        >
+          <div className="flex-none">{panel}</div>
+          {notes}
+        </section>
       </div>
     </div>
   );

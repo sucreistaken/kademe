@@ -21,12 +21,28 @@ const item: CandidateItem = {
 } as CandidateItem;
 
 describe("speaking screen notes", () => {
-  it("includes the notes pad folded by default so the task card fits the first screen", () => {
+  it("shows the notes open from the start, a plain box under the recorder (user 2026-12-14)", () => {
     const html = renderToStaticMarkup(createElement(SpeakingItem, { token: "t", sectionPosition: 2, item, answer: {}, onChange: () => {}, engine: null }));
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("<textarea");
+    expect(html).toContain('data-role="notes-plain"');
+    expect(html.match(/<textarea/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-expanded="false"');
     expect(html).not.toContain("modeType");
-    expect(html).toContain("<video");
+    expect(html.indexOf('data-role="notes-plain"')).toBeGreaterThan(html.indexOf('data-speaking-phase="'));
+  });
+
+  it("keeps how it is assessed folded at the foot of the task, and the times on the recorder", () => {
+    const html = renderToStaticMarkup(createElement(SpeakingItem, { token: "t", sectionPosition: 2, item, answer: {}, onChange: () => {}, engine: null }));
+    expect(html).toMatch(/<details[^>]*data-role="assessment"/);
+    expect(html).not.toMatch(/<details[^>]*open/);
+    const times = html.indexOf('data-role="speaking-times"');
+    expect(times).toBeGreaterThan(html.indexOf('data-speaking-phase="'));
+    expect(html).toContain("expectTimes(30,60)");
+  });
+
+  it("covers the camera box with a calm 'starting' state until the picture comes", () => {
+    const html = renderToStaticMarkup(createElement(SpeakingItem, { token: "t", sectionPosition: 2, item, answer: {}, onChange: () => {}, engine: null }));
+    expect(html).toContain('data-role="camera-cover" data-state="starting"');
+    expect(html).toContain("speakingCameraStarting");
   });
 });
 
