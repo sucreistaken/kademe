@@ -93,5 +93,13 @@
     "hideSource": "Ocultar el texto",
     "materialPane": "Situación y texto",
     "taskPane": "Su tarea y su respuesta"
+  },
+  "mediaLook": {
+    "playerLabel": "Grabación",
+    "volume": "Volumen",
+    "voiceLowTitle": "Hable un poco más alto, por favor",
+    "voiceLowBody": "Le oímos, pero su voz se oye baja. La grabación continúa.",
+    "voiceSilentTitle": "No le oímos",
+    "voiceSilentBody": "Compruebe su micrófono, por favor. La grabación continúa."
   }
 }

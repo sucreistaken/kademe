@@ -2,12 +2,13 @@
 
 import type { ReactNode } from "react";
 import { Check, RotateCcw } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { formatCountdown } from "@/lib/timer";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { EX_DONE, EX_GO_LG, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
 import { litBars, SPEAKING_STEPS, speakingStepState, timeLeftFraction, type SpeakingPhase } from "./speaking-flow";
+import type { VoiceWarning } from "./voice-warning";
 
 /**
  * The recorder of a speaking question, drawn from its state alone: no
@@ -16,47 +17,43 @@ import { litBars, SPEAKING_STEPS, speakingStepState, timeLeftFraction, type Spea
  * the demo draws exactly what the exam shows. `press` marks the panel's
  * button as the point the tutorial's cursor presses (data-demo-press).
  *
- * One panel, one step at a time: three steps on top (prepare, speak, saved),
- * the camera and the clock under them, and ONE large button for the step the
- * student is in. The camera picture is passed in (`video`), so the exam can
- * show the live camera and the demo a drawing.
+ * One panel, one step at a time (look of the 2026-12-14 prototype): a large yellow panel with the three steps on top
+ * (prepare, speak, saved), the camera, the time in big digits and ONE button for the step the student is in (a yellow
+ * pill to start, an outlined pill to finish). While recording: the red dot (the one red on the screen), a wave in ink
+ * that follows the voice, the level meter and a calm note when the voice is too quiet. The camera picture is passed in
+ * (`video`), so the exam can show the live camera and the demo a drawing.
  */
 
 /** The camera picture of a speaking task (the exam puts the live camera in it). */
 export const SPEAKING_VIDEO = "aspect-[4/3] w-full rounded-[14px] bg-ink object-cover";
 
-const RING_SIZE = 124;
-const RING_STROKE = 10;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
-const RING_LENGTH = 2 * Math.PI * RING_R;
 const METER_BARS = 12;
 
-const BIG_BUTTON = "h-14 w-full text-[17px]";
+/** The panel's one button: wide, but not wider than a hand's reach on a large screen. */
+const BIG_BUTTON = "h-14 w-full max-w-[380px] self-center text-[17px]";
 
 function Steps({ phase }: { phase: SpeakingPhase }) {
   const t = useT("exam");
   const labels = { prepare: t("speakingStepPrepare"), speak: t("speakingStepSpeak"), saved: t("speakingStepSaved") };
   return (
-    <ol aria-label={t("speakingSteps")} className="flex flex-wrap items-center gap-y-2">
+    <ol aria-label={t("speakingSteps")} className="flex flex-wrap items-center justify-center gap-y-2">
       {SPEAKING_STEPS.map((id, i) => {
         const state = speakingStepState(phase, i);
         return (
           <li key={id} data-step={id} data-state={state} aria-current={state === "active" ? "step" : undefined} className="flex items-center">
-            {i > 0 ? <span aria-hidden className={cn("mx-2.5 h-0.5 w-6 rounded-full", state === "todo" ? "bg-line" : "bg-accent")} /> : null}
+            {i > 0 ? <span aria-hidden className={cn("mx-2.5 h-0.5 w-6 rounded-full", state === "todo" ? "bg-ex-empty-line" : "bg-ex-ink")} /> : null}
             <span
               aria-hidden
               className={cn(
-                "tnum grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold",
-                state === "done" && "bg-accent text-white",
-                state === "active" && "bg-brand text-on-brand",
-                state === "todo" && "bg-line text-ink-3",
+                "tnum grid size-7 shrink-0 place-items-center rounded-full font-exam-head text-[13px] font-semibold",
+                state === "done" && "border border-ex-done-line bg-ex-done text-ex-ink",
+                state === "active" && "bg-ex-ink text-white",
+                state === "todo" && "border border-ex-empty-line bg-white text-ex-soft",
               )}
             >
               {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
             </span>
-            <span className={cn("ms-2 text-[15px] leading-none", state === "active" ? "font-bold text-ink" : state === "done" ? "font-semibold text-ink-2" : "font-semibold text-muted")}>
-              {labels[id]}
-            </span>
+            <span className={cn("ms-2 text-[15px] leading-none", state === "active" ? "font-bold text-ex-ink" : "font-semibold text-ex-soft")}>{labels[id]}</span>
           </li>
         );
       })}
@@ -64,44 +61,57 @@ function Steps({ phase }: { phase: SpeakingPhase }) {
   );
 }
 
-/** The clock: a ring that empties as the time runs out, the time in its middle. */
+/** The clock: what the time is for, the time left in big digits, and a slim bar that empties as it runs out. */
 export function Clock({ label, leftMs, totalMs }: { label: string; leftMs: number; totalMs: number }) {
   const fraction = timeLeftFraction(leftMs, totalMs);
-  const center = RING_SIZE / 2;
   return (
-    <div className="flex flex-col items-center gap-2">
-      <p className="text-[15px] font-bold text-ink-2">{label}</p>
-      <div className="relative grid shrink-0 place-items-center" style={{ width: RING_SIZE, height: RING_SIZE }}>
-        <svg aria-hidden viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} className="absolute inset-0 -rotate-90">
-          <circle cx={center} cy={center} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-line" />
-          <circle
-            cx={center}
-            cy={center}
-            r={RING_R}
-            fill="none"
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - fraction)}
-            className="stroke-accent motion-safe:transition-[stroke-dashoffset] motion-safe:duration-200 motion-safe:ease-linear"
-          />
-        </svg>
-        <span role="timer" aria-label={label} className="tnum relative text-[38px] font-extrabold leading-none text-ink">
-          {formatCountdown(leftMs)}
-        </span>
-      </div>
+    <div className="flex w-full flex-col items-center gap-1.5">
+      <p className="text-[16px] font-semibold text-ex-ink">{label}</p>
+      <span role="timer" aria-label={label} className="tnum font-exam-head text-[64px] font-semibold leading-none text-ex-ink max-sm:text-[48px]">
+        {formatCountdown(leftMs)}
+      </span>
+      <span aria-hidden className="mt-1 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-white" data-role="clock-bar">
+        <span className="block h-full rounded-full bg-ex-ink motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-linear" style={{ width: `${Math.round(fraction * 1000) / 10}%` }} />
+      </span>
     </div>
   );
 }
 
-/** The microphone level while recording: twelve bars, the lit ones follow the voice. */
+/** The microphone level while recording: twelve boxes, the lit ones follow the voice. */
 export function LevelMeter({ level, label }: { level: number; label: string }) {
   const lit = litBars(level, METER_BARS);
   return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex h-6 items-end gap-[3px]">
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex w-full max-w-[320px] gap-[5px]">
       {Array.from({ length: METER_BARS }, (_, i) => (
-        <span key={i} aria-hidden className={cn("w-[5px] rounded-[2px]", i < lit ? "bg-accent" : "bg-line")} style={{ height: `${6 + i * 1.5}px` }} />
+        <span key={i} aria-hidden className={cn("h-4 flex-1 rounded-[5px] border", i < lit ? "border-ex-teal bg-ex-teal" : "border-ex-empty-line bg-white")} />
       ))}
+    </div>
+  );
+}
+
+/**
+ * The wave while recording, in ink (the prototype's red wave would be a second red on the screen): its bars follow
+ * the voice when the level can be read, and stand still at a low height when it cannot.
+ */
+function RecordingWave({ level }: { level: number | null }) {
+  const k = level === null ? 0.35 : Math.max(0.08, Math.min(1, level * 4));
+  return (
+    <div aria-hidden className="flex h-14 w-full max-w-[420px] items-center gap-1" data-role="recording-wave">
+      {WAVE_HEIGHTS.map((h, i) => (
+        <i key={i} className="flex-1 rounded-[4px] bg-ex-ink motion-safe:transition-[height] motion-safe:duration-200" style={{ height: `${Math.max(6, Math.round(h * k))}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** A calm note when the voice is too quiet or not heard at all: ink text on white, never red; the recording goes on. */
+export function VoiceNote({ warning }: { warning: VoiceWarning }) {
+  const m = useT("mediaLook");
+  if (!warning) return null;
+  return (
+    <div role="status" className={cn(EX_WARN, "w-full max-w-[420px] border-ex-ink/25 bg-white text-start")} data-role="voice-note" data-warning={warning}>
+      <p className="font-exam-head text-[18px] font-semibold leading-tight">{warning === "low" ? m("voiceLowTitle") : m("voiceSilentTitle")}</p>
+      <p className="mt-0.5 text-[15px] leading-[1.4]">{warning === "low" ? m("voiceLowBody") : m("voiceSilentBody")}</p>
     </div>
   );
 }
@@ -111,28 +121,23 @@ export type SpeakingStepView = { index: number; total: number; text: string; lef
 
 /**
  * The question being answered, while recording: "Question 2 of 3", its German text, its own time, and "Next question"
- * as a quiet outline button (the one filled button stays "Stop recording"). Only the question's text is announced, once
+ * as a quiet outline button (the one main button stays "Stop recording"). Only the question's text is announced, once
  * per question, never the ticking time.
  */
 function CurrentStep({ step, onNext, disabled }: { step: SpeakingStepView; onNext: (() => void) | null; disabled: boolean }) {
   const te = useT("teilExam");
   const last = step.index >= step.total - 1;
   return (
-    <div className="rounded-[16px] bg-accent-soft px-4 py-3" data-role="speaking-step" data-step-index={step.index}>
+    <div className="rounded-[16px] bg-white px-4 py-3 text-start shadow-[0_1px_3px_#1d23291f]" data-role="speaking-step" data-step-index={step.index}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="tnum text-[13px] font-bold text-accent">{te("stepOf", { n: step.index + 1, total: step.total })}</p>
-        <p className="tnum text-[13px] font-semibold text-ink-2">{te("stepLeft", { time: formatCountdown(step.leftMs) })}</p>
+        <p className="tnum text-[14px] font-bold text-ex-ink">{te("stepOf", { n: step.index + 1, total: step.total })}</p>
+        <p className="tnum text-[14px] font-semibold text-ex-soft">{te("stepLeft", { time: formatCountdown(step.leftMs) })}</p>
       </div>
-      <p lang="de" aria-live="polite" className="mt-1 text-[19px] font-bold leading-[1.35] text-ink">
+      <p lang="de" aria-live="polite" className="mt-1 font-exam-head text-[20px] font-semibold leading-[1.35] text-ex-ink">
         {step.text}
       </p>
       {last ? null : (
-        <button
-          type="button"
-          disabled={disabled || !onNext}
-          onClick={onNext ?? undefined}
-          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "mt-3 w-full")}
-        >
+        <button type="button" disabled={disabled || !onNext} onClick={onNext ?? undefined} className={cn(EX_SEC, "mt-3 w-full")}>
           {te("nextQuestion")}
         </button>
       )}
@@ -147,19 +152,23 @@ function CurrentStep({ step, onNext, disabled }: { step: SpeakingStepView; onNex
 export function SpeakingStepList({ steps, current }: { steps: ReadonlyArray<{ text: string }>; current: number | null }) {
   const te = useT("teilExam");
   return (
-    <section aria-label={te("questionsTitle")} className="mt-4 rounded-[14px] border border-line bg-surface px-4 py-3" data-role="speaking-steps">
-      <p className="text-overline uppercase text-muted">{te("questionsTitle")}</p>
-      <ol className="mt-2 flex flex-col gap-1">
+    <section aria-label={te("questionsTitle")} className="mt-4 flex flex-col gap-2" data-role="speaking-steps">
+      <p className="font-exam-head text-[16px] font-semibold text-ex-ink">{te("questionsTitle")}</p>
+      <ol className="flex flex-col gap-2">
         {steps.map((s, i) => (
           <li
             key={i}
             data-state={current === null ? "todo" : i < current ? "done" : i === current ? "active" : "todo"}
-            className={cn("flex items-start gap-3 rounded-[10px] px-2 py-1.5", current === i && "bg-accent-soft")}
+            className={cn(
+              "flex items-start gap-3 rounded-[16px] bg-white px-4 py-2.5 shadow-[0_1px_3px_#1d23291f]",
+              current === i && "shadow-[0_0_0_2px_var(--color-ex-ink)]",
+              current !== null && i < current && EX_DONE,
+            )}
           >
-            <span aria-hidden className="tnum mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-cream text-[12.5px] font-bold text-ink-2">
+            <span aria-hidden className="tnum mt-0.5 w-5 shrink-0 font-exam-head text-[17px] font-semibold text-ex-ink">
               {i + 1}
             </span>
-            <span lang="de" className={cn("text-[16px] leading-[1.5]", current === i ? "font-bold text-ink" : current !== null && i < current ? "text-muted" : "text-ink")}>
+            <span lang="de" className={cn("text-[16px] leading-[1.5] text-ex-ink", current === i && "font-bold")}>
               {s.text}
             </span>
           </li>
@@ -175,6 +184,7 @@ export function SpeakingPanel({
   totalMs,
   video,
   micLevel = null,
+  voiceWarning = null,
   retakesLeft = 0,
   onStart,
   onStop,
@@ -189,12 +199,14 @@ export function SpeakingPanel({
   phase: SpeakingPhase;
   /** The running phase's time left (preparation or speaking). */
   leftMs: number;
-  /** That phase's whole length, for the ring. */
+  /** That phase's whole length, for the bar under the time. */
   totalMs: number;
   /** The camera picture (a live <video> in the exam). */
   video: ReactNode;
   /** The microphone's peak level (0 to 1) while it can be read; null when it cannot. */
   micLevel?: number | null;
+  /** A calm note while recording: the voice is too quiet, or not heard (voice-warning.ts). */
+  voiceWarning?: VoiceWarning;
   /** Takes left after a recording; the retake button shows only above 0. */
   retakesLeft?: number;
   onStart?: () => void;
@@ -222,47 +234,46 @@ export function SpeakingPanel({
   const announce = recording ? t("speakingRecording") : phase === "UPLOADING" ? t("saving") : phase === "DONE" ? t("recorded") : "";
   return (
     // Beside the task from lg, under it below (item-parts.tsx): as tall as its content, the page scrolls.
-    <div data-speaking-phase={phase} className="flex flex-col gap-4 rounded-[22px] border-2 border-line bg-surface p-4 lg:flex-1">
+    <div
+      data-speaking-phase={phase}
+      className={cn("flex flex-col gap-4 rounded-[28px] rounded-ee-none p-5 font-exam-body text-ex-ink lg:flex-1", phase === "DONE" ? EX_DONE : "border border-ex-empty-line bg-ex-empty")}
+    >
       <Steps phase={phase} />
 
       {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
 
-      <div className="grid flex-1 items-center gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="relative mx-auto w-full max-w-[260px]">
-          {video}
-          {recording ? (
-            // The one place red is allowed: the recording dot, on the camera picture where a recording light belongs.
-            <p className="absolute start-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-2.5 py-1 text-[12.5px] font-bold text-white">
-              <span aria-hidden className="size-2.5 rounded-full bg-danger motion-safe:animate-pulse" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="relative mx-auto w-full max-w-[220px]">{video}</div>
+        {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
+        {recording ? (
+          <>
+            {/* The one place red is allowed: the recording dot. */}
+            <p className="inline-flex items-center gap-2 font-exam-head text-[18px] font-semibold text-ex-ink">
+              <span aria-hidden className="size-3 rounded-full bg-danger motion-safe:animate-pulse" />
               {t("speakingRecording")}
             </p>
-          ) : null}
-        </div>
-        <div className="flex flex-col items-center gap-3 text-center">
-          {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
-          {recording ? (
-            <>
-              <Clock label={t("speakingSpeakLabel")} leftMs={leftMs} totalMs={totalMs} />
-              {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
-            </>
-          ) : null}
-          {phase === "UPLOADING" ? (
-            <p className="flex items-center gap-2 text-[16px] font-semibold text-ink-2">
-              <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} />
-              {t("saving")}
-            </p>
-          ) : null}
-          {phase === "DONE" ? (
-            <>
-              <span aria-hidden className="grid size-14 place-items-center rounded-full bg-accent text-white">
-                <Check className="size-8" strokeWidth={3} />
-              </span>
-              <p className="text-[19px] font-extrabold text-ink">{t("speakingSavedTitle")}</p>
-              <p className="max-w-[220px] text-[14px] leading-[1.45] text-ink-2">{t("speakingSavedHint")}</p>
-            </>
-          ) : null}
-          {phase === "FAILED" ? <p className="max-w-[220px] text-[16px] font-semibold leading-[1.4] text-ink">{t("speakingFailed")}</p> : null}
-        </div>
+            <RecordingWave level={micLevel} />
+            {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
+            <VoiceNote warning={voiceWarning} />
+            <Clock label={t("speakingSpeakLabel")} leftMs={leftMs} totalMs={totalMs} />
+          </>
+        ) : null}
+        {phase === "UPLOADING" ? (
+          <p className="flex items-center gap-2 text-[16px] font-semibold text-ex-ink">
+            <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} />
+            {t("saving")}
+          </p>
+        ) : null}
+        {phase === "DONE" ? (
+          <>
+            <span aria-hidden className="grid size-14 place-items-center rounded-full bg-ex-ink text-white">
+              <Check className="size-8" strokeWidth={3} />
+            </span>
+            <p className="font-exam-head text-[22px] font-semibold text-ex-ink">{t("speakingSavedTitle")}</p>
+            <p className="max-w-[280px] text-[15px] leading-[1.45] text-ex-ink">{t("speakingSavedHint")}</p>
+          </>
+        ) : null}
+        {phase === "FAILED" ? <p className="max-w-[280px] text-[16px] font-semibold leading-[1.4] text-ex-ink">{t("speakingFailed")}</p> : null}
       </div>
 
       <p aria-live="polite" className="sr-only">
@@ -271,19 +282,19 @@ export function SpeakingPanel({
 
       {phase === "THINKING" ? (
         <>
-          <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+          <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(EX_GO_LG, BIG_BUTTON)}>
             {t("speakingStart")}
           </button>
-          {disabled ? null : <p className="-mt-1 text-center text-[13px] leading-[1.4] text-ink-2">{t("speakingPrepareHint")}</p>}
+          {disabled ? null : <p className="-mt-1 text-center text-[15px] leading-[1.4] text-ex-ink">{t("speakingPrepareHint")}</p>}
         </>
       ) : null}
       {recording ? (
-        <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStop} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+        <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStop} className={cn(EX_SEC, BIG_BUTTON)}>
           {t("stopRecording")}
         </button>
       ) : null}
       {phase === "DONE" && retakesLeft > 0 ? (
-        <button type="button" disabled={disabled} onClick={onRetake} className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-12 w-full text-[15px]")}>
+        <button type="button" disabled={disabled} onClick={onRetake} className={cn(EX_SEC, "h-12 w-full max-w-[380px] self-center")}>
           <RotateCcw aria-hidden className="size-4" strokeWidth={2.25} />
           {t("retake", { n: retakesLeft })}
         </button>

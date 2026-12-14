@@ -48,9 +48,9 @@ const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g
 /** The word count under the box: [html, "text-muted" when it is quiet (outside the length) else "text-ink", its text]. */
 const counter = (length: Length, text: string) => {
   const html = renderToStaticMarkup(createElement(WritingItem, { item: writingItem(length), answer: { text }, onChange: () => {}, disabled: false }));
-  const m = html.match(/<span [^>]*class="([^"]*)" data-role="word-count">([\s\S]*?)<\/span><\/div>/);
+  const m = html.match(/<span ([^>]*data-role="word-count"[^>]*)>([\s\S]*?)<\/span><\/div>/);
   if (!m) return [];
-  return [m[0], m[1].includes("bg-canvas") ? "text-muted" : "text-ink", plain(m[2]).replace(/\s+/g, " ").replace(/ ·/, " ·").trim()];
+  return [m[0], m[1].includes("data-outside") ? "text-muted" : "text-ink", plain(m[2]).replace(/\s+/g, " ").replace(/ ·/, " ·").trim()];
 };
 
 describe("a writing task's length on the candidate screen", () => {

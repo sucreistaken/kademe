@@ -63,7 +63,7 @@ function served(answer: ItemAnswer | null = null): CandidateItem {
 /** Every line and rule phrase of the script: none of them may ever be on the page (outside the text-line case). */
 const SCRIPT = key.turns.flatMap((t) => [t.line.say, ...(t.alt ? [t.alt.line.say, ...t.alt.when.any, ...(t.alt.when.none ?? [])] : [])]);
 
-const filledButtons = (html: string) => [...html.matchAll(/<button[^>]*class="[^"]*\bbg-brand\b[^"]*"[^>]*>[^]*?<\/button>/g)].map((m) => m[0]);
+const filledButtons = (html: string) => [...html.matchAll(/<button[^>]*class="[^"]*\bbg-ex-yellow\b[^"]*"[^>]*>[^]*?<\/button>/g)].map((m) => m[0]);
 const allButtons = (html: string) => [...html.matchAll(/<button[^>]*>[^]*?<\/button>/g)].map((m) => m[0]);
 
 /** The page's visible words (tags dropped): a rule phrase such as "auto" must be looked for there, not in class names. */
@@ -250,7 +250,7 @@ describe("the dialogue panel, one phase at a time", () => {
     expect(early).toContain("Sie können Ihre Antwort nach 3 Sekunden beenden.");
 
     const later = panel("de", at("ANSWERING", { live: true }), { canEnd: true });
-    expect(later).toMatch(/<button type="button" class="[^"]*bg-brand[^"]*"[^>]*>Ich bin fertig<\/button>/);
+    expect(later).toMatch(/<button type="button" class="[^"]*bg-ex-yellow[^"]*"[^>]*>Ich bin fertig<\/button>/);
     expect(later).not.toContain("nach 3 Sekunden");
     // The recording dot sits on the small camera picture, nowhere else.
     expect(later.match(/bg-danger/g)).toHaveLength(1);
@@ -290,7 +290,7 @@ describe("the dialogue panel, one phase at a time", () => {
     expect(empty).toContain("Type your answer first.");
     expect(empty).toContain("Go on without an answer");
     const typed = panel("en", at("FAILED", { error: "SAVE" }), { fallback: fallback("Am Samstag geht es nicht.") });
-    expect(typed).toMatch(/<button type="button" class="[^"]*bg-brand[^"]*">Send answer<\/button>/);
+    expect(typed).toMatch(/<button type="button" class="[^"]*bg-ex-yellow[^"]*">Send answer<\/button>/);
     expect(typed).not.toContain("Type your answer first.");
     // The fallback belongs to a lost answer only.
     expect(panel("en", at("FAILED", { error: "NETWORK" }), { fallback: fallback("") })).not.toContain("<textarea");

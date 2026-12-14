@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { ImageSrcContext, TaskImages } from "./ExamImage";
 import { NO_ASSIST, TASK_BACK_ANCHOR, taskBackFor } from "./item-parts";
 import { imagesAboveText, PassageBody } from "./PassageBody";
+import { EX_DONE, EX_EMPTY } from "./media-look";
 import { partInstructionShown } from "./part-instruction";
 import { READING_WIDE_MIN } from "./question-pages";
 import { WIDE } from "./split-layout";
@@ -42,7 +43,7 @@ import { UmlautBar, insertAt } from "./umlaut-bar";
 /** The exam's top bar carries this attribute (ExamTopBar); the panes fill the window under its measured height. */
 const TOP_BAR_ATTR = "data-exam-top-bar";
 const TOP_BAR_FALLBACK = 57;
-const LABEL = "text-overline uppercase text-muted";
+const LABEL = "text-overline uppercase text-ex-soft";
 
 const wideQuery = `(min-width: ${READING_WIDE_MIN}px)`;
 function subscribeWide(onChange: () => void) {
@@ -73,6 +74,19 @@ export function wordCounter(t: TypedT<"exam">, length: WritingLength, words: num
       return { target: t("wordsAbout", { n: length.about }), outside: false };
     case "NONE":
       return { target: null, outside: false };
+  }
+}
+
+/** The count the bar under the box fills towards: the least the task asks for (none without a length). */
+export function wordGoal(length: WritingLength): number | null {
+  switch (length.kind) {
+    case "RANGE":
+    case "MIN":
+      return length.min > 0 ? length.min : null;
+    case "ABOUT":
+      return length.about > 0 ? length.about : null;
+    case "NONE":
+      return null;
   }
 }
 
@@ -110,36 +124,39 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
   const [ticks, toggle] = useTicks(storageKey, items.length);
   const titleId = useId();
   return (
-    <section id={id} aria-labelledby={titleId} className="rounded-[14px] border-2 border-ink bg-surface px-4 pb-3 pt-3" data-role="checklist">
+    <section id={id} aria-labelledby={titleId} className="flex flex-col" data-role="checklist">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 id={titleId} {...ui} className="text-[15.5px] font-black text-ink">
+        <h3 id={titleId} {...ui} className="font-exam-head text-[17px] font-semibold text-ex-ink">
           {w("checklistTitle", { n: items.length })}
         </h3>
-        <span aria-hidden className={cn("tnum shrink-0 text-[13px] font-extrabold", ticks.length === items.length ? "text-accent" : "text-muted")}>
+        <span aria-hidden className="tnum shrink-0 text-[14px] font-semibold text-ex-soft">
           {ticks.length}/{items.length}
         </span>
       </div>
-      <p {...ui} className="mt-0.5 text-[13px] text-muted">
-        {w("checklistHint")}
-      </p>
-      <ul role="list" className="mt-2 flex flex-col gap-0.5">
+      <ul role="list" className="mt-2 flex flex-col gap-2">
         {items.map((item, i) => {
           const on = ticks.includes(i);
           return (
             <li key={i}>
-              <label className={cn("flex cursor-pointer items-start gap-3 rounded-[10px] px-2 py-1 hover:bg-canvas", disabled && "cursor-default hover:bg-transparent")}>
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-[14px] px-4 py-2.5 hover:shadow-[0_0_0_1px_var(--color-ex-ink)]",
+                  on ? EX_DONE : EX_EMPTY,
+                  disabled && "cursor-default hover:shadow-none",
+                )}
+              >
                 <input type="checkbox" className="peer sr-only" checked={on} disabled={disabled} onChange={() => toggle(i)} data-point={i} />
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink",
-                    on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface",
+                    "mt-[3px] grid size-5 shrink-0 place-items-center rounded-[5px] border-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ex-teal",
+                    on ? "border-ex-ink bg-ex-ink text-white" : "border-ex-ink/60 bg-white",
                   )}
                 >
                   {on ? <Check className="size-3" strokeWidth={3.5} /> : null}
                 </span>
-                <span lang="de" className={cn("min-w-0 text-[16px] leading-[1.5]", on ? "text-ink-2" : "text-ink")}>
-                  {ordered ? <span className="tnum me-1.5 text-muted">{i + 1}.</span> : null}
+                <span lang="de" className="min-w-0 text-[16px] leading-[1.5] text-ex-ink">
+                  {ordered ? <span className="tnum me-1.5 text-ex-soft">{i + 1}.</span> : null}
                   {item}
                 </span>
               </label>
@@ -147,6 +164,9 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
           );
         })}
       </ul>
+      <p {...ui} className="mt-2 text-[14px] text-ex-soft">
+        {w("checklistHint")}
+      </p>
     </section>
   );
 }
@@ -155,8 +175,8 @@ function Checklist({ items, ordered, id, storageKey, disabled, ui }: { items: st
 function Notes({ views, ui }: { views: WritingTaskLayout["after"]; ui: UiText }) {
   if (views.length === 0) return null;
   return (
-    <div lang="de" className="flex gap-2.5 rounded-[12px] bg-canvas px-3.5 py-2.5 text-ink-2 [&_[data-role=note]]:text-[15px] [&_[data-role=text]]:text-[15px] [&_[data-role=task]]:text-[15px] [&_[data-role=task]]:font-normal [&_[data-role=items]]:text-[15px]" data-role="notes">
-      <Info aria-hidden className="mt-1 size-4 shrink-0 text-muted" strokeWidth={2.25} />
+    <div lang="de" className="flex gap-2.5 rounded-[14px] border border-ex-line bg-white/60 px-3.5 py-2.5 text-ex-soft [&_[data-role=note]]:text-[15px] [&_[data-role=text]]:text-[15px] [&_[data-role=task]]:text-[15px] [&_[data-role=task]]:font-normal [&_[data-role=items]]:text-[15px]" data-role="notes">
+      <Info aria-hidden className="mt-1 size-4 shrink-0 text-ex-soft" strokeWidth={2.25} />
       <div className="flex min-w-0 flex-col gap-2">
         {views.map((v, i) => (
           <TaskPiece key={i} view={v} heading={null} ui={ui} />
@@ -170,8 +190,8 @@ function Notes({ views, ui }: { views: WritingTaskLayout["after"]; ui: UiText })
 function Assessment() {
   const t = useT("examItems");
   return (
-    <details className="group text-[14px] text-ink-2" data-role="assessment">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-[8px] py-1 font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+    <details className="group text-[15px] text-ex-soft" data-role="assessment">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-[8px] py-1 font-semibold text-ex-soft hover:text-ex-ink [&::-webkit-details-marker]:hidden">
         <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" strokeWidth={2.5} />
         {t("assessTitle")}
       </summary>
@@ -191,16 +211,16 @@ function Material({ item, situation, layout, ui }: { item: CandidateItem; situat
   const views = layout?.material ?? [];
   if (!situation && !topic && views.length === 0 && !images?.length) return null;
   return (
-    <div lang="de" className="flex flex-col gap-3 text-ink" data-role="material">
+    <div lang="de" className="flex flex-col gap-3 text-ex-ink" data-role="material">
       <TaskImages sequence={item.sequence} images={images} />
       {topic ? (
         <div>
           <div className={LABEL}>Thema</div>
-          <div className="mt-0.5 text-[22px] font-semibold leading-[1.3]">{topic}</div>
+          <div className="mt-0.5 font-exam-head text-[24px] font-semibold leading-[1.3]">{topic}</div>
         </div>
       ) : null}
       {situation ? (
-        <div className="whitespace-pre-line rounded-[14px] bg-cream px-5 py-4 text-[17px] leading-[1.6]" data-role="situation">
+        <div className="whitespace-pre-line text-[18px] leading-[1.6]" data-role="situation">
           {situation}
         </div>
       ) : null}
@@ -226,13 +246,13 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
     </>
   );
   const title = s.title.trim() ? (
-    <h3 lang="de" className="mt-1 text-title text-ink">
+    <h3 lang="de" className="mt-1 font-exam-head text-[20px] font-semibold text-ex-ink">
       {s.title}
     </h3>
   ) : null;
   if (!folded) {
     return (
-      <section aria-label={te("sourceText")} className="rounded-[14px] border border-line bg-surface p-5" data-role="task-source">
+      <section aria-label={te("sourceText")} className="rounded-[20px] bg-white px-6 py-5 shadow-[0_1px_3px_#1d23291f]" data-role="task-source">
         <p className={LABEL}>{te("sourceText")}</p>
         {title}
         {body}
@@ -240,28 +260,28 @@ function Source({ item, folded }: { item: CandidateItem; folded: boolean }) {
     );
   }
   return (
-    <section aria-label={te("sourceText")} className="rounded-[14px] border border-line bg-surface" data-role="task-source">
+    <section aria-label={te("sourceText")} className="rounded-[20px] bg-white shadow-[0_1px_3px_#1d23291f]" data-role="task-source">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 rounded-[14px] px-5 py-3.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="flex w-full items-center gap-3 rounded-[20px] px-5 py-3.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
       >
         <span className="min-w-0 flex-1">
           <span className={cn(LABEL, "block")}>{te("sourceText")}</span>
           {s.title.trim() ? (
-            <span lang="de" className="mt-0.5 block truncate text-[16px] font-bold text-ink">
+            <span lang="de" className="mt-0.5 block truncate text-[16px] font-bold text-ex-ink">
               {s.title}
             </span>
           ) : null}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-accent px-3 py-1 text-[14px] font-extrabold text-accent">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ex-ink bg-white px-3 py-1 font-exam-head text-[14px] font-semibold text-ex-ink">
           {open ? w("hideSource") : w("showSource")}
           <ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} strokeWidth={2.75} />
         </span>
       </button>
-      <div id={bodyId} hidden={!open} className="border-t border-line px-5 pb-5">
+      <div id={bodyId} hidden={!open} className="border-t border-ex-line px-5 pb-5">
         {body}
       </div>
     </section>
@@ -302,13 +322,15 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
 
   if (!content) return null;
   const words = countWords(answer.text ?? "");
-  const counter = wordCounter(t, writingLength(content), words);
+  const length = writingLength(content);
+  const counter = wordCounter(t, length, words);
+  const goal = wordGoal(length);
   const checklist = layout?.checklist ?? null;
   const storageKey = src && "token" in src ? checklistKey(src.token, src.position, item.sequence) : null;
   const sizeStyle = textSize ? ({ "--text-passage": `${textSize}px` } as CSSProperties) : undefined;
 
   const task = layout ? (
-    <div id={taskId} lang="de" className="flex flex-col gap-1.5 text-ink" data-role="your-task">
+    <div id={taskId} lang="de" className="flex flex-col gap-1.5 text-ex-ink" data-role="your-task">
       {layout.task.map((v, i) => (
         <TaskPiece key={i} view={v} heading={i === 0 ? ti("taskHeading") : null} ui={ui} />
       ))}
@@ -333,22 +355,32 @@ export function WritingTask({ item, answer, onChange, disabled, fill = false, he
         onChange={(e) => onChange({ text: e.target.value })}
         rows={panes ? undefined : 12}
         className={cn(
-          "w-full rounded-[10px] border-2 border-line-strong bg-surface px-4 py-3 text-[16px] leading-[1.65] text-ink focus:border-ink focus:outline-none",
+          // The writing box of the prototype: big, white, rounded with one square corner, the text a size up.
+          "w-full rounded-[28px] rounded-ee-none border border-[#b9ab78] bg-white px-7 py-6 text-[19px] leading-[1.6] text-ex-ink focus:border-ex-ink focus:outline-none max-sm:px-4 max-sm:py-3 max-sm:text-[17px]",
           panes ? "min-h-0 flex-1 resize-none" : "resize-y",
         )}
         {...NO_ASSIST}
       />
       <div className="mt-2 flex flex-none flex-wrap items-center justify-between gap-3" data-demo="writing-tools">
         <UmlautBar onInsert={(ch) => onChange({ text: insertAt(ref.current, ch, answer.text ?? "") })} />
-        <span
-          id={countId}
-          aria-live="polite"
-          className={cn("tnum rounded-full px-3 py-1 text-[14px] font-extrabold", counter.outside ? "bg-canvas text-ink-2" : "bg-accent-soft text-ink")}
-          data-role="word-count"
-        >
-          {t("words", { n: words })}
-          {counter.target ? <span className="font-bold text-ink-2"> · {counter.target}</span> : null}
-        </span>
+        <div className="flex items-center gap-3" data-role="word-meter">
+          {goal ? (
+            // How far the text is towards the least the task asks for; a guide only, nothing is checked.
+            <i aria-hidden className="block h-2 w-[150px] overflow-hidden rounded-full bg-[#d9cfb3] max-sm:w-[90px]">
+              <span className="block h-full rounded-full bg-ex-teal" style={{ width: `${Math.min(100, Math.round((words / goal) * 100))}%` }} />
+            </i>
+          ) : null}
+          <span
+            id={countId}
+            aria-live="polite"
+            className={cn("tnum text-[15px] font-semibold", counter.outside ? "text-ex-soft" : "text-ex-ink")}
+            data-outside={counter.outside ? "" : undefined}
+            data-role="word-count"
+          >
+            {t("words", { n: words })}
+            {counter.target ? <span className="font-normal text-ex-soft"> · {counter.target}</span> : null}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -465,28 +497,28 @@ function WritingPanes({
 
   const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
   return (
-    <div data-role="writing-page" className="flex min-h-[360px] flex-col" style={{ height }}>
+    <div data-role="writing-page" className="flex min-h-[360px] bg-ex-bg font-exam-body text-ex-ink flex-col" style={{ height }}>
       {/* The part and the question: stay put over both panes. */}
-      <div className="flex-none border-b border-line">
+      <div className="flex-none border-b border-ex-line">
         <div className={cn("mx-auto flex items-center gap-3 px-6 py-2 [&>h2]:mb-0", WIDE)} data-role="part-header">
           {item.part ? (
-            <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-cream px-2.5 py-0.5 text-[12.5px] font-black text-ink">
+            <span lang="de" className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
               {item.part.label}
             </span>
           ) : null}
           {heading}
         </div>
       </div>
-      <div className={cn("mx-auto grid min-h-0 w-full flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[1281px]:border-x min-[1281px]:border-line", WIDE)}>
+      <div className={cn("mx-auto grid min-h-0 w-full flex-1 grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-6 px-7 max-[1240px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] max-[1240px]:gap-4 max-[1240px]:px-4", WIDE)}>
         {/* The scene and the text: the start pane, scrolling on its own. */}
-        <section aria-label={paneLabels.material} className="relative min-h-0 border-e border-line bg-canvas" style={sizeStyle}>
+        <section aria-label={paneLabels.material} className="relative min-h-0" style={sizeStyle}>
           <div
             ref={scrollRef}
             tabIndex={0}
             role="region"
             aria-label={paneLabels.material}
             data-role="material-scroll"
-            className="reading-scroll absolute inset-0 overflow-y-auto px-6 pb-12 pt-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+            className="reading-scroll absolute inset-0 overflow-y-auto pb-12 pe-1 pt-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal"
           >
             <div className="mx-auto flex max-w-[720px] flex-col gap-5" data-demo-task="">
               {material}
@@ -497,12 +529,12 @@ function WritingPanes({
           <div
             aria-hidden
             className={cn(
-              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-canvas/85 to-canvas pb-3 transition-opacity duration-200",
+              "pointer-events-none absolute bottom-0 start-0 end-3.5 flex h-20 items-end justify-center bg-gradient-to-b from-transparent via-ex-bg/85 to-ex-bg pb-3 transition-opacity duration-200",
               atEnd && "opacity-0",
             )}
             data-role="scroll-hint"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-surface px-4 py-1.5 text-[15px] font-black text-accent shadow-lip-soft">
+            <span className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-ex-ink bg-white px-4 py-1.5 text-[15px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
               <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
               {t("scrollText")}
             </span>
@@ -513,12 +545,12 @@ function WritingPanes({
           its points do not leave it enough, so the box sticks to the pane's foot at its smallest height and the points
           scroll above it: the box is always in view. A shadow over it says there is more task above or below.
         */}
-        <section ref={taskRef} aria-label={paneLabels.task} className="reading-scroll flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pt-4" data-role="task-pane">
+        <section ref={taskRef} aria-label={paneLabels.task} className="reading-scroll flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pt-5" data-role="task-pane">
           {doing}
           <div
             className={cn(
-              "sticky bottom-0 z-10 -mx-6 flex min-h-[13.5rem] flex-1 flex-col bg-canvas px-6 pb-2 pt-2 transition-shadow",
-              covered && "border-t border-line shadow-[0_-10px_18px_-14px_rgba(29,33,39,0.45)]",
+              "sticky bottom-0 z-10 -mx-1 flex min-h-[13.5rem] flex-1 flex-col bg-ex-bg px-1 pb-2 pt-2 transition-shadow",
+              covered && "border-t border-ex-line shadow-[0_-10px_18px_-14px_rgba(29,33,39,0.45)]",
             )}
             data-role="answer-dock"
           >

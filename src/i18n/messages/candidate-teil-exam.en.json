@@ -93,5 +93,13 @@
     "hideSource": "Hide text",
     "materialPane": "Situation and text",
     "taskPane": "Your task and your answer"
+  },
+  "mediaLook": {
+    "playerLabel": "Recording",
+    "volume": "Volume",
+    "voiceLowTitle": "Please speak a little louder",
+    "voiceLowBody": "We can hear you, but your voice is quiet. The recording goes on.",
+    "voiceSilentTitle": "We cannot hear you",
+    "voiceSilentBody": "Please check your microphone. The recording goes on."
   }
 }

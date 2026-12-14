@@ -16,6 +16,8 @@ function panel(phase: SpeakingPhase, extra: Partial<Parameters<typeof SpeakingPa
 }
 
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>[^]*?<\/button>/g)].map((m) => m[0]);
+/** The width (percent) of the time bar under the big digits. */
+const bar = (html: string) => Number(html.match(/data-role="clock-bar"><span[^>]*style="width:([\d.]+)%"/)?.[1]);
 const stepState = (html: string, id: string) => html.match(new RegExp(`data-step="${id}" data-state="(\\w+)"`))?.[1];
 
 describe("the speaking recorder panel", () => {
@@ -51,26 +53,26 @@ describe("the speaking recorder panel", () => {
       expect(all).toHaveLength(1);
       expect(all[0]).toContain("speakingStart");
       expect(all[0]).toContain("h-14 w-full");
-      expect(all[0]).toContain("bg-brand");
+      // The exam look (2026-12-14): a yellow pill with ink text, never white on yellow.
+      expect(all[0]).toContain("bg-ex-yellow");
+      expect(all[0]).toContain("text-ex-ink");
       expect(all[0]).not.toContain("text-white");
     });
 
-    it("draws the ring as full when the time is full and empty when it is gone", () => {
-      const dash = (h: string) => Number(h.match(/stroke-dashoffset="([\d.]+)"/)?.[1]);
-      const full = dash(panel("THINKING", { leftMs: 30_000 }));
-      const half = dash(panel("THINKING", { leftMs: 15_000 }));
-      const gone = dash(panel("THINKING", { leftMs: 0 }));
-      expect(full).toBe(0);
-      expect(half).toBeGreaterThan(0);
-      expect(gone).toBeGreaterThan(half);
+    it("draws the time bar as full when the time is full and empty when it is gone", () => {
+      const full = bar(panel("THINKING", { leftMs: 30_000 }));
+      const half = bar(panel("THINKING", { leftMs: 15_000 }));
+      const gone = bar(panel("THINKING", { leftMs: 0 }));
+      expect(full).toBe(100);
+      expect(half).toBe(50);
+      expect(gone).toBe(0);
       expect(panel("THINKING", { leftMs: 0 })).toContain(">0:00<");
     });
 
     it("counts down an official 20-minute preparation like any other (as long as a 10-minute answer time)", () => {
-      const dash = (h: string) => Number(h.match(/stroke-dashoffset="([\d.]+)"/)?.[1]);
       const long = panel("THINKING", { leftMs: 1_200_000, totalMs: 1_200_000 });
       expect(long).toContain(">20:00<");
-      expect(dash(long)).toBe(0);
+      expect(bar(long)).toBe(100);
       expect(panel("THINKING", { leftMs: 599_000, totalMs: 1_200_000 })).toContain(">9:59<");
       // The same five characters an answer time of 600 s (allowed today) shows.
       expect(panel("RECORDING", { leftMs: 600_000, totalMs: 600_000 })).toContain(">10:00<");
@@ -101,7 +103,7 @@ describe("the speaking recorder panel", () => {
     });
 
     it("lights more of the meter for a louder voice", () => {
-      const lit = (level: number) => (panel("RECORDING", { micLevel: level }).match(/class="w-\[5px\] rounded-\[2px\] bg-accent"/g) ?? []).length;
+      const lit = (level: number) => (panel("RECORDING", { micLevel: level }).match(/border-ex-teal bg-ex-teal/g) ?? []).length;
       expect(lit(0)).toBe(0);
       expect(lit(0.05)).toBeGreaterThan(0);
       expect(lit(0.2)).toBeGreaterThan(lit(0.05));

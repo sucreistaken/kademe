@@ -10,9 +10,9 @@ import { useNotes } from "@/components/candidate/exam/notes/use-notes";
 import { UmlautBar, insertAt } from "@/components/candidate/exam/umlaut-bar";
 
 const BUTTON =
-  "flex size-8 items-center justify-center rounded-[8px] border border-transparent text-ink-2 hover:bg-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:border-edge aria-pressed:bg-cream aria-pressed:text-ink";
+  "flex size-8 items-center justify-center rounded-full border border-transparent text-ex-soft hover:bg-ex-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ex-teal aria-pressed:border-ex-ink aria-pressed:bg-ex-bg aria-pressed:text-ex-ink";
 const MODE =
-  "h-7 rounded-[6px] px-3 text-[13px] font-medium text-ink-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm";
+  "h-7 rounded-full px-3 text-[14px] font-semibold text-ex-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ex-teal aria-pressed:bg-ex-ink aria-pressed:text-white";
 
 export type PadMode = "type" | "draw";
 
@@ -55,25 +55,25 @@ export function ScratchPad({
   const setText = (value: string) => setData((prev) => ({ ...prev, text: value || undefined }));
 
   return (
-    <section aria-label={n("pad")} className={cn("mt-4 rounded-[14px] border border-line bg-surface p-3", className)}>
+    <section aria-label={n("pad")} className={cn("mt-4 rounded-[20px] bg-white p-4 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f]", className)}>
       <div className="flex flex-wrap items-center gap-1">
         {collapsible ? (
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="me-2 flex items-center gap-1 text-[13px] font-semibold text-ink-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+            className="me-2 flex items-center gap-1 font-exam-head text-[16px] font-semibold text-ex-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ex-teal"
           >
             <ChevronDown className={cn("size-4 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden="true" />
             <Pencil className="size-3.5" aria-hidden="true" />
             {n("pad")}
           </button>
         ) : (
-          <span className="me-2 text-[13px] font-semibold text-ink-2">{n("pad")}</span>
+          <span className="me-2 font-exam-head text-[16px] font-semibold text-ex-ink">{n("pad")}</span>
         )}
         {open ? (
           <>
-            <div role="group" aria-label={n("modeLabel")} className="me-1 flex rounded-[8px] bg-cream p-0.5">
+            <div role="group" aria-label={n("modeLabel")} className="me-1 ms-auto flex rounded-full bg-ex-bg p-0.5">
               <button type="button" aria-pressed={mode === "type"} onClick={() => setMode("type")} className={MODE}>
                 {n("modeType")}
               </button>
@@ -95,9 +95,9 @@ export function ScratchPad({
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
             {canUndo ? (
-              <span role="status" className="ms-1 flex items-center gap-2 text-[13px] text-ink-2">
+              <span role="status" className="ms-1 flex items-center gap-2 text-[14px] text-ex-soft">
                 {n("cleared")}
-                <button type="button" onClick={undo} className="font-semibold text-ink underline underline-offset-2">
+                <button type="button" onClick={undo} className="font-semibold text-ex-teal underline underline-offset-2">
                   {n("undo")}
                 </button>
               </span>
@@ -118,7 +118,7 @@ export function ScratchPad({
                 maxLength={MAX_TEXT}
                 rows={5}
                 onChange={(e) => setText(e.target.value)}
-                className="h-[140px] w-full resize-none rounded-[10px] border border-line bg-canvas px-3 py-2 text-[15px] leading-[1.55] text-ink"
+                className="h-[150px] w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink focus:border-ex-ink focus:outline-none"
                 spellCheck={false}
                 autoCorrect="off"
                 autoCapitalize="off"
@@ -130,11 +130,11 @@ export function ScratchPad({
               <UmlautBar onInsert={(ch) => setText(insertAt(textEl, ch, text))} />
             </>
           ) : (
-            <NotesLayer controller={t} pen marks={false} className="h-[180px] w-full rounded-[10px] border border-line bg-canvas">
+            <NotesLayer controller={t} pen marks={false} className="h-[180px] w-full rounded-[16px] border border-[#b9ab78] bg-white">
               {null}
             </NotesLayer>
           )}
-          <p className="mt-2 text-[12.5px] text-muted">{n("padHint")}</p>
+          <p className="mt-2 text-[14px] text-ex-soft">{n("padHint")}</p>
         </div>
       ) : null}
     </section>

@@ -93,5 +93,13 @@
     "hideSource": "Metni gizle",
     "materialPane": "Durum ve metin",
     "taskPane": "Göreviniz ve cevabınız"
+  },
+  "mediaLook": {
+    "playerLabel": "Kayıt",
+    "volume": "Ses",
+    "voiceLowTitle": "Biraz daha yüksek sesle konuşun",
+    "voiceLowBody": "Sizi duyuyoruz ama sesiniz kısık. Kayıt sürüyor.",
+    "voiceSilentTitle": "Sizi duyamıyoruz",
+    "voiceSilentBody": "Mikrofonunuzu kontrol edin. Kayıt sürüyor."
   }
 }

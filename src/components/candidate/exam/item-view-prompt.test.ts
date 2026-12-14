@@ -94,7 +94,8 @@ describe("question typography", () => {
 describe("what writing and speaking expect", () => {
   it("splits the situation from the task lines and says how the task is assessed", () => {
     const html = speakingHtml();
-    expect(html).toContain("bg-cream");
+    // The scene stands in a white card of its own (exam look 2026-12-14).
+    expect(html).toMatch(/class="[^"]*bg-white[^"]*" data-role="situation"/);
     expect(html).toMatch(/data-role="situation"><div class="[^"]*"><p>Sie sind im Büro\.<\/p><p>Ihr Kollege Herr Braun hat einen Kuli\.<\/p>/);
     expect(html).toContain("taskHeading");
     // The task lines are one block of semibold lines, not a bulleted list.

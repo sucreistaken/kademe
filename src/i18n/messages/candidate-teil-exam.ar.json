@@ -93,5 +93,13 @@
     "hideSource": "إخفاء النص",
     "materialPane": "الموقف والنص",
     "taskPane": "مهمتك وإجابتك"
+  },
+  "mediaLook": {
+    "playerLabel": "التسجيل",
+    "volume": "مستوى الصوت",
+    "voiceLowTitle": "يُرجى التحدث بصوت أعلى قليلًا",
+    "voiceLowBody": "نسمعك، لكن صوتك منخفض. التسجيل مستمر.",
+    "voiceSilentTitle": "لا نسمعك",
+    "voiceSilentBody": "يُرجى التحقق من الميكروفون. التسجيل مستمر."
   }
 }

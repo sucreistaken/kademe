@@ -439,7 +439,7 @@ describe("speaking sub-questions", () => {
     expect(html.match(/data-state="(\w+)"/g)).toEqual(['data-state="done"', 'data-state="active"', 'data-state="todo"']);
   });
 
-  it("show the current question, its own time and 'Next question' while recording, with one filled button", () => {
+  it("show the current question, its own time and 'Next question' while recording, beside the stop button", () => {
     const html = inLocale(
       "de",
       createElement(SpeakingPanel, {
@@ -455,10 +455,11 @@ describe("speaking sub-questions", () => {
     expect(html).toContain(escape(steps[1].text));
     expect(html).toContain("0:20 für diese Frage");
     expect(html).toContain(">Nächste Frage<");
-    expect(html.match(/variant-primary|bg-brand/g)?.length ?? 0).toBeGreaterThan(0);
     const buttons = [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
     expect(buttons).toHaveLength(2);
-    expect(buttons.filter((b) => b.includes("bg-brand"))).toHaveLength(1);
+    // The exam look (2026-12-14): while recording both are outlined pills; no yellow button competes with the voice.
+    expect(buttons.filter((b) => b.includes("bg-ex-yellow"))).toHaveLength(0);
+    expect(buttons.filter((b) => b.includes("border-ex-ink"))).toHaveLength(2);
     expect(html).toMatch(/aria-live="polite"[^>]*>Wo wohnen Sie und mit wem\?/);
   });
 

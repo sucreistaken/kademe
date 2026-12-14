@@ -72,7 +72,7 @@ export function TaskPiece({ view, heading, ui }: { view: TaskView; heading: stri
     case "situation":
       // The scene, set in a soft box so it reads apart from what the candidate has to do.
       return (
-        <div className="rounded-[14px] bg-cream px-5 py-4 text-[17px] font-normal leading-[1.6]" data-role="situation">
+        <div className="rounded-[18px] bg-white px-5 py-4 text-[17px] font-normal leading-[1.6] shadow-[0_1px_3px_#1d23291f]" data-role="situation">
           <div className="flex flex-col gap-2">
             {view.lines.map((l, i) => (
               <p key={i}>{l}</p>
@@ -117,7 +117,7 @@ export function TaskPiece({ view, heading, ui }: { view: TaskView; heading: stri
 function CoverPoints({ points, ui, id }: { points: string[]; ui: UiText; id?: string }) {
   const t = useT("examItems");
   return (
-    <div id={id} className="mt-4 rounded-[12px] border border-line bg-surface px-5 py-3" data-role="cover">
+    <div id={id} className="mt-4 rounded-[18px] bg-white px-5 py-3 shadow-[0_1px_3px_#1d23291f]" data-role="cover">
       <div {...ui} className={LABEL}>
         {t("coverPoints")}
       </div>
@@ -148,7 +148,7 @@ function Slides({ title, slides, heading, ui }: { title: string | null; slides: 
           {heading}
         </div>
       ) : null}
-      <ol role="list" className="divide-y divide-line rounded-[14px] border border-line bg-surface">
+      <ol role="list" className="divide-y divide-ex-line rounded-[18px] bg-white shadow-[0_1px_3px_#1d23291f]">
         {slides.map((s) => (
           <li key={s.n} className="px-5 py-3.5" data-role="slide">
             <div className={LABEL}>Folie {s.n}</div>
@@ -234,9 +234,9 @@ export function TaskPromptCard({ text, id, points, pointsId }: { text: string; i
           </div>
         ) : null}
         {card ? (
-          <div className="rounded-[16px] border border-line-strong bg-surface px-6 py-5 shadow-sm">
-            <div className="text-[13px] font-medium text-muted">{card.lead}</div>
-            <div className="mt-2 text-[26px] font-semibold leading-[1.3]">{card.text}</div>
+          <div className="rounded-[28px] rounded-es-none bg-white px-8 py-6 shadow-[0_1px_3px_#1d23291f]" data-role="prompt-card">
+            <div className="text-[15px] font-semibold text-ex-soft">{card.lead}</div>
+            <div className="mt-2 font-exam-head text-[26px] font-medium leading-[1.35]">{card.text}</div>
           </div>
         ) : null}
         <TaskText text={before} heading={t("taskHeading")} ui={ui} tableId={`${tableId}-a`} />

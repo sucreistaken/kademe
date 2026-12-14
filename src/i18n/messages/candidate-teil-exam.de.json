@@ -93,5 +93,13 @@
     "hideSource": "Text ausblenden",
     "materialPane": "Situation und Text",
     "taskPane": "Ihre Aufgabe und Ihre Antwort"
+  },
+  "mediaLook": {
+    "playerLabel": "Aufnahme",
+    "volume": "Lautstärke",
+    "voiceLowTitle": "Bitte sprechen Sie etwas lauter",
+    "voiceLowBody": "Wir hören Sie, aber Ihre Stimme ist leise. Die Aufnahme läuft weiter.",
+    "voiceSilentTitle": "Wir hören Sie nicht",
+    "voiceSilentBody": "Bitte prüfen Sie Ihr Mikrofon. Die Aufnahme läuft weiter."
   }
 }

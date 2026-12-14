@@ -8,7 +8,7 @@ const UMLAUTS = ["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"];
 export function UmlautBar({ onInsert }: { onInsert: (ch: string) => void }) {
   const t = useT("exam");
   return (
-    <div className="mt-3 flex items-center gap-1.5" aria-label={t("umlautBar")}>
+    <div className="mt-3 flex flex-wrap items-center gap-2" aria-label={t("umlautBar")} data-role="umlaut-keys">
       {UMLAUTS.map((ch) => (
         <button
           key={ch}
@@ -16,7 +16,7 @@ export function UmlautBar({ onInsert }: { onInsert: (ch: string) => void }) {
           // Keep focus in the field so the character lands at the caret.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onInsert(ch)}
-          className="size-8 rounded-[6px] border border-line bg-surface text-[15px] text-ink hover:bg-canvas"
+          className="size-[38px] rounded-[9px] border border-[#b9ab78] bg-white text-[17px] text-ex-ink hover:border-ex-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal max-sm:h-11 max-sm:w-10"
         >
           {ch}
         </button>

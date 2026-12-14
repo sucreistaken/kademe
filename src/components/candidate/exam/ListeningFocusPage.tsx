@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, Pause, Play } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { apiSend } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import type { CandidateItem, CandidatePart, CandidateStimulus } from "@/lib/exam/safe";
 import { Instruction } from "./item-parts";
+import { EX_DONE, EX_EMPTY, EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
+import { ScratchPad } from "./notes/ScratchPad";
 import { sessionStore } from "./pending-answer";
 import { TEXT_SIZES, type TextSize } from "./question-pages";
 import { StimulusImages } from "./StimulusImages";
@@ -41,6 +42,10 @@ import {
  *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the question card keeps its room.
  *  - The page itself never scrolls (as the reading part page): only the question card does, with a "More below" hint,
  *    when it is taller than the window.
+ *  - Look (prototype 2026-12-14): the questions on the start side, each its own box (yellow while open, blue once
+ *    answered); on the end side a dark player card (what the recording does, the texts, the one yellow button, a wave
+ *    lit as the text is heard, the plays left, the volume) and the notes pad under it. Below lg the player is on top
+ *    and the notes are left out.
  *
  * The audio is a playlist over the clips' own audio behind one <audio> element (listening-sequence.ts): each clip
  * `maxPlays` times, 5 s between two plays, 8 s after the clip. The server counts every play (`/exam/listening-audio`,
@@ -150,6 +155,7 @@ export function ListeningFocusPage({
 }) {
   const t = useT("listeningPart");
   const ex = useT("exam");
+  const m = useT("mediaLook");
 
   // The recordings in order (clip index = place among the blocks with a recording); a block without one has no clip.
   const clipBlocks = useMemo(() => blocks.filter((b) => b.clip), [blocks]);
@@ -248,6 +254,11 @@ export function ListeningFocusPage({
   /** The silent play that lets the element play later: true once it played (in a click, or with autoplay allowed). */
   const unlocking = useRef<Promise<boolean> | null>(null);
   const [heardMs, setHeardMs] = useState(0);
+  /** The player's volume (the element's own; the recording and its count are not touched). */
+  const [volume, setVolume] = useState(1);
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
 
   const voice = useCallback(
     (on: boolean) => {
@@ -544,39 +555,36 @@ export function ListeningFocusPage({
 
   let title: string;
   let sub: ReactNode;
-  let icon: ReactNode;
-  let idle = false;
   if (phase.k === "reading" || phase.k === "countdown") {
     const c = shown !== null ? clipOfBlock(shown) : -1;
     title = c >= 0 ? t("readTitle", { n: c + 1, total }) : t("readTitleOther");
     sub = phase.k === "countdown" ? t("countdown", { n: phase.n }) : t("readSub", { time: fmt(readEnd === null ? readingMs(questions) : Math.max(0, readEnd - now)) });
-    icon = <BookOpen aria-hidden className="size-5" strokeWidth={2.25} />;
-    idle = true;
   } else if (phase.k === "run" && seg?.kind === "play") {
     const max = initial[seg.clip]?.maxPlays ?? 1;
     title = max > 1 ? t("hearing", { n: seg.clip + 1, total, pass: String(Math.min(seg.pass, 3)) }) : t("hearingOnce", { n: seg.clip + 1, total });
     const kind = clipBlocks[seg.clip]?.clip ? clipKind(clipBlocks[seg.clip].clip!.title) : null;
     sub = phase.loading ? t("loading") : kind ? <span lang="de">{kind}</span> : aboutLine(blockOfClip(seg.clip));
-    icon = <Play aria-hidden className="size-5 fill-white rtl:-scale-x-100" strokeWidth={2.25} />;
   } else if (phase.k === "run" && seg?.kind === "pause") {
     const last = seg.clip === total - 1;
     title = !seg.after ? t("pauseAgain", { n: seg.clip + 1 }) : last ? t("pauseLast") : t("pauseNext", { n: seg.clip + 2 });
     sub = t("pauseSub", { s: Math.max(0, Math.ceil((seg.durationMs - intoMs) / 1000)) });
-    icon = <Pause aria-hidden className="size-5 fill-white" strokeWidth={2.25} />;
   } else if (phase.k === "halted") {
     title = t("interruptedTitle");
     sub = phase.reason === "interrupted" ? t("interruptedSub", { n: (atClip ?? 0) + 1 }) : phase.reason === "blocked" ? t("blocked") : t("failed");
-    icon = <Pause aria-hidden className="size-5 fill-white" strokeWidth={2.25} />;
   } else {
     title = t("ended");
     sub = t("endedSub");
-    icon = <Check aria-hidden className="size-5" strokeWidth={2.75} />;
   }
 
   const scale = textSize / TEXT_SIZES[0];
   const instruction = shownBlock ? lineInstruction(shownBlock) : null;
   const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
-  const pagerButton = "inline-flex h-11 items-center gap-2 rounded-[12px] border-2 px-4 text-[15px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+  // The clip the player card speaks of: the one heard (or stopped in), in the reading time the text on screen.
+  const cardClip = atClip ?? (shown !== null && clipOfBlock(shown) >= 0 ? clipOfBlock(shown) : 0);
+  const playsLeft = initial[cardClip] ? Math.max(0, initial[cardClip].maxPlays - used.current[cardClip]) : 0;
+  const lit = ended ? 1 : atClip !== null ? (fill[atClip] ?? 0) : 0;
+  const playing = phase.k === "run" && seg?.kind === "play" && !phase.loading;
 
   // The strip of texts: one bar per text, filled as the recording goes through it; a label opens the text when it may.
   const strip = (
@@ -586,8 +594,8 @@ export function ListeningFocusPage({
           const c = clipOfBlock(bi);
           const f = c >= 0 ? fill[c] : ended ? 1 : 0;
           return (
-            <div key={b.items[0].sequence} className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
-              <div className={cn("absolute inset-y-0 start-0 rounded-full", f >= 1 ? "bg-brand" : "bg-brand-lip")} style={{ width: `${f * 100}%` }} />
+            <div key={b.items[0].sequence} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#3a444d]">
+              <div className="absolute inset-y-0 start-0 rounded-full bg-ex-yellow" style={{ width: `${f * 100}%` }} />
             </div>
           );
         })}
@@ -595,7 +603,7 @@ export function ListeningFocusPage({
       <div className="mt-1 flex gap-1.5">
         {blocks.map((b, bi) => {
           const here = bi === shown;
-          const playing = live && bi === followed;
+          const playingHere = live && bi === followed;
           const allowed = canOpenClip(blockState(bi), live);
           const done = blockDone(bi) === b.items.length;
           return (
@@ -607,13 +615,13 @@ export function ListeningFocusPage({
               onClick={() => openBlock(bi)}
               data-strip-text={bi}
               className={cn(
-                "min-w-0 flex-1 truncate rounded-[6px] py-0.5 text-center text-[12.5px] font-extrabold focus-visible:outline-2 focus-visible:outline-ink",
-                here ? "text-ink underline decoration-2 underline-offset-4" : allowed ? "text-ink-2 hover:text-ink" : "cursor-default text-muted",
+                "min-w-0 flex-1 truncate rounded-[6px] py-0.5 text-center text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ex-yellow",
+                here ? "text-white underline decoration-2 underline-offset-4" : allowed ? "text-[#d5d9dc] hover:text-white" : "cursor-default text-[#7f8a94]",
               )}
             >
-              {playing && !here ? <span aria-hidden className="me-1 inline-block size-1.5 rounded-full bg-ink align-middle" /> : null}
+              {playingHere && !here ? <span aria-hidden className="me-1 inline-block size-1.5 rounded-full bg-ex-yellow align-middle" /> : null}
               {nameOf(bi)}
-              {done && !live ? <Check aria-hidden className="ms-0.5 inline size-3 align-[-1px] text-accent" strokeWidth={3} /> : null}
+              {done && !live ? <Check aria-hidden className="ms-0.5 inline size-3 align-[-1px] text-ex-done-line" strokeWidth={3} /> : null}
             </button>
           );
         })}
@@ -621,43 +629,81 @@ export function ListeningFocusPage({
     </nav>
   );
 
-  // Under the card: paging through the texts in the reading time, starting, going on after a stop.
+  // The player card's one button: start (on the last text of the reading time) or go on after a stop.
+  let action: ReactNode = null;
+  if (phase.k === "reading" && (shown ?? 0) >= blocks.length - 1) {
+    action = (
+      <button type="button" onClick={() => startCountdown(true)} className={EX_GO} data-role="start-recording">
+        <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
+        {t("start")}
+      </button>
+    );
+  } else if (phase.k === "halted") {
+    action = (
+      <button type="button" onClick={goOn} className={EX_GO}>
+        <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
+        {t("goOn")}
+      </button>
+    );
+  }
+
+  // The recording as a dark card: what it is doing, the texts, the one button, the wave, the plays left, the volume.
+  const player = (
+    <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-3 rounded-[28px] rounded-ee-none bg-ex-ink px-6 py-5 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3" data-role="player-card">
+      {/* Only the title is announced; the line under it counts seconds. */}
+      <div className="min-w-0" data-role="now">
+        <p role="status" aria-live="polite" className="font-exam-head text-[20px] font-semibold leading-tight max-lg:text-[18px]">
+          {title}
+        </p>
+        <p className="mt-1 text-[15px] leading-snug text-[#d5d9dc]">{sub}</p>
+      </div>
+      {strip}
+      {action ? <div className="flex">{action}</div> : null}
+      <div aria-hidden className="flex h-11 items-center gap-1 max-lg:h-7" data-role="wave">
+        {WAVE_HEIGHTS.map((h, i) => (
+          <i
+            key={i}
+            className={cn("flex-1 rounded-[4px]", i < Math.round(lit * WAVE_HEIGHTS.length) ? "bg-ex-yellow" : "bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
+            style={{ height: `${h}%`, animationDelay: playing ? `${(i % 6) * 120}ms` : undefined }}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px] text-[#d5d9dc]">
+        <span className="tnum" data-role="plays-left">
+          {playsLeft > 0 ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
+        </span>
+        <label className="inline-flex items-center gap-2">
+          {m("volume")}
+          <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[110px] accent-ex-yellow" data-role="volume" />
+        </label>
+      </div>
+    </section>
+  );
+
+  // In the reading time: back to the text before, on to the next text's questions.
   let pager: ReactNode = null;
   if (phase.k === "reading" || phase.k === "countdown") {
     const at = shown ?? 0;
     const last = at >= blocks.length - 1;
-    pager = (
-      <div className="flex flex-none items-center justify-between gap-3" data-role="read-pager">
-        {at > 0 ? (
-          <button type="button" onClick={() => openBlock(at - 1)} className={cn(pagerButton, "border-edge bg-surface text-ink hover:border-ink")}>
-            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
-            {nameOf(at - 1)}
-          </button>
-        ) : (
-          <span />
-        )}
-        {!last ? (
-          <button type="button" onClick={() => openBlock(at + 1)} className={cn(buttonVariants({ variant: "primary" }), "h-11 px-5 text-[15px] font-black")}>
-            {t("nextQuestions", { name: nameOf(at + 1) })}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
-          </button>
-        ) : phase.k === "reading" ? (
-          <button type="button" onClick={() => startCountdown(true)} className={cn(buttonVariants({ variant: "primary" }), "h-11 px-5 text-[15px] font-black")} data-role="start-recording">
-            <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
-            {t("start")}
-          </button>
-        ) : null}
-      </div>
-    );
-  } else if (phase.k === "halted") {
-    pager = (
-      <div className="flex flex-none justify-center">
-        <button type="button" onClick={goOn} className={cn(buttonVariants({ variant: "primary" }), "h-11 px-5 text-[15px] font-black")}>
-          <Play aria-hidden className="size-4 fill-current rtl:-scale-x-100" strokeWidth={2.25} />
-          {t("goOn")}
-        </button>
-      </div>
-    );
+    pager =
+      at > 0 || !last ? (
+        <div className="flex flex-none items-center justify-between gap-3" data-role="read-pager">
+          {at > 0 ? (
+            <button type="button" onClick={() => openBlock(at - 1)} className={EX_SEC}>
+              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
+              {nameOf(at - 1)}
+            </button>
+          ) : (
+            <span />
+          )}
+          {!last ? (
+            <button type="button" onClick={() => openBlock(at + 1)} className={EX_GO}>
+              {t("nextQuestions", { name: nameOf(at + 1) })}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
+            </button>
+          ) : null}
+        </div>
+      ) : null;
   }
 
   // After the recording: every text with what is still open; a row opens its questions.
@@ -676,18 +722,18 @@ export function ListeningFocusPage({
             data-end-row={bi}
             data-open={open > 0 ? "" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-between gap-2 rounded-[12px] border-2 px-3.5 py-1.5 text-[15px] font-extrabold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-              open > 0 ? "border-yellow-lip bg-yellow-soft" : "border-line bg-surface hover:border-line-strong",
-              here && "ring-2 ring-ink ring-offset-1",
+              "flex min-h-11 items-center justify-between gap-2 rounded-[14px] px-3.5 py-1.5 text-start text-[15px] font-semibold text-ex-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal",
+              open > 0 ? EX_EMPTY : EX_DONE,
+              here && "shadow-[0_0_0_2px_var(--color-ex-ink)]",
             )}
           >
             <span className="truncate">{nameOf(bi)}</span>
-            <span className="tnum inline-flex shrink-0 items-center gap-1 text-[13.5px]">
+            <span className="tnum inline-flex shrink-0 items-center gap-1 text-[14px]">
               {open > 0 ? (
                 t("endOpen", { count: open })
               ) : (
                 <>
-                  <Check aria-hidden className="size-3.5 text-accent" strokeWidth={3} />
+                  <Check aria-hidden className="size-3.5" strokeWidth={3} />
                   {done}/{b.items.length}
                 </>
               )}
@@ -701,33 +747,34 @@ export function ListeningFocusPage({
   // While the recording runs, the student has opened an earlier text: say which one plays, and the way back.
   const peekBar =
     activePeek !== null && atClip !== null ? (
-      <div className="flex flex-none flex-wrap items-center justify-between gap-2 rounded-[12px] bg-cream px-3.5 py-2 text-[14px] font-extrabold text-ink" data-role="peek-bar">
+      <div className={cn("flex flex-none flex-wrap items-center justify-between gap-2 text-[15px] font-semibold", EX_WARN, "py-2")} data-role="peek-bar">
         <span>{t("peekNote", { name: nameOf(activePeek), n: atClip + 1 })}</span>
-        <button type="button" onClick={() => setPeek(null)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3 text-[13.5px] font-black">
+        <button type="button" onClick={() => setPeek(null)} className={cn(EX_SEC, "h-9 px-3.5 text-[14px]")}>
           {t("peekBack", { n: atClip + 1 })}
           <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" strokeWidth={2.75} />
         </button>
       </div>
     ) : null;
 
+  // The questions of the text on screen, each its own box: yellow while open, blue once answered (never right or wrong).
   const card = shownBlock ? (
     <div className="relative flex min-h-0 flex-[0_1_auto] flex-col">
       <div
         ref={cardRef}
         key={shown}
-        className={cn(
-          "reading-scroll min-h-0 overflow-y-auto rounded-[18px] border-2 bg-surface px-5 py-4 motion-safe:animate-[reading-text-in_.35s_ease]",
-          "[@media(max-height:760px)]:px-4 [@media(max-height:760px)]:py-3",
-          live && activePeek === null ? "border-ink" : "border-line",
-        )}
+        className="reading-scroll -m-[3px] min-h-0 overflow-y-auto p-[3px] motion-safe:animate-[reading-text-in_.35s_ease]"
         data-role="question-card"
         data-block={shown ?? undefined}
       >
-        {/* A question's heading keeps less room under it than on a scrolling page: the card is all the student needs. */}
-        <div className="[&_h2]:mb-4 [@media(max-height:760px)]:[&_h2]:mb-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
-          {shownBlock.clip?.images?.length ? <StimulusImages sequence={shownBlock.items[0].sequence} images={shownBlock.clip.images} className="mb-4" /> : null}
+        <div className="flex flex-col gap-2.5 [&_h2]:mb-3 [@media(max-height:760px)]:[&_h2]:mb-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
+          {shownBlock.clip?.images?.length ? <StimulusImages sequence={shownBlock.items[0].sequence} images={shownBlock.clip.images} className="mb-1" /> : null}
           {shownBlock.items.map((it, i) => (
-            <div key={it.sequence} className={cn(i > 0 && "mt-5 border-t border-line pt-5")} data-focus-question={it.sequence}>
+            <div
+              key={it.sequence}
+              className={cn("rounded-[14px] px-4 py-3 [@media(max-height:760px)]:py-2", isDone(it.sequence) ? EX_DONE : EX_EMPTY)}
+              data-focus-question={it.sequence}
+              data-answered={isDone(it.sequence) ? "" : undefined}
+            >
               {renderQuestion(it, i > 0 ? shownBlock.items[i - 1] : null)}
             </div>
           ))}
@@ -736,12 +783,12 @@ export function ListeningFocusPage({
       <div
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-x-0.5 bottom-0.5 flex h-16 items-end justify-center rounded-b-[16px] bg-gradient-to-b from-transparent to-surface pb-2 transition-opacity duration-200",
+          "pointer-events-none absolute inset-x-0 bottom-0 flex h-16 items-end justify-center bg-gradient-to-b from-transparent to-ex-bg pb-2 transition-opacity duration-200",
           cardAtEnd && "opacity-0",
         )}
         data-role="card-scroll-hint"
       >
-        <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-surface px-3.5 py-1 text-[14px] font-black text-accent shadow-lip-soft">
+        <span className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-ex-ink bg-white px-3.5 py-1 text-[14px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">
           <ArrowDown className="size-4 motion-safe:animate-bounce" strokeWidth={2.75} />
           {ex("scrollAnswers")}
         </span>
@@ -750,46 +797,48 @@ export function ListeningFocusPage({
   ) : null;
 
   return (
-    <div data-role="listening-part" className="flex min-h-[360px] flex-col" style={{ height }}>
+    <div data-role="listening-part" className="flex min-h-[360px] flex-col bg-ex-bg font-exam-body text-ex-ink" style={{ height }}>
       {/* The part's instruction line, as on the reading part page. */}
-      <div className="flex-none border-b border-line">
-        <div lang="de" className="mx-auto flex max-w-[1280px] items-baseline gap-3 px-6 py-2.5" data-role="part-header">
-          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-cream px-2.5 py-0.5 text-[12.5px] font-black text-ink">{part.label}</span> : null}
+      <div className="flex-none border-b border-ex-line">
+        <div lang="de" className="mx-auto flex max-w-[1280px] items-baseline gap-3 px-7 py-2.5 max-lg:px-4" data-role="part-header">
+          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
           {instruction ? (
-            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:font-semibold [&>p]:text-ink-2" data-role="set-instruction">
+            <div className="min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:font-semibold [&>p]:text-ex-soft" data-role="set-instruction">
               <Instruction text={instruction} />
             </div>
           ) : null}
         </div>
       </div>
 
-      <div className={cn("relative flex min-h-0 flex-1 justify-center overflow-hidden px-4 pb-3 pt-4 sm:px-5", "[@media(max-height:760px)]:pb-2 [@media(max-height:760px)]:pt-2.5")}>
-        <div className={cn("flex min-h-0 w-full max-w-[760px] flex-col gap-4", "[@media(max-height:760px)]:gap-2.5")} data-role="focus-column">
-          {/* Now: what the recording is doing. Only the title is announced; the line under it counts seconds. */}
-          <div className="flex flex-none items-center gap-3.5" data-role="now">
-            <span
-              aria-hidden
-              className={cn("grid size-11 shrink-0 place-items-center rounded-full", "[@media(max-height:760px)]:size-9", idle ? "bg-cream text-ink" : "bg-ink text-white")}
-            >
-              {icon}
-            </span>
-            <div className="min-w-0">
-              <p role="status" aria-live="polite" className={cn("text-[24px] font-black leading-tight text-ink max-[899px]:text-[21px]", "[@media(max-height:760px)]:text-[20px]")}>
-                {title}
-              </p>
-              <p className="mt-0.5 text-[15px] font-bold leading-snug text-ink-2">{sub}</p>
-            </div>
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <div
+          className={cn(
+            "mx-auto flex h-full max-w-[1280px] flex-col gap-3 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_370px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:px-7 lg:py-5",
+            "[@media(max-height:760px)]:lg:py-3",
+          )}
+        >
+          {/* The questions of the text heard: the start side on a computer, under the player below lg. */}
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-3 lg:order-none", "[@media(max-height:760px)]:gap-2")} data-role="focus-column">
+            {shown !== null ? (
+              <h2 className="flex-none font-exam-head text-[22px] font-semibold leading-tight max-lg:hidden" data-role="focus-heading">
+                {nameOf(shown)}
+              </h2>
+            ) : null}
+            {endList}
+            {peekBar}
+            {card}
+            {pager}
           </div>
-          {strip}
-          {endList}
-          {peekBar}
-          {card}
-          {pager}
+          {/* The player and the notes: the end side on a computer, on top below lg (the notes only on a computer). */}
+          <div className="order-first flex min-h-0 flex-none flex-col gap-3 lg:order-none lg:overflow-y-auto" data-role="player-column">
+            {player}
+            <ScratchPad token={token} sectionPosition={sectionPosition} padKey={`group-${blocks[0]?.items[0]?.sequence ?? 0}`} className="mt-0 max-lg:hidden" />
+          </div>
         </div>
         <div
           role="status"
           className={cn(
-            "pointer-events-none absolute start-1/2 top-3 z-20 max-w-[90%] -translate-x-1/2 rounded-[12px] bg-ink px-4 py-2 text-center text-[14px] font-extrabold text-white shadow-panel transition-opacity duration-200 rtl:translate-x-1/2",
+            "pointer-events-none absolute start-1/2 top-3 z-20 max-w-[90%] -translate-x-1/2 rounded-full bg-ex-ink px-4 py-2 text-center text-[15px] font-semibold text-white shadow-[0_6px_18px_#1d232940] transition-opacity duration-200 rtl:translate-x-1/2",
             toast ? "opacity-100" : "opacity-0",
           )}
           data-role="focus-notice"

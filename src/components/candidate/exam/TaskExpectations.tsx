@@ -69,7 +69,7 @@ export function TaskExpectations(props: Expectations) {
       ? lengthExpectation(t, writingLength(props))
       : speakingTimesLine(t, te, props.thinkSeconds, props.answerSeconds);
   return (
-    <div id={props.id} className="mt-5 rounded-[12px] bg-canvas px-4 py-3" data-role="assessment">
+    <div id={props.id} className="mt-5 rounded-[16px] bg-white/60 px-4 py-3" data-role="assessment">
       <div className="text-overline uppercase text-muted">{t("assessTitle")}</div>
       {line ? <p className="tnum mt-1.5 text-[14px] font-semibold text-ink">{line}</p> : null}
       <ul role="list" className="mt-1.5 grid list-disc gap-x-6 gap-y-0.5 ps-4 text-[13.5px] leading-[1.5] text-ink-2 marker:text-muted sm:grid-cols-2">

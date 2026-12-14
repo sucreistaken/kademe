@@ -15,7 +15,7 @@ export function TaskSourceText({ item }: { item: CandidateItem }) {
   const s = item.stimulus;
   if (s?.kind !== "READING") return null;
   return (
-    <section aria-label={te("sourceText")} className="mt-5 rounded-[14px] border border-line bg-surface p-5" data-role="task-source">
+    <section aria-label={te("sourceText")} className="mt-5 rounded-[20px] bg-white px-6 py-5 shadow-[0_1px_3px_#1d23291f]" data-role="task-source">
       <p className="text-overline uppercase text-muted">{te("sourceText")}</p>
       {s.title.trim() ? (
         <h3 lang="de" className="mt-1 text-title text-ink">

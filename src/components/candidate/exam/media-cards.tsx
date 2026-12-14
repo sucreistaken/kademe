@@ -1,9 +1,9 @@
 "use client";
 
 import type { Ref } from "react";
-import { buttonVariants } from "@/components/ui/button";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
+import { EX_GO, WAVE_HEIGHTS } from "./media-look";
 
 /**
  * How the listening player looks, with no audio and no request behind it.
@@ -14,7 +14,9 @@ import { cn } from "@/lib/cn";
  * (data-demo-press); the exam leaves it out.
  */
 
-const TITLE = "text-[12.5px] font-medium uppercase tracking-[0.04em] text-muted";
+const TITLE = "text-[13px] font-semibold uppercase tracking-[0.04em] text-[#d5d9dc]";
+/** The player as a dark card (prototype 2026-12-14): white text, one yellow pill. */
+const CARD = "rounded-[28px] rounded-ee-none bg-ex-ink px-6 py-5 text-white font-exam-body";
 
 /** Listening: the player with no seek bar, its play button, progress and the plays left. */
 export function ListeningPlayerCard({
@@ -45,15 +47,16 @@ export function ListeningPlayerCard({
   press?: boolean;
 }) {
   const t = useT("exam");
+  const lit = Math.round(Math.max(0, Math.min(1, progress)) * WAVE_HEIGHTS.length);
   return (
-    <div className="rounded-[14px] border border-line bg-surface p-5">
+    <div className={CARD} data-role="player-card">
       {/* German upper case: under the Turkish page language "i" would become "İ". */}
       {title ? (
         <div lang="de" className={TITLE}>
           {title}
         </div>
       ) : null}
-      <div className={cn("flex items-center gap-4", title && "mt-3")}>
+      <div className={cn("flex", title && "mt-3")}>
         <button
           ref={buttonRef}
           type="button"
@@ -61,21 +64,24 @@ export function ListeningPlayerCard({
           onClick={playMode === "ready" ? onPlay : undefined}
           disabled={playMode === "off"}
           aria-disabled={playMode === "busy" || undefined}
-          className="h-11 shrink-0 rounded-[10px] border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted aria-disabled:cursor-wait aria-disabled:text-muted aria-disabled:hover:bg-surface"
+          className={cn(EX_GO, "aria-disabled:cursor-wait aria-disabled:bg-[#3a444d] aria-disabled:text-[#e3e6e8] disabled:bg-[#3a444d] disabled:text-[#e3e6e8]")}
         >
           {label}
         </button>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full bg-ink-3 transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
-        </div>
       </div>
-      <p className="tnum mt-2.5 text-[13px] text-muted">{playsLeft > 0 ? t("playsLeft", { n: playsLeft }) : t("noPlaysLeft")}</p>
+      <div aria-hidden className="mt-3.5 flex h-11 items-center gap-1" data-role="wave">
+        {WAVE_HEIGHTS.map((h, i) => (
+          <i key={i} className={cn("flex-1 rounded-[4px] transition-colors", i < lit ? "bg-ex-yellow" : "bg-[#5a6570]")} style={{ height: `${h}%` }} />
+        ))}
+      </div>
+      <p className="tnum mt-2.5 text-[15px] text-[#d5d9dc]">{playsLeft > 0 ? t("playsLeft", { n: playsLeft }) : t("noPlaysLeft")}</p>
       {failure ? (
-        <p role="alert" className="mt-1 text-[13px] text-danger">
+        // A calm note on the dark card: yellow soft with ink text, never red.
+        <p role="alert" className="mt-2 rounded-[12px] bg-ex-empty px-3 py-2 text-[14px] text-ex-ink">
           {failure}
         </p>
       ) : null}
-      {note ? <p className="mt-3 text-[13px] leading-[1.5] text-muted">{note}</p> : null}
+      {note ? <p className="mt-3 text-[14px] leading-[1.5] text-[#d5d9dc]">{note}</p> : null}
     </div>
   );
 }
@@ -99,24 +105,24 @@ export function ListeningGateCard({
 }) {
   const t = useT("exam");
   return (
-    <div className="rounded-[14px] border border-line bg-surface p-5">
+    <div className={CARD} data-role="player-gate">
       {title ? (
         <div lang="de" className={TITLE}>
           {title}
         </div>
       ) : null}
-      <p className={cn("text-[15px] leading-[1.6] text-ink-2", title && "mt-3")}>{t("listenGate", { plays: playsLeft })}</p>
+      <p className={cn("text-[16px] leading-[1.6] text-[#e3e6e8]", title && "mt-3")}>{t("listenGate", { plays: playsLeft })}</p>
       <button
         type="button"
         data-demo-press={press ? "" : undefined}
         onClick={held ? undefined : onStart}
         disabled={!!held}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-4 h-12 w-full")}
+        className={cn(EX_GO, "mt-4 h-12 w-full text-[16px]")}
       >
 
         {t("listenStart")}
       </button>
-      {held ? <p className="mt-3 text-[13px] leading-[1.5] text-muted">{held}</p> : null}
+      {held ? <p className="mt-3 text-[14px] leading-[1.5] text-[#d5d9dc]">{held}</p> : null}
     </div>
   );
 }

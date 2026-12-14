@@ -30,6 +30,7 @@ import { StimulusImages } from "./StimulusImages";
 import { followTaskCamera, showStream, type TaskCamera } from "./task-camera";
 import { TaskSourceText } from "./TaskSource";
 import { useStickySplit } from "./SplitRow";
+import { startVoiceWatch, watchVoice, type VoiceWarning } from "./voice-warning";
 
 type PlayState = "IDLE" | "LOADING" | "PLAYING" | "FAILED";
 type PlayFailure = "LOAD" | "STALLED" | "BLOCKED";
@@ -279,7 +280,7 @@ export function ListeningPlayer({
 
   return (
     <div className={className}>
-      {heading ? <h2 className="mb-3 text-title text-ink">{heading}</h2> : null}
+      {heading ? <h2 className="mb-3 font-exam-head text-[22px] font-semibold text-ex-ink">{heading}</h2> : null}
       {gated ? gateCard : playerCard}
       <audio
         ref={audioRef}
@@ -398,6 +399,30 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
   const split = useStickySplit();
 
   const maxTakes = content?.maxTakes ?? 1;
+
+  // A calm note while recording when the voice is too quiet or not heard (voice-warning.ts); only a note, the
+  // recording goes on. It reads the same proctoring meter as the level bars.
+  const [voiceWarning, setVoiceWarning] = useState<VoiceWarning>(null);
+  const levelRef = useRef(micLevel);
+  useEffect(() => {
+    levelRef.current = micLevel;
+  });
+  const hasLevel = micLevel !== null;
+  useEffect(() => {
+    if (phase !== "RECORDING" || !hasLevel) return;
+    let watch = startVoiceWatch();
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const at = Date.now();
+      watch = watchVoice(watch, levelRef.current ?? 0, at - last);
+      last = at;
+      setVoiceWarning(watch.warning);
+    }, 250);
+    return () => {
+      window.clearInterval(id);
+      setVoiceWarning(null);
+    };
+  }, [phase, hasLevel]);
 
   const reportPhase = useRef(onPhaseChange);
   useEffect(() => {
@@ -531,7 +556,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
               }}
             />
             <StimulusImages sequence={item.sequence} images={source.images} className="mt-3" />
-            {heard ? null : <p className="mt-2 text-[13.5px] leading-[1.45] text-ink-2">{te("sourceFirst")}</p>}
+            {heard ? null : <p className="mt-2 text-[15px] leading-[1.45] text-ex-soft">{te("sourceFirst")}</p>}
           </div>
         ) : null}
         <TaskImages sequence={item.sequence} images={content.images} />
@@ -548,6 +573,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
           totalMs={(phase === "RECORDING" ? content.answerSeconds : content.thinkSeconds) * 1000}
           video={<video ref={videoRef} muted playsInline aria-label={t("speakingCamera")} className={SPEAKING_VIDEO} />}
           micLevel={micLevel}
+          voiceWarning={phase === "RECORDING" ? voiceWarning : null}
           retakesLeft={Math.max(0, maxTakes - takes)}
           onStart={() => void begin()}
           onStop={stop}
@@ -558,7 +584,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
           fallback={
             failed ? (
               <div>
-                <button type="button" onClick={() => setTyping(true)} className={cn("text-[14px] font-semibold text-ink underline underline-offset-2", typing && "hidden")}>
+                <button type="button" onClick={() => setTyping(true)} className={cn("text-[15px] font-semibold text-ex-teal underline underline-offset-2", typing && "hidden")}>
                   {t("speakingTextAlt")}
                 </button>
                 {typing ? (
@@ -568,7 +594,7 @@ function MonologueItem({ token, sectionPosition, item, answer, onChange, engine,
                     rows={6}
                     value={answer.text ?? ""}
                     onChange={(e) => onChange({ ...answer, text: e.target.value, usedTextAlternative: true })}
-                    className="w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-[15px]"
+                    className="w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink"
                     spellCheck={false}
                   />
                 ) : null}

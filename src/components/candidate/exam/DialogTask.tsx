@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ChevronDown, Info, Mic, Volume2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { ScratchPad } from "@/components/candidate/exam/notes/ScratchPad";
 import { useProctor } from "@/components/candidate/proctor/ProctorProvider";
-import { buttonVariants, DisabledReason } from "@/components/ui/button";
+import { DisabledReason } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { apiSend } from "@/lib/client/api";
@@ -53,6 +53,7 @@ import { durationText } from "./TaskExpectations";
 import { TaskPromptCard, type UiText } from "./TaskPromptCard";
 import { TaskSourceText } from "./TaskSource";
 import { useStickySplit } from "./SplitRow";
+import { EX_GO } from "./media-look";
 
 /*
  * A dialogue task (plan 2026-12-04 step 6, P3.3): a partner speaks one line per turn, then the candidate's answer to it
@@ -85,14 +86,15 @@ const LINE_STALL_MS = 15_000;
 /** A recorder that has not started this long after the answer began counts as a failed answer. */
 const RECORDER_START_MS = 15_000;
 
-const BIG_BUTTON = "h-12 w-full text-[16px]";
+/** The strip's one button: a yellow pill (ink text) across the strip. */
+const BIG_BUTTON = cn(EX_GO, "h-12 w-full text-[16px]");
 const METER_BARS = 18;
 
 /** The partner's round picture: the first letter of the name. */
 function Avatar({ partner, size = 36 }: { partner: string; size?: number }) {
   const initial = partner.trim().charAt(0).toLocaleUpperCase("de-DE") || "?";
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-extrabold leading-none text-accent" style={{ width: size, height: size, fontSize: Math.round(size * 0.44) }}>
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-ex-yellow font-exam-head font-semibold leading-none text-ex-ink" style={{ width: size, height: size, fontSize: Math.round(size * 0.44) }}>
       {initial}
     </span>
   );
@@ -103,7 +105,7 @@ function SoundBars({ on, className }: { on: boolean; className?: string }) {
   return (
     <span aria-hidden className={cn("inline-flex h-5 items-end gap-[3px]", className)} data-speaking={on ? "" : undefined}>
       {[8, 15, 20, 12, 7].map((h, i) => (
-        <span key={i} className={cn("w-[4px] rounded-[2px]", on ? "bg-accent motion-safe:animate-pulse" : "bg-line")} style={{ height: `${on ? h : 5}px`, animationDelay: `${i * 140}ms` }} />
+        <span key={i} className={cn("w-[4px] rounded-[2px]", on ? "bg-ex-ink motion-safe:animate-pulse" : "bg-ex-line")} style={{ height: `${on ? h : 5}px`, animationDelay: `${i * 140}ms` }} />
       ))}
     </span>
   );
@@ -114,7 +116,7 @@ function TypingDots() {
   return (
     <span aria-hidden className="inline-flex h-5 items-center gap-1">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="size-2 rounded-full bg-ink-3 motion-safe:animate-bounce" style={{ animationDelay: `${i * 160}ms` }} />
+        <span key={i} className="size-2 rounded-full bg-ex-soft motion-safe:animate-bounce" style={{ animationDelay: `${i * 160}ms` }} />
       ))}
     </span>
   );
@@ -126,7 +128,7 @@ function VoiceMeter({ level, label }: { level: number; label: string }) {
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, level * 4) * 100)} className="flex h-7 flex-1 items-end gap-[3px]" data-role="dialog-meter">
       {Array.from({ length: METER_BARS }, (_, i) => (
-        <span key={i} aria-hidden className={cn("min-w-[3px] flex-1 rounded-[2px]", i < lit ? "bg-accent" : "bg-line")} style={{ height: `${8 + i}px` }} />
+        <span key={i} aria-hidden className={cn("min-w-[3px] flex-1 rounded-[2px]", i < lit ? "bg-ex-teal" : "bg-white")} style={{ height: `${8 + i}px` }} />
       ))}
     </div>
   );
@@ -140,10 +142,10 @@ function TimeLeft({ label, leftMs, totalMs }: { label: string; leftMs: number; t
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5" data-role="dialog-time">
       <svg aria-hidden viewBox="0 0 24 24" className="size-6 -rotate-90">
-        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} className="stroke-line" />
-        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - f)} className="stroke-accent" />
+        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} className="stroke-white" />
+        <circle cx={12} cy={12} r={r} fill="none" strokeWidth={4} strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - f)} className="stroke-ex-ink" />
       </svg>
-      <span role="timer" aria-label={label} className="tnum text-[20px] font-extrabold leading-none text-ink">
+      <span role="timer" aria-label={label} className="tnum font-exam-head text-[22px] font-semibold leading-none text-ex-ink">
         {formatCountdown(leftMs)}
       </span>
     </span>
@@ -156,20 +158,20 @@ function PartnerBubble({ entry, partner, onShowText }: { entry: Extract<ThreadEn
   return (
     <li className="flex max-w-[88%] items-end gap-2 self-start" data-role="bubble-partner" data-state={entry.state}>
       <Avatar partner={partner} size={30} />
-      <div className="min-w-0 rounded-[18px] rounded-es-[6px] border-2 border-line bg-surface px-3.5 py-2">
-        <p className="text-[12.5px] font-bold text-ink-2">{entry.fallback ? td("lineTextLabel", { partner }) : partner}</p>
+      <div className="min-w-0 rounded-[18px] rounded-es-[6px] bg-white px-4 py-2.5 shadow-[0_1px_3px_#1d23291f]">
+        <p className="text-[13px] font-semibold text-ex-soft">{entry.fallback ? td("lineTextLabel", { partner }) : partner}</p>
         {entry.state === "thinking" ? (
           <div className="py-1">
             <TypingDots />
             <span className="sr-only">{td("thinking", { partner })}</span>
           </div>
         ) : entry.text ? (
-          <p lang="de" className="mt-0.5 text-[16px] font-semibold leading-[1.4] text-ink" data-role={entry.fallback ? "dialog-line-text" : "dialog-line"}>
+          <p lang="de" className="mt-0.5 font-exam-head text-[18px] font-medium leading-[1.4] text-ex-ink" data-role={entry.fallback ? "dialog-line-text" : "dialog-line"}>
             {entry.text}
           </p>
         ) : (
-          <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink-2">
-            {entry.state === "speaking" ? <SoundBars on /> : <Volume2 aria-hidden className="size-4 text-accent" strokeWidth={2.25} />}
+          <p className="mt-0.5 flex items-center gap-2 text-[15px] font-semibold text-ex-soft">
+            {entry.state === "speaking" ? <SoundBars on /> : <Volume2 aria-hidden className="size-4 text-ex-soft" strokeWidth={2.25} />}
             {entry.state === "speaking" ? td("speaking", { partner }) : td("lineHeard")}
           </p>
         )}
@@ -177,7 +179,7 @@ function PartnerBubble({ entry, partner, onShowText }: { entry: Extract<ThreadEn
           <button
             type="button"
             onClick={onShowText}
-            className="mt-1 min-h-8 text-[13.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink"
+            className="mt-1 min-h-8 text-[14px] font-semibold text-ex-teal underline underline-offset-2"
             data-role="dialog-show-text"
           >
             {td("showText")}
@@ -202,25 +204,25 @@ function YouBubble({ entry, micLevel }: { entry: Extract<ThreadEntry, { kind: "y
   const done = answerText(td, entry.answer);
   return (
     <li className="flex max-w-[88%] flex-col items-end self-end" data-role="bubble-you" data-state={entry.state}>
-      <div className={cn("min-w-0 rounded-[18px] rounded-ee-[6px] px-3.5 py-2", entry.state === "speaking" ? "border-2 border-accent bg-accent-soft" : "bg-accent-soft")}>
-        <p className="text-[12.5px] font-bold text-accent">{td("you")}</p>
+      <div className={cn("min-w-0 rounded-[18px] rounded-ee-[6px] px-4 py-2.5", entry.state === "speaking" ? "border-2 border-ex-ink bg-ex-empty" : "border border-ex-done-line bg-ex-done")}>
+        <p className="text-[13px] font-semibold text-ex-ink">{td("you")}</p>
         {entry.state === "speaking" ? (
           <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink">
-            <Mic aria-hidden className="size-4 text-accent" strokeWidth={2.25} />
+            <Mic aria-hidden className="size-4 text-ex-ink" strokeWidth={2.25} />
             {td("youSpeaking")}
             <SoundBars on={micLevel === null || micLevel > 0.06} />
           </p>
         ) : entry.state === "saving" ? (
-          <p className="mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-ink-2">
+          <p className="mt-0.5 flex items-center gap-2 text-[15px] font-semibold text-ex-soft">
             <Spinner aria-hidden className="size-4" role={undefined} aria-label={undefined} />
             {t("saving")}
           </p>
         ) : (
           <>
             <p className="mt-0.5 flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
-              {entry.answer?.kind === "empty" ? null : <Check aria-hidden className="size-4 text-accent" strokeWidth={3} />}
+              {entry.answer?.kind === "empty" ? null : <Check aria-hidden className="size-4 text-ex-ink" strokeWidth={3} />}
               {done.title}
-              {done.detail && !done.german ? <span className="tnum font-bold text-ink-2">{done.detail}</span> : null}
+              {done.detail && !done.german ? <span className="tnum font-bold text-ex-soft">{done.detail}</span> : null}
             </p>
             {done.detail && done.german ? (
               <p lang="de" className="mt-0.5 whitespace-pre-line text-[15px] leading-[1.45] text-ink">
@@ -258,7 +260,7 @@ function Thread({ entries, partner, micLevel, onShowText, empty }: { entries: Th
       tabIndex={0}
       role="region"
       aria-label={td("conversationLabel", { partner })}
-      className="reading-scroll min-h-[180px] flex-1 overflow-y-auto px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink max-lg:max-h-[44vh] lg:min-h-0"
+      className="reading-scroll min-h-[180px] flex-1 overflow-y-auto bg-ex-bg/60 px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ex-teal max-lg:max-h-[44vh] lg:min-h-0"
       data-role="dialog-thread"
     >
       {entries.length === 0 ? (
@@ -267,8 +269,8 @@ function Thread({ entries, partner, micLevel, onShowText, empty }: { entries: Th
         <ol role="list" className="flex flex-col gap-3">
           {entries.map((e, i) =>
             e.kind === "earlier" ? (
-              <li key="earlier" className="self-center rounded-full bg-canvas px-3 py-1 text-[13px] font-semibold text-ink-2" data-role="dialog-earlier">
-                <Check aria-hidden className="me-1 inline size-3.5 text-accent" strokeWidth={3} />
+              <li key="earlier" className="self-center rounded-full border border-ex-done-line bg-ex-done px-3 py-1 text-[13px] font-semibold text-ex-ink" data-role="dialog-earlier">
+                <Check aria-hidden className="me-1 inline size-3.5" strokeWidth={3} />
                 {td("earlier")}
               </li>
             ) : e.kind === "partner" ? (
@@ -283,7 +285,7 @@ function Thread({ entries, partner, micLevel, onShowText, empty }: { entries: Th
   );
 }
 
-/** "Step 2 of 5" and one segment per step: behind (accent), current (brand), ahead (line). */
+/** "Step 2 of 5" and one segment per step: behind (ink), current (yellow), ahead (line). */
 function StepBar({ flow }: { flow: DialogFlow }) {
   const td = useT("teilDialog");
   const { step, steps } = dialogStep(flow);
@@ -291,10 +293,10 @@ function StepBar({ flow }: { flow: DialogFlow }) {
   const state = (i: number) => (flow.phase === "DONE" || i < step ? "done" : flow.phase !== "PREPARE" && i === step ? "active" : "todo");
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-role="dialog-turns">
-      <p className="tnum truncate text-[13.5px] font-bold leading-none text-ink-2">{label}</p>
+      <p className="tnum truncate text-[14px] font-semibold leading-none text-ex-soft">{label}</p>
       <div aria-hidden className="flex items-center gap-1">
         {Array.from({ length: steps }, (_, i) => (
-          <span key={i} data-state={state(i)} className={cn("h-1.5 w-5 rounded-full", state(i) === "done" && "bg-accent", state(i) === "active" && "bg-brand", state(i) === "todo" && "bg-line")} />
+          <span key={i} data-state={state(i)} className={cn("h-1.5 w-5 rounded-full", state(i) === "done" && "bg-ex-ink", state(i) === "active" && "bg-ex-yellow", state(i) === "todo" && "bg-ex-line")} />
         ))}
       </div>
     </div>
@@ -306,7 +308,7 @@ function StripHead({ icon, title, side }: { icon: ReactNode; title: string; side
   return (
     <div className="flex items-center gap-3">
       <span className="grid size-9 shrink-0 place-items-center">{icon}</span>
-      <p className="min-w-0 flex-1 text-[18px] font-extrabold leading-[1.25] text-ink" data-role="dialog-state">
+      <p className="min-w-0 flex-1 font-exam-head text-[19px] font-semibold leading-[1.25] text-ex-ink" data-role="dialog-state">
         {title}
       </p>
       {side}
@@ -314,7 +316,7 @@ function StripHead({ icon, title, side }: { icon: ReactNode; title: string; side
   );
 }
 
-const hint = (text: string) => <p className="text-[13.5px] leading-[1.45] text-ink-2">{text}</p>;
+const hint = (text: string) => <p className="text-[15px] leading-[1.45] text-ex-ink">{text}</p>;
 
 /**
  * The dialogue's panel, drawn from its state alone (like SpeakingPanel): the partner, the step and the camera on top,
@@ -389,7 +391,7 @@ export function DialogPanel({
       strip = (
         <>
           <StripHead icon={<Avatar partner={partner} />} title={td("prepareTitle")} side={<TimeLeft label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} />} />
-          <button type="button" onClick={onBegin} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+          <button type="button" onClick={onBegin} className={BIG_BUTTON}>
             {td("begin")}
           </button>
           {hint(td("prepareHint"))}
@@ -406,7 +408,7 @@ export function DialogPanel({
           {blocked ? (
             <>
               {hint(td("listenBlocked"))}
-              <button type="button" onClick={onListen} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+              <button type="button" onClick={onListen} className={BIG_BUTTON}>
                 <Volume2 aria-hidden className="size-5" strokeWidth={2.25} />
                 {td("listen")}
               </button>
@@ -422,7 +424,7 @@ export function DialogPanel({
         <>
           <StripHead
             icon={
-              <span className="grid size-9 place-items-center rounded-full bg-brand text-on-brand">
+              <span className="grid size-9 place-items-center rounded-full bg-ex-ink text-white">
                 <Mic aria-hidden className="size-5" strokeWidth={2.5} />
               </span>
             }
@@ -432,13 +434,13 @@ export function DialogPanel({
           {micLevel !== null ? (
             <div className="flex items-center gap-3">
               <VoiceMeter level={micLevel} label={t("speakingMic")} />
-              <span className="max-w-[45%] text-[12.5px] leading-[1.35] text-ink-2">{td("micHint")}</span>
+              <span className="max-w-[45%] text-[13.5px] leading-[1.35] text-ex-soft">{td("micHint")}</span>
             </div>
           ) : null}
-          <button type="button" disabled={!canEnd} onClick={onEnd} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)} data-role="dialog-done">
+          <button type="button" disabled={!canEnd} onClick={onEnd} className={BIG_BUTTON} data-role="dialog-done">
             {td("doneAnswer")}
           </button>
-          {canEnd ? (autoEnd ? <p className="-mt-1 text-center text-[13px] leading-[1.4] text-ink-2">{td("autoEndHint")}</p> : null) : (
+          {canEnd ? (autoEnd ? <p className="-mt-1 text-center text-[14px] leading-[1.4] text-ex-ink">{td("autoEndHint")}</p> : null) : (
             <DisabledReason className="-mt-1 text-center">{td("endAnswerWait", { n: DIALOG_EARLIEST_STOP_MS / 1000 })}</DisabledReason>
           )}
         </>
@@ -453,14 +455,14 @@ export function DialogPanel({
       strip =
         flow.error === "NETWORK" ? (
           <>
-            <StripHead icon={<Info aria-hidden className="size-6 text-ink-2" strokeWidth={2.25} />} title={td("networkFailed")} />
-            <button type="button" onClick={onRetry} className={cn(buttonVariants({ variant: "primary", size: "lg" }), BIG_BUTTON)}>
+            <StripHead icon={<Info aria-hidden className="size-6 text-ex-ink" strokeWidth={2.25} />} title={td("networkFailed")} />
+            <button type="button" onClick={onRetry} className={BIG_BUTTON}>
               {t("retry")}
             </button>
           </>
         ) : (
           <>
-            <StripHead icon={<Info aria-hidden className="size-6 text-ink-2" strokeWidth={2.25} />} title={td("saveFailed")} />
+            <StripHead icon={<Info aria-hidden className="size-6 text-ex-ink" strokeWidth={2.25} />} title={td("saveFailed")} />
             {fallback}
           </>
         );
@@ -470,7 +472,7 @@ export function DialogPanel({
         <>
           <StripHead
             icon={
-              <span className="grid size-9 place-items-center rounded-full bg-accent text-white">
+              <span className="grid size-9 place-items-center rounded-full bg-ex-ink text-white">
                 <Check className="size-5" strokeWidth={3} />
               </span>
             }
@@ -485,13 +487,13 @@ export function DialogPanel({
   return (
     <div
       data-dialog-phase={phase}
-      className="flex flex-col overflow-hidden rounded-[22px] border-2 border-line bg-surface lg:h-[calc(100dvh-57px-var(--step-footer-space,112px)-32px)] lg:min-h-[420px]"
+      className="flex flex-col overflow-hidden rounded-[28px] rounded-ee-none bg-white font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f] lg:h-[calc(100dvh-var(--exam-top,57px)-var(--step-footer-space,112px)-32px)] lg:min-h-[420px]"
     >
       {/* Who you talk with, where the conversation is, and the camera as a small picture. */}
-      <div className="flex flex-none items-center gap-3 border-b border-line px-4 py-2.5">
+      <div className="flex flex-none items-center gap-3 border-b border-ex-line px-5 py-3">
         <Avatar partner={partner} size={40} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p className="truncate text-[16px] font-extrabold leading-none text-ink" data-role="dialog-partner">
+          <p className="truncate font-exam-head text-[18px] font-semibold leading-none text-ex-ink" data-role="dialog-partner">
             <span className="sr-only">{td("partnerLabel")}: </span>
             {partner}
           </p>
@@ -501,7 +503,7 @@ export function DialogPanel({
           {video}
           {recording ? (
             // The one place red is allowed: the recording dot, on the camera picture.
-            <span className="absolute start-1.5 top-1.5 inline-flex items-center rounded-full bg-ink/80 p-1">
+            <span className="absolute start-1.5 top-1.5 inline-flex items-center rounded-full bg-ex-ink/80 p-1">
               <span aria-hidden className="size-2 rounded-full bg-danger motion-safe:animate-pulse" />
               <span className="sr-only">{t("speakingRecording")}</span>
             </span>
@@ -517,7 +519,7 @@ export function DialogPanel({
         empty={
           <div className="flex h-full min-h-[140px] flex-col items-center justify-center gap-3 text-center" data-role="dialog-empty">
             <Avatar partner={partner} size={56} />
-            <p className="max-w-[300px] text-[16px] font-semibold leading-[1.45] text-ink-2">{td("emptyThread", { partner })}</p>
+            <p className="max-w-[300px] text-[17px] font-semibold leading-[1.45] text-ex-soft">{td("emptyThread", { partner })}</p>
           </div>
         }
       />
@@ -527,10 +529,10 @@ export function DialogPanel({
       </p>
 
       {/* Who has the word now and what to do: one strip, at most one filled button. */}
-      <div className="flex flex-none flex-col gap-2.5 border-t border-line bg-canvas px-4 py-3" data-role="dialog-strip">
+      <div className="flex flex-none flex-col gap-2.5 border-t border-ex-empty-line bg-ex-empty px-5 py-4" data-role="dialog-strip">
         {strip}
         {doNow ? (
-          <p className="rounded-[12px] bg-accent-soft px-3 py-1.5 text-[14px] font-semibold leading-[1.4] text-ink" data-role="dialog-now">
+          <p className="rounded-[12px] bg-white px-3 py-1.5 text-[15px] font-semibold leading-[1.4] text-ex-ink" data-role="dialog-now">
             {td("now", { text: doNow })}
           </p>
         ) : null}
@@ -566,19 +568,19 @@ export function DialogTypedFallback({
   return (
     <div className="flex flex-col gap-2" data-role="dialog-typed">
       <label className="flex flex-col gap-1.5">
-        <span className="text-[14px] font-bold text-ink">{td("typeLabel")}</span>
-        <span className="text-[13px] leading-[1.4] text-ink-2">{td("typeHint")}</span>
+        <span className="text-[15px] font-bold text-ex-ink">{td("typeLabel")}</span>
+        <span className="text-[14px] leading-[1.4] text-ex-soft">{td("typeHint")}</span>
         <textarea
           lang="de"
           rows={3}
           value={value}
           disabled={sending}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-[15px]"
+          className="w-full resize-none rounded-[16px] border border-[#b9ab78] bg-white px-4 py-3 text-[16px] leading-[1.6] text-ex-ink"
           spellCheck={false}
         />
       </label>
-      <button type="button" disabled={empty || sending} onClick={onSend} className={cn(buttonVariants({ variant: "primary", size: "lg" }), "h-12 w-full text-[15px]")}>
+      <button type="button" disabled={empty || sending} onClick={onSend} className={cn(EX_GO, "h-12 w-full text-[15px]")}>
         {sending ? t("saving") : td("send")}
       </button>
       {empty ? <DisabledReason className="text-center">{td("sendWait")}</DisabledReason> : null}
@@ -587,7 +589,7 @@ export function DialogTypedFallback({
         type="button"
         disabled={sending}
         onClick={onSkip}
-        className="mx-auto min-h-9 text-[14px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+        className="mx-auto min-h-9 text-[15px] font-semibold text-ex-teal underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {td("skipTurn")}
       </button>
@@ -602,11 +604,11 @@ export function DialogTypedFallback({
 function DialogInfo({ live = false }: { live?: boolean }) {
   const td = useT("teilDialog");
   return (
-    <section aria-label={td("infoTitle")} className="mb-4 flex items-start gap-3 rounded-[16px] bg-accent-soft px-4 py-3" data-role="dialog-info">
-      <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2.2} />
+    <section aria-label={td("infoTitle")} className="mb-4 flex items-start gap-3 rounded-[18px] bg-white px-4 py-3 shadow-[0_1px_3px_#1d23291f]" data-role="dialog-info">
+      <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-ex-teal" strokeWidth={2.2} />
       <div>
-        <p className="text-[14.5px] font-bold text-ink">{td("infoTitle")}</p>
-        <p className="mt-1 text-[14px] leading-[1.5] text-ink">{live ? td("infoLive") : td("info")}</p>
+        <p className="font-exam-head text-[16px] font-semibold text-ex-ink">{td("infoTitle")}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-ex-ink">{live ? td("infoLive") : td("info")}</p>
       </div>
     </section>
   );
@@ -617,15 +619,15 @@ function DialogPoints({ points, ui }: { points: string[]; ui: UiText }) {
   const td = useT("teilDialog");
   if (points.length === 0) return null;
   return (
-    <section className="mt-4 rounded-[14px] border-2 border-ink bg-surface px-4 py-3" data-role="dialog-points">
-      <h3 {...ui} className="text-[15.5px] font-black text-ink">
+    <section className="mt-5" data-role="dialog-points">
+      <h3 {...ui} className="font-exam-head text-[17px] font-semibold text-ex-ink">
         {td("pointsTitle", { n: points.length })}
       </h3>
-      <ul role="list" lang="de" className="mt-2 flex flex-col gap-1.5">
+      {/* The points as white chips (prototype "Bunlardan söz edebilirsiniz"): things to say, not boxes to answer. */}
+      <ul role="list" lang="de" className="mt-2 flex flex-wrap gap-2.5">
         {points.map((p, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-[16px] leading-[1.5] text-ink">
-            <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-accent" />
-            <span className="min-w-0">{p}</span>
+          <li key={i} className="rounded-[14px] bg-white px-4 py-2.5 text-[16px] leading-[1.35] text-ex-ink shadow-[0_1px_3px_#1d23291f]">
+            {p}
           </li>
         ))}
       </ul>
@@ -642,13 +644,13 @@ function DialogExpectations({ thinkSeconds, turns }: { thinkSeconds: number; tur
   const each = Math.max(0, ...turns.map((x) => x.answerSeconds));
   const criteria = [ti("assessTask"), td("assessInteraction"), ti("assessRange"), ti("assessAccuracy"), ti("assessFluency"), ti("assessPronunciation")];
   return (
-    <details className="group mt-4 text-[14px] text-ink-2" data-role="assessment">
-      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[8px] font-bold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+    <details className="group mt-4 text-[15px] text-ex-soft" data-role="assessment">
+      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[8px] font-semibold text-ex-soft hover:text-ex-ink [&::-webkit-details-marker]:hidden">
         <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" strokeWidth={2.5} />
         {ti("assessTitle")}
       </summary>
-      <div className="mt-1 rounded-[12px] bg-canvas px-4 py-3">
-        <p className="tnum text-[14px] font-semibold text-ink">
+      <div className="mt-1 rounded-[14px] border border-ex-line bg-white/60 px-4 py-3">
+        <p className="tnum text-[14px] font-semibold text-ex-ink">
           {td("times", { think: durationText(te, thinkSeconds), turns: turns.length, answer: durationText(te, each) })}
         </p>
         <ul role="list" className={cn("mt-1.5 grid list-disc gap-x-6 gap-y-0.5 ps-4 text-[13.5px] leading-[1.5] text-ink-2 marker:text-muted sm:grid-cols-2")}>
@@ -728,6 +730,22 @@ export function DialogTask({
   const recorderRef = useRef<MediaRecorder | null>(null);
   // The conversation panel beside the task stays in view while a long task scrolls by (split-layout.ts).
   const split = useStickySplit();
+  // The panel fills the window under the exam's sticky header (top bar, and the item card row when the part shows
+  // one): its measured bottom goes into --exam-top; 57px until it is measured.
+  const [examTop, setExamTop] = useState<number | null>(null);
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>("[data-exam-top-bar]");
+    if (!bar) return;
+    const read = () => setExamTop(Math.round(bar.getBoundingClientRect().bottom));
+    read();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    ro?.observe(bar);
+    window.addEventListener("resize", read);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  }, []);
   /** The line of the turn being played (the turn route's signed URL). */
   const lineSrc = useRef<string | null>(null);
   /** The turn request in flight, so a repeated effect run (Strict Mode) never asks the server twice. */
@@ -1048,7 +1066,7 @@ export function DialogTask({
   const totalMs = (flow.phase === "PREPARE" ? thinkSeconds : answerSecondsOf(flow)) * 1000;
   const points = coverPointsFor(item.prompt, content.studentPoints);
   return (
-    <div className={TASK_SPLIT}>
+    <div className={TASK_SPLIT} style={examTop !== null ? ({ "--exam-top": `${examTop}px` } as CSSProperties) : undefined}>
       <div {...split.start(TASK_LEFT)} {...TASK_BACK_ANCHOR}>
         {item.part ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
         {flow.phase === "PREPARE" ? <DialogInfo live={flow.liveMode} /> : null}
@@ -1057,7 +1075,7 @@ export function DialogTask({
           type="button"
           aria-expanded={taskOpen}
           onClick={() => setTaskOpenChoice(!taskOpen)}
-          className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-accent px-3.5 py-1 text-[14px] font-extrabold text-accent lg:hidden"
+          className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-ex-ink bg-white px-3.5 py-1 font-exam-head text-[14px] font-semibold text-ex-ink lg:hidden"
           data-role="dialog-task-toggle"
         >
           {taskOpen ? td("hideTask") : td("showTask")}
