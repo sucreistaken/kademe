@@ -273,7 +273,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                 on ? OPTION_ON : OPTION_IDLE,
               )}
             >
-              <span aria-hidden className={cn("shrink-0 font-exam-head text-[14px] font-semibold", on ? "text-white/75" : "text-ex-soft")}>
+              <span aria-hidden className={cn("shrink-0 font-exam-head text-[14px] font-semibold", on ? "text-ex-ink" : "text-ex-soft")}>
                 {String.fromCharCode(65 + i)}
               </span>
               <span lang="de" className="min-w-0 flex-1">
