@@ -7,14 +7,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { environmentFacts, useProctor } from "@/components/candidate/proctor/ProctorProvider";
 import { CheatWarning } from "@/components/candidate/proctor/CheatWarning";
-import { Bookmark } from "lucide-react";
 import { Illustration } from "@/components/visual/illustrations";
 import { RECOVER_PICTURE } from "@/components/candidate/proctor/block-pictures";
 import { ImageSrcContext } from "@/components/candidate/exam/ExamImage";
 import { ItemView } from "@/components/candidate/exam/ItemView";
 import { ListeningPlayer, SpeakingItem } from "@/components/candidate/exam/MediaItems";
 import { answerProgress, progressState } from "@/components/candidate/exam/answer-progress";
-import { nextButtonKind, showSelfView, speakingBarMode, speakingFooter } from "@/components/candidate/exam/exam-bar";
+import { showSelfView, speakingBarMode, speakingFooter } from "@/components/candidate/exam/exam-bar";
+import { answerPreview, examLevel, itemCards, nextStep, teilChips } from "@/components/candidate/exam/exam-shell";
+import { ExamBottomBar, TeilChips } from "@/components/candidate/exam/ExamBottomBar";
+import { ItemCardRow, MarkToggle } from "@/components/candidate/exam/ItemCards";
 import { initialSpeakingPhase, type SpeakingPhase } from "@/components/candidate/exam/speaking-flow";
 import { WarmupPractice } from "@/components/candidate/exam/warmup/Warmup";
 import { INITIAL_WARMUP, warmupReduce, type WarmupAction, type WarmupState } from "@/components/candidate/exam/warmup/warmup-state";
@@ -28,7 +30,6 @@ import { instructionsAbove, leavesGroup, memberRange, memberSequences, nextAfter
 import { Instruction } from "@/components/candidate/exam/item-parts";
 import { partInstructionShown } from "@/components/candidate/exam/part-instruction";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
-import { StepFooter } from "@/components/visual/step-footer";
 import { useStepFocus } from "@/hooks/use-step-focus";
 import { apiSend } from "@/lib/client/api";
 import { writingRecorderFor, type WritingRecorder } from "@/lib/client/writing-process";
@@ -37,10 +38,9 @@ import { stepPath } from "@/lib/candidate-routes";
 import type { CandidateState } from "@/lib/exam-flow";
 import { type MoveTo, type NavEntry } from "@/lib/exam/navigation";
 import type { ItemAnswer, TextGapKind } from "@/lib/exam/types";
-import type { CandidateItem } from "@/lib/exam/safe";
+import { teilPartLabelOf, type CandidateItem } from "@/lib/exam/safe";
 import { recordingLabel } from "@/lib/proctor/recording-status";
 import { formatCountdown, SUBMIT_SLACK_MS } from "@/lib/timer";
-import { ErrorLine } from "@/components/candidate/exam/ErrorLine";
 import { ExamTopBar } from "@/components/candidate/exam/ExamTopBar";
 import { TutorialReplay } from "@/components/candidate/exam/tutorial/TutorialReplay";
 import { ItemHeading } from "@/components/candidate/exam/ItemHeading";
@@ -116,8 +116,8 @@ export function ExamRunner({
   const lang = useLocale();
   const t = useT("exam");
   const n = useT("examNav");
-  const cw = useT("cheatWarning");
   const sec = useT("section");
+  const shell = useT("examShell");
   const { engine, snap } = useProctor();
   // Position of the section whose how-it-works video is open (a later section never inherits it).
   const [replayFor, setReplayFor] = useState<number | null>(null);
@@ -367,6 +367,8 @@ export function ExamRunner({
     },
   );
   const timeUp = state.step === "ITEM" && !!cur?.deadlineAt && clock.remainingMs === 0;
+  const level = examLevel(state.teil?.level, state.claimedLevel);
+  const examLevelName = level ? shell("examTitleLevel", { level }) : shell("examTitle");
 
   // A new screen starts at the top, with focus on its heading.
   const view =
@@ -644,7 +646,6 @@ export function ExamRunner({
   const readingAbove = item?.stimulus?.kind === "READING" && !taskSplit;
   // A writing task on its own page (WritingTask, user 2026-12-11); one with a recording as its source keeps the old page.
   const writingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "WRITING" && item.stimulus?.kind !== "LISTENING";
-  const wideReading = state.step === "ITEM" && !nav?.review && (item?.stimulus?.kind === "READING" || !!group || clozeHere || taskSplit);
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -683,12 +684,6 @@ export function ExamRunner({
   /** The questions a Teil listening part page shows now (the bottom strip frames them). */
   const listenCurrent = listeningFocus && listenShown?.view === view && listenShown.sequences.length > 0 ? listenShown.sequences : null;
 
-  const failureLine =
-    failure ? (
-      <ErrorLine text={failure.text} onRetry={failure.retry} />
-    ) : save === "failed" ? (
-      <ErrorLine text={n("saveFailed")} onRetry={() => void flush()} />
-    ) : null;
   // Time-up text is a floating notice (timeUpNotice), never a line in the bar.
   const hint =
     timeUp
@@ -746,142 +741,6 @@ export function ExamRunner({
       {n("timeUpSaving")}
     </Notice>
   ) : null;
-
-  let footer: React.ReactNode = null;
-  if (state.step === "ITEM" && nav?.review) {
-    footer = (
-      <StepFooter
-        back={{ label: n("backToQuestions"), onClick: () => (busyRef.current ? undefined : goTo(sequences[sequences.length - 1])) }}
-        primary={{ kind: "button", id: "finish-section", label: n("finishSection"), busy, busyLabel: t("saving"), onClick: () => setConfirm("finish") }}
-        notice={timeUpNotice}
-        note={failureLine}
-      />
-    );
-  } else if (state.step === "ITEM" && nav && item) {
-    // A recording's questions are one page: next and previous step over the whole group. On a Teil reading page they
-    // first walk its question pages, and only after the last one leave the part.
-    const prev = prevBeforeGroup(sequences, members);
-    const next = nextAfterGroup(sequences, members);
-    footer = (
-      <StepFooter
-        back={{
-          label: n("back"),
-          disabled: prev === null && pageBefore === null,
-          onClick: () => (pageBefore !== null ? openPage(pageBefore) : busyRef.current || prev === null ? undefined : goToGuarded(prev)),
-        }}
-        // On a group page every question carries its own mark button; its slot keeps the width.
-        secondary={
-          group
-            ? null
-            : {
-                kind: "button",
-                id: "flag-item",
-                label: flaggedHere ? cw("flagSet") : n("flag"),
-                icon: <Bookmark aria-hidden className={cn("size-4", flaggedHere && "fill-ink")} strokeWidth={2} />,
-                tone: flaggedHere ? "marked" : undefined,
-                ariaLabel: flaggedHere ? cw("flagSetHelp") : undefined,
-                onClick: () => void toggleFlag(),
-              }
-        }
-        primary={{
-          kind: "button",
-          id: "next-item",
-          label: pageAfter !== null || nextButtonKind(next) === "next" ? n("next") : n("finish"),
-          busy,
-          busyLabel: t("saving"),
-          onClick: () => (pageAfter !== null ? openPage(pageAfter) : leavePart(() => goToGuarded(next ?? "REVIEW"))),
-          tone: nudgeNext ? "nudge" : undefined,
-        }}
-        exam
-        status={save === "saving" ? t("saving") : save === "saved" ? t("autosaved") : null}
-        notice={
-          failureNotice || leaveNotice || timeUpNotice ? (
-            <>
-              {failureNotice}
-              {leaveNotice}
-              {timeUpNotice}
-            </>
-          ) : null
-        }
-        // On a Teil reading page the strip frames the questions on screen; a cell of the part opens its page.
-        note={
-          <NavStrip
-            entries={entries}
-            current={readingPaged ? (readingPages[pageAt] ?? members) : (listenCurrent ?? members)}
-            disabled={busy}
-            compact
-            onJump={(s) =>
-              readingPaged && members.includes(s) ? openPage(s) : listeningFocus && members.includes(s) ? listenHandle.current?.open(s) : goToGuarded(s)
-            }
-            onReview={null}
-          />
-        }
-      />
-    );
-  } else if (state.step === "ITEM" && item && progress) {
-    const skip = () => (busyRef.current ? undefined : guarded(() => setConfirm("skip")));
-    const save = () => leavePart(() => guarded(() => (filling === "PARTIAL" ? setConfirm("partial") : commit())));
-    // A speaking question's bar follows its recorder (nothing to skip while it prepares or records); any other one-way question keeps "save and continue".
-    const speakingBar =
-      item.content.kind === "SPEAKING"
-        ? speakingFooter({
-            mode: speakingBarMode(speakingPhase?.sequence === item.sequence ? speakingPhase.phase : initialSpeakingPhase(item.takesUsed)),
-            filled: progress.filled > 0,
-            hasNext: cur.itemTotal === null || cur.answered + 1 < cur.itemTotal,
-            busy,
-            t,
-            onSkip: skip,
-            onSave: save,
-            dialog: !!item.content.dialog,
-          })
-        : null;
-    footer = (
-      <StepFooter
-        // As wide as the top bar and the content above it, so the button lines up with them.
-        wide={wideReading}
-        // A Teil reading page in a one-way section walks its question pages before it saves the part.
-        back={pageBefore !== null ? { label: n("back"), onClick: () => openPage(pageBefore) } : null}
-        secondary={speakingBar ? speakingBar.secondary : { kind: "button", id: "skip-item", label: t("skip"), onClick: skip }}
-        primary={
-          speakingBar
-            ? speakingBar.primary
-            : pageAfter !== null
-              ? { kind: "button", id: "next-page", label: n("next"), onClick: () => openPage(pageAfter), tone: "nudge" }
-              : {
-                kind: "button",
-                id: "save-next",
-                label: t("saveNext"),
-                busy,
-                busyLabel: t("saving"),
-                waitReason: progress.filled === 0 ? t("answerFirst") : null,
-                onClick: save,
-              }
-        }
-        hint={hint}
-        notice={
-          failureNotice || leaveNotice || timeUpNotice ? (
-            <>
-              {failureNotice}
-              {leaveNotice}
-              {timeUpNotice}
-            </>
-          ) : null
-        }
-        note={
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <button
-              type="button"
-              disabled={busy || finishing !== null}
-              onClick={() => setFinishing({ position: cur.position, left: 8 })}
-              className="text-[13.5px] text-muted underline decoration-underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed"
-            >
-              {t("finishEarly")}
-            </button>
-          </div>
-        }
-      />
-    );
-  }
 
   // The bar's "Question 3 of 20" text; only an open question shows it.
   const counter =
@@ -1007,14 +866,174 @@ export function ExamRunner({
     );
   };
 
+  /** The chosen answer of a question on this screen, when it is one short thing (the item cards show it). */
+  const previewOf = (sequence: number) => {
+    const it = shown.find((g) => g.sequence === sequence);
+    return it ? answerPreview(it.content, answers[sequence]) : null;
+  };
+  /** A question of the section, from the item cards, the chips or the number strip: a page of this screen opens in place. */
+  const jumpTo = (s: number) => {
+    if (readingPaged && members.includes(s)) openPage(s);
+    else if (listeningFocus && members.includes(s)) listenHandle.current?.open(s);
+    else if (nav) goToGuarded(s);
+    else document.getElementById(`item-${s}`)?.scrollIntoView({ block: "start" });
+  };
+  /** The questions the screen shows now: a reading page's question page, a listening part's text, else the page's. */
+  const onScreen = readingPaged ? (readingPages[pageAt] ?? members) : (listenCurrent ?? members);
+  const entryOf = (sequence: number | null) => entries.find((e) => e.sequence === sequence);
+  const partLabel = (id: string) => sectionHere?.parts?.find((p) => p.id === id)?.label ?? teilPartLabelOf(id);
+  const questionScreen = state.step === "ITEM" && !nav?.review && !!item;
+  const cards = questionScreen
+    ? itemCards({
+        entries,
+        sequence: item?.sequence ?? null,
+        members,
+        current: onScreen,
+        progressOf: (sq) => progressOf.get(sq),
+        previewOf,
+        numberOf,
+      })
+    : [];
+  const chips = nav ? teilChips(entries, nav.review ? null : (item?.sequence ?? null), sectionHere?.parts) : [];
+  // A single question of a navigable section carries the Mark toggle in the card row, or beside Back without one; a
+  // group page's questions carry theirs in their own headings.
+  const singleMark = questionScreen && nav && !group ? { flagged: flaggedHere, busy, onToggle: () => void toggleFlag() } : null;
+  const notices =
+    failureNotice || leaveNotice || timeUpNotice ? (
+      <>
+        {failureNotice}
+        {leaveNotice}
+        {timeUpNotice}
+      </>
+    ) : null;
+  const savedNote = save === "saved" ? t("autosaved") : null;
+  const middleOf = (current: boolean) =>
+    chips.length > 0 ? (
+      <TeilChips chips={current ? chips : chips.map((c) => ({ ...c, current: false }))} disabled={busy} onJump={jumpTo} />
+    ) : nav && current ? (
+      <NavStrip entries={entries} current={onScreen} disabled={busy} compact onJump={jumpTo} onReview={null} />
+    ) : null;
+
+  let footer: React.ReactNode = null;
+  if (state.step === "ITEM" && nav?.review) {
+    footer = (
+      <ExamBottomBar
+        back={{ label: n("backToQuestions"), onClick: () => (busyRef.current ? undefined : goTo(sequences[sequences.length - 1])) }}
+        middle={middleOf(false)}
+        primary={{ kind: "button", id: "finish-section", label: n("finishSection"), busy, busyLabel: t("saving"), onClick: () => setConfirm("finish") }}
+        notice={timeUpNotice || failureNotice}
+      />
+    );
+  } else if (state.step === "ITEM" && nav && item) {
+    // A recording's questions are one page: next and previous step over the whole group. On a Teil reading page they
+    // first walk its question pages, and only after the last one leave the part.
+    const prev = prevBeforeGroup(sequences, members);
+    const next = nextAfterGroup(sequences, members);
+    const partNow = entryOf(item.sequence)?.part ?? null;
+    const partNext = next !== null ? (entryOf(next)?.part ?? null) : null;
+    const step = nextStep({
+      pageAfter,
+      letterNow: letterOf(blockOfItem.get(pageCurrent)?.key ?? ""),
+      letterAfter: pageAfter !== null ? letterOf(blockOfItem.get(pageAfter)?.key ?? "") : null,
+      next,
+      partNow,
+      partNext: partNext ? { id: partNext, label: partLabel(partNext) } : null,
+      numberOf,
+    });
+    const nextLabel =
+      step.kind === "finish"
+        ? n("finishSection")
+        : shell("nextTo", {
+            name: step.kind === "text" ? shell("textName", { letter: step.letter }) : step.kind === "part" ? step.label : t("question", { n: step.number }),
+          });
+    footer = (
+      <ExamBottomBar
+        back={{
+          label: n("back"),
+          disabled: prev === null && pageBefore === null,
+          onClick: () => (pageBefore !== null ? openPage(pageBefore) : busyRef.current || prev === null ? undefined : goToGuarded(prev)),
+        }}
+        lead={singleMark && cards.length === 0 ? <MarkToggle {...singleMark} /> : null}
+        middle={middleOf(true)}
+        saved={savedNote}
+        primary={{
+          kind: "button",
+          id: "next-item",
+          label: nextLabel,
+          busy,
+          busyLabel: t("saving"),
+          onClick: () => (pageAfter !== null ? openPage(pageAfter) : leavePart(() => goToGuarded(next ?? "REVIEW"))),
+          tone: nudgeNext ? "nudge" : undefined,
+        }}
+        status={save === "saving" ? t("saving") : save === "saved" ? t("autosaved") : null}
+        notice={notices}
+      />
+    );
+  } else if (state.step === "ITEM" && item && progress) {
+    const skip = () => (busyRef.current ? undefined : guarded(() => setConfirm("skip")));
+    const saveAndGo = () => leavePart(() => guarded(() => (filling === "PARTIAL" ? setConfirm("partial") : commit())));
+    // A speaking question's bar follows its recorder (nothing to skip while it prepares or records); any other one-way question keeps "save and continue".
+    const speakingBar =
+      item.content.kind === "SPEAKING"
+        ? speakingFooter({
+            mode: speakingBarMode(speakingPhase?.sequence === item.sequence ? speakingPhase.phase : initialSpeakingPhase(item.takesUsed)),
+            filled: progress.filled > 0,
+            hasNext: cur.itemTotal === null || cur.answered + 1 < cur.itemTotal,
+            busy,
+            t,
+            onSkip: skip,
+            onSave: saveAndGo,
+            dialog: !!item.content.dialog,
+          })
+        : null;
+    footer = (
+      <ExamBottomBar
+        // A Teil reading page in a one-way section walks its question pages before it saves the part.
+        back={pageBefore !== null ? { label: n("back"), onClick: () => openPage(pageBefore) } : null}
+        middle={
+          <div className="flex min-w-0 items-center gap-4 text-[15px]">
+            <span className="tnum truncate text-ex-soft">{counter}</span>
+            <button
+              type="button"
+              disabled={busy || finishing !== null}
+              onClick={() => setFinishing({ position: cur.position, left: 8 })}
+              className="shrink-0 whitespace-nowrap text-[14px] text-ex-soft underline underline-offset-2 hover:text-ex-ink disabled:cursor-not-allowed"
+            >
+              {t("finishEarly")}
+            </button>
+          </div>
+        }
+        reason={hint}
+        secondary={speakingBar ? speakingBar.secondary : { kind: "button", id: "skip-item", label: t("skip"), onClick: skip }}
+        primary={
+          speakingBar
+            ? speakingBar.primary
+            : pageAfter !== null
+              ? { kind: "button", id: "next-page", label: n("next"), onClick: () => openPage(pageAfter), tone: "nudge" }
+              : {
+                  kind: "button",
+                  id: "save-next",
+                  label: t("saveNext"),
+                  busy,
+                  busyLabel: t("saving"),
+                  waitReason: progress.filled === 0 ? t("answerFirst") : null,
+                  onClick: saveAndGo,
+                }
+        }
+        status={save === "saving" ? t("saving") : null}
+        notice={notices}
+      />
+    );
+  }
+
   return (
     <ImageSrcContext.Provider value={{ token, position: cur.position }}>
-    <div className="relative">
+    <div className="exam-theme relative min-h-dvh">
       <ExamTopBar
         inQuestion={state.step === "ITEM"}
         sectionName={sec(cur.section)}
-        counter={counter}
-        wide={wideReading}
+        sections={state.sections.map((x) => ({ key: String(x.position), name: sec(x.section), current: x.position === cur.position }))}
+        examTitle={examLevelName}
         showLanguagePicker={state.step === "SECTION_INTRO" && !inPractice}
         lang={lang}
         locales={locales}
@@ -1028,6 +1047,7 @@ export function ExamRunner({
         onWatchTutorial={() => setReplayFor(cur.position)}
         // The "A A A" control: only where it changes something, a Teil reading or listening part page and a writing task's text.
         textSize={readingPaged || listeningFocus || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
+        itemRow={cards.length > 0 ? <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} /> : null}
       />
       <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
 
@@ -1072,7 +1092,7 @@ export function ExamRunner({
             noted={partNote?.position === cur.position && partNote.noted}
           />
         ) : nav?.review ? (
-          <ReviewScreen entries={entries} disabled={busy} onJump={(s) => goTo(s)} headingRef={headingRef} />
+          <ReviewScreen entries={entries} disabled={busy} onJump={(s) => goTo(s)} headingRef={headingRef} parts={sectionHere?.parts} previewOf={previewOf} />
         ) : partBlocks && item ? (
           // A Teil listening part in focus mode (approved 2026-12-11, ListeningFocusPage): one recording for the whole
           // part; only the questions of the text being heard are on screen, and the screen moves on with the recording.

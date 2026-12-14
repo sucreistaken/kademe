@@ -10,6 +10,8 @@ import { edgeFadeMask, overflowEdges } from "@/components/candidate/exam/exam-ba
 import type { NavEntry } from "@/lib/exam/navigation";
 import { teilPartLabelOf } from "@/lib/exam/safe";
 import { partStarts } from "./teil-screens";
+import { ItemCardButton } from "./ItemCards";
+import type { ItemCard } from "./exam-shell";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
@@ -22,16 +24,17 @@ import { cn } from "@/lib/cn";
 
 function MarkBadge({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={cn("grid size-4 place-items-center rounded-full border border-sun-fill bg-sun-soft", className)}>
-      <Bookmark className="size-2.5 fill-sun-fill text-sun" strokeWidth={2} />
+    <span aria-hidden className={cn("grid size-4 place-items-center rounded-full bg-ex-ink", className)}>
+      <Bookmark className="size-2.5 fill-white text-white" strokeWidth={2} />
     </span>
   );
 }
 
+/** The redesign's answer-state colours (2026-12-14): answered blue, partly filled white with the blue edge, empty yellow. */
 const CELL = {
-  COMPLETE: "border-accent bg-accent text-white",
-  PARTIAL: "border-accent bg-accent-soft text-ink",
-  EMPTY: "border-line bg-surface text-ink-2 hover:border-line-strong",
+  COMPLETE: "border-ex-done-line bg-ex-done text-ex-ink",
+  PARTIAL: "border-ex-done-line bg-white text-ex-ink",
+  EMPTY: "border-ex-empty-line bg-ex-empty text-ex-ink hover:border-ex-ink",
 } as const;
 
 /** What the cell colours and the mark mean; the list the "?" popover and the wide strip both show. */
@@ -145,7 +148,7 @@ export function NavStrip({
             "tnum relative grid place-items-center rounded-[8px] border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
             compact ? "size-7" : "size-8",
             CELL[state],
-            here && "ring-2 ring-ink ring-offset-2 ring-offset-paper",
+            here && "ring-2 ring-ex-ink ring-offset-1 ring-offset-white",
           )}
         >
           {e.sequence}
@@ -214,76 +217,80 @@ export function reviewCounts(entries: NavEntry[]) {
   };
 }
 
-function JumpList({
-  title,
-  items,
-  disabled,
-  onJump,
-  flagHeading = false,
-}: {
-  title: string;
-  items: Array<{ sequence: number; label: string; flagged: boolean }>;
-  disabled: boolean;
-  onJump: (s: number) => void;
-  /** The flagged list carries the mark in its heading too. */
-  flagHeading?: boolean;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <section className="mt-6">
-      <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-        {flagHeading ? <MarkBadge /> : null}
-        {title} <span className="tnum font-normal text-muted">({items.length})</span>
-      </h2>
-      <ul className="mt-2.5 flex flex-wrap gap-2">
-        {items.map((i) => (
-          <li key={i.sequence}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onJump(i.sequence)}
-              className="tnum inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line bg-surface px-3.5 text-[14px] text-ink hover:border-line-strong disabled:cursor-not-allowed disabled:text-muted"
-            >
-              {i.label}
-              {i.flagged ? <MarkBadge /> : null}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
+/**
+ * The review step of a navigable section in the redesign (2026-12-14): every question as a card, grouped by Teil,
+ * answered blue, empty yellow, partly filled white with the blue edge, a marked one with its bookmark; a click goes
+ * back to that question. Then the note that finishing cannot be undone. Never right or wrong.
+ */
 export function ReviewScreen({
   entries,
   disabled,
   onJump,
   headingRef,
+  parts,
+  previewOf,
 }: {
   entries: NavEntry[];
   disabled: boolean;
   onJump: (sequence: number) => void;
   headingRef: Ref<HTMLHeadingElement>;
+  /** The section's Teile and their labels ("Lesen 1"), when it has them. */
+  parts?: ReadonlyArray<{ id: string; label: string }>;
+  /** The chosen answer of a question, when it is one short thing and known on this screen. */
+  previewOf?: (sequence: number) => string | null;
 }) {
   const n = useT("examNav");
+  const s = useT("examShell");
   const counts = reviewCounts(entries);
-  const cell = (e: NavEntry) => ({ sequence: e.sequence, label: n("cell", { n: e.sequence }), flagged: e.flagged });
-  const empty = entries.filter((e) => progressState(e) === "EMPTY").map(cell);
-  const partial = entries
-    .filter((e) => progressState(e) === "PARTIAL")
-    .map((e) => ({ ...cell(e), label: n("reviewPartialItem", { n: e.sequence, filled: e.filled, total: e.total }) }));
-  const flagged = entries.filter((e) => e.flagged).map(cell);
+  const groups: Array<{ key: string; label: string | null; entries: NavEntry[] }> = [];
+  for (const e of entries) {
+    const key = e.part ?? "";
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      g = { key, label: e.part ? (parts?.find((p) => p.id === e.part)?.label ?? teilPartLabelOf(e.part)) : null, entries: [] };
+      groups.push(g);
+    }
+    g.entries.push(e);
+  }
+  const card = (e: NavEntry): ItemCard => {
+    const state = progressState(e);
+    return {
+      sequence: e.sequence,
+      number: e.sequence,
+      state,
+      progress: { filled: e.filled, total: e.total },
+      preview: state === "EMPTY" ? null : (previewOf?.(e.sequence) ?? null),
+      flagged: e.flagged,
+      current: false,
+    };
+  };
   return (
-    <div className="mx-auto max-w-[680px] px-7 pb-10 pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="text-headline text-ink outline-none">
-        {n("reviewTitle")}
-      </h1>
-      <p className="tnum mt-2.5 text-[15px] leading-[1.6] text-ink-2">{n("reviewLead", { answered: counts.answered, total: counts.total })}</p>
-      <JumpList title={n("reviewFlagged")} items={flagged} disabled={disabled} onJump={onJump} flagHeading />
-      <JumpList title={n("reviewEmpty")} items={empty} disabled={disabled} onJump={onJump} />
-      <JumpList title={n("reviewPartial")} items={partial} disabled={disabled} onJump={onJump} />
-      {empty.length + partial.length + flagged.length === 0 ? <p className="mt-6 text-[14.5px] text-ink-2">{n("reviewAllDone")}</p> : null}
-      <p className="mt-8 rounded-[10px] border border-line bg-surface px-4 py-3 text-[14px] leading-[1.6] text-ink-2">{n("reviewNote")}</p>
+    <div className="mx-auto max-w-[1000px] px-4 pb-10 pt-8 sm:px-7">
+      <div className="rounded-[20px] bg-white px-6 py-6 shadow-[0_1px_3px_#1d23291f] sm:px-8">
+        <h1 ref={headingRef} tabIndex={-1} className="font-exam-head text-[1.6em] font-semibold text-ex-ink outline-none">
+          {n("reviewTitle")}
+        </h1>
+        <p className="tnum mt-2 text-[17px] leading-[1.5] text-ex-ink">{n("reviewLead", { answered: counts.answered, total: counts.total })}</p>
+        <p className="mt-1 text-[15px] text-ex-soft">{s("reviewPartsLead")}</p>
+        {groups.map((g) => (
+          <section key={g.key} className="mt-6" data-review-part={g.key || undefined}>
+            {g.label ? (
+              <h2 lang="de" className="mb-2.5 font-exam-head text-[17px] font-semibold text-ex-ink">
+                {g.label}
+              </h2>
+            ) : null}
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
+              {g.entries.map((e) => (
+                <li key={e.sequence}>
+                  <ItemCardButton card={card(e)} disabled={disabled} onJump={onJump} className="w-full" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {counts.empty + counts.partial + counts.flagged === 0 ? <p className="mt-6 text-[15px] text-ex-ink">{n("reviewAllDone")}</p> : null}
+      </div>
+      <p className="mt-5 rounded-[14px] border border-ex-empty-line bg-ex-empty px-5 py-3 text-[15px] leading-[1.55] text-ex-ink">{n("reviewNote")}</p>
     </div>
   );
 }

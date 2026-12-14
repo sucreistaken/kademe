@@ -184,10 +184,9 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(count(html, 'data-role="text-chip"')).toBe(0);
   });
 
-  it("offers the A A A text size in the top bar, the normal size pressed", () => {
+  it("offers the A+ text size in the top bar, saying the size in use", () => {
     expect(count(html, 'data-role="text-size"')).toBe(1);
-    expect(html).toMatch(/<button type="button" aria-pressed="true" aria-label="Normal text"/);
-    expect(html).toContain('aria-label="Largest text"');
+    expect(html).toMatch(/<button type="button" aria-label="Text size: Normal text"[^>]*data-role="text-size" data-size="17"/);
     // The text's own size follows it.
     expect(html).toContain("--text-passage:17px");
   });
@@ -205,9 +204,10 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(first).toContain(">Question 1 of 1-4<");
     expect(first).toContain("Next: Text B and its questions");
     // Back is still there (shown disabled at the start of the section); Next walks the question pages first.
-    expect(first).toMatch(/<button type="button" id="next-item"[^>]*>Next<\/button>/);
+    // The yellow button names where it goes (2026-12-14 redesign): the next text of the part.
+    expect(first).toMatch(/<button type="button" id="next-item"[^>]*><span class="truncate">Next: Text B<\/span><\/button>/);
     // Unseen question pages remain in the part: Next is softly ringed.
-    expect(first).toMatch(/<button type="button" id="next-item" data-slot="button" class="[^"]*ring-4 ring-brand\/35/);
+    expect(first).toMatch(/<button type="button" id="next-item" data-slot="button" class="[^"]*ring-4 ring-ex-yellow\/45/);
   });
 
   it("counts the questions still to come on later pages of the same text", () => {
@@ -227,8 +227,11 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).not.toContain("lg:max-h-");
   });
 
-  it("counts the page's questions in the top bar, numbered as in the section", () => {
-    expect(html).toContain("Questions 1-4 of 4");
+  it("shows one item card per question of the part under the top bar, the page's questions current", () => {
+    const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
+    expect(count(row, "data-card-state=")).toBe(4);
+    expect(count(row, 'aria-current="step"')).toBe(2);
+    expect(row).toContain('data-card-state="EMPTY"');
     expect(html).toContain(">Question 4<");
   });
 });
@@ -323,7 +326,7 @@ describe("a Teil listening part with several recordings", () => {
   it("names the part once with its instruction", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(count(html, instr)).toBe(1);
-    expect(html).toContain("Questions 1-3 of 3");
+    expect(count(html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "", "data-card-state=")).toBe(3);
   });
 
   const withPlays = (left: number[]) =>
@@ -397,6 +400,6 @@ describe("pages outside a Teil part stay as they were", () => {
     const html = render(state("LISTENING", items, 1, items, null));
     expect(count(html, "I have read the questions, start listening")).toBe(1);
     expect(html).not.toContain('data-role="clip-block"');
-    expect(html).toContain("Questions 1-2 of 2");
+    expect(count(html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "", "data-card-state=")).toBe(2);
   });
 });
