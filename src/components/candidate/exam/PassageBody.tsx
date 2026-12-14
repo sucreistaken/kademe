@@ -431,7 +431,7 @@ export function PassageBody({
     out.push(
       // Wide exam screens (user 2026-12-14, "use the room"): long text cards also stand two by two once the pane is
       // wide enough for two readable columns; short ads already do from 38rem.
-      <div key={`cards-${key}`} className={cn("grid gap-4", twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[52rem]:grid-cols-2")}>
+      <div key={`cards-${key}`} className={cn("grid gap-4", twoColumns ? "@min-[38rem]:grid-cols-2" : examLook && "@min-[46rem]:grid-cols-2")}>
         {run.map((r) => (
           <AdCard
             key={r.index}
