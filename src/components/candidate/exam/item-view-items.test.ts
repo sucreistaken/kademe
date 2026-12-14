@@ -256,7 +256,10 @@ describe("German answer groups stay left to right on an Arabic page (the [dir=rt
 
   it("each true/false statement and its answer buttons sit in one German row", () => {
     const html = render(tfngItem("READING"));
-    expect(html.match(/<li[^>]*lang="de"[^>]*class="flex [^"]*rounded-\[14px\] border [^"]*bg-ex-empty"/g)).toHaveLength(2);
+    // The row is a white card; the state sits on the small number chip and the answer buttons (colour rule 2026-12-14).
+    expect(html.match(/<li[^>]*lang="de"[^>]*class="flex [^"]*rounded-\[14px\] border [^"]*bg-white/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<li[^>]*bg-ex-(empty|done)/);
+    expect(html.match(/role="radio"[^>]*bg-ex-empty/g)?.length).toBeGreaterThan(0);
     expect(openingTags(html, "radiogroup")).toHaveLength(2);
   });
 

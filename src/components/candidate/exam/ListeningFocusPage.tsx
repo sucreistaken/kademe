@@ -157,6 +157,7 @@ export function ListeningFocusPage({
 }) {
   const t = useT("listeningPart");
   const ex = useT("exam");
+  const shell = useT("examShell");
   const m = useT("mediaLook");
 
   // The recordings in order (clip index = place among the blocks with a recording); a block without one has no clip.
@@ -773,10 +774,17 @@ export function ListeningFocusPage({
           {shownBlock.items.map((it, i) => (
             <div
               key={it.sequence}
-              className={cn("rounded-[14px] px-4 py-3 [@media(max-height:760px)]:py-2", isDone(it.sequence) ? EX_DONE : EX_EMPTY)}
+              className="rounded-[14px] border border-ex-line bg-white px-4 py-3 [@media(max-height:760px)]:py-2"
               data-focus-question={it.sequence}
               data-answered={isDone(it.sequence) ? "" : undefined}
             >
+              {/* The card is white; only this small pill says whether the question has an answer. */}
+              <div className="mb-1.5 flex justify-end">
+                <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink", isDone(it.sequence) ? EX_DONE : EX_EMPTY)} data-role="question-state">
+                  {isDone(it.sequence) ? <Check aria-hidden className="size-3" strokeWidth={3} /> : null}
+                  {shell(isDone(it.sequence) ? "cardAnswered" : "cardEmpty")}
+                </span>
+              </div>
               {renderQuestion(it, i > 0 ? shownBlock.items[i - 1] : null)}
             </div>
           ))}
