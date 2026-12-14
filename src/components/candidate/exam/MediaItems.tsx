@@ -613,7 +613,8 @@ function MonologueItem({
           {heard ? null : <p className="mt-2 text-[15px] leading-[1.45] text-ex-soft">{te("sourceFirst")}</p>}
         </div>
       ) : null}
-      <SpeakingTaskCard item={item} />
+      {/* Under the side-by-side panes the recorder sits below the task, so the card points down to it. */}
+      <SpeakingTaskCard item={item} startCue={!panes && phase === "THINKING"} />
       {steps ? <SpeakingStepList steps={steps} current={at && !at.done ? at.index : null} /> : null}
       <TaskSourceText item={item} />
       <div className="mt-3">

@@ -11,6 +11,11 @@ import type { CandidateItem } from "@/lib/exam/safe";
 import { ImageSrcContext } from "./ExamImage";
 import { SpeakingTaskCard } from "./SpeakingTaskCard";
 import { SPEAKING_VIDEO, SpeakingPanel } from "./SpeakingPanel";
+import ar from "@/i18n/messages/candidate.ar.json";
+import de from "@/i18n/messages/candidate.de.json";
+import en from "@/i18n/messages/candidate.en.json";
+import es from "@/i18n/messages/candidate.es.json";
+import tr from "@/i18n/messages/candidate.tr.json";
 
 const picture: CandidateItem = {
   sequence: 2,
@@ -65,6 +70,54 @@ describe("the speaking task card", () => {
   });
 });
 
+describe("an introduction card with only topic words (user 2026-12-14, 'is this understandable?')", () => {
+  const intro = {
+    ...picture,
+    prompt: "Name?\nAlter?\nLand?\nWohnort?\nSchule?\nSprachen?\nHobby?",
+    part: { label: "Teil 1", instruction: "Sich vorstellen" },
+    content: { kind: "SPEAKING", thinkSeconds: 30, answerSeconds: 60, maxTakes: 1 },
+  } as unknown as CandidateItem;
+  const at = (html: string, s: string) => html.indexOf(s);
+
+  it("reads: Your task, the topic as a small title, what to do in the UI language with the time, then the words", () => {
+    const html = render(intro);
+    expect(at(html, "taskHeading")).toBeLessThan(at(html, 'data-role="task-title"'));
+    expect(at(html, ">Sich vorstellen<")).toBeLessThan(at(html, "sayIntroduce"));
+    expect(at(html, "sayIntroduce")).toBeLessThan(at(html, "speakAbout(durSeconds(60))"));
+    expect(at(html, "speakAbout(durSeconds(60))")).toBeLessThan(at(html, ">Name?<"));
+    // The instruction is UI text: it carries the UI language, not the German of the card.
+    expect(html).toMatch(/<div lang="en" dir="ltr"[^>]*data-role="task-say"/);
+    // No German headline was made up.
+    expect(html).not.toContain('data-role="task"');
+  });
+
+  it("shows the words as chips with the question mark kept, no bullet and no tick", () => {
+    const html = render(intro);
+    expect(html).toContain('data-kind="chips"');
+    for (const w of ["Name?", "Alter?", "Schule?", "Hobby?"]) expect(html).toContain(`>${w}<`);
+    expect(html).not.toContain("rounded-full bg-ex-ink/55");
+    expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("says nothing extra when the German prompt has its own instruction", () => {
+    const html = render({ ...intro, prompt: "Stellen Sie sich bitte kurz vor.\n\nName?\nAlter?\nLand?", part: { label: "Teil 1", instruction: "" } } as CandidateItem);
+    expect(html).toContain("Stellen Sie sich bitte kurz vor.");
+    expect(html).not.toContain("sayIntroduce");
+    expect(html).not.toContain("speakAbout");
+  });
+
+  it("points down to the recorder only when asked (the recorder is not beside the card)", () => {
+    expect(render(intro)).not.toContain("start-cue");
+    const html = renderToStaticMarkup(
+      createElement(ImageSrcContext.Provider, { value: { token: "tok", position: 5 } }, createElement(SpeakingTaskCard, { item: intro, startCue: true })),
+    );
+    expect(html).toContain('data-role="start-cue"');
+    expect(html).toContain("startCueBelow(speakingStart)");
+    // From lg up the stacked layout sits side by side, so the cue hides there.
+    expect(html).toMatch(/class="[^"]*lg:hidden[^"]*" data-role="start-cue"/);
+  });
+});
+
 describe("the recorder on the speaking page", () => {
   const video = createElement("video", { className: SPEAKING_VIDEO });
   const panel = (extra: Partial<Parameters<typeof SpeakingPanel>[0]>) =>
@@ -89,5 +142,18 @@ describe("the recorder on the speaking page", () => {
       expect(html).toContain(camera === "starting" ? "speakingCameraStarting" : "speakingCameraAllow");
     }
     expect(panel({})).not.toContain("camera-cover");
+  });
+});
+
+describe("the card's new lines in the five candidate languages", () => {
+  const dicts = { tr, en, de, es, ar } as Record<string, { examItems: Record<string, string> }>;
+  it.each(Object.keys(dicts))("%s says what to do, the time and the cue, with their placeholders", (locale) => {
+    const t = dicts[locale].examItems;
+    for (const key of ["sayIntroduce", "sayTopic", "speakAbout", "startCueBelow"]) {
+      expect(t[key]?.trim(), `${locale} ${key}`).toBeTruthy();
+      expect(t[key]).not.toContain(String.fromCharCode(0x2014));
+    }
+    expect(t.speakAbout).toContain("{time}");
+    expect(t.startCueBelow).toContain("{button}");
   });
 });

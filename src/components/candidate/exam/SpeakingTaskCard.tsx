@@ -1,8 +1,9 @@
 "use client";
 
+import { ArrowDown, Clock } from "lucide-react";
 import { useLocale } from "next-intl";
 import type { CandidateImage, CandidateItem } from "@/lib/exam/safe";
-import { listColumns, speakingCard } from "@/lib/exam/speaking-task";
+import { isKeywordLine, listColumns, speakingCard } from "@/lib/exam/speaking-task";
 import type { TaskView } from "@/lib/exam/task-prompt";
 import { useT } from "@/i18n/candidate-client";
 import { dirOf, isCandidateLocale } from "@/i18n/locale";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { ExamImage } from "./ExamImage";
 import { partInstructionShown } from "./part-instruction";
 import { TaskPiece, TaskPromptCard, type UiText } from "./TaskPromptCard";
+import { durationText } from "./TaskExpectations";
 
 /*
  * A spoken monologue task as one white card (user 2026-12-14, after the writing page): "Your task", the task sentence
@@ -54,13 +56,26 @@ function Quiet({ views, ui }: { views: TaskView[]; ui: UiText }) {
   );
 }
 
-export function SpeakingTaskCard({ item }: { item: CandidateItem }) {
+/**
+ * `startCue`: the recorder is not beside the card (a narrow window stacks it under the task), so the card ends with
+ * "Next: press Start speaking now below". Shown only before the recording starts and hidden from `lg` up, where the
+ * stacked layout sits side by side.
+ */
+export function SpeakingTaskCard({ item, startCue = false }: { item: CandidateItem; startCue?: boolean }) {
   const ti = useT("examItems");
+  const te = useT("teilExam");
+  const tx = useT("exam");
   const uiLocale = useLocale();
   const ui: UiText = isCandidateLocale(uiLocale) ? { lang: uiLocale, dir: dirOf(uiLocale) } : {};
   const content = item.content.kind === "SPEAKING" ? item.content : null;
   if (!content) return null;
   const card = speakingCard(item.prompt, content.studentPoints, item.part?.instruction ?? null);
+  const cue = startCue ? (
+    <p {...ui} className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-ex-ink lg:hidden" data-role="start-cue">
+      <ArrowDown aria-hidden className="size-4 shrink-0" strokeWidth={2.75} />
+      {ti("startCueBelow", { button: tx("speakingStart") })}
+    </p>
+  ) : null;
 
   if (!card) {
     // Slides, a prompt card or a table: the general task card, the part's instruction over it and the pictures first.
@@ -78,12 +93,16 @@ export function SpeakingTaskCard({ item }: { item: CandidateItem }) {
           </div>
         ) : null}
         <TaskPromptCard text={item.prompt} points={content.studentPoints} />
+        {cue}
       </div>
     );
   }
 
   const list = card.list;
   const columns = list ? listColumns(list.items) : 1;
+  // Topic words ("Name? Alter? Land?") are prompts to talk about, not answers: chips with no tick or bullet.
+  // Full questions ("Wo sind die Menschen?") stay a list.
+  const chips = !!list?.fromPrompt && !list.ordered && list.items.every((it) => isKeywordLine(it) && it.trim().split(/\s+/u).length <= 3);
   const hasScene = card.scene.length > 0 || card.material.length > 0;
   return (
     <section lang="de" className="rounded-[20px] bg-white px-6 py-5 text-[17px] text-ex-ink shadow-[0_1px_3px_#1d23291f] max-sm:px-4 [@media(max-height:760px)]:py-4" data-role="task-card">
@@ -94,6 +113,25 @@ export function SpeakingTaskCard({ item }: { item: CandidateItem }) {
         <p className="mt-1 text-[15px] font-semibold text-ex-soft" data-role="kicker">
           {card.kicker.join(" ")}
         </p>
+      ) : null}
+      {card.title ? (
+        <p className={cn("mt-1 font-exam-head font-semibold leading-[1.35] text-ex-soft", card.say ? "text-[1.05em]" : "text-[16px]")} data-role="task-title">
+          {card.title}
+        </p>
+      ) : null}
+      {card.say ? (
+        // Nothing in German says what to do with the topic words: the UI language says it, with the speaking time.
+        <div {...ui} className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1.5" data-role="task-say">
+          <p className="font-exam-head text-[1.2em] font-semibold leading-[1.35] [@media(max-height:760px)]:text-[1.12em]">
+            {ti(card.say === "introduce" ? "sayIntroduce" : "sayTopic")}
+          </p>
+          {content.answerSeconds > 0 ? (
+            <span className="tnum inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ex-bg px-2.5 py-0.5 text-[14px] font-semibold text-ex-ink" data-role="speak-time">
+              <Clock aria-hidden className="size-3.5" strokeWidth={2.5} />
+              {ti("speakAbout", { time: durationText(te, content.answerSeconds) })}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {card.headline.length > 0 ? (
         <div className="mt-1 font-exam-head text-[1.3em] font-semibold leading-[1.35] [@media(max-height:760px)]:text-[1.2em]" data-role="task">
@@ -138,7 +176,15 @@ export function SpeakingTaskCard({ item }: { item: CandidateItem }) {
               {ti("coverPoints")}
             </p>
           ) : null}
-          {(() => {
+          {chips ? (
+            <ul role="list" className="mt-2 flex flex-wrap gap-2 text-[16px] leading-[1.4]" data-role="items" data-kind="chips">
+              {list.items.map((it, i) => (
+                <li key={i} className="rounded-full border border-ex-line bg-ex-bg/60 px-3.5 py-1 font-semibold">
+                  {it}
+                </li>
+              ))}
+            </ul>
+          ) : (() => {
             const Tag = list.ordered ? "ol" : "ul";
             return (
               <Tag role="list" className={cn("mt-1.5 grid gap-x-6 gap-y-1 text-[16px] leading-[1.45]", columns === 2 && "sm:grid-cols-2")} data-role="items" data-columns={columns}>
@@ -160,6 +206,7 @@ export function SpeakingTaskCard({ item }: { item: CandidateItem }) {
         </div>
       ) : null}
       <Quiet views={card.after} ui={ui} />
+      {cue}
     </section>
   );
 }
