@@ -304,6 +304,24 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(html).toMatch(/class="grid gap-4 items-start[^"]*"><section/);
   });
 
+  it("shows the heading chosen for the current text in the answered blue with a check, one line, the whole heading in its title", () => {
+    const aId = right.find((r) => r.text.startsWith("A:"))!.id;
+    const chosen = { ...items[0], answer: { matches: { l1: bId, l2: aId } } };
+    const h = render(state("READING", [chosen], 1, [chosen], [{ sequences: [1], listening: null }]));
+    const side = h.split(`data-role="question-pane"`)[1];
+    // Every text holds a heading, so the first text is current: Text 1 holds B.
+    const pressed = side.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(pressed).toContain("Bibliothek länger geöffnet");
+    expect(pressed).toContain("bg-ex-done");
+    expect(pressed).toContain("border-ex-done-line");
+    expect(pressed).toContain("text-ex-ink");
+    expect(pressed).not.toContain("bg-ex-ink");
+    expect(pressed).toMatch(/title="[^"]*Bibliothek länger geöffnet"/);
+    // Every row: one line, the same height.
+    for (const b of side.match(/<button[^>]*data-demo-option=[^>]*>/g) ?? []) expect(b).toContain("h-[42px]");
+    expect(side).toMatch(/<span lang="de" class="min-w-0 flex-1 truncate">/);
+  });
+
   it("does not show a title that only says 'Texte'; a real title stays", () => {
     expect(html).toContain(">Kurzmeldungen</div>");
     const generic = { ...items[0], stimulus: items[0].stimulus && { ...items[0].stimulus, title: "Texte" } };

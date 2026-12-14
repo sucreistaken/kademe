@@ -38,6 +38,12 @@ export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-e
 /** The picked option: filled with ink, white text. */
 export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";
 
+/**
+ * A heading chosen for the text on screen (UX review 2026-12-14): the answered blue with ink text and an ink check, so
+ * the list says "answered" the same way as the text's slot, never a heavy ink row.
+ */
+export const OPTION_DONE = "border-ex-done-line bg-ex-done font-semibold text-ex-ink";
+
 /** An option another slot holds (a heading used for another text): dashed and dimmed, still pickable. */
 export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-ex-soft hover:border-ex-ink";
 

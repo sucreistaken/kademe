@@ -41,9 +41,25 @@ export function LetterDisc({ badge, tone, small = false }: { badge: string; tone
 const PANEL = "flex flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] outline-hidden";
 export const RADIX_PANEL = "max-h-[min(24rem,var(--radix-popover-content-available-height))] gap-0.5 overflow-y-auto overscroll-contain rounded-[20px] border-2 border-ex-ink bg-white p-2.5 text-ex-ink shadow-[0_14px_34px_#1d232938] ring-0";
 
-/** The options of a list, as the elements the keyboard handler walks. */
-export function Options({ rowId, choices, clearLabel, onPick }: { rowId: string; choices: readonly PickerChoice[]; clearLabel: string | null; onPick: (targetId: string | null) => void }) {
+/**
+ * The options of a list, as the elements the keyboard handler walks. `doneLook`: the pick wears the answered blue with an
+ * ink check (a text's heading list, UX review 2026-12-14), not the ink fill.
+ */
+export function Options({
+  rowId,
+  choices,
+  clearLabel,
+  onPick,
+  doneLook = false,
+}: {
+  rowId: string;
+  choices: readonly PickerChoice[];
+  clearLabel: string | null;
+  onPick: (targetId: string | null) => void;
+  doneLook?: boolean;
+}) {
   const row = "flex cursor-pointer items-start gap-3 rounded-[12px] px-3 py-2 text-start text-[16px] leading-[1.4] [--focus-offset:-2px]";
+  const picked = doneLook ? "border border-ex-done-line bg-ex-done font-semibold text-ex-ink" : "bg-ex-ink font-semibold text-white";
   return (
     <>
       {choices.map((c) => (
@@ -55,7 +71,7 @@ export function Options({ rowId, choices, clearLabel, onPick }: { rowId: string;
           data-badge={c.badge}
           data-demo-option={`${rowId}:${c.id}`}
           onClick={() => onPick(c.id)}
-          className={cn(row, c.selected ? "bg-ex-ink font-semibold text-white" : cn("hover:bg-ex-yellow focus:bg-ex-yellow", c.hint ? "text-ink-3 hover:text-ex-ink focus:text-ex-ink" : "text-ex-ink"))}
+          className={cn(row, c.selected ? picked : cn("hover:bg-ex-yellow focus:bg-ex-yellow", c.hint ? "text-ink-3 hover:text-ex-ink focus:text-ex-ink" : "text-ex-ink"))}
         >
           {c.ownLetter ? null : <LetterDisc badge={c.badge} tone={c.disc} />}
           <span lang="de" className="min-w-0 flex-1 pt-0.5">

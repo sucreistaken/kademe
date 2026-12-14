@@ -8,7 +8,7 @@ import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
+import { CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_USED, slotTone } from "./exam-look";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
 import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
@@ -26,7 +26,7 @@ import { cardLabel, cardTitles, pickerChoices, rowCards, targetViews, withMatch 
  *    blue chosen) and this column holds the headings as rows to click, for the
  *    text whose slot was clicked or the first without a heading (2026-12-14
  *    prototype "Which heading fits?"); a heading another text holds is dashed
- *    and names it, the pick is ink with a check.
+ *    and names it, the pick is answered blue with an ink check.
  *  - Every other matching item (and an insertion whose gaps cannot be found):
  *    each row is a numbered statement, yellow until chosen and blue after, with
  *    one "Choose" button that opens the list.
@@ -140,7 +140,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
       ) : null}
       {cards && cardNow ? (
         // Headings to texts (2026-12-14 look): the list answers one text at a time, the one whose slot was clicked, else
-        // the first without a heading. A heading another text holds is dashed and says which; the pick is ink with a check.
+        // the first without a heading. A heading another text holds is dashed and says which; the pick is answered blue with an ink check.
         <div className={hidePrompt ? undefined : "mt-3"} data-insert-list="" data-card-rows="">
           <h3 id={`${uid}-for`} className="font-exam-head text-[1.15em] font-semibold text-ex-ink">
             {ti("cardRowsTitle", { label: rowText(cardNow) })}
@@ -152,19 +152,21 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
               const where = holders.map(rowText).join(", ");
               return (
                 <li key={v.id} data-insert-sentence={v.id}>
+                  {/* One line per heading, all rows the same height; a long heading is cut and said whole in its title. */}
                   <button
                     type="button"
                     aria-pressed={on}
                     disabled={disabled}
+                    title={v.label}
                     data-demo-option={`${cardNow}:${v.id}`}
                     onClick={() => pickForCard(v.id)}
                     className={cn(
-                      "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-3 py-[7px] text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
-                      on ? OPTION_ON : holders.length ? OPTION_USED : OPTION_IDLE,
+                      "flex h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-3 text-start text-[16px] leading-[1.35] transition-colors disabled:cursor-not-allowed",
+                      on ? OPTION_DONE : holders.length ? OPTION_USED : OPTION_IDLE,
                     )}
                   >
                     {v.ownLetter ? null : <LetterDisc badge={v.badge} tone={v.disc} small />}
-                    <span lang="de" className="min-w-0 flex-1">
+                    <span lang="de" className="min-w-0 flex-1 truncate">
                       {v.label}
                     </span>
                     {holders.length && !on ? (
