@@ -55,6 +55,7 @@ import { listenRowKind } from "@/components/candidate/exam/listening-rows";
 import { pictureLine } from "@/components/candidate/exam/listening-picture-match";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
+import { ReadingQuestionPage, ScrollPane } from "@/components/candidate/exam/ReadingQuestionPage";
 import { numbersText, pageIndexOf, pagesByBlock, readTextSize, textLetter, textSizeKey, unseenPages, type TextSize } from "@/components/candidate/exam/question-pages";
 import { MatchUiProvider, MatchUiScope } from "@/components/candidate/exam/match-ui";
 import { readingMatch } from "@/components/candidate/exam/match-targets";
@@ -68,7 +69,7 @@ import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
 import { Check } from "lucide-react";
-import { statePill } from "./exam-look";
+import { ANSWER_CARD, statePill } from "./exam-look";
 
 /**
  * The exam: section introductions and questions on one page, so moving on
@@ -665,7 +666,12 @@ export function ExamRunner({
   // A spoken monologue on its own page too (user 2026-12-14, "everything at a glance"): the task card beside the recorder
   // and the notes (MediaItems SpeakingPanes). A dialogue keeps its own page (DialogTask).
   const speakingPage = state.step === "ITEM" && !nav?.review && !group && item?.content.kind === "SPEAKING" && !item.content.dialog;
-  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage || speakingPage;
+  // A reading question outside a Teil part (pool level check and placement, course tests; user 2026-12-14: "every screen
+  // must be this understandable"): the Teil reading page's frame, its text and its question each in a pane of its own.
+  const readingPage = state.step === "ITEM" && !nav?.review && !group && readingAbove && !clozeHere && !bankHere;
+  // A recording's page outside a Teil part fills the window the same way: its player column and its questions in panes.
+  const listeningGroupPage = state.step === "ITEM" && !nav?.review && !!group && !!item && listeningPage && !listeningFocus;
+  const fillsWindow = readingPaged || listeningFocus || writingPage || clozePage || bankPage || speakingPage || readingPage || listeningGroupPage;
 
   // A Teil reading page's questions in page order, each with its text (block, keyed by its first question), and the
   // question pages the page measured for them (one page per text until it has). Next and Back walk these pages first.
@@ -1215,7 +1221,7 @@ export function ExamRunner({
         sectionPosition={cur.position}
         onWatchTutorial={() => setReplayFor(cur.position)}
         // The "A A A" control: only where it changes something, a Teil reading or listening part page and a writing task's text.
-        textSize={readingPaged || listeningFocus || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
+        textSize={readingPaged || listeningFocus || readingPage || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
         itemRow={itemRow}
       />
       <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
@@ -1296,10 +1302,16 @@ export function ExamRunner({
             // The group's copy of the question: on a Teil part page its plays left already count a shared recording's twins.
             const holder = group.find((g) => g.sequence === item.sequence && listeningOf(g)) ?? group.find((g) => listeningOf(g)) ?? item;
             const clip = listeningOf(holder)!;
+            // Outside a Teil part (pool level check and placement, course tests; user 2026-12-14: "every screen must be
+            // this understandable") the page fills the window like the Teil pages: the player column and the questions
+            // each scroll inside their own pane, the questions as white cards with the "more below" cue.
             return (
-              <div className={cn("w-full pb-10 pt-8 px-4 sm:px-6 min-[1600px]:px-8")}>
-                <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
-                  <div className="lg:sticky lg:top-24">
+              <ClozePage header={groupHeader("mb-3")} answerId={`item-${members[0]}-answer`}>
+                <div
+                  data-role="listening-group"
+                  className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-8"
+                >
+                  <div className="reading-scroll min-h-0 overflow-y-auto p-[3px] max-lg:max-h-[40dvh]" data-role="player-column">
                     <ListeningPlayer
                       key={`group-${members[0]}`}
                       token={token}
@@ -1316,14 +1328,19 @@ export function ExamRunner({
                     <StimulusImages sequence={holder.sequence} images={clip.images} className="mt-4" />
                     <ScratchPad token={token} sectionPosition={cur.position} padKey={`group-${members[0]}`} />
                   </div>
-                  <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
-                    <div className="flex flex-col gap-8">
-                      {groupHeader("-mb-3")}
-                      {group.map((g, idx) => groupQuestion(g, idx > 0))}
-                    </div>
-                  </StemNotes>
+                  <ScrollPane role="question">
+                    <StemNotes token={token} sectionPosition={cur.position} contentKey={stemsContentKey("group", members[0])}>
+                      <div className="flex flex-col gap-4">
+                        {group.map((g) => (
+                          <div key={g.sequence} className={cn(ANSWER_CARD, "px-[18px] pb-4 pt-3")} data-role="question-card">
+                            {groupQuestion(g, false)}
+                          </div>
+                        ))}
+                      </div>
+                    </StemNotes>
+                  </ScrollPane>
                 </div>
-              </div>
+              </ClozePage>
             );
           })()
         ) : group && item ? (
@@ -1454,6 +1471,38 @@ export function ExamRunner({
                     }
                   />
                 </ClozePage>
+              );
+            }
+            if (readingPage && item.stimulus?.kind === "READING") {
+              return (
+                <MatchUiScope scope={item.sequence}>
+                  <ReadingQuestionPage
+                    key={item.sequence}
+                    answerId={`item-${item.sequence}-answer`}
+                    header={item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-3", HEADER_MEASURE)} /> : null}
+                    textSize={textSize}
+                    rows={item.content.kind === "TFNG" || item.content.kind === "MATCHING"}
+                    text={
+                      <ReadingPane
+                        title={item.stimulus.title}
+                        text={item.stimulus.text}
+                        images={item.stimulus.images}
+                        sequence={item.sequence}
+                        token={token}
+                        sectionPosition={cur.position}
+                        match={item.content.kind === "MATCHING" ? { item, answer, onChange: change, disabled: inputsOff } : undefined}
+                        anchor={`text-${item.sequence}`}
+                        inPane
+                      />
+                    }
+                    question={
+                      <>
+                        {heading}
+                        <ItemView key={item.sequence} item={item} answer={answer} onChange={change} disabled={inputsOff} />
+                      </>
+                    }
+                  />
+                </MatchUiScope>
               );
             }
             const question = (

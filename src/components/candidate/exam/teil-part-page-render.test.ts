@@ -809,8 +809,8 @@ describe("a Teil listening part with several recordings", () => {
 
 });
 
-describe("pages outside a Teil part stay as they were", () => {
-  it("a reading question of an exam without parts is its own page, its text beside it from lg (above it below)", () => {
+describe("pages outside a Teil part (pool level check and placement, course tests)", () => {
+  it("a reading question of an exam without parts fills the window: its text and its question each scroll in a pane", () => {
     const items = [
       item(1, "READING", { content: MC, prompt: "Was macht Anna?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
       item(2, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
@@ -819,17 +819,32 @@ describe("pages outside a Teil part stay as they were", () => {
     expect(html).toContain("Question 2 of 2");
     expect(html).not.toContain('data-role="reading-block"');
     expect(html).not.toContain('id="item-1"');
-    expect(count(html, 'data-role="split-row"')).toBe(1);
-    expect(html).not.toContain("max-w-[760px]");
-    expect(html).not.toContain("overflow-y-auto");
+    // The Teil reading page's frame (user 2026-12-14: "every screen must be this understandable"), not the one page scroll.
+    expect(html).not.toContain('data-role="split-row"');
+    expect(count(html, 'data-role="cloze-page"')).toBe(1);
+    expect(count(html, 'data-role="reading-question"')).toBe(1);
+    expect(count(html, 'data-role="text-scroll"')).toBe(1);
+    expect(count(html, 'data-role="question-scroll"')).toBe(1);
     expect(html.indexOf("Anna arbeitet viel.")).toBeLessThan(html.indexOf("Wann beginnt sie?"));
-    // The question column is the place the back button returns to.
-    expect(html).toMatch(/<div id="item-2-answer" data-back-for="text-2" class="min-w-0">/);
+    // The text keeps its back anchor; the question needs no way back (the text is always in view).
     expect(html).toMatch(/<article[^>]*data-back-anchor="text-2"/);
-    expect(html).toContain('data-back-for="text-2"');
+    expect(html).not.toContain('data-back-for="text-2"');
+    // The question is one white card; only its options carry the state (colour rule).
+    const question = html.split('data-role="question-scroll"')[1];
+    expect(question).toMatch(/^[^>]*><div class="rounded-\[14px\] border border-ex-line bg-white/);
+    // The calm "more below" cue of the text pane, said in the interface language.
+    expect(html).toContain("More text below");
   });
 
-  it("a recording with its questions keeps the one-recording page (one player on the left)", () => {
+  it("a true/false question beside its text stands as its own rows, without a card around them", () => {
+    const items = [item(1, "READING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("t4", "READING", "Brief", "Lieber Max, ...") })];
+    const html = render(state("READING", items, 1, null, null));
+    const question = html.split('data-role="question-scroll"')[1];
+    expect(question).toMatch(/^[^>]*><div class="px-0.5">/);
+    expect(html).toContain("data-tfng-list");
+  });
+
+  it("a recording with its questions fills the window: the player column beside the questions as white cards", () => {
     const items = [
       item(1, "LISTENING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),
       item(2, "LISTENING", { content: MC, prompt: "Wohin?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),
@@ -838,5 +853,12 @@ describe("pages outside a Teil part stay as they were", () => {
     expect(count(html, "I have read the questions, start listening")).toBe(1);
     expect(html).not.toContain('data-role="clip-block"');
     expect(count(html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "", "data-card-state=")).toBe(2);
+    expect(count(html, 'data-role="cloze-page"')).toBe(1);
+    expect(count(html, 'data-role="listening-group"')).toBe(1);
+    expect(count(html, 'data-role="player-column"')).toBe(1);
+    expect(count(html, 'data-role="question-scroll"')).toBe(1);
+    expect(count(html, 'data-role="question-card"')).toBe(2);
+    // The player comes before the questions.
+    expect(html.indexOf('data-role="player-column"')).toBeLessThan(html.indexOf('data-role="question-scroll"'));
   });
 });
