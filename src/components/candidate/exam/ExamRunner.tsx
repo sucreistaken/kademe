@@ -815,6 +815,17 @@ export function ExamRunner({
     const instruction = first?.part?.instruction ?? "";
     return first?.part && partInstructionShown(first.part, first.prompt) && instruction.trim() ? instruction : null;
   };
+  /**
+   * When the first question's prompt says the set's instruction and more (headings to texts: "Lesen Sie die Texte ...
+   * Welche Überschrift passt?"), the line over a reading page says that prompt, so the part's name never stands alone
+   * there (UX review 2026-12-14); the question then does not say it again.
+   */
+  const promptLineOf = (b: { items: CandidateItem[] }): string | null => {
+    const first = b.items[0];
+    if (!first?.part || !first.part.instruction.trim() || !first.prompt.trim()) return null;
+    return partInstructionShown(first.part, first.prompt) ? null : first.prompt;
+  };
+  const readingLineOf = (b: { items: CandidateItem[] }): string | null => lineInstructionOf(b) ?? promptLineOf(b);
   const blockOfItem = new Map(readingBlocks.flatMap((b) => b.its.map((g) => [g.sequence, b] as const)));
   /** Each set's instruction, said once above the set's first question, or above its text when the set opens there (`instructionsAbove`). */
   const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
@@ -838,7 +849,7 @@ export function ExamRunner({
   const groupQuestion = (
     g: CandidateItem,
     separated: boolean,
-    o: { backFor?: string; instructionAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden" } = {},
+    o: { backFor?: string; instructionAbove?: boolean; promptAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden" } = {},
   ) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
     const prev = o.prev !== undefined ? o.prev : at > 0 ? pageOrder[at - 1] : null;
@@ -884,7 +895,8 @@ export function ExamRunner({
           answer={answers[g.sequence] ?? {}}
           onChange={(a) => change(a, g.sequence)}
           disabled={inputsOff}
-          hidePrompt={!!prev && prev.prompt === g.prompt}
+          // The page's line over the panes says it (`promptAbove`), or the question before it on the page did.
+          hidePrompt={!!o.promptAbove || (!!prev && prev.prompt === g.prompt)}
         />
       </section>
     );
@@ -1214,7 +1226,7 @@ export function ExamRunner({
               token={token}
               sectionPosition={cur.position}
               part={group[0]?.part}
-              lineInstruction={lineInstructionOf}
+              lineInstruction={readingLineOf}
               blocks={readingBlocks}
               letterOf={letterOf}
               pages={readingPages}
@@ -1231,9 +1243,11 @@ export function ExamRunner({
               renderQuestion={(g, prev) => {
                 const block = blockOfItem.get(g.sequence);
                 const said = block ? lineInstructionOf(block) : null;
+                const promptSaid = block ? promptLineOf(block) : null;
                 return groupQuestion(g, false, {
                   prev,
                   instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said,
+                  promptAbove: promptSaid !== null && promptSaid === g.prompt,
                   bare: cards.length > 1 ? "number" : "hidden",
                 });
               }}

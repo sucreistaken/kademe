@@ -322,6 +322,21 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(side).toMatch(/<span lang="de" class="min-w-0 flex-1 truncate">/);
   });
 
+  it("keeps its one question block at the top of the question pane", () => {
+    expect(html).toMatch(/<div data-page-question="1"[^>]*class="[^"]*sticky top-0/);
+  });
+
+  it("says a prompt that holds the whole instruction in the line with the part's name, and not again over the list", () => {
+    const wording = `${instr} Jede Überschrift passt nur einmal.`;
+    const said = { ...items[0], prompt: wording };
+    const h = render(state("READING", [said], 1, [said], [{ sequences: [1], listening: null }]));
+    const line = h.split('data-role="part-header"')[1].split("</div></div>")[0];
+    // The part's chip, then the wording, in the one line.
+    expect(line).toMatch(/>Lesen 1<\/span><div[^>]*data-role="set-instruction">[^<]*Jede Überschrift passt nur einmal\./);
+    expect(count(h, "Jede Überschrift passt nur einmal.")).toBe(1);
+    expect(h.split('data-role="question-pane"')[1]).toContain("Which one fits Text 1?");
+  });
+
   it("does not show a title that only says 'Texte'; a real title stays", () => {
     expect(html).toContain(">Kurzmeldungen</div>");
     const generic = { ...items[0], stimulus: items[0].stimulus && { ...items[0].stimulus, title: "Texte" } };

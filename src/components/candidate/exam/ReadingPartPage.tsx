@@ -397,7 +397,12 @@ export function ReadingPartPage({
                       data-page-block={blockOf.get(g.sequence)}
                       inert={!on}
                       aria-hidden={on ? undefined : true}
-                      className={cn(rows ? "px-0.5" : cn("rounded-[14px] border px-[18px] pb-4 pt-3", slotTone(isDone(g.sequence))), !on && "invisible absolute inset-x-0 top-0")}
+                      className={cn(
+                        rows ? "px-0.5" : cn("rounded-[14px] border px-[18px] pb-4 pt-3", slotTone(isDone(g.sequence))),
+                        !on && "invisible absolute inset-x-0 top-0",
+                        // The one question of a page (a heading list) stays at the pane's top (UX review 2026-12-14).
+                        on && page.length === 1 && "sticky top-0",
+                      )}
                     >
                       {renderQuestion(g, prev)}
                     </div>
