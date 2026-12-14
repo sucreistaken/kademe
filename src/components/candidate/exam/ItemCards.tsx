@@ -40,8 +40,29 @@ export function MarkTag({ className }: { className?: string }) {
   );
 }
 
-/** One question's card: its number, then "Empty", the chosen answer (cut short) or how much is filled. */
-export function ItemCardButton({ card, disabled, onJump, className }: { card: ItemCard; disabled: boolean; onJump: (sequence: number) => void; className?: string }) {
+/**
+ * The card row under the top bar (user 2026-12-15: "move them right, make them smaller"): small cards of one width,
+ * standing at the row's end next to Mark, so a wide screen shows no gap between the last card and Mark.
+ */
+const ROW_SLOT = "w-[132px] shrink-0";
+const ROW_CARD = "h-10 rounded-[12px] px-3";
+const ROW_NAME = "text-[14px]";
+const ROW_STATUS = "text-[13px]";
+
+/** One question's card: its number, then "Empty", the chosen answer (cut short) or how much is filled. `compact`: the card row's small size. */
+export function ItemCardButton({
+  card,
+  disabled,
+  onJump,
+  className,
+  compact = false,
+}: {
+  card: ItemCard;
+  disabled: boolean;
+  onJump: (sequence: number) => void;
+  className?: string;
+  compact?: boolean;
+}) {
   const s = useT("examShell");
   const e = useT("exam");
   const n = useT("examNav");
@@ -64,17 +85,18 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
       data-card-state={card.state}
       data-flagged={card.flagged || undefined}
       className={cn(
-        "relative flex h-12 min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
+        "relative flex min-w-0 flex-col justify-center border text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
+        compact ? ROW_CARD : "h-12 rounded-[14px] px-3.5",
         CARD_STATE[card.state],
         card.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
         className,
       )}
     >
-      <span className="flex items-center gap-1.5 font-exam-body text-[15px] font-semibold">
+      <span className={cn("flex items-center gap-1.5 font-exam-body font-semibold", compact ? ROW_NAME : "text-[15px]")}>
         <span className="tnum truncate">{e("question", { n: card.number })}</span>
         {card.flagged ? <MarkTag className="ms-auto size-4" /> : null}
       </span>
-      <span className="flex min-w-0 items-center gap-1.5 text-[14px]">
+      <span className={cn("flex min-w-0 items-center gap-1.5", compact ? ROW_STATUS : "text-[14px]")}>
         <StateMark done={card.state === "COMPLETE"} />
         <span lang={card.preview && card.state === "COMPLETE" ? "de" : undefined} className="truncate">
           {second}
@@ -87,9 +109,10 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
 type MarkProps = { flagged: boolean; busy: boolean; onToggle: () => void };
 
 /**
- * The frame of the card row: the cards in one line that scrolls sideways when they do not fit (it never wraps, so it
- * keeps its h-16, 64px times the exam scale), then Mark. `currentKey` changes when another card becomes current: that card is brought into view
- * (the row moves, never the page).
+ * The frame of the card row: the cards in one line at the row's end, just before Mark, that scrolls sideways when they
+ * do not fit (it never wraps, so it keeps its h-16, 64px times the exam scale). The list is only as wide as its cards
+ * and the nav pushes it to the end, so when it overflows it starts at its first card and scrolls normally.
+ * `currentKey` changes when another card becomes current: that card is brought into view (the row moves, never the page).
  */
 function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark?: MarkProps | null; children: ReactNode }) {
   const s = useT("examShell");
@@ -105,8 +128,8 @@ function CardRowFrame({ currentKey, mark, children }: { currentKey: string; mark
   }, [currentKey]);
   return (
     <div className="flex h-16 items-center gap-3 px-4 sm:px-6 min-[1600px]:px-8" data-role="item-cards">
-      <nav aria-label={s("itemsLabel")} className="min-w-0 flex-1">
-        <ol ref={row} className="flex gap-2.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={s("itemsLabel")} className="flex min-w-0 flex-1 justify-end">
+        <ol ref={row} className="flex max-w-full gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {children}
         </ol>
       </nav>
@@ -139,8 +162,8 @@ export function ItemCardRow({
   return (
     <CardRowFrame currentKey={currentKey} mark={mark}>
       {cards.map((c) => (
-        <li key={c.sequence} className="min-w-[112px] max-w-[240px] flex-1">
-          <ItemCardButton card={c} disabled={disabled} onJump={onJump} className="w-full" />
+        <li key={c.sequence} className={ROW_SLOT}>
+          <ItemCardButton card={c} disabled={disabled} onJump={onJump} className="w-full" compact />
         </li>
       ))}
     </CardRowFrame>
@@ -183,7 +206,7 @@ export function MatchCardRow({
         const name = c.label ?? s("situationCard", { n: c.number });
         const status = c.preview ? c.preview : s("cardEmpty");
         return (
-          <li key={c.rowId} className="min-w-[112px] max-w-[240px] flex-1">
+          <li key={c.rowId} className={ROW_SLOT}>
             <button
               type="button"
               aria-label={`${name}, ${status}`}
@@ -194,15 +217,16 @@ export function MatchCardRow({
               data-card-state={c.preview ? "COMPLETE" : "EMPTY"}
               data-match-card={c.rowId}
               className={cn(
-                "relative flex h-12 w-full min-w-0 flex-col justify-center rounded-[14px] border px-3.5 text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
+                "relative flex w-full min-w-0 flex-col justify-center border text-start leading-[1.25] text-ex-ink shadow-[0_1px_3px_#1d23291f] transition-[box-shadow,transform] hover:-translate-y-px hover:border-ex-ink disabled:cursor-not-allowed",
+                ROW_CARD,
                 CARD_STATE[c.preview ? "COMPLETE" : "EMPTY"],
                 c.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
               )}
             >
-              <span lang={c.label ? "de" : undefined} className="tnum truncate font-exam-body text-[15px] font-semibold">
+              <span lang={c.label ? "de" : undefined} className={cn("tnum truncate font-exam-body font-semibold", ROW_NAME)}>
                 {name}
               </span>
-              <span className="flex min-w-0 items-center gap-1.5 text-[14px]">
+              <span className={cn("flex min-w-0 items-center gap-1.5", ROW_STATUS)}>
                 <StateMark done={Boolean(c.preview)} />
                 <span lang={c.preview ? "de" : undefined} className="truncate">
                   {status}
