@@ -572,15 +572,17 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).toContain('id="item-1"');
     expect(html).not.toContain('id="item-2"');
     expect(html).not.toContain('id="item-3"');
-    // The strip names both texts; the pager goes on to Text 2's questions; the start button waits for the last text.
-    expect(count(html, "data-strip-text=")).toBe(2);
+    // No strip of texts in the player (user 2026-12-14: "very simple"); the pager goes on to Text 2's questions; the
+    // start button waits for the last text.
+    expect(count(html, "data-strip-text=")).toBe(0);
+    expect(html).not.toContain('data-role="text-strip"');
     expect(html).toContain("Next questions: Text 2");
     expect(html).not.toContain('data-role="start-recording"');
     // The A A A control is in the top bar here too.
     expect(html).toContain('data-role="text-size"');
   });
 
-  it("draws each question as one compact row: the statement, a small state mark, Richtig and Falsch (prototype 2026-12-14)", () => {
+  it("draws each question as one plain row: yellow while open, the statement, a small Empty word, Richtig and Falsch (prototype 2026-12-14)", () => {
     const card = html.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
     expect(card).toContain('data-listen-row="tf"');
     expect(card).toContain("Die Aussage stimmt.");
@@ -588,18 +590,38 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).not.toContain("Richtig oder falsch?");
     expect(card).not.toContain("Choose an answer for each statement.");
     expect(card).toMatch(/<h2 id="item-1-label"[^>]*class="sr-only">Question 1<\/h2>/);
-    // Both answers are open (yellow) until one is picked; Mark stays on the row.
-    expect(count(card, 'data-tone="open"')).toBe(2);
-    expect(count(card, "data-demo-mark=")).toBe(1);
+    // The row carries the state (yellow while open) and says "Empty"; the two answers are plain white buttons.
+    expect(card).toMatch(/<div class="[^"]*bg-ex-empty[^"]*" data-statement="s1" data-state="empty">/);
+    expect(card).toMatch(/data-role="question-state">Empty<\/span>/);
+    expect(count(card, 'role="radio" aria-checked="false"')).toBe(2);
+    expect(card).not.toContain("data-picked=");
+    // No Mark on the row: it is one outlined button in the bottom bar.
+    expect(count(card, "data-demo-mark=")).toBe(0);
+    expect(count(html, 'id="flag-item"')).toBe(1);
     // One yellow Next on the page: the next text's questions are an outlined button.
     expect(html).toMatch(/data-role="next-questions"/);
     expect(html.split('data-role="next-questions"')[0].split("<button").pop()).not.toContain("bg-ex-yellow");
   });
 
-  it("names the part once with its instruction", () => {
+  it("heads the page with the recording's title and its instruction, with no part pill and no card row", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(count(html, instr)).toBe(1);
-    expect(count(html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "", "data-card-state=")).toBe(3);
+    expect(html).toMatch(/data-role="focus-heading">Text 1<\/h2>/);
+    expect(html).not.toContain(">Hören 1<");
+    expect(html).not.toContain('data-role="item-cards"');
+  });
+
+  it("keeps the player and the notes plain: no Draw mode, no umlaut keys, a short not-graded line", () => {
+    const player = html.split('data-role="player-card"')[1].split("</section>")[0];
+    // A grey wave, never lit yellow.
+    expect(player.split('data-role="wave"')[1].split('data-role="plays-left"')[0]).not.toContain("bg-ex-yellow");
+    expect(player).toContain('data-role="plays-left"');
+    expect(player).toContain('data-role="volume"');
+    expect(count(html, 'data-role="notes-plain"')).toBe(1);
+    expect(html).toContain("Your notes");
+    expect(html).toContain("Notes are not graded.");
+    expect(html).not.toContain(">Draw<");
+    expect(html).not.toContain("not saved after the exam");
   });
 
   const withPlays = (left: number[]) =>
@@ -635,6 +657,45 @@ describe("a Teil listening part with several recordings", () => {
     expect(h).toContain('id="item-2"');
     expect(h).toContain('id="item-3"');
     expect(count(h, 'data-role="focus-heading"')).toBe(0);
+  });
+
+  it("draws who-says-what as one row per statement with every person as a button, no dropdown", () => {
+    const who: ItemContent = {
+      kind: "MATCHING",
+      left: [
+        { id: "l1", text: "Kinder brauchen feste Zeiten." },
+        { id: "l2", text: "Ein Verbot macht das Handy interessanter." },
+      ],
+      right: [
+        { id: "a", text: "Moderatorin" },
+        { id: "b", text: "Herr Kunz" },
+        { id: "c", text: "Frau Adler" },
+      ],
+    };
+    const talk = stimulus("c9", "LISTENING", "Diskussion: Kinder und Handys", "Moderatorin: Hallo.");
+    const one = [item(1, "LISTENING", { content: who, prompt: "Wer sagt was?", stimulus: talk, teil: tag("W", "H4", "Sie hören eine Diskussion. Wer sagt was?") })];
+    const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
+    const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
+    // The heading is the recording's own title.
+    expect(h).toMatch(/data-role="focus-heading">Diskussion: Kinder und Handys<\/h2>/);
+    expect(card).toContain('data-listen-row="match"');
+    expect(count(card, "data-match-row=")).toBe(2);
+    expect(card).toContain("1.1.</span> Kinder brauchen feste Zeiten.");
+    // Each row offers all three people as buttons (six in all); no select, no "Choose" list.
+    expect(count(card, 'role="radio"')).toBe(6);
+    for (const name of ["Moderatorin", "Herr Kunz", "Frau Adler"]) expect(count(card, `>${name}</span>`)).toBe(2);
+    expect(card).not.toContain("<select");
+    expect(card).not.toContain("data-match-trigger");
+    expect(card).not.toContain("Choose");
+  });
+
+  it("shows a picked option ink with a check and turns its row blue", () => {
+    const its = items.map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
+    const h = render(state("LISTENING", its, 1, its, blocks));
+    const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
+    expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-statement="s1" data-state="done">/);
+    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-ink[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
+    expect(count(card, "data-picked=")).toBe(1);
   });
 
   it("starts from the only text of a one-recording part", () => {

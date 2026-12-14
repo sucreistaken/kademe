@@ -7,30 +7,40 @@ import { cn } from "@/lib/cn";
 import type { CandidateItem } from "@/lib/exam/safe";
 import { tfngChoices } from "@/lib/exam/tfng-labels";
 import type { ItemAnswer } from "@/lib/exam/types";
-import { ANSWER_CARD, OPTION_DONE, OPTION_IDLE, OPTION_OPEN } from "./exam-look";
+import { ANSWER_CARD, slotTone } from "./exam-look";
 import { radioKeys } from "./item-parts";
-import { listenRowKind, optionTone, sideBySide, statementLabel, tfPromptShown, type OptionTone } from "./listening-rows";
+import { targetViews, withMatch } from "./match-targets";
+import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
 
 /*
- * One question of a Teil listening page as a compact row (prototype 2026-12-14, `.lq`; user 2026-12-14: "make it a
- * no-brainer"). The statement or question stem is the thing to read, in semibold; beside it a small state mark and
- * Mark; the options on the end side (true/false side by side, a/b/c stacked or side by side when short), under the
- * stem when the row is narrow. The row is white; only the options carry the state: yellow while the question is open,
- * the picked one blue with a check. Never right or wrong.
+ * One question of a Teil listening page as plain rows (prototype 2026-12-14 `.box.lq`; user 2026-12-14: "very simple,
+ * like the prototype"). Every statement or question is one row: the row itself carries the state (yellow while open,
+ * blue once answered: answered or not, never right or wrong), the statement in semibold on the start side, a small
+ * "Empty" word (a check once answered), and the options as plain white buttons. The picked one is filled with ink and
+ * carries a check.
  *
- * True/false and one-answer choice questions are drawn here; any other kind (matching, short text, a choice with
- * pictures or several answers) keeps its own view (`fallback`) inside the same white card, under the same small head.
+ *  - True/false: one row per statement, Richtig | Falsch side by side in a narrow end column.
+ *  - One-answer choice: short options side by side, long ones stacked; in a 450px end column from 1241px, under the
+ *    stem below that.
+ *  - "Who says what" matching: one row per statement with every person (target) as a button, by its own words (and its
+ *    letter when the bank prints one). Up to four short names sit in the end column like a choice; more or longer ones
+ *    wrap under the statement. No dropdown.
+ *  - Any other kind (a choice with pictures or several answers, picture matching, short text) keeps its own view
+ *    (`fallback`) in a white card under a small head.
  */
 
-const TONE: Record<OptionTone, string> = { open: OPTION_OPEN, on: OPTION_DONE, idle: OPTION_IDLE };
-
-export type ListenMark = { flagged: boolean; busy: boolean; onToggle: () => void };
-
-/** Grid of a row: stem | state and Mark | options; from lg (true/false) or 1241px (choice) the options sit on the end side. */
-const ROW_TF = "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_230px] min-[1241px]:grid-cols-[minmax(0,1fr)_auto_290px]";
-const ROW_CHOICE = "grid-cols-[minmax(0,1fr)_auto] min-[1241px]:grid-cols-[minmax(0,1fr)_auto_450px]";
+/** A row: stem | state word | options. The options sit in an end column on wide screens, under the stem otherwise. */
+const ROW = "grid items-center gap-x-3.5 gap-y-2 rounded-[14px] border px-4 py-[9px] leading-[1.35] [@media(max-height:760px)]:py-[7px]";
+const ROW_TF = "grid-cols-[minmax(0,1fr)_auto] py-3 lg:grid-cols-[minmax(0,1fr)_auto_230px] min-[1241px]:grid-cols-[minmax(0,1fr)_auto_290px]";
+const ROW_SIDE = "grid-cols-[minmax(0,1fr)_auto] min-[1241px]:grid-cols-[minmax(0,1fr)_auto_450px]";
+const ROW_UNDER = "grid-cols-[minmax(0,1fr)_auto]";
 const OPTS_TF = "col-span-full lg:col-span-1";
-const OPTS_CHOICE = "col-span-full min-[1241px]:col-span-1";
+const OPTS_SIDE = "col-span-full min-[1241px]:col-span-1";
+
+/** A plain option button (`.op`): white with a warm border, ink-filled with a check once picked. */
+const OPTION = "flex min-h-[38px] min-w-0 items-center gap-2.5 rounded-[12px] border px-4 py-[5px] text-start leading-[1.35] disabled:cursor-not-allowed";
+const OPTION_FREE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
+const OPTION_PICKED = "border-ex-ink bg-ex-ink font-semibold text-white";
 
 export function ListeningQuestion({
   item,
@@ -42,7 +52,8 @@ export function ListeningQuestion({
   onChange,
   disabled,
   done,
-  mark,
+  flagged,
+  hidePrompt,
   fallback,
 }: {
   item: CandidateItem;
@@ -57,9 +68,11 @@ export function ListeningQuestion({
   disabled?: boolean;
   /** Fully answered. */
   done: boolean;
-  /** The Mark toggle on a navigable section; null without one. */
-  mark: ListenMark | null;
-  /** The question's own view, for a kind the row does not draw. */
+  /** Marked for review (the Mark toggle is in the bottom bar); the row shows a small bookmark. */
+  flagged: boolean;
+  /** The question before it on the page has the same prompt: it is not said again. */
+  hidePrompt?: boolean;
+  /** The question's own view, for a kind the rows do not draw. */
   fallback: ReactNode;
 }) {
   const uid = useId();
@@ -69,52 +82,40 @@ export function ListeningQuestion({
       {label}
     </h2>
   );
+  const promptLine =
+    !hidePrompt && tfPromptShown(item) ? (
+      <p lang="de" className="px-1 text-[16px] text-ex-soft">
+        {item.prompt}
+      </p>
+    ) : null;
 
   if (kind === "tf" && item.content.kind === "TFNG") {
     const content = item.content;
     const values = tfngChoices({ twoWay: content.twoWay, wording: content.wording });
     const count = content.statements.length;
     return (
-      <div className={cn(ANSWER_CARD, "divide-y divide-ex-line")} data-listen-row="tf">
+      <div className="flex flex-col gap-2" data-listen-row="tf">
         {heading}
-        {tfPromptShown(item) ? (
-          <p lang="de" className="px-4 pt-2.5 pb-1 text-[16px] font-semibold text-ex-soft">
-            {item.prompt}
-          </p>
-        ) : null}
+        {promptLine}
         {content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;
           return (
-            <div key={s.id} className={cn("grid items-center gap-x-3.5 gap-y-2 px-4 py-2.5 [@media(max-height:760px)]:py-2", ROW_TF)} data-statement={s.id}>
+            <div key={s.id} className={cn(ROW, ROW_TF, slotTone(!!picked))} data-statement={s.id} data-state={picked ? "done" : "empty"}>
               <Stem id={textId} label={statementLabel(number, n, count)} text={s.text} />
-              <Aside done={!!picked} mark={n === 0 ? mark : null} />
+              <State done={!!picked} flagged={flagged && n === 0} />
               <div role="radiogroup" aria-labelledby={textId} className={cn("grid grid-flow-col auto-cols-fr gap-2", OPTS_TF)}>
-                {values.map(([v, text], i) => {
-                  const on = picked === v;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      lang="de"
-                      tabIndex={on || (!picked && i === 0) ? 0 : -1}
-                      disabled={disabled}
-                      onKeyDown={radioKeys}
-                      onClick={() => onChange({ tfng: { ...(answer.tfng ?? {}), [s.id]: v } })}
-                      data-demo-option={`${s.id}:${v}`}
-                      data-tone={optionTone(on, !!picked)}
-                      className={cn(
-                        "flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-[12px] border px-3 py-1 text-center font-exam-head text-[17px] font-semibold leading-tight disabled:cursor-not-allowed",
-                        TONE[optionTone(on, !!picked)],
-                      )}
-                    >
-                      {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
-                      {text}
-                    </button>
-                  );
-                })}
+                {values.map(([v, text], i) => (
+                  <Option
+                    key={v}
+                    on={picked === v}
+                    focusable={picked === v || (!picked && i === 0)}
+                    disabled={disabled}
+                    onPick={() => onChange({ tfng: { ...(answer.tfng ?? {}), [s.id]: v } })}
+                    demo={`${s.id}:${v}`}
+                    text={text}
+                  />
+                ))}
               </div>
             </div>
           );
@@ -126,106 +127,154 @@ export function ListeningQuestion({
   if (kind === "choice" && item.content.kind === "CHOICE") {
     const options = item.content.options;
     const picked = answer.choiceIds?.[0];
-    const answered = !!picked;
     const textId = `${uid}-stem`;
     const side = sideBySide(options.map((o) => o.text));
     return (
-      <div className={cn(ANSWER_CARD, "grid items-center gap-x-3.5 gap-y-2 px-4 py-2.5 [@media(max-height:760px)]:py-2", ROW_CHOICE)} data-listen-row="choice">
+      <div className={cn(ROW, ROW_SIDE, slotTone(!!picked))} data-listen-row="choice" data-state={picked ? "done" : "empty"}>
         {heading}
         <Stem id={textId} label={String(number)} text={item.prompt} />
-        <Aside done={done} mark={mark} />
-        <div role="radiogroup" aria-labelledby={textId} lang="de" className={cn(side ? "grid grid-flow-col auto-cols-fr gap-2 max-sm:grid-flow-row" : "flex flex-col gap-1.5", OPTS_CHOICE)}>
-          {options.map((o, i) => {
-            const on = picked === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={on || (!answered && i === 0) ? 0 : -1}
-                disabled={disabled}
-                onKeyDown={radioKeys}
-                onClick={() => onChange({ choiceIds: [o.id] })}
-                data-demo-option={o.id}
-                data-tone={optionTone(on, answered)}
-                className={cn(
-                  "flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-[12px] border px-3.5 py-1.5 text-start text-[17px] leading-[1.3] disabled:cursor-not-allowed",
-                  TONE[optionTone(on, answered)],
-                )}
-              >
-                <span aria-hidden className="shrink-0 font-exam-head text-[15px] font-semibold text-ex-soft">
-                  {String.fromCharCode(97 + i)}
-                </span>
-                <span className="min-w-0 flex-1">{o.text}</span>
-                {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
-              </button>
-            );
-          })}
+        <State done={done} flagged={flagged} />
+        <div role="radiogroup" aria-labelledby={textId} className={cn(side ? "grid grid-flow-col auto-cols-fr gap-2 max-sm:grid-flow-row" : "flex flex-col gap-1.5", OPTS_SIDE)}>
+          {options.map((o, i) => (
+            <Option
+              key={o.id}
+              on={picked === o.id}
+              focusable={picked === o.id || (!picked && i === 0)}
+              disabled={disabled}
+              onPick={() => onChange({ choiceIds: [o.id] })}
+              demo={o.id}
+              text={o.text}
+            />
+          ))}
         </div>
       </div>
     );
   }
 
-  // Any other kind: its own view in the white card, under a small head with the number, the state mark and Mark.
+  if (kind === "match" && item.content.kind === "MATCHING") {
+    const rows = item.content.left;
+    const views = targetViews(item.content.right);
+    const matches = answer.matches ?? {};
+    const side = sideBySide(views.map((v) => v.label));
+    return (
+      <div className="flex flex-col gap-2" data-listen-row="match">
+        {heading}
+        {promptLine}
+        {rows.map((l, n) => {
+          const picked = matches[l.id];
+          const textId = `${uid}-m${n}`;
+          return (
+            <div key={l.id} className={cn(ROW, side ? ROW_SIDE : ROW_UNDER, slotTone(!!picked))} data-match-row={l.id} data-state={picked ? "done" : "empty"}>
+              <Stem id={textId} label={statementLabel(number, n, rows.length)} text={l.text} />
+              <State done={!!picked} flagged={flagged && n === 0} />
+              <div
+                role="radiogroup"
+                aria-labelledby={textId}
+                className={side ? cn("grid grid-flow-col auto-cols-fr gap-2 max-sm:grid-flow-row", OPTS_SIDE) : "col-span-full flex flex-wrap gap-2"}
+              >
+                {views.map((v, i) => (
+                  <Option
+                    key={v.id}
+                    on={picked === v.id}
+                    focusable={picked === v.id || (!picked && i === 0)}
+                    disabled={disabled}
+                    // Several statements may go to the same person: picking never takes a target from another row.
+                    onPick={() => onChange({ matches: withMatch(matches, l.id, v.id) })}
+                    demo={`${l.id}:${v.id}`}
+                    text={v.label}
+                    grow={side}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Any other kind: its own view in a white card, under a small head with the number and the state word.
   return (
     <div className={cn(ANSWER_CARD, "px-4 py-3 [@media(max-height:760px)]:py-2")} data-listen-row="other">
       {heading}
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <span aria-hidden className="tnum font-exam-head text-[18px] font-semibold text-ex-ink">
+        <span aria-hidden className="tnum font-exam-head text-[17px] font-semibold text-ex-ink">
           {number}.
         </span>
-        <Aside done={done} mark={mark} />
+        <State done={done} flagged={flagged} />
       </div>
       {fallback}
     </div>
   );
 }
 
-/** "3. Die Sprecherin trainiert ...": the thing to read, semibold and at least the body size. */
+/** "3. Die Sprecherin trainiert ...": the thing to read, semibold. */
 function Stem({ id, label, text }: { id: string; label: string; text: string }) {
   return (
-    <p id={id} lang="de" className="min-w-0 whitespace-pre-line text-[18px] font-semibold leading-[1.35] text-ex-ink">
-      <span className="tnum me-1.5 font-exam-head">{label}.</span>
-      {text}
+    <p id={id} lang="de" className="min-w-0 whitespace-pre-line text-[17px] font-semibold text-ex-ink">
+      <span className="tnum">{label}.</span> {text}
     </p>
   );
 }
 
-/** The small state mark ("Empty" in dark yellow, a blue check once answered) and the Mark toggle. */
-function Aside({ done, mark }: { done: boolean; mark: ListenMark | null }) {
+/** The small state word (`.st`): "Empty" in dark yellow, a check in dark blue once answered; a bookmark when marked. */
+function State({ done, flagged }: { done: boolean; flagged: boolean }) {
   const shell = useT("examShell");
-  const nav = useT("examNav");
   const cw = useT("cheatWarning");
   return (
-    <div className="flex items-center justify-end gap-2">
-      <span className={cn("inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold", done ? "text-[#07505f]" : "text-[#5c4800]")} data-role="question-state">
-        {done ? (
-          <>
-            <Check aria-hidden className="size-4" strokeWidth={3} />
-            <span className="sr-only">{shell("cardAnswered")}</span>
-          </>
-        ) : (
-          shell("cardEmpty")
-        )}
-      </span>
-      {mark ? (
-        <button
-          type="button"
-          aria-pressed={mark.flagged}
-          disabled={mark.busy}
-          onClick={mark.onToggle}
-          title={mark.flagged ? cw("flagSetHelp") : undefined}
-          data-demo-mark=""
-          className={cn(
-            "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] border-ex-ink px-2.5 font-exam-head text-[13px] font-semibold disabled:cursor-not-allowed",
-            mark.flagged ? "bg-ex-ink text-white" : "bg-white text-ex-ink hover:bg-ex-bg",
-          )}
-        >
-          <Bookmark aria-hidden className={cn("size-3.5", mark.flagged && "fill-white")} strokeWidth={2} />
-          {mark.flagged ? cw("flagSet") : nav("flag")}
-        </button>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold", done ? "text-[#07505f]" : "text-[#5c4800]")} data-role="question-state">
+      {flagged ? (
+        <>
+          <Bookmark aria-hidden className="size-3.5 fill-ex-ink text-ex-ink" strokeWidth={2} data-role="question-marked" />
+          <span className="sr-only">{cw("flagSet")}</span>
+        </>
       ) : null}
-    </div>
+      {done ? (
+        <>
+          <Check aria-hidden className="size-4" strokeWidth={3} />
+          <span className="sr-only">{shell("cardAnswered")}</span>
+        </>
+      ) : (
+        shell("cardEmpty")
+      )}
+    </span>
+  );
+}
+
+function Option({
+  on,
+  focusable,
+  disabled,
+  onPick,
+  demo,
+  text,
+  grow = true,
+}: {
+  on: boolean;
+  focusable: boolean;
+  disabled?: boolean;
+  onPick: () => void;
+  demo: string;
+  text: string;
+  /** Fills its grid cell (false: as wide as its words, in a wrapping line). */
+  grow?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      lang="de"
+      tabIndex={focusable ? 0 : -1}
+      disabled={disabled}
+      onKeyDown={radioKeys}
+      onClick={onPick}
+      data-demo-option={demo}
+      data-picked={on ? "" : undefined}
+      className={cn(OPTION, grow && "w-full", on ? OPTION_PICKED : OPTION_FREE)}
+    >
+      <span className="min-w-0 flex-1">{text}</span>
+      {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+    </button>
   );
 }

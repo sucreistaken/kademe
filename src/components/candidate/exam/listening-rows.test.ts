@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateItem } from "@/lib/exam/safe";
-import { listenRowKind, optionTone, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
+import { listenRowKind, sideBySide, statementLabel, tfPromptShown } from "./listening-rows";
 
 const content = (c: unknown) => ({ content: c }) as Pick<CandidateItem, "content">;
 const prompted = (prompt: string, instruction = "") => ({ prompt, part: instruction ? { instruction } : undefined }) as Pick<CandidateItem, "part" | "prompt">;
 
 describe("listening rows", () => {
-  it("draws true/false and one-answer choices as rows, anything else in its own view", () => {
+  it("draws true/false, one-answer choices and who-says-what matching as rows, anything else in its own view", () => {
     expect(listenRowKind(content({ kind: "TFNG", twoWay: true, statements: [] }))).toBe("tf");
     expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x" }] }))).toBe("choice");
     expect(listenRowKind(content({ kind: "CHOICE", multiple: true, options: [{ id: "a", text: "x" }] }))).toBe("other");
     expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x", image: { key: "k" } }] }))).toBe("other");
     expect(listenRowKind(content({ kind: "MATCHING", left: [], right: [] }))).toBe("other");
+    const people = [{ id: "a", text: "Moderatorin" }, { id: "b", text: "Herr Kunz" }];
+    expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "Kinder brauchen feste Zeiten." }], right: people }))).toBe("match");
+    expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "x" }], right: [{ id: "a", text: "Bild 1", image: { key: "k" } }] }))).toBe("other");
     expect(listenRowKind(content({ kind: "SHORT_TEXT" }))).toBe("other");
   });
 
@@ -20,12 +23,6 @@ describe("listening rows", () => {
     expect(sideBySide(["muss man lange warten.", "kann man alles essen.", "gibt es keinen Kaffee."])).toBe(false);
     expect(sideBySide([])).toBe(false);
     expect(sideBySide(["a", "b", "c", "d", "e"])).toBe(false);
-  });
-
-  it("colours an option open, picked or idle: answered or not, never right or wrong", () => {
-    expect(optionTone(false, false)).toBe("open");
-    expect(optionTone(true, true)).toBe("on");
-    expect(optionTone(false, true)).toBe("idle");
   });
 
   it("leaves out a prompt that only says how to answer, or that the part already says", () => {

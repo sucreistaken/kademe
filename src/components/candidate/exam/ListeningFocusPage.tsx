@@ -2,12 +2,12 @@
 
 import { fillHeight } from "./split-layout";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Play } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import type { ProctorEngine } from "@/lib/client/proctor/engine";
 import { apiSend } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
-import type { CandidateItem, CandidatePart, CandidateStimulus } from "@/lib/exam/safe";
+import type { CandidateItem, CandidateStimulus } from "@/lib/exam/safe";
 import { Instruction } from "./item-parts";
 import { EX_GO, EX_SEC, EX_WARN, WAVE_HEIGHTS } from "./media-look";
 import { ScratchPad } from "./notes/ScratchPad";
@@ -17,14 +17,12 @@ import { StimulusImages } from "./StimulusImages";
 import {
   buildTimeline,
   canOpenClip,
-  clipFill,
   clipKind,
   clipStates,
   nextClipPlay,
   playIndex,
   readingMs,
   resumePoint,
-  trackAt,
   type Timeline,
 } from "./listening-sequence";
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
@@ -32,24 +30,26 @@ import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
  * plays as one flow, and the screen only ever shows the questions of the text being heard ("Text 2 of 5 · first
- * time"), under a slim strip of all the texts of the part. When the recording moves on to the next text, the screen
- * moves to its questions by itself: the student never has to find which question belongs to which recording.
+ * time", said in the player). When the recording moves on to the next text, the screen moves to its questions by
+ * itself: the student never has to find which question belongs to which recording.
  *
  *  - Reading time first (readingMs: 10 s per question, 30 to 90 s): the questions text by text in the same place,
  *    "Next questions: Text 2", and on the last text "Start the recording". The recording starts by itself when the
  *    time is over.
- *  - While it plays: no pause, no seek, no choice of clip. An earlier text can be opened from the strip (its answers
- *    stay editable); a text still ahead cannot. The screen goes back to the text heard when the next one starts.
- *  - After it: one list of the texts with what is still open; a row opens that text's questions.
- *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the question card keeps its room.
- *  - The page itself never scrolls (as the reading part page): only the question card does, with a "More below" hint,
+ *  - While it plays: no pause, no seek, no choice of clip. The text before can be opened with one outlined button (its
+ *    answers stay editable); a text still ahead cannot. The screen goes back to the text heard when the next one starts.
+ *  - After it: every text with all its questions, each under its own title.
+ *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the questions keep their room.
+ *  - The page itself never scrolls (as the reading part page): only the question list does, with a "More below" hint,
  *    when it is taller than the window.
- *  - Look (prototype 2026-12-14, `#main.lis`): the main column names the text and the part's instruction, then each
- *    question as one compact white row (ListeningQuestion: the statement, a small state mark, the options yellow while
- *    open and the picked one blue). A fixed end column (290px, 370px from 1241px) holds a compact dark player card
- *    (what the recording does, the texts by number, the one yellow button, a wave lit as the text is heard, the plays
- *    left, the volume) and the notes pad filling the rest. The next text's questions in the reading time are an
- *    outlined button: the one yellow Next is the bottom bar's. Below lg the player is on top and the notes are left out.
+ *  - Look (prototype 2026-12-14 `#main.lis`; user 2026-12-14: "very simple, like the prototype"): the main column is
+ *    one h2 (the recording's title), the set's instruction as a soft line, then each question as plain rows
+ *    (ListeningQuestion: the row yellow while open and blue once answered, the options white buttons, the picked one
+ *    ink). No card row above, no part pill, no per-row Mark (Mark is in the bottom bar). A fixed end column (290px,
+ *    370px from 1241px) holds a plain dark player card (one line saying where the recording is, the yellow button when
+ *    there is something to press, a grey wave, the plays left, the volume) and a plain notes box filling the rest. The
+ *    next text's questions in the reading time are an outlined button: the one yellow Next is the bottom bar's. Below
+ *    lg the player is on top and the notes are left out.
  *
  * The audio is a playlist over the clips' own audio behind one <audio> element (listening-sequence.ts): each clip
  * `maxPlays` times, 5 s between two plays, 8 s after the clip. The server counts every play (`/exam/listening-audio`,
@@ -119,7 +119,6 @@ const fmt = (ms: number) => {
 export function ListeningFocusPage({
   token,
   sectionPosition,
-  part,
   lineInstruction,
   blocks,
   engine,
@@ -135,8 +134,6 @@ export function ListeningFocusPage({
 }: {
   token: string;
   sectionPosition: number;
-  /** The part, for the instruction line ("Hören 1"). */
-  part: CandidatePart | undefined;
   /** The set instruction said in the line over the page for the text on screen (null: none). */
   lineInstruction: (block: PartBlock) => string | null;
   blocks: PartBlock[];
@@ -454,12 +451,6 @@ export function ListeningFocusPage({
   /** The clip the recording is at (heard, paused after, or stopped in), null before and after it. */
   const atClip = phase.k === "run" || phase.k === "halted" ? (timeline.segments[phase.index]?.clip ?? null) : null;
   const intoMs = seg ? (seg.kind === "play" ? heardMs : Math.max(0, now - pauseFrom.current)) : 0;
-  const head = ended ? timeline.totalMs : phase.k === "run" || phase.k === "halted" ? trackAt(timeline, index, phase.k === "run" ? intoMs : 0) : 0;
-  const fill = clipFill(timeline, head);
-  const blockState = (bi: number) => {
-    const c = clipOfBlock(bi);
-    return c >= 0 ? states[c] : "none";
-  };
   const live = phase.k === "run" || phase.k === "halted";
   const followed = atClip !== null ? blockOfClip(atClip) : 0;
   const activePeek = live && peek && peek.clip === atClip ? peek.block : null;
@@ -556,6 +547,12 @@ export function ListeningFocusPage({
     const c = clipOfBlock(bi);
     return c >= 0 ? t("textHeading", { n: c + 1 }) : t("otherQuestions");
   };
+  /** A text's title: what the recording is (German, from the clip's title, "Durchsage im Supermarkt"), else "Text 2". */
+  const titleOf = (bi: number): { text: string; de: boolean } => {
+    const clip = blocks[bi]?.clip;
+    const kind = clip ? clipKind(clip.title) : null;
+    return kind ? { text: kind, de: true } : { text: nameOf(bi), de: false };
+  };
   const numbersOf = (bi: number) => blocks[bi].items.map((it) => numberOf(it.sequence));
   const aboutLine = (bi: number) => {
     const ns = numbersOf(bi);
@@ -571,8 +568,8 @@ export function ListeningFocusPage({
   } else if (phase.k === "run" && seg?.kind === "play") {
     const max = initial[seg.clip]?.maxPlays ?? 1;
     title = max > 1 ? t("hearing", { n: seg.clip + 1, total, pass: String(Math.min(seg.pass, 3)) }) : t("hearingOnce", { n: seg.clip + 1, total });
-    const kind = clipBlocks[seg.clip]?.clip ? clipKind(clipBlocks[seg.clip].clip!.title) : null;
-    sub = phase.loading ? t("loading") : kind ? <span lang="de">{kind}</span> : aboutLine(blockOfClip(seg.clip));
+    // The text's own name is the heading over the questions: the line under says only which questions it answers.
+    sub = phase.loading ? t("loading") : aboutLine(blockOfClip(seg.clip));
   } else if (phase.k === "run" && seg?.kind === "pause") {
     const last = seg.clip === total - 1;
     title = !seg.after ? t("pauseAgain", { n: seg.clip + 1 }) : last ? t("pauseLast") : t("pauseNext", { n: seg.clip + 2 });
@@ -592,54 +589,7 @@ export function ListeningFocusPage({
   // The clip the player card speaks of: the one heard (or stopped in), in the reading time the text on screen.
   const cardClip = atClip ?? (shown !== null && clipOfBlock(shown) >= 0 ? clipOfBlock(shown) : 0);
   const playsLeft = initial[cardClip] ? Math.max(0, initial[cardClip].maxPlays - used.current[cardClip]) : 0;
-  const lit = ended ? 1 : atClip !== null ? (fill[atClip] ?? 0) : 0;
   const playing = phase.k === "run" && seg?.kind === "play" && !phase.loading;
-
-  // The strip of texts: one bar per text, filled as the recording goes through it; a label opens the text when it may.
-  const strip = (
-    <nav aria-label={t("stripLabel")} className="flex-none" data-role="text-strip">
-      <div className="flex gap-1.5" aria-hidden>
-        {blocks.map((b, bi) => {
-          const c = clipOfBlock(bi);
-          const f = c >= 0 ? fill[c] : ended ? 1 : 0;
-          return (
-            <div key={b.items[0].sequence} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#3a444d]">
-              <div className="absolute inset-y-0 start-0 rounded-full bg-ex-yellow" style={{ width: `${f * 100}%` }} />
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-1 flex gap-1.5">
-        {blocks.map((b, bi) => {
-          const here = bi === shown;
-          const playingHere = live && bi === followed;
-          const allowed = canOpenClip(blockState(bi), live);
-          const done = blockDone(bi) === b.items.length;
-          return (
-            <button
-              key={b.items[0].sequence}
-              type="button"
-              aria-current={here ? "true" : undefined}
-              aria-disabled={allowed ? undefined : true}
-              onClick={() => openBlock(bi)}
-              data-strip-text={bi}
-              aria-label={nameOf(bi)}
-              title={nameOf(bi)}
-              className={cn(
-                "min-w-0 flex-1 truncate rounded-[6px] py-0.5 text-center text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ex-yellow",
-                here ? "text-white underline decoration-2 underline-offset-4" : allowed ? "text-[#d5d9dc] hover:text-white" : "cursor-default text-[#7f8a94]",
-              )}
-            >
-              {playingHere && !here ? <span aria-hidden className="me-1 inline-block size-1.5 rounded-full bg-ex-yellow align-middle" /> : null}
-              {/* The item card row names the questions; the strip only numbers the texts. */}
-              {clipOfBlock(bi) >= 0 ? clipOfBlock(bi) + 1 : "+"}
-              {done && !live ? <Check aria-hidden className="ms-0.5 inline size-3 align-[-1px] text-ex-done-line" strokeWidth={3} /> : null}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
-  );
 
   // The player card's one button: start (on the last text of the reading time) or go on after a stop.
   let action: ReactNode = null;
@@ -659,36 +609,34 @@ export function ListeningFocusPage({
     );
   }
 
-  // The recording as a dark card: what it is doing, the texts, the one button, the wave, the plays left, the volume.
+  // The recording as a plain dark card (prototype `#player`): one line saying where it is, the one yellow button when
+  // there is something to press, a grey wave, the plays left and the volume.
   const player = (
-    <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-2.5 rounded-[28px] rounded-ee-none bg-ex-ink px-5 py-4 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3" data-role="player-card">
-      {/* Only the title is announced; the line under it counts seconds. */}
+    <section aria-label={m("playerLabel")} className="flex flex-none flex-col gap-2 rounded-[28px] rounded-ee-none bg-ex-ink px-6 py-5 text-white max-lg:rounded-[20px] max-lg:px-4 max-lg:py-3 [@media(max-height:760px)]:py-4" data-role="player-card">
+      {/* Only the line is announced; the soft one under it counts seconds. */}
       <div className="min-w-0" data-role="now">
-        <p role="status" aria-live="polite" className="font-exam-head text-[19px] font-semibold leading-tight max-lg:text-[18px]">
+        <p role="status" aria-live="polite" className="font-exam-head text-[16px] font-semibold leading-snug">
           {title}
         </p>
-        <p className="tnum mt-1 text-[15px] leading-snug text-[#d5d9dc]">{sub}</p>
+        {sub ? <p className="tnum text-[15px] leading-snug text-[#d5d9dc]">{sub}</p> : null}
       </div>
-      {strip}
-      {action ? <div className="flex [&>button]:w-full">{action}</div> : null}
-      <div aria-hidden className="flex h-9 items-center gap-[3px] max-lg:h-7 [@media(max-height:760px)]:h-7" data-role="wave">
+      {action ? <div className="flex">{action}</div> : null}
+      <div aria-hidden className="my-1.5 flex h-11 items-center gap-1 max-lg:h-7 [@media(max-height:760px)]:h-8" data-role="wave">
         {WAVE_HEIGHTS.map((h, i) => (
           <i
             key={i}
-            className={cn("flex-1 rounded-[4px]", i < Math.round(lit * WAVE_HEIGHTS.length) ? "bg-ex-yellow" : "bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
+            className={cn("flex-1 rounded-[4px] bg-[#5a6570]", playing && "motion-safe:animate-pulse")}
             style={{ height: `${h}%`, animationDelay: playing ? `${(i % 6) * 120}ms` : undefined }}
           />
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[14px] text-[#d5d9dc]">
-        <span className="tnum" data-role="plays-left">
-          {playsLeft > 0 ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
-        </span>
-        <label className="inline-flex items-center gap-2">
-          {m("volume")}
-          <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[90px] accent-ex-yellow" data-role="volume" />
-        </label>
-      </div>
+      <p className="tnum text-[15px] text-[#d5d9dc]" data-role="plays-left">
+        {playsLeft > 0 ? ex("playsLeft", { n: playsLeft }) : ex("noPlaysLeft")}
+      </p>
+      <label className="inline-flex items-center gap-2 text-[15px]">
+        {m("volume")}
+        <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-[130px] accent-ex-yellow" data-role="volume" />
+      </label>
     </section>
   );
 
@@ -716,6 +664,16 @@ export function ListeningFocusPage({
           ) : null}
         </div>
       ) : null;
+  } else if (live && shown !== null && shown > 0 && activePeek === null) {
+    // While it plays: the way to an earlier text (its answers stay editable); the peek line then leads back.
+    pager = (
+      <div className="flex flex-none items-center" data-role="read-pager">
+        <button type="button" onClick={() => openBlock(shown - 1)} className={EX_SEC} data-role="earlier-text">
+          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
+          {nameOf(shown - 1)}
+        </button>
+      </div>
+    );
   }
 
   // While the recording runs, the student has opened an earlier text: say which one plays, and the way back.
@@ -740,14 +698,14 @@ export function ListeningFocusPage({
         data-role="question-card"
         data-block={shown ?? undefined}
       >
-        <div className="flex flex-col gap-2.5 [@media(max-height:760px)]:gap-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
+        <div className="flex flex-col gap-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
           {(ended ? blocks.map((b, bi) => [b, bi] as const) : [[shownBlock, shown ?? 0] as const]).map(([b, bi]) => (
-            // After the recording every text is listed with its questions, each under a small name line, so nothing hides behind a tab.
-            <div key={b.items[0].sequence} className="flex flex-col gap-2.5 [@media(max-height:760px)]:gap-2" data-end-block={ended ? bi : undefined}>
+            // After the recording every text is listed with its questions, each under its own title, so nothing hides behind a tab.
+            <div key={b.items[0].sequence} className={cn("flex flex-col gap-2", ended && bi > 0 && "mt-3")} data-end-block={ended ? bi : undefined}>
               {ended ? (
-                <h3 className="mt-1 px-1 font-exam-head text-[15px] font-semibold text-ex-soft" data-role="end-block-name">
-                  {nameOf(bi)}
-                </h3>
+                <h2 lang={titleOf(bi).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="end-block-name">
+                  {titleOf(bi).text}
+                </h2>
               ) : null}
               {b.clip?.images?.length ? <StimulusImages sequence={b.items[0].sequence} images={b.clip.images} className="mb-1" /> : null}
               {b.items.map((it, i) => (
@@ -775,24 +733,14 @@ export function ListeningFocusPage({
     </div>
   ) : null;
 
-  // The text on screen: its name, what it is (German, from the clip's title) and the part with its instruction.
-  const kindOfShown = shownBlock?.clip ? clipKind(shownBlock.clip.title) : null;
+  // The text on screen (prototype: one h2, the recording's title), and the set's instruction as one soft line under it.
+  // After the recording all texts are listed, each under its own title: no single title on top.
   const header =
-    shown !== null ? (
+    shown !== null && !ended ? (
       <div className="flex-none" data-role="part-header">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {part ? <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-ex-ink shadow-[0_1px_3px_#1d23291f]">{part.label}</span> : null}
-          {/* After the recording all texts are listed, each under its own name: no single text name on top. */}
-          {!ended ? <h2 className="font-exam-head text-[22px] font-semibold leading-tight" data-role="focus-heading">
-            {nameOf(shown)}
-            {kindOfShown ? (
-              <span lang="de" className="font-normal text-ex-soft">
-                {" · "}
-                {kindOfShown}
-              </span>
-            ) : null}
-          </h2> : null}
-        </div>
+        <h2 lang={titleOf(shown).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="focus-heading">
+          {titleOf(shown).text}
+        </h2>
         {instruction ? (
           <div lang="de" className="mt-1 min-w-0 [&>p]:border-s-0 [&>p]:ps-0 [&>p]:text-[15px] [&>p]:text-ex-soft" data-role="set-instruction">
             <Instruction text={instruction} />
@@ -828,8 +776,8 @@ export function ListeningFocusPage({
               token={token}
               sectionPosition={sectionPosition}
               padKey={`group-${blocks[0]?.items[0]?.sequence ?? 0}`}
-              fill
-              className="mt-0 min-h-0 flex-1 max-lg:hidden"
+              plain
+              className="min-h-0 flex-1 max-lg:hidden"
             />
           </div>
         </div>

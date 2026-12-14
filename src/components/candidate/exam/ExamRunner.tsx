@@ -144,6 +144,8 @@ export function ExamRunner({
   const [listenShown, setListenShown] = useState<{ view: string; sequences: number[] } | null>(null);
   const [listenEnded, setListenEnded] = useState<{ view: string; ended: boolean } | null>(null);
   const listenHandle = useRef<ListeningFocusHandle | null>(null);
+  /** The listening question the student last touched (its rows), which the bottom bar's Mark marks. */
+  const [listenTouched, setListenTouched] = useState<number | null>(null);
   /** The recorder phase of the speaking question on screen, for the bottom bar. */
   const [speakingPhase, setSpeakingPhase] = useState<{ sequence: number; phase: SpeakingPhase } | null>(null);
   /** The question pages of a Teil reading page, for the set of questions they were made for (ReadingPartPage measures them). */
@@ -878,7 +880,14 @@ export function ExamRunner({
     if (o.listening) {
       const p = progressOf.get(g.sequence);
       return (
-        <section key={g.sequence} id={`item-${g.sequence}`} aria-labelledby={`item-${g.sequence}-label`} className="scroll-mt-24">
+        <section
+          key={g.sequence}
+          id={`item-${g.sequence}`}
+          aria-labelledby={`item-${g.sequence}-label`}
+          className="scroll-mt-24"
+          // The bottom bar's Mark marks the question last touched on the page.
+          onFocusCapture={() => setListenTouched(g.sequence)}
+        >
           {o.instructionAbove ? null : instructionBlock(setInstructions.get(g.sequence), "mb-2")}
           <ListeningQuestion
             item={g}
@@ -890,7 +899,8 @@ export function ExamRunner({
             onChange={(a) => change(a, g.sequence)}
             disabled={inputsOff}
             done={!!p && p.total > 0 && p.filled === p.total}
-            mark={nav ? { flagged: flaggedAt(g.sequence), busy, onToggle: () => void toggleFlag(g.sequence) } : null}
+            flagged={!!nav && flaggedAt(g.sequence)}
+            hidePrompt={!!prev && prev.prompt === g.prompt}
             fallback={
               <ItemView
                 key={g.sequence}
@@ -995,7 +1005,8 @@ export function ExamRunner({
   const entryOf = (sequence: number | null) => entries.find((e) => e.sequence === sequence);
   const partLabel = (id: string) => sectionHere?.parts?.find((p) => p.id === id)?.label ?? teilPartLabelOf(id);
   const questionScreen = state.step === "ITEM" && !nav?.review && !!item;
-  const cards = questionScreen
+  // A Teil listening page has no card row (user 2026-12-14, "very simple, like the prototype"): its rows say their state.
+  const cards = questionScreen && !listeningFocus
     ? itemCards({
         entries,
         sequence: item?.sequence ?? null,
@@ -1012,7 +1023,16 @@ export function ExamRunner({
   // A Teil reading page has no question header rows (lead review 2026-12-14): Mark is in the card row (or beside Back)
   // too, for the question the page was opened on (a card click opens its page on that question), else its first one.
   const pageShown = readingPages[pageAt] ?? [];
-  const markSequence = readingPaged ? (pageShown.includes(pageCurrent) ? pageCurrent : (pageShown[0] ?? null)) : null;
+  // A Teil listening page: the question last touched among those on screen, else the first one on screen.
+  const markSequence = readingPaged
+    ? pageShown.includes(pageCurrent)
+      ? pageCurrent
+      : (pageShown[0] ?? null)
+    : listeningFocus
+      ? listenTouched !== null && onScreen.includes(listenTouched)
+        ? listenTouched
+        : (onScreen[0] ?? null)
+      : null;
   const singleMark =
     questionScreen && nav && !group
       ? { flagged: flaggedHere, busy, onToggle: () => void toggleFlag() }
@@ -1236,7 +1256,6 @@ export function ExamRunner({
               key={`part-${members[0]}`}
               token={token}
               sectionPosition={cur.position}
-              part={group?.[0]?.part}
               lineInstruction={lineInstructionOf}
               blocks={partBlocks}
               engine={engine}
