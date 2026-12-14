@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { moveIndex, typeaheadIndex } from "@/lib/exam/match-options";
 import { cn } from "@/lib/cn";
 import { useMatchUi } from "./match-ui";
+import { useScreenLang } from "./exam-language";
 import type { PickerChoice } from "./match-targets";
 
 /**
@@ -175,6 +176,7 @@ export function MatchPicker({
   keepOpenFor?: string;
 }) {
   const ui = useMatchUi();
+  const screenLang = useScreenLang().lang;
   const content = useRef<HTMLDivElement | null>(null);
   const open = ui.openRow === rowId && !disabled;
   const setOpen = (next: boolean) => (next ? ui.setOpenRow(rowId) : ui.closeRow(rowId));
@@ -227,6 +229,8 @@ export function MatchPicker({
         ref={content}
         role="listbox"
         aria-label={listLabel}
+        // A portal: the screen's language (German on a question screen) for the clear option; <html> has the student's.
+        lang={screenLang}
         dir="ltr"
         translate="no"
         align="start"

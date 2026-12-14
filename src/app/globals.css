@@ -21,6 +21,14 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * `rtl:` and `ltr:` follow the nearest `dir` attribute (:dir()), not any ancestor's. Tailwind's own variants also match
+ * `[dir="rtl"] *`, so on an Arabic interface the exam's German question screen (dir="ltr" inside the right-to-left
+ * page, user 2026-12-15) would mirror its arrows and push its centred notices off centre.
+ */
+@custom-variant rtl (&:where(:dir(rtl)));
+@custom-variant ltr (&:where(:dir(ltr)));
+
+/*
  * Kademe design tokens: the Campus German look (redesign of 2026-10-16).
  *
  * The product is a German placement exam and its school panel. It started

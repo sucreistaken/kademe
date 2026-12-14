@@ -18,7 +18,8 @@ import { READING_COLUMNS, READING_COLUMNS_SLIM } from "./reading-width";
 /*
  * B1 Lesen 3 shaped part (letters to the editor, "Ist die Person für ein Verbot?"): each statement names one letter, so
  * it is answered in the head of that letter's card (user 2026-12-14). Rendered through the exam screen with the real
- * dictionaries. Every text is invented.
+ * dictionaries, an English interface: a question screen's own words are German whatever the interface language (user
+ * 2026-12-15). Every text is invented.
  */
 
 const INSTRUCTION = "Lesen Sie die Texte. Ist die Person für ein Verbot?";
@@ -120,11 +121,11 @@ describe("true/false statements that each name a letter: answered in the letter'
     expect(html).not.toContain(READING_COLUMNS);
   });
 
-  it("puts the title, 'Your answer' and the Ja / Nein buttons in each letter's head", () => {
+  it("puts the title, 'Ihre Antwort' and the Ja / Nein buttons in each letter's head", () => {
     for (const id of ["s1", "s2"]) {
       const head = cardHead(html, id);
       expect(head).toContain('data-role="verdict-head"');
-      expect(head).toContain("Your answer");
+      expect(head).toContain("Ihre Antwort");
       expect(head).toMatch(/role="radio"[^>]*>(?:<svg[^]*?<\/svg>)?Ja<\/button>/);
       expect(head).toMatch(/role="radio"[^>]*>(?:<svg[^]*?<\/svg>)?Nein<\/button>/);
     }
@@ -161,16 +162,16 @@ describe("true/false statements that each name a letter: answered in the letter'
     const pane = html.split('data-role="question-pane"')[1] ?? "";
     const overview = pane.split('data-role="statement-overview"')[1]?.split("</ol>")[0] ?? "";
     expect(overview).toContain(PROMPT);
-    expect(overview).toContain("Answer at the top of each text.");
+    expect(overview).toContain("Antworten Sie oben in jedem Text.");
     expect(overview).toMatch(/data-statement-row="s1"[^>]*>.*Karin<span aria-hidden="true" class="px-1.5 text-ex-soft">·<\/span><span class="font-semibold">Ja<\/span>/);
     expect(overview).toMatch(/data-statement-row="s2"[^>]*>.*Ingolf<\/span><\/button>/);
     expect(pane).not.toContain('role="radio"');
-    expect(pane).not.toContain("Choose an answer for each statement.");
+    expect(pane).not.toContain("Wählen Sie für jede Aussage eine Antwort.");
   });
 
-  it("leaves 'Next: Text B' to the bottom bar, with no second pill in the column", () => {
-    expect(html).not.toContain("Next: Text B and its questions");
-    expect(html).toContain("Next: Text B");
+  it("leaves 'Weiter: Text B' to the bottom bar, with no second pill in the column", () => {
+    expect(html).not.toContain("Text B und seine Fragen");
+    expect(html).toContain("Weiter: Text B");
   });
 });
 

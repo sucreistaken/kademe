@@ -17,7 +17,8 @@ import { ItemCardRow, MatchCardRow } from "./ItemCards";
 import { READING_SPLIT } from "./SplitRow";
 
 /*
- * One page per Teil part (owner 2026-12-07), rendered with the real dictionaries through the exam screen itself. Every
+ * One page per Teil part (owner 2026-12-07), rendered with the real dictionaries through the exam screen itself, an
+ * English interface: a question screen's own words are German whatever the interface language (user 2026-12-15). Every
  * text is invented.
  */
 
@@ -142,7 +143,7 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(html).not.toContain('data-role="split-row"');
     expect(html).not.toContain(READING_SPLIT);
     // There is more of the text: said plainly at its foot (it fades once the end is in view).
-    expect(html).toContain("More text below");
+    expect(html).toContain("Der Text geht unten weiter");
   });
 
   it("shows one text and only its questions: the text the question asked for, no text tabs (the top bar's item cards reach the others)", () => {
@@ -166,19 +167,19 @@ describe("a Teil reading part of two sets on one page", () => {
     // The pane says which questions are on screen, of which, and about which text, to a screen reader only (lead review
     // 2026-12-14: the card row and the chips show it, the questions get the room).
     const title = html.split('data-role="question-page-title"')[1]?.split("</p>")[0] ?? "";
-    expect(title).toContain("Questions 3-4 of 1-4, about Text C");
+    expect(title).toContain("Fragen 3-4 von 1-4, zu Text C");
     expect(html).toMatch(/<p aria-live="polite" class="sr-only" data-role="question-page-title">/);
     // No visible question header rows: the number is a small line (the part has several questions), Mark is in the card row.
-    expect(html).toContain(">Question 3</h2>");
+    expect(html).toContain(">Frage 3</h2>");
     expect(count(html, 'id="flag-item"')).toBe(1);
   });
 
-  it("draws a choice question as a white card whose small pill says 'Empty' (colour rule, user 2026-12-14)", () => {
+  it("draws a choice question as a white card whose small pill says 'Leer' (Empty; colour rule, user 2026-12-14)", () => {
     const card = html.match(/<div data-page-question="3"[^>]*>/)?.[0] ?? "";
     expect(card).toContain("bg-white");
     expect(card).not.toMatch(/bg-ex-(?:empty|done)/);
     const head = html.split('id="item-3"')[1]?.split("</h2>")[1]?.split("</div>")[0] ?? "";
-    expect(head).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="question-state">Empty<\/span>/);
+    expect(head).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="question-state">Leer<\/span>/);
   });
 
   it("says the part and the shown set's instruction once, in the line over the panes", () => {
@@ -198,7 +199,7 @@ describe("a Teil reading part of two sets on one page", () => {
 
   it("offers the A+ text size in the top bar, saying the size in use", () => {
     expect(count(html, 'data-role="text-size"')).toBe(1);
-    expect(html).toMatch(/<button type="button" aria-label="Text size: Normal text"[^>]*data-role="text-size" data-size="17"/);
+    expect(html).toMatch(/<button type="button" aria-label="Schriftgröße: Normale Schrift"[^>]*data-role="text-size" data-size="17"/);
     // The text's own size follows it.
     expect(html).toContain("--text-passage:calc(17px * var(--exam-scale, 1))");
   });
@@ -213,12 +214,12 @@ describe("a Teil reading part of two sets on one page", () => {
     );
     expect(first).toContain("Rauchen ist verboten.");
     expect(first).not.toContain("Anna arbeitet viel.");
-    expect(first.split('data-role="question-page-title"')[1]?.split("</p>")[0]).toContain("Question 1 of 1-4");
-    // No second "Next: Text B and its questions" pill under the questions (user 2026-12-15): the bottom bar says it.
-    expect(first).not.toContain("and its questions");
+    expect(first.split('data-role="question-page-title"')[1]?.split("</p>")[0]).toContain("Frage 1 von 1-4");
+    // No second "Weiter: Text B und seine Fragen" pill under the questions (user 2026-12-15): the bottom bar says it.
+    expect(first).not.toContain("und seine Fragen");
     // Back is still there (shown disabled at the start of the section); Next walks the question pages first.
     // The yellow button names where it goes (2026-12-14 redesign): the next text of the part.
-    expect(first).toMatch(/<button type="button" id="next-item"[^>]*><span class="truncate">Next: Text B<\/span><\/button>/);
+    expect(first).toMatch(/<button type="button" id="next-item"[^>]*><span class="truncate">Weiter: Text B<\/span><\/button>/);
     // Unseen question pages remain in the part: Next is softly ringed.
     expect(first).toMatch(/<button type="button" id="next-item" data-slot="button" class="[^"]*ring-4 ring-ex-yellow\/45/);
   });
@@ -230,8 +231,8 @@ describe("a Teil reading part of two sets on one page", () => {
     const html1 = render(state("READING", single, 1, single, [{ sequences: [1, 2, 3], listening: null }]));
     // One text: no tabs; before measuring every question of the text is one page, so nothing more to say yet.
     expect(html1).not.toContain("data-text-tab=");
-    expect(html1).toContain(">Questions 1-3 of 1-3<");
-    expect(html1).not.toContain("more question");
+    expect(html1).toContain(">Fragen 1-3 von 1-3<");
+    expect(html1).not.toContain("weitere Frage");
   });
 
   it("keeps each text's note tools at its own top, sticking under the top bar", () => {
@@ -245,7 +246,7 @@ describe("a Teil reading part of two sets on one page", () => {
     expect(count(row, "data-card-state=")).toBe(4);
     expect(count(row, 'aria-current="step"')).toBe(2);
     expect(row).toContain('data-card-state="EMPTY"');
-    expect(html).toContain(">Question 4<");
+    expect(html).toContain(">Frage 4<");
   });
 });
 
@@ -284,14 +285,14 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(cards[0]).toMatch(/<span id="[^"]+-label" lang="de"[^>]*>Text 1<\/span>/);
     const trigger = (id: string) => html.match(new RegExp(`<button[^>]*data-match-trigger="${id}"[\\s\\S]*?</button>`))?.[0] ?? "";
     expect(trigger("l2")).toContain("Bibliothek länger geöffnet");
-    expect(trigger("l1")).toContain("Choose a heading");
+    expect(trigger("l1")).toContain("Überschrift wählen");
     expect(trigger("l1")).not.toContain("Bibliothek");
   });
 
   it("lists the headings beside the text for the first text without one, saying where each other one went, and no row list", () => {
     const side = html.split(`data-role="question-pane"`)[1];
     expect(side).toContain("data-card-rows");
-    expect(side).toContain("Which one fits Text 1?");
+    expect(side).toContain("Was passt zu Text 1?");
     expect(count(side, "data-insert-sentence=")).toBe(3);
     // Heading B is Text 2's: dashed, named, still pickable; the others are free.
     expect(side).toContain("(Text 2)");
@@ -344,7 +345,7 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     // The part's chip, then the wording, in the one line.
     expect(line).toMatch(/>Lesen 1<\/span><div[^>]*data-role="set-instruction">[^<]*Jede Überschrift passt nur einmal\./);
     expect(count(h, "Jede Überschrift passt nur einmal.")).toBe(1);
-    expect(h.split('data-role="question-pane"')[1]).toContain("Which one fits Text 1?");
+    expect(h.split('data-role="question-pane"')[1]).toContain("Was passt zu Text 1?");
   });
 
   it("does not show a title that only says 'Texte'; a real title stays", () => {
@@ -430,8 +431,8 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
 
   it("shows each answer slot: the advert's letter big in blue with a clear button, '?' in yellow while open", () => {
     const [first, second] = rowsOf(list);
-    expect(first).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-slot" data-state="DONE"><span>A<\/span><button[^>]*aria-label="Remove the answer for situation 1"/);
-    expect(second).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="situation-slot" data-state="EMPTY"><span aria-hidden="true">\?<\/span><span class="sr-only">Empty<\/span>/);
+    expect(first).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-slot" data-state="DONE"><span>A<\/span><button[^>]*aria-label="Antwort für Situation 1 entfernen"/);
+    expect(second).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="situation-slot" data-state="EMPTY"><span aria-hidden="true">\?<\/span><span class="sr-only">Leer<\/span>/);
     expect(second).not.toContain('data-role="slot-clear"');
   });
 
@@ -447,7 +448,7 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
   });
 
   it("names what to click over the adverts and tags the advert situation 1 holds with a small blue '1'", () => {
-    expect(html).toContain('data-role="ads-hint">Click the ad that fits situation 2</p>');
+    expect(html).toContain('data-role="ads-hint">Klicken Sie auf die Anzeige, die zu Situation 2 passt</p>');
     expect(count(html, 'data-role="ad-card"')).toBe(2);
     expect(html).toContain("Sprachkurse am Abend");
     const tags = html.split('data-role="ad-tags"')[1] ?? "";
@@ -538,7 +539,7 @@ describe("situations to adverts: a situation answered 'no ad fits'", () => {
     expect(first).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-slot" data-state="DONE"><span>–<\/span>/);
     expect(count(html, 'data-role="ad-tag"')).toBe(0);
     expect(html).toMatch(/data-row="l2" data-role="situation-row" aria-current="step"/);
-    expect(html).toContain('data-role="ads-hint">Click the ad that fits situation 2</p>');
+    expect(html).toContain('data-role="ads-hint">Klicken Sie auf die Anzeige, die zu Situation 2 passt</p>');
   });
 });
 
@@ -562,12 +563,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(count(html, "<audio")).toBe(1);
     // No per-clip players or gates, no notes.
     expect(html).not.toContain('data-role="clip-block"');
-    expect(html).not.toContain("I have read the questions, start listening");
-    // Big "now" line: the text being read, counted within the part, never the section-wide "Listening text 1 of 9".
-    expect(html).toContain("Read the questions for Part 1 of 2");
-    expect(html).toContain("Or it starts by itself in 0:30");
-    expect(html).not.toContain("Listening text");
-    expect(html).not.toContain(" of 9");
+    expect(html).not.toContain("Ich habe die Fragen gelesen, Hören starten");
+    // Big "now" line: the text being read, counted within the part, never the section-wide "Hörtext 1 von 9".
+    expect(html).toContain("Lesen Sie die Aufgaben zu Teil 1 von 2");
+    expect(html).toContain("Oder sie startet von selbst in 0:30");
+    expect(html).not.toContain("Hörtext");
+    expect(html).not.toContain(" von 9");
     // One card with only Text 1's question; Text 2's questions are not on the page yet.
     const card = html.split('data-role="question-card"')[1];
     expect(count(html, 'data-role="question-card"')).toBe(1);
@@ -578,23 +579,23 @@ describe("a Teil listening part with several recordings", () => {
     // start button is there from the first text on (user 2026-12-14: the student did not see how to start).
     expect(count(html, "data-strip-text=")).toBe(0);
     expect(html).not.toContain('data-role="text-strip"');
-    expect(html).toContain("Next questions: Part 2");
+    expect(html).toContain("Nächste Aufgaben: Teil 2");
     expect(count(html, 'data-role="start-recording"')).toBe(1);
     // The A A A control is in the top bar here too.
     expect(html).toContain('data-role="text-size"');
   });
 
-  it("draws each question as one plain row: yellow while open, the statement, a small Empty word, Richtig and Falsch (prototype 2026-12-14)", () => {
+  it("draws each question as one plain row: yellow while open, the statement, a small Leer (Empty) word, Richtig and Falsch (prototype 2026-12-14)", () => {
     const card = html.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
     expect(card).toContain('data-listen-row="tf"');
     expect(card).toContain("Die Aussage stimmt.");
-    // The layers that said the same thing again are gone: the visible "Question 1" heading, the quoted prompt, the cue.
+    // The layers that said the same thing again are gone: the visible "Frage 1" heading, the quoted prompt, the cue.
     expect(card).not.toContain("Richtig oder falsch?");
-    expect(card).not.toContain("Choose an answer for each statement.");
-    expect(card).toMatch(/<h2 id="item-1-label"[^>]*class="sr-only">Question 1<\/h2>/);
-    // The row carries the state (yellow while open) and says "Empty"; the two answers are plain white buttons.
+    expect(card).not.toContain("Wählen Sie für jede Aussage eine Antwort.");
+    expect(card).toMatch(/<h2 id="item-1-label"[^>]*class="sr-only">Frage 1<\/h2>/);
+    // The row carries the state (yellow while open) and says "Leer"; the two answers are plain white buttons.
     expect(card).toMatch(/<div class="[^"]*bg-ex-empty[^"]*" data-statement="s1" data-state="empty">/);
-    expect(card).toMatch(/data-role="question-state">Empty<\/span>/);
+    expect(card).toMatch(/data-role="question-state">Leer<\/span>/);
     expect(count(card, 'role="radio" aria-checked="false"')).toBe(2);
     expect(card).not.toContain("data-picked=");
     // No Mark on the row: it is one outlined button beside the item cards in the top bar.
@@ -608,7 +609,7 @@ describe("a Teil listening part with several recordings", () => {
   it("heads the page with the recording's title and its instruction, with no part pill; the item card row stands over it (user 2026-12-15)", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     expect(count(html, instr)).toBe(1);
-    expect(html).toMatch(/data-role="focus-heading">Part 1<\/h2>/);
+    expect(html).toMatch(/data-role="focus-heading">Teil 1<\/h2>/);
     expect(html).not.toContain(">Hören 1<");
     expect(count(html, 'data-role="item-cards"')).toBe(1);
   });
@@ -616,7 +617,7 @@ describe("a Teil listening part with several recordings", () => {
   it("has a card per question of the part top right (1 to 3 over both texts), each a button, Mark beside them, no sound mark before the recording", () => {
     const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
     // One click target per question, numbered within the part, yellow dot while empty.
-    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1, blank", "Question 2, blank", "Question 3, blank"]);
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Frage 1, leer", "Frage 2, leer", "Frage 3, leer"]);
     expect(count(row, 'data-state-mark="empty"')).toBe(3);
     expect(row).not.toContain("data-playing-mark");
     expect(row).not.toContain("data-playing=");
@@ -644,7 +645,7 @@ describe("a Teil listening part with several recordings", () => {
   it("counts the whole part as one track in the player: every text, its repeats and the pauses (user 2026-12-15)", () => {
     const player = html.split('data-role="player-card"')[1].split("</section>")[0];
     // Two texts of 30 s, each played twice: 30 + 5 + 30 + 8 s each, 146 s in all.
-    expect(player).toMatch(/data-role="total-clock"><span>Total<\/span><span class="[^"]*" data-role="total-time">0:00 \/ 2:26<\/span>/);
+    expect(player).toMatch(/data-role="total-clock"><span>Gesamt<\/span><span class="[^"]*" data-role="total-time">0:00 \/ 2:26<\/span>/);
   });
 
   it("keeps the player and the notes plain: no Draw mode, no umlaut keys, a short not-graded line", () => {
@@ -658,21 +659,21 @@ describe("a Teil listening part with several recordings", () => {
     // Full volume: no low-volume note.
     expect(player).not.toContain('data-role="volume-low"');
     expect(count(html, 'data-role="notes-plain"')).toBe(1);
-    expect(html).toContain("Your notes");
-    expect(html).toContain("Notes are not graded.");
-    expect(html).not.toContain(">Draw<");
-    expect(html).not.toContain("not saved after the exam");
+    expect(html).toContain("Ihre Notizen");
+    expect(html).toContain("Notizen werden nicht bewertet.");
+    expect(html).not.toContain(">Zeichnen<");
+    expect(html).not.toContain("nach der Prüfung nicht gespeichert");
   });
 
   it("asks for sound before the recording: a sound check on top, then the full-width start button and its auto line", () => {
     const player = html.split('data-role="player-card"')[1].split("</section>")[0];
     expect(count(player, 'data-role="sound-check"')).toBe(1);
-    expect(player).toContain("Turn your sound on");
-    expect(player).toContain("Can you hear the tone? If it is quiet, turn up your computer&#x27;s volume.");
+    expect(player).toContain("Schalten Sie den Ton ein");
+    expect(player).toContain("Hören Sie den Ton? Wenn er leise ist, stellen Sie Ihren Computer lauter.");
     // The test button is outlined light, never the yellow main action.
     const test = player.split('data-role="test-sound"')[0].split("<button").pop() ?? "";
     expect(test).not.toContain("bg-ex-yellow");
-    expect(player).toMatch(/data-role="test-sound">Test sound<\/button>/);
+    expect(player).toMatch(/data-role="test-sound">Ton testen<\/button>/);
     // Order: sound check, the line, the start button, "Or it starts by itself", the wave.
     const at = (s: string) => player.indexOf(s);
     expect(at('data-role="sound-check"')).toBeLessThan(at('data-role="now"'));
@@ -693,8 +694,8 @@ describe("a Teil listening part with several recordings", () => {
     // Text 1 was heard once of twice: the page stops at its second play and shows Text 1's question.
     const its = withPlays([1, 2, 2]);
     const h = render(state("LISTENING", its, 1, its, blocks));
-    expect(h).toContain("The recording stopped");
-    expect(h).toContain("Continue the recording");
+    expect(h).toContain("Die Aufnahme wurde unterbrochen");
+    expect(h).toContain("Aufnahme fortsetzen");
     // Something has played already: no sound check, no start button; the wave and the volume stay.
     expect(h).not.toContain('data-role="sound-check"');
     expect(h).not.toContain('data-role="start-recording"');
@@ -726,8 +727,8 @@ describe("a Teil listening part with several recordings", () => {
   it("lists every text with all its questions once the recording has ended", () => {
     const its = withPlays([0, 0, 0]).map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));
-    expect(h).toContain("The recording has ended");
-    expect(h).toContain("Check your answers. Then press Next.");
+    expect(h).toContain("Die Aufnahme ist zu Ende");
+    expect(h).toContain("Prüfen Sie Ihre Antworten. Drücken Sie dann auf Weiter.");
     // Nothing can play any more: no wave, no volume, no sound check; the plays line says none are left.
     const player = h.split('data-role="player-card"')[1].split("</section>")[0];
     expect(player).not.toContain('data-role="wave"');
@@ -737,7 +738,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(player).not.toContain('data-role="sound-check"');
     expect(player).not.toContain('data-role="start-recording"');
     expect(player).not.toContain('data-role="total-clock"');
-    expect(player).toContain("No plays left");
+    expect(player).toContain("Keine Wiedergaben mehr");
     // The cards stay to jump through the texts: the answered one has its blue check.
     const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
     expect(count(row, "<button")).toBe(3);
@@ -777,16 +778,16 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).toContain('data-listen-row="match"');
     expect(count(card, "data-match-row=")).toBe(2);
     expect(card).toContain("1.1.</span> Kinder brauchen feste Zeiten.");
-    // Each row offers all three people as buttons (six in all); no select, no "Choose" list.
+    // Each row offers all three people as buttons (six in all); no select, no "Wählen" list.
     expect(count(card, 'role="radio"')).toBe(6);
     for (const name of ["Moderatorin", "Herr Kunz", "Frau Adler"]) expect(count(card, `>${name}</span>`)).toBe(2);
     expect(card).not.toContain("<select");
     expect(card).not.toContain("data-match-trigger");
-    expect(card).not.toContain("Choose");
+    expect(card).not.toContain("Wählen");
     // A part of this one question still has its card row (user 2026-12-15): a card per statement, named as the rows.
     const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
     expect([...row.matchAll(/data-match-card="([^"]+)"/g)].map((m) => m[1])).toEqual(["l1", "l2"]);
-    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1.1, Empty", "Question 1.2, Empty"]);
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Frage 1.1, Leer", "Frage 1.2, Leer"]);
     expect(row).not.toContain("data-playing-mark");
     expect(h.split('data-role="item-cards"')[1].split("</header>")[0]).toContain('id="flag-item"');
   });
@@ -823,12 +824,12 @@ describe("a Teil listening part with several recordings", () => {
     expect([...card.matchAll(/data-picture="([A-Z])"/g)].map((m) => m[1]).join("")).toBe("ABCDEFGHI");
     expect(card).toMatch(/data-picture="E" data-example=""/);
     expect(card).toContain(">Beispiel: Konstantin</span>");
-    // One row per person, the book's own number left out; eight letters each, no select, no "Choose", no "1." heading.
+    // One row per person, the book's own number left out; eight letters each, no select, no "Wählen", no "1." heading.
     expect(count(card, "data-match-row=")).toBe(3);
     expect(card).toContain("1.</span> Nora");
     expect(count(card, 'role="radio"')).toBe(24);
     expect(card).not.toContain("<select");
-    expect(card).not.toContain("Choose");
+    expect(card).not.toContain("Wählen");
     expect(card).not.toContain("passende Bild");
     // Milana (row 2) chose C: her row is blue with C ink, C's tile and the other rows' C name her.
     expect(count(card, 'data-state="done"')).toBe(1);
@@ -843,7 +844,7 @@ describe("a Teil listening part with several recordings", () => {
     // A card per person top right, numbered as the rows (1 to 3); Milana's card has the blue check.
     const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
     expect(count(row, "data-match-card=")).toBe(3);
-    expect([...row.matchAll(/aria-label="(Question \d)/g)].map((m) => m[1])).toEqual(["Question 1", "Question 2", "Question 3"]);
+    expect([...row.matchAll(/aria-label="(Frage \d)/g)].map((m) => m[1])).toEqual(["Frage 1", "Frage 2", "Frage 3"]);
     expect(count(row, 'data-state-mark="done"')).toBe(1);
     expect(row.split("data-match-card=")[2]).toContain('data-state-mark="done"');
   });
@@ -860,9 +861,9 @@ describe("a Teil listening part with several recordings", () => {
   it("starts from the only text of a one-recording part", () => {
     const one = [items[0]];
     const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
-    expect(h).toContain("Read the questions for Part 1 of 1");
+    expect(h).toContain("Lesen Sie die Aufgaben zu Teil 1 von 1");
     expect(count(h, 'data-role="start-recording"')).toBe(1);
-    expect(h).toContain("Start the recording");
+    expect(h).toContain("Aufnahme starten");
     // The same page as a part of several recordings: the player on the start side, the part's whole length.
     const page = h.split('data-role="listening-part"')[1];
     expect(page.indexOf('data-role="player-column"')).toBeLessThan(page.indexOf('data-role="focus-column"'));
@@ -877,7 +878,7 @@ describe("a Teil listening part of one long recording with several questions (B1
 
   it("has the same page as every listening part: the card row 1 to 3, the player and notes on the start side, the whole length", () => {
     const row = html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
-    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Question 1, blank", "Question 2, blank", "Question 3, blank"]);
+    expect([...row.matchAll(/<button type="button" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["Frage 1, leer", "Frage 2, leer", "Frage 3, leer"]);
     const page = html.split('data-role="listening-part"')[1];
     expect(page.indexOf('data-role="player-column"')).toBeLessThan(page.indexOf('data-role="focus-column"'));
     // One recording of 30 s played twice: 30 + 5 + 30 + 8 s.
@@ -943,7 +944,7 @@ describe("pages outside a Teil part (pool level check and placement, course test
       item(2, "READING", { content: MC, prompt: "Wann beginnt sie?", stimulus: stimulus("t3", "READING", "Annas Tag", "Anna arbeitet viel.") }),
     ];
     const html = render(state("READING", items, 2, null, null));
-    expect(html).toContain("Question 2 of 2");
+    expect(html).toContain("Frage 2 von 2");
     expect(html).not.toContain('data-role="reading-block"');
     expect(html).not.toContain('id="item-1"');
     // The Teil reading page's frame (user 2026-12-14: "every screen must be this understandable"), not the one page scroll.
@@ -959,8 +960,8 @@ describe("pages outside a Teil part (pool level check and placement, course test
     // The question is one white card; only its options carry the state (colour rule).
     const question = html.split('data-role="question-scroll"')[1];
     expect(question).toMatch(/^[^>]*><div class="rounded-\[14px\] border border-ex-line bg-white/);
-    // The calm "more below" cue of the text pane, said in the interface language.
-    expect(html).toContain("More text below");
+    // The calm "more below" cue of the text pane, said in the screen's language (German on a question screen).
+    expect(html).toContain("Der Text geht unten weiter");
   });
 
   it("a true/false question beside its text stands as its own rows, without a card around them", () => {
@@ -1002,7 +1003,7 @@ describe("pages outside a Teil part (pool level check and placement, course test
     };
     const html = render(state("GRAMMAR", [sentence], 1, null, null));
     expect(html).not.toContain("<select");
-    expect(html).toContain("Choose the right word for the gap.");
+    expect(html).toContain("Wählen Sie das richtige Wort für die Lücke.");
     expect(html.split('data-role="gap-choices"')[1].match(/role="radio"/g)).toHaveLength(4);
   });
 
@@ -1012,7 +1013,7 @@ describe("pages outside a Teil part (pool level check and placement, course test
       item(2, "LISTENING", { content: MC, prompt: "Wohin?", stimulus: stimulus("c1", "LISTENING", "Text 1", "A: Hallo.") }),
     ];
     const html = render(state("LISTENING", items, 1, items, null));
-    expect(count(html, "I have read the questions, start listening")).toBe(1);
+    expect(count(html, "Ich habe die Fragen gelesen, Hören starten")).toBe(1);
     expect(html).not.toContain('data-role="clip-block"');
     expect(count(html.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "", "data-card-state=")).toBe(2);
     expect(count(html, 'data-role="cloze-page"')).toBe(1);

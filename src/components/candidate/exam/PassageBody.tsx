@@ -17,6 +17,7 @@ import { InsertionSlot } from "./InsertionSlot";
 import { radioKeys } from "./item-parts";
 import { focusStart, LetterDisc, listKeys, Options, RADIX_PANEL } from "./MatchPicker";
 import { currentRow, pickForCard, useMatchUi } from "./match-ui";
+import { useScreenLang } from "./exam-language";
 import { cardScrollTop, cardTitles, pickerChoices, cardLabel, rowCards, targetViews, withMatch, type PickerChoice, type TargetView } from "./match-targets";
 import { LETTER_CARD_COLUMNS } from "./reading-width";
 import { exampleSolution, statementCards } from "./statement-cards";
@@ -169,6 +170,7 @@ function CardSlot({
 }) {
   const ti = useT("examItems");
   const ui = useMatchUi();
+  const screenLang = useScreenLang().lang;
   const uid = useId();
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement | null>(null);
@@ -229,6 +231,8 @@ function CardSlot({
           ref={list}
           role="listbox"
           aria-label={`${label}: ${ti("matchTargets")}`}
+          // A portal: the screen's language (German on a question screen) for the clear option; <html> has the student's.
+          lang={screenLang}
           dir="ltr"
           translate="no"
           align="start"

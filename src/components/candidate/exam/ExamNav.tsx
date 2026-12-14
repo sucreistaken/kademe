@@ -12,6 +12,7 @@ import { partStarts } from "./teil-screens";
 import { ItemCardButton } from "./ItemCards";
 import { GO, PILL, SEC } from "./ExamBottomBar";
 import { partNumber, type ItemCard } from "./exam-shell";
+import { useScreenLang } from "./exam-language";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 
@@ -85,6 +86,7 @@ export function NavStrip({
   compact?: boolean;
 }) {
   const n = useT("examNav");
+  const ui = useScreenLang();
   const status = { COMPLETE: n("statusComplete"), PARTIAL: n("statusPartial"), EMPTY: n("statusEmpty") };
   const list = useRef<HTMLOListElement>(null);
   const currentKey = Array.isArray(current) ? current.join(",") : String(current);
@@ -180,7 +182,7 @@ export function NavStrip({
               <CircleHelp className="size-5" strokeWidth={1.75} aria-hidden />
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="end" sideOffset={14} className="w-auto max-w-[min(92vw,420px)] p-4">
+          <PopoverContent {...ui} side="top" align="end" sideOffset={14} className="w-auto max-w-[min(92vw,420px)] p-4">
             <Legend className="flex gap-y-2 text-[14px] text-ink" />
           </PopoverContent>
         </Popover>
@@ -321,10 +323,12 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const n = useT("examNav");
+  const ui = useScreenLang();
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      {/* Portalled outside the exam root, so the dialog carries `.exam-theme` itself (the exam's fonts and tokens). */}
-      <DialogContent showCloseButton={false} className="exam-theme gap-0 rounded-[18px] border-ex-line bg-white p-6 sm:max-w-[460px]">
+      {/* Portalled outside the exam root, so the dialog carries `.exam-theme` itself (the exam's fonts and tokens) and its
+          language (German on a question screen, while <html> keeps the student's). */}
+      <DialogContent {...ui} showCloseButton={false} className="exam-theme gap-0 rounded-[18px] border-ex-line bg-white p-6 sm:max-w-[460px]">
         <DialogTitle className="font-exam-head text-[20px] font-semibold leading-[1.3] text-ex-ink">{title}</DialogTitle>
         <DialogDescription className="mt-2 text-[15px] leading-[1.6] text-ex-ink">{body}</DialogDescription>
         <div className="mt-6 flex flex-wrap justify-end gap-3">

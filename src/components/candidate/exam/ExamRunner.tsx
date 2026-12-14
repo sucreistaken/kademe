@@ -65,6 +65,7 @@ import { ListeningStems, StemNotes } from "@/components/candidate/exam/notes/Ste
 import { SectionIntro } from "@/components/candidate/exam/SectionIntro";
 import { PartHeader } from "@/components/candidate/exam/PartHeader";
 import { StimulusImages } from "@/components/candidate/exam/StimulusImages";
+import { EXAM_CHROME_LOCALE, ExamChromeLanguage, StudentLanguage, useChromeT } from "@/components/candidate/exam/exam-language";
 import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
@@ -122,14 +123,19 @@ export function ExamRunner({
 }) {
   const router = useRouter();
   const lang = useLocale();
-  const t = useT("exam");
-  const n = useT("examNav");
-  const sec = useT("section");
-  const shell = useT("examShell");
   const { engine, snap } = useProctor();
   // Position of the section whose how-it-works video is open (a later section never inherits it).
   const [replayFor, setReplayFor] = useState<number | null>(null);
   const [state, setState] = useState(initial);
+  // A question screen (or the review) speaks German whatever the interface language (user 2026-12-15, exam-language.tsx);
+  // the notices that warn (a step that failed, leaving a recording, time up) stay in the student's own (`own`, `ownNav`).
+  const german = state.step === "ITEM";
+  const t = useChromeT("exam", german);
+  const n = useChromeT("examNav", german);
+  const sec = useChromeT("section", german);
+  const shell = useChromeT("examShell", german);
+  const own = useT("exam");
+  const ownNav = useT("examNav");
   const [answers, setAnswers] = useState<Record<number, ItemAnswer>>(() => answersOf(initial.current));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ text: string; retry: () => void } | null>(null);
@@ -475,8 +481,8 @@ export function ExamRunner({
   function guarded(go: () => void) {
     const part = listeningFocus && listenAudio?.view === view ? listenAudio.audio : null;
     const rule = leaveListening(audioActiveRef.current, part);
-    if (rule === "hold") setLeave({ go: null, text: t(part === "stopped" ? "leaveWaitStopped" : "leaveWait") });
-    else if (rule === "ask") setLeave({ go, text: t("leaveUnheard") });
+    if (rule === "hold") setLeave({ go: null, text: own(part === "stopped" ? "leaveWaitStopped" : "leaveWait") });
+    else if (rule === "ask") setLeave({ go, text: own("leaveUnheard") });
     else go();
   }
 
@@ -508,7 +514,7 @@ export function ExamRunner({
       apply(next);
     } catch (err) {
       if (STALE.has(codeOf(err))) await refresh();
-      else setFailure({ text: n("actionFailed"), retry: again });
+      else setFailure({ text: ownNav("actionFailed"), retry: again });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -580,7 +586,7 @@ export function ExamRunner({
       if (next) apply(next);
     } catch (err) {
       if (STALE.has(codeOf(err))) await refresh();
-      else setFailure({ text: n("actionFailed"), retry: () => void commitGroup(blank) });
+      else setFailure({ text: ownNav("actionFailed"), retry: () => void commitGroup(blank) });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -610,7 +616,7 @@ export function ExamRunner({
     } catch (err) {
       setFlagHere(sequence, was);
       if (STALE.has(codeOf(err))) await refresh();
-      else setFailure({ text: n("actionFailed"), retry: () => void toggleFlag(sequence) });
+      else setFailure({ text: ownNav("actionFailed"), retry: () => void toggleFlag(sequence) });
     }
   }
 
@@ -738,20 +744,21 @@ export function ExamRunner({
           ? t("autosaved")
           : null;
 
-  // Floating warnings: they sit over the page just above the bottom bar and add no height to it.
+  // Floating warnings: they sit over the page just above the bottom bar and add no height to it. They warn, so they are
+  // in the student's own language on the German question screen (StudentLanguage).
   const noticeAction = "ms-2 min-h-9 font-semibold underline underline-offset-2";
   const failureNotice = failure ? (
     <Notice role="alert" className="max-w-[640px] shadow-panel">
       {failure.text}
       <button type="button" onClick={failure.retry} className={noticeAction}>
-        {t("retry")}
+        {own("retry")}
       </button>
     </Notice>
   ) : save === "failed" ? (
     <Notice role="alert" className="max-w-[640px] shadow-panel">
-      {n("saveFailed")}
+      {ownNav("saveFailed")}
       <button type="button" onClick={() => void flush()} className={noticeAction}>
-        {t("retry")}
+        {own("retry")}
       </button>
     </Notice>
   ) : null;
@@ -760,14 +767,14 @@ export function ExamRunner({
   const leaveGo = leave?.go ?? null;
   const leaveNotice = !leave ? null : leaveGo === null ? (
     <Notice role="status" className="max-w-[640px] shadow-panel">
-      {leave.text ?? t("leaveWait")}
+      {leave.text ?? own("leaveWait")}
       <button type="button" onClick={() => setLeave(null)} className={noticeAction}>
-        {t("leaveWaitOk")}
+        {own("leaveWaitOk")}
       </button>
     </Notice>
   ) : (
     <Notice role="alert" className="max-w-[640px] shadow-panel">
-      {leave.text ?? t("leavePlaying")}
+      {leave.text ?? own("leavePlaying")}
       <button
         type="button"
         onClick={() => {
@@ -776,18 +783,19 @@ export function ExamRunner({
         }}
         className={noticeAction}
       >
-        {t("leaveAnyway")}
+        {own("leaveAnyway")}
       </button>
       <button type="button" onClick={() => setLeave(null)} className={noticeAction}>
-        {t("leaveStay")}
+        {own("leaveStay")}
       </button>
     </Notice>
   );
   const timeUpNotice = timeUp ? (
     <Notice role="status" className="max-w-[640px] shadow-panel">
-      {n("timeUpSaving")}
+      {ownNav("timeUpSaving")}
     </Notice>
   ) : null;
+  const inOwnLanguage = (notice: React.ReactNode) => (notice ? <StudentLanguage>{notice}</StudentLanguage> : null);
 
   /**
    * The number a question of the group page is shown with: its place in its Teil part, or in the section without parts
@@ -1119,11 +1127,11 @@ export function ExamRunner({
     ) : null;
   const notices =
     failureNotice || leaveNotice || timeUpNotice ? (
-      <>
+      <StudentLanguage>
         {failureNotice}
         {leaveNotice}
         {timeUpNotice}
-      </>
+      </StudentLanguage>
     ) : null;
   const savedNote = save === "saved" ? t("autosaved") : null;
   const middleOf = (current: boolean) =>
@@ -1141,7 +1149,7 @@ export function ExamRunner({
         back={{ label: n("backToQuestions"), onClick: () => (busyRef.current ? undefined : goTo(sequences[sequences.length - 1])) }}
         middle={middleOf(false)}
         primary={{ kind: "button", id: "finish-section", label: n("finishSection"), busy, busyLabel: t("saving"), onClick: () => setConfirm("finish") }}
-        notice={timeUpNotice || failureNotice}
+        notice={inOwnLanguage(timeUpNotice || failureNotice)}
       />
     );
   } else if (state.step === "ITEM" && nav && item) {
@@ -1253,7 +1261,9 @@ export function ExamRunner({
     <ImageSrcContext.Provider value={{ token, position: cur.position }}>
     {/* The open matching row a Teil reading page shares with its card row in the top bar (MatchCardRow). */}
     <MatchUiProvider scope={members[0] ?? item?.sequence ?? -1}>
-    <div className="exam-theme relative min-h-dvh">
+    {/* German on a question screen, else the student's language; what warns or explains stays in theirs (StudentLanguage). */}
+    <ExamChromeLanguage german={german}>
+    <div className="exam-theme relative min-h-dvh" lang={german ? EXAM_CHROME_LOCALE : undefined} dir={german ? "ltr" : undefined}>
       <ExamTopBar
         inQuestion={state.step === "ITEM"}
         sectionName={sec(cur.section)}
@@ -1274,18 +1284,25 @@ export function ExamRunner({
         textSize={readingPaged || listeningFocus || readingPage || (writingPage && item?.stimulus?.kind === "READING") ? { value: textSize, onChange: chooseTextSize } : undefined}
         itemRow={itemRow}
       />
-      <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
+      {/* The help (how-it-works video) explains, and the proctoring overlays warn: both in the student's own language. */}
+      <StudentLanguage>
+        <TutorialReplay section={cur.section} open={replayFor === cur.position && state.step === "ITEM" && !timeUp} onOpenChange={(o) => setReplayFor(o ? cur.position : null)} />
+      </StudentLanguage>
 
       {blocked ? (
-        <RecoverPanel reasons={recover ? [recover] : resumeNeeded} resume={!recover && engine?.startedFrom === "exam"} />
+        <StudentLanguage>
+          <RecoverPanel reasons={recover ? [recover] : resumeNeeded} resume={!recover && engine?.startedFrom === "exam"} />
+        </StudentLanguage>
       ) : null}
 
       {warning ? (
-        <CheatWarning
-          warning={warning}
-          timeLeft={state.step === "ITEM" ? formatCountdown(clock.remainingMs) : null}
-          onAcknowledge={() => engine?.acknowledgeWarning()}
-        />
+        <StudentLanguage>
+          <CheatWarning
+            warning={warning}
+            timeLeft={state.step === "ITEM" ? formatCountdown(clock.remainingMs) : null}
+            onAcknowledge={() => engine?.acknowledgeWarning()}
+          />
+        </StudentLanguage>
       ) : null}
 
       <div ref={pageRef} inert={covered} className={cn(covered && "pointer-events-none select-none blur-[3px]")}>
@@ -1730,8 +1747,13 @@ export function ExamRunner({
         }}
       />
 
-      {showSelfView({ proctored, hasStream: !!engine?.cameraStream, itemKind: item?.content.kind }) && engine?.cameraStream ? <SelfView stream={engine.cameraStream} /> : null}
+      {showSelfView({ proctored, hasStream: !!engine?.cameraStream, itemKind: item?.content.kind }) && engine?.cameraStream ? (
+        <StudentLanguage>
+          <SelfView stream={engine.cameraStream} />
+        </StudentLanguage>
+      ) : null}
     </div>
+    </ExamChromeLanguage>
     </MatchUiProvider>
     </ImageSrcContext.Provider>
   );
