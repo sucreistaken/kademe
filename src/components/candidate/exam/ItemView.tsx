@@ -27,6 +27,7 @@ import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { formLayout } from "./form-layout";
 import { promptSaidByPart } from "./part-instruction";
+import { statementName } from "./statement-cards";
 import { WritingItem } from "./WritingTask";
 export { wordCounter, WritingItem } from "./WritingTask";
 
@@ -49,6 +50,11 @@ export type ItemProps = {
    * MATCHING also leave out, on their own, a prompt their part's instruction already says in full (promptSaidByPart).
    */
   hidePrompt?: boolean;
+  /**
+   * TFNG on a Teil reading page whose statements are answered in the heads of the text's cards (statement-cards.ts):
+   * the question pane then holds only the question and a compact list of the answers so far (StatementOverview).
+   */
+  answersInText?: boolean;
 };
 
 export function hasAnyAnswer(item: CandidateItem, a: ItemAnswer): boolean {
@@ -281,10 +287,11 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
  * The full words stay (not the prototype's "R / F / NiT"): bare letters
  * confused students (school feedback 2026-10-16).
  */
-function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
+function TfngItem({ item, answer, onChange, disabled, hidePrompt, answersInText }: ItemProps) {
   const t = useT("exam");
   const uid = useId();
   if (item.content.kind !== "TFNG") return null;
+  if (answersInText) return <StatementOverview item={item} answer={answer} />;
   const values = tfngChoices({ twoWay: item.content.twoWay, wording: item.content.wording });
   const noPrompt = hidePrompt || promptSaidByPart(item);
   return (
@@ -339,6 +346,70 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps) {
   );
 }
 
+
+/**
+ * The slim question column of a text whose statements are answered in its cards (user 2026-12-14, "answer where you
+ * read"): the question in German ("Ist die Person für ein Verbot?"), one line saying where to answer, and one compact
+ * row per statement ("1 Karin · Ja") whose number chip is yellow while open and blue once answered. A row brings its
+ * card to the top of the text pane and puts the focus on its buttons; the answers are given in the cards only.
+ */
+function StatementOverview({ item, answer }: { item: CandidateItem; answer: ItemProps["answer"] }) {
+  const ti = useT("examItems");
+  if (item.content.kind !== "TFNG") return null;
+  const labels = Object.fromEntries(tfngChoices({ twoWay: item.content.twoWay, wording: item.content.wording }));
+  const go = (id: string) => {
+    const card = document.querySelector<HTMLElement>(`[data-role="text-scroll"] [data-statement-card="${CSS.escape(id)}"]`);
+    const scroller = card?.closest<HTMLElement>('[data-role="text-scroll"]');
+    if (!card || !scroller) return;
+    const toolbar = scroller.querySelector<HTMLElement>('[data-role="pane-toolbar"]')?.offsetHeight ?? 0;
+    const top = scroller.scrollTop + card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - toolbar - 12;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Only the text pane scrolls (never scrollIntoView: that would move the page as well).
+    scroller.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+    const radios = [...card.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
+    (radios.find((r) => r.getAttribute("aria-checked") === "true") ?? radios[0])?.focus({ preventScroll: true });
+  };
+  return (
+    <div data-role="statement-overview">
+      {item.prompt.trim() ? (
+        <p lang="de" className="font-exam-head text-[18px] font-semibold leading-[1.35] text-ex-ink">
+          {item.prompt}
+        </p>
+      ) : null}
+      <p className="mt-1 text-[14px] text-ex-soft">{ti("cardAnswerHint")}</p>
+      <ol className="mt-3 flex flex-col gap-1.5">
+        {item.content.statements.map((s, n) => {
+          const picked = answer.tfng?.[s.id];
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => go(s.id)}
+                data-statement-row={s.id}
+                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[12px] border border-ex-line bg-white px-2.5 py-1.5 text-start text-[16px] text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
+              >
+                <span aria-hidden className={cn("tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold", slotTone(!!picked))}>
+                  {n + 1}
+                </span>
+                <span lang="de" className="min-w-0 flex-1 truncate">
+                  {statementName(s.text)}
+                  {picked ? (
+                    <>
+                      <span aria-hidden className="px-1.5 text-ex-soft">
+                        ·
+                      </span>
+                      <span className="font-semibold">{labels[picked]}</span>
+                    </>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
 /**
  * C-test pool: which pool entry sits in which gap. Rebuilt from the saved

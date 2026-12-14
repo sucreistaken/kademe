@@ -11,7 +11,8 @@ import { AdsMatch } from "./AdsMatch";
 import { readingMatch } from "./match-targets";
 import { ReadingPane } from "./ReadingPane";
 import { fillHeight } from "./split-layout";
-import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_GUTTER, textCardsClass } from "./reading-width";
+import { QUESTION_LIST_COLUMNS, READING_COLUMNS, READING_COLUMNS_SLIM, READING_GUTTER, textCardsClass } from "./reading-width";
+import { answersInText } from "./statement-cards";
 import {
   numbersText,
   pageIndexOf,
@@ -53,6 +54,8 @@ export type ReadingPartBlock = {
   items: CandidateItem[];
   /** A text-insertion item whose gaps are drawn in the text. */
   match?: PassageMatch;
+  /** The text's one true/false item: answered in the heads of the text's cards when each statement names one (statement-cards.ts). */
+  verdict?: PassageMatch;
 };
 
 /** The gap between two questions of a page (gap-4), in px at the normal text size and the exam scale. */
@@ -117,8 +120,11 @@ export function ReadingPartPage({
   numberOf: (sequence: number) => number;
   /** Whether a question is fully answered (kept for the caller; the question's own pill says it now, ExamRunner). */
   isDone: (sequence: number) => boolean;
-  /** One question; `prev` is the question before it on the same page (its prompt is not repeated). */
-  renderQuestion: (item: CandidateItem, prev: CandidateItem | null) => ReactNode;
+  /**
+   * One question; `prev` is the question before it on the same page (its prompt is not repeated). `inText`: its
+   * statements are answered in the text's cards, so the question pane shows only the question and the answers so far.
+   */
+  renderQuestion: (item: CandidateItem, prev: CandidateItem | null, inText: boolean) => ReactNode;
 }) {
   const t = useT("exam");
   const wide = useWide();
@@ -131,6 +137,12 @@ export function ReadingPartPage({
   const shownBlock = blocks.find((b) => b.key === blockOf.get(page[0] ?? -1)) ?? blocks[0];
   const multi = blocks.length > 1;
   const scale = textSize / TEXT_SIZES[0];
+  /**
+   * The blocks whose statements are answered in their text's cards (user 2026-12-14, "answer where you read"): the
+   * text then takes the page's width and the question pane is a slim column with the question and the answers so far.
+   */
+  const inTextKeys = new Set(blocks.filter((b) => b.verdict && answersInText(b.stimulus, b.items)).map((b) => b.key));
+  const inText = !!shownBlock && inTextKeys.has(shownBlock.key);
 
   const middleRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement>(null);
@@ -310,7 +322,7 @@ export function ReadingPartPage({
         ref={middleRef}
         className={cn(
           "grid min-h-0 w-full flex-1",
-          stacked ? "grid-cols-1 gap-y-3" : cn(READING_COLUMNS, "gap-x-6"),
+          stacked ? "grid-cols-1 gap-y-3" : cn(inText ? READING_COLUMNS_SLIM : READING_COLUMNS, "gap-x-6"),
           READING_GUTTER,
         )}
         style={gridStyle}
@@ -338,7 +350,9 @@ export function ReadingPartPage({
                     token={token}
                     sectionPosition={sectionPosition}
                     match={shownBlock.match}
+                    verdict={inText ? shownBlock.verdict : undefined}
                     caption={multi && letter ? t("textTab", { letter }) : undefined}
+                    oneLineHead={inText}
                     inPane
                   />
                 </div>
@@ -404,7 +418,7 @@ export function ReadingPartPage({
                         on && page.length === 1 && "sticky top-0",
                       )}
                     >
-                      {renderQuestion(g, prev)}
+                      {renderQuestion(g, prev, inTextKeys.has(blockOf.get(g.sequence) ?? ""))}
                     </div>
                   );
                 })}
@@ -428,7 +442,8 @@ export function ReadingPartPage({
               never has a next page, so it has no hint line at all. */}
           {order.length > 1 ? (
             <div className="flex h-11 flex-none items-center" data-role="question-page-hint">
-              {hint ? (
+              {/* Answered in the text's cards: the bottom bar's "Next: Text B" says where Next goes, no second pill here. */}
+              {hint && !inText ? (
                 <span className={cn(CUE, "max-w-full")}>
                   <span className="truncate">{hint}</span>
                   <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" strokeWidth={2.5} />

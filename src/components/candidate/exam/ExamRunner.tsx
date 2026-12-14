@@ -796,12 +796,15 @@ export function ExamRunner({
           const stimulus = first?.stimulus?.kind === "READING" ? first.stimulus : null;
           // A text-insertion item draws its gaps in the text, as on its own page.
           const m = stimulus ? its.find((g) => g.content.kind === "MATCHING") : undefined;
+          // A text's one true/false item: its statements may be answered in the heads of the text's cards (statement-cards.ts).
+          const v = stimulus && its.length === 1 && first.content.kind === "TFNG" ? first : undefined;
           return {
             key: String(first?.sequence ?? b.sequences[0]),
             its,
             items: its,
             stimulus,
             match: m ? { item: m, answer: answers[m.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, m.sequence), disabled: inputsOff } : undefined,
+            verdict: v ? { item: v, answer: answers[v.sequence] ?? {}, onChange: (a: ItemAnswer) => change(a, v.sequence), disabled: inputsOff } : undefined,
           };
         })
       : [];
@@ -851,7 +854,7 @@ export function ExamRunner({
   const groupQuestion = (
     g: CandidateItem,
     separated: boolean,
-    o: { backFor?: string; instructionAbove?: boolean; promptAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden" } = {},
+    o: { backFor?: string; instructionAbove?: boolean; promptAbove?: boolean; prev?: CandidateItem | null; bare?: "number" | "hidden"; answersInText?: boolean } = {},
   ) => {
     const at = pageOrder.findIndex((x) => x.sequence === g.sequence);
     const prev = o.prev !== undefined ? o.prev : at > 0 ? pageOrder[at - 1] : null;
@@ -922,6 +925,7 @@ export function ExamRunner({
           disabled={inputsOff}
           // The page's line over the panes says it (`promptAbove`), or the question before it on the page did.
           hidePrompt={!!o.promptAbove || (!!prev && prev.prompt === g.prompt)}
+          answersInText={o.answersInText}
         />
       </section>
     );
@@ -1265,15 +1269,17 @@ export function ExamRunner({
                 const p = progressOf.get(s);
                 return !!p && p.total > 0 && p.filled === p.total;
               }}
-              renderQuestion={(g, prev) => {
+              renderQuestion={(g, prev, inText) => {
                 const block = blockOfItem.get(g.sequence);
                 const said = block ? lineInstructionOf(block) : null;
                 const promptSaid = block ? promptLineOf(block) : null;
                 return groupQuestion(g, false, {
                   prev,
                   instructionAbove: !!said && setInstructions.get(g.sequence)?.instruction === said,
-                  promptAbove: promptSaid !== null && promptSaid === g.prompt,
-                  bare: cards.length > 1 ? "number" : "hidden",
+                  // Answered in the text's cards: the slim column says the question itself, under no number line.
+                  promptAbove: !inText && promptSaid !== null && promptSaid === g.prompt,
+                  bare: !inText && cards.length > 1 ? "number" : "hidden",
+                  answersInText: inText,
                 });
               }}
             />
