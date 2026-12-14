@@ -88,6 +88,7 @@ export function ReadingPane({
   // "Texte", "Lesetext": a title that names nothing is not shown (the notes still key on the stored title).
   const heading = genericTitle(title) ? "" : title;
   const headed = !!caption || !!heading;
+  const above = sequence !== undefined ? imagesAboveText(text, title, images) : undefined;
   const flat = inPane && cardsOnly(text, title);
   const body = (
     <>
@@ -104,9 +105,9 @@ export function ReadingPane({
           </div>
         )
       ) : null}
-      {sequence !== undefined ? <StimulusImages sequence={sequence} images={imagesAboveText(text, title, images)} className={headed ? "mt-3" : undefined} /> : null}
+      {sequence !== undefined ? <StimulusImages sequence={sequence} images={above} className={headed ? "mt-3" : undefined} /> : null}
       <NotesLayer controller={notes} pen>
-        <PassageBody text={text} title={title} match={match} images={images} sequence={sequence} examLook unheaded={!headed} />
+        <PassageBody text={text} title={title} match={match} images={images} sequence={sequence} examLook unheaded={!headed && !above?.length} />
       </NotesLayer>
     </>
   );
