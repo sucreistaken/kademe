@@ -7,16 +7,10 @@ import { placeCardImages, passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateImage } from "@/lib/exam/safe";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, CUE, OPTION_IDLE, OPTION_USED, slotTone } from "./exam-look";
-
-/**
- * The chosen advert (and a chosen "fits nobody"): the answered tint with an accent rim and a check, Kademe's look for a
- * pick (lead 2026-12-14: no new dark surfaces), never a whole card in ink.
- */
-const PICKED = "border-ex-done-line bg-ex-done text-ex-ink shadow-[0_0_0_1px_var(--color-ex-done-line)]";
+import { CARD_SHADOW, CUE, CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
 import { LetterDisc } from "./MatchPicker";
 import { currentRow, nextEmptyRow, useMatchUi } from "./match-ui";
-import { adTitle, readingMatch, withMatch } from "./match-targets";
+import { adTitle, printedLetter, readingMatch, withMatch } from "./match-targets";
 import type { PassageMatch } from "./PassageBody";
 import { StimulusImages } from "./StimulusImages";
 
@@ -24,8 +18,9 @@ import { StimulusImages } from "./StimulusImages";
  * Situations to adverts on a Teil reading page (B1 Lesen 2, the 2026-12-14 prototype "Okuma: durum, ilan"). On the
  * start side the situation being answered as a big yellow card (blue once it has an advert), with "fits nobody" where
  * the Teil has it, and under it a button per situation (yellow empty, blue answered with a check, the current one
- * ink-edged). On the end side the adverts as a grid of white cards: a click gives that advert to the current
- * situation and moves on to the next empty one; a click on the situation's own advert takes it back. An advert another
+ * ink-ringed). On the end side the adverts as a grid of white cards (three across from about 1280px, the prototype's
+ * `.adg`), the chosen one filled with ink: a click gives that advert to the current situation and moves on to the next
+ * empty one; a click on the situation's own advert takes it back. An advert another
  * situation holds is dashed and says which. Nothing is dragged; every row keeps one choice and an advert may still be
  * picked for two situations, as before (the answer shape is unchanged). The current situation is the open row the page
  * shares with the item card row in the top bar (MatchCardRow).
@@ -105,7 +100,7 @@ export function AdsMatch({
         <div className={cn("rounded-[28px_28px_28px_0] border px-6 pb-5 pt-4", slotTone(!!chosen))} data-role="situation-card" data-row={now}>
           <div className="flex items-center justify-between gap-3 text-[15px]">
             <span className="tnum font-exam-head font-semibold text-ex-ink">{s("situationOf", { n: at + 1, total: rows.length })}</span>
-            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-ex-teal" : "text-ex-soft")}>
+            <span className={cn("inline-flex items-center gap-1.5 font-semibold", chosen ? "text-[#07505f]" : "text-[#5c4800]")}>
               {chosen ? (
                 <>
                   <Check aria-hidden className="size-4" strokeWidth={3} />
@@ -128,7 +123,7 @@ export function AdsMatch({
               data-ad-choice={none.id}
               className={cn(
                 "flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] border px-4 py-[7px] text-start text-[16px] leading-[1.35] disabled:cursor-not-allowed",
-                matches[now] === none.id ? cn(PICKED, "font-semibold") : OPTION_IDLE,
+                matches[now] === none.id ? OPTION_ON : OPTION_IDLE,
               )}
             >
               <span lang="de" className="min-w-0 flex-1">
@@ -151,9 +146,9 @@ export function AdsMatch({
                 onClick={() => ui.setOpenRow(r.id)}
                 data-situation={r.id}
                 className={cn(
-                  "tnum inline-flex h-11 items-center justify-center gap-1 rounded-[12px] border font-exam-head text-[16px] font-semibold text-ex-ink hover:border-ex-ink",
+                  "tnum inline-flex h-11 items-center justify-center gap-1 rounded-[14px] border font-exam-body text-[16px] font-semibold text-ex-ink hover:border-ex-ink",
                   slotTone(done),
-                  r.id === now && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
+                  r.id === now && CURRENT_RING,
                 )}
               >
                 {n + 1}
@@ -177,32 +172,50 @@ export function AdsMatch({
                     {p.lines.join("\n")}
                   </p>
                 ) : p.kind === "example" ? (
-                  <div key={`e${i}`} className="rounded-[16px] border border-dashed border-line-strong px-5 py-3 text-[0.94em] text-ex-soft" data-role="passage-example">
-                    <span className="me-2 rounded-full bg-ex-line px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
-                    {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
-                    <span className="whitespace-pre-line">{p.block.lines.join("\n")}</span>
-                  </div>
+                  // The worked example as one compact line (lead 2026-12-14): it must not push the adverts down.
+                  <p
+                    key={`e${i}`}
+                    title={[p.block.title, ...p.block.lines].filter(Boolean).join(" ")}
+                    className="flex min-w-0 items-center gap-2 rounded-full border border-dashed border-[#8c815f] px-3 py-1 text-[14px] leading-[1.35] text-ex-soft"
+                    data-role="passage-example"
+                  >
+                    <span className="shrink-0 rounded-full bg-ex-line px-2 py-px text-[12px] font-semibold uppercase tracking-[0.06em] text-ex-ink">Beispiel</span>
+                    <span className="min-w-0 truncate">
+                      {p.block.title ? <span className="font-semibold">{p.block.title} </span> : null}
+                      {p.block.lines.join(" ")}
+                    </span>
+                  </p>
                 ) : null,
               )}
-            <div role="group" aria-label={ti("matchTargets")} className="grid auto-rows-fr grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3" data-role="ad-grid">
+            {/* Title about 16px and body about 14px at the default text size (prototype `.adg`); each row as tall as its own longest advert, so six adverts fit at 1366x650. */}
+            <div
+              role="group"
+              aria-label={ti("matchTargets")}
+              className="grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[46rem]:grid-cols-3"
+              style={{ fontSize: "calc(var(--text-passage) * 0.82)" }}
+              data-role="ad-grid"
+            >
               {pieces.map((p) => {
                 if (p.kind !== "ad") return null;
                 const { title, lines } = adTitle(p.card);
                 const images = placed.inBlock.get(p.at);
+                // A title that starts with the advert's own letter ("A) Computerkurs") already shows it: no second letter.
+                const marker = p.card.marker ?? "";
+                const ownLetter = !!title && !!marker && printedLetter(title)?.toLowerCase() === marker.toLowerCase();
                 const body = (
                   <>
                     <span className="flex items-center gap-2.5">
-                      <LetterDisc badge={p.card.marker ?? ""} tone={p.target?.disc ?? null} small />
-                      {title ? <b className="min-w-0 flex-1 font-exam-head text-[1.06em] font-semibold leading-[1.3]">{title}</b> : null}
+                      {ownLetter ? null : <LetterDisc badge={marker} tone={p.target?.disc ?? null} small />}
+                      {title ? <b className="min-w-0 flex-1 font-exam-head text-[1.14em] font-semibold leading-[1.3]">{title}</b> : null}
                     </span>
-                    {lines.length ? <span className="mt-1.5 block whitespace-pre-line text-[0.94em] leading-[1.45]">{lines.join("\n")}</span> : null}
+                    {lines.length ? <span className="mt-1 block whitespace-pre-line leading-[1.4]">{lines.join("\n")}</span> : null}
                     {images?.length ? <StimulusImages sequence={item.sequence} images={images} className="mt-2" /> : null}
                   </>
                 );
                 if (!p.target) {
                   // An advert no situation can take (the worked example's): shown, not pickable.
                   return (
-                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-ex-line bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
+                    <div key={p.at} className="flex flex-col rounded-[16px] border border-dashed border-[#c9bf9c] bg-transparent px-[18px] py-[13px] text-ex-soft" data-role="ad-card" aria-disabled="true">
                       {body}
                     </div>
                   );
@@ -220,13 +233,13 @@ export function AdsMatch({
                     data-role="ad-card"
                     className={cn(
                       "relative flex flex-col items-stretch rounded-[16px] border px-[18px] py-[13px] text-start transition-colors disabled:cursor-not-allowed",
-                      on ? PICKED : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
+                      on ? cn(OPTION_ON, "font-normal") : held.length ? OPTION_USED : cn(OPTION_IDLE, CARD_SHADOW),
                     )}
                   >
                     {body}
-                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4 text-ex-teal" strokeWidth={3} /> : null}
+                    {on ? <Check aria-hidden className="absolute end-3 top-3 size-4" strokeWidth={3} /> : null}
                     {held.length && !on ? (
-                      <small lang={uiLocale} className="mt-2 block text-[14px] font-semibold">
+                      <small lang={uiLocale} className="mt-1.5 block text-[0.9em] font-semibold">
                         {ti("adChosenFor", { n: held.join(", ") })}
                       </small>
                     ) : null}

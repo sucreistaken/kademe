@@ -364,6 +364,36 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
     expect(row).toContain("A: Sprachkurse am Abend");
     expect(row).toContain("Situation 2");
   });
+
+  it("has the prototype's look: three advert columns from about 1280px, 'fits nobody' a white pill, the current number ink-ringed", () => {
+    expect(html).toMatch(/class="grid grid-cols-1 gap-3 @min-\[30rem\]:grid-cols-2 @min-\[46rem\]:grid-cols-3" style="font-size:calc\(var\(--text-passage\) \* 0.82\)" data-role="ad-grid"/);
+    const none = html.split("data-ad-choice=")[1]?.split(">")[0] ?? "";
+    expect(none).toContain("border-[#bfb490] bg-white");
+    expect(html).toMatch(/aria-current="step"[^>]*data-situation="l2" class="[^"]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\]/);
+    // Situation 2 is the one on screen and holds nothing, so no advert is ink-filled.
+    expect(html).not.toMatch(/data-role="ad-card" class="[^"]*bg-ex-ink/);
+  });
+});
+
+describe("situations to adverts: the advert the current situation holds", () => {
+  const MATCH: ItemContent = {
+    kind: "MATCHING",
+    left: [{ id: "l1", text: "Juan kann nur am Abend einen Kurs besuchen." }],
+    right: [
+      { id: "ra", text: "Anzeige A" },
+      { id: "rb", text: "Anzeige B" },
+    ],
+  };
+  const body = "Anzeige A\nSprachkurse am Abend\nDienstags ab 18 Uhr.\n\nAnzeige B\nHörbücher für Lernende\nLeichte Romane zum Hören.";
+  const one = item(1, "READING", { content: MATCH, prompt: "Welche Anzeige passt?", stimulus: stimulus("t3", "READING", "Anzeigen", body), teil: tag("S2", "L2", "Lesen Sie die Situationen und die Anzeigen.") });
+  const right = one.content.kind === "MATCHING" ? one.content.right : [];
+  const aId = right.find((r) => r.text === "Anzeige A")!.id;
+  const items = [{ ...one, answer: { matches: { l1: aId } } }];
+  const html = render(state("READING", items, 1, items, [{ sequences: [1], listening: null }]));
+
+  it("is filled with ink and white text, as in the prototype", () => {
+    expect(html).toMatch(/aria-pressed="true"[^>]*data-role="ad-card" class="[^"]*border-ex-ink bg-ex-ink[^"]*text-white/);
+  });
 });
 
 describe("a Teil listening part with several recordings", () => {
