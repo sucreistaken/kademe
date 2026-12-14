@@ -1441,6 +1441,7 @@
     "cleared": "Notizen gelöscht",
     "pad": "Ihre Notizen",
     "padHint": "Nur für Sie; wird nicht bewertet, nach der Prüfung nicht gespeichert und niemandem gezeigt.",
+    "padNotGraded": "Notizen werden nicht bewertet.",
     "modeType": "Tippen",
     "modeDraw": "Zeichnen",
     "modeLabel": "Notizmodus",

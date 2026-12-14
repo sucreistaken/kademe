@@ -1441,6 +1441,7 @@
     "cleared": "Notas borradas",
     "pad": "Sus notas",
     "padHint": "Solo para usted; no se evalúa, no se guarda tras el examen y no se muestra a nadie.",
+    "padNotGraded": "Las notas no se evalúan.",
     "modeType": "Escribir",
     "modeDraw": "Dibujar",
     "modeLabel": "Modo de notas",
