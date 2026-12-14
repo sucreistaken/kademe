@@ -449,6 +449,8 @@
     "speakingSavedHint": "Ihre Aufnahme ist gespeichert. Drücken Sie unten auf die Schaltfläche, um fortzufahren.",
     "speakingFailed": "Die Aufnahme hat nicht funktioniert.",
     "speakingCamera": "Ihre Kamera",
+    "speakingCameraStarting": "Kamera startet ...",
+    "speakingCameraAllow": "Bitte Kamera und Mikrofon erlauben",
     "speakingWaitPrepare": "Sprechen Sie zuerst Ihre Antwort. Danach können Sie weitermachen.",
     "speakingWaitRecording": "Sie können weitermachen, wenn die Aufnahme beendet ist.",
     "speakingNext": "Nächste Aufgabe",

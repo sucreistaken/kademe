@@ -449,6 +449,8 @@
     "speakingSavedHint": "تم حفظ تسجيلك. يُرجى الضغط على الزر في الأسفل للمتابعة.",
     "speakingFailed": "تعذّر التسجيل.",
     "speakingCamera": "كاميرتك",
+    "speakingCameraStarting": "جارٍ تشغيل الكاميرا...",
+    "speakingCameraAllow": "اسمح باستخدام الكاميرا والميكروفون",
     "speakingWaitPrepare": "يُرجى تسجيل إجابتك أولًا، ثم يمكنك المتابعة.",
     "speakingWaitRecording": "يمكنك المتابعة عند انتهاء التسجيل.",
     "speakingNext": "المهمة التالية",

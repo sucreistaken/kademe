@@ -449,6 +449,8 @@
     "speakingSavedHint": "Su grabación está guardada. Pulse el botón de abajo para continuar.",
     "speakingFailed": "La grabación no funcionó.",
     "speakingCamera": "Su cámara",
+    "speakingCameraStarting": "La cámara se está iniciando...",
+    "speakingCameraAllow": "Permita la cámara y el micrófono",
     "speakingWaitPrepare": "Primero diga su respuesta. Después podrá continuar.",
     "speakingWaitRecording": "Podrá continuar cuando termine la grabación.",
     "speakingNext": "Siguiente tarea",

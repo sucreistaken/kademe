@@ -449,6 +449,8 @@
     "speakingSavedHint": "Your recording is saved. Press the button at the bottom to continue.",
     "speakingFailed": "The recording did not work.",
     "speakingCamera": "Your camera",
+    "speakingCameraStarting": "Camera starting...",
+    "speakingCameraAllow": "Allow camera and microphone",
     "speakingWaitPrepare": "Speak your answer first. Then you can continue.",
     "speakingWaitRecording": "You can continue when the recording is finished.",
     "speakingNext": "Next task",

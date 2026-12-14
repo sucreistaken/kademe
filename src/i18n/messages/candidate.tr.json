@@ -449,6 +449,8 @@
     "speakingSavedHint": "Kaydınız alındı. Devam etmek için alttaki düğmeye basın.",
     "speakingFailed": "Kayıt yapılamadı.",
     "speakingCamera": "Kameranız",
+    "speakingCameraStarting": "Kamera açılıyor...",
+    "speakingCameraAllow": "Kameraya ve mikrofona izin verin",
     "speakingWaitPrepare": "Önce cevabınızı konuşun, sonra devam edebilirsiniz.",
     "speakingWaitRecording": "Kayıt bitince devam edebilirsiniz.",
     "speakingNext": "Sonraki görev",

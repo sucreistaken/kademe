@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { CameraOff, Check, RotateCcw } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { formatCountdown } from "@/lib/timer";
 import { useT } from "@/i18n/candidate-client";
@@ -208,6 +208,28 @@ export function SpeakingStepList({ steps, current }: { steps: ReadonlyArray<{ te
   );
 }
 
+/** Where the camera picture is: on its way, showing, or not allowed (then the panel's notice says why in full). */
+export type CameraState = "starting" | "on" | "blocked";
+
+/**
+ * A calm cover over the camera box until the picture shows (user 2026-12-14: the panel was an empty white block before
+ * the camera started): "Camera starting..." while it opens, "Allow camera and microphone" when it could not be reached.
+ */
+function CameraCover({ state }: { state: CameraState }) {
+  const t = useT("exam");
+  if (state === "on") return null;
+  return (
+    <div
+      className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-[14px] border border-ex-line bg-ex-bg px-3 text-center text-[14px] font-semibold leading-[1.35] text-ex-ink"
+      data-role="camera-cover"
+      data-state={state}
+    >
+      {state === "starting" ? <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} /> : <CameraOff aria-hidden className="size-5" strokeWidth={2.25} />}
+      <span>{state === "starting" ? t("speakingCameraStarting") : t("speakingCameraAllow")}</span>
+    </div>
+  );
+}
+
 export function SpeakingPanel({
   phase,
   leftMs,
@@ -225,6 +247,9 @@ export function SpeakingPanel({
   disabled = false,
   step = null,
   onNextStep = null,
+  camera = "on",
+  times = null,
+  wide = false,
 }: {
   phase: SpeakingPhase;
   /** The running phase's time left (preparation or speaking). */
@@ -257,55 +282,66 @@ export function SpeakingPanel({
   step?: SpeakingStepView | null;
   /** Moves on to the next sub-question; null while it may not be pressed (the question has only just begun). */
   onNextStep?: (() => void) | null;
+  /** The camera picture's state; a cover stands over the box until it shows. The demo's drawing is always "on". */
+  camera?: CameraState;
+  /** The task's times ("45 s to think, 90 s to speak"), a small line at the foot of the panel. */
+  times?: string | null;
+  /**
+   * The exam's speaking page (MonologueItem on its own page): the camera beside the clock and the button instead of
+   * above them, so the panel is short and the notes under it stay in view.
+   */
+  wide?: boolean;
 }) {
   const t = useT("exam");
   const recording = phase === "RECORDING";
   // The words a screen reader hears when the phase changes (the visible words are in the panel).
   const announce = recording ? t("speakingRecording") : phase === "UPLOADING" ? t("saving") : phase === "DONE" ? t("recorded") : "";
-  return (
-    // Beside the task from lg, under it below (item-parts.tsx): as tall as its content, the page scrolls.
+
+  const cameraBox = (
     <div
-      data-speaking-phase={phase}
-      className="flex flex-col gap-4 [@media(max-height:760px)]:gap-2.5 rounded-[28px] rounded-ee-none bg-white p-5 [@media(max-height:760px)]:p-3.5 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f] lg:flex-1"
+      className={cn(
+        "relative mx-auto w-full",
+        wide ? "max-w-[240px] [@media(max-height:760px)]:max-w-[176px]" : "max-w-[220px] [@media(max-height:760px)]:max-w-[132px]",
+      )}
+      data-role="camera-box"
     >
-      <StatusPill phase={phase} />
-      <Steps phase={phase} />
+      {video}
+      <CameraCover state={camera} />
+    </div>
+  );
 
-      {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
+  const live = (
+    <>
+      {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
+      {recording ? (
+        <>
+          <RecordingWave level={micLevel} />
+          {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
+          <VoiceNote warning={voiceWarning} />
+          <Clock label={t("speakingSpeakLabel")} leftMs={leftMs} totalMs={totalMs} />
+        </>
+      ) : null}
+      {phase === "UPLOADING" ? (
+        <p className="flex items-center gap-2 text-[16px] font-semibold text-ex-ink">
+          <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} />
+          {t("saving")}
+        </p>
+      ) : null}
+      {phase === "DONE" ? (
+        <>
+          <span aria-hidden className="grid size-14 place-items-center rounded-full bg-ex-ink text-white [@media(max-height:760px)]:size-10">
+            <Check className="size-8 [@media(max-height:760px)]:size-6" strokeWidth={3} />
+          </span>
+          <p className="font-exam-head text-[22px] font-semibold text-ex-ink">{t("speakingSavedTitle")}</p>
+          <p className="max-w-[280px] text-[15px] leading-[1.45] text-ex-ink">{t("speakingSavedHint")}</p>
+        </>
+      ) : null}
+      {phase === "FAILED" ? <p className="max-w-[280px] text-[16px] font-semibold leading-[1.4] text-ex-ink">{t("speakingFailed")}</p> : null}
+    </>
+  );
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 [@media(max-height:760px)]:gap-2 text-center">
-        <div className="relative mx-auto w-full max-w-[220px] [@media(max-height:760px)]:max-w-[132px]">{video}</div>
-        {phase === "THINKING" ? <Clock label={t("speakingPrepareLabel")} leftMs={leftMs} totalMs={totalMs} /> : null}
-        {recording ? (
-          <>
-            <RecordingWave level={micLevel} />
-            {micLevel !== null ? <LevelMeter level={micLevel} label={t("speakingMic")} /> : null}
-            <VoiceNote warning={voiceWarning} />
-            <Clock label={t("speakingSpeakLabel")} leftMs={leftMs} totalMs={totalMs} />
-          </>
-        ) : null}
-        {phase === "UPLOADING" ? (
-          <p className="flex items-center gap-2 text-[16px] font-semibold text-ex-ink">
-            <Spinner aria-hidden className="size-5" role={undefined} aria-label={undefined} />
-            {t("saving")}
-          </p>
-        ) : null}
-        {phase === "DONE" ? (
-          <>
-            <span aria-hidden className="grid size-14 place-items-center rounded-full bg-ex-ink text-white">
-              <Check className="size-8" strokeWidth={3} />
-            </span>
-            <p className="font-exam-head text-[22px] font-semibold text-ex-ink">{t("speakingSavedTitle")}</p>
-            <p className="max-w-[280px] text-[15px] leading-[1.45] text-ex-ink">{t("speakingSavedHint")}</p>
-          </>
-        ) : null}
-        {phase === "FAILED" ? <p className="max-w-[280px] text-[16px] font-semibold leading-[1.4] text-ex-ink">{t("speakingFailed")}</p> : null}
-      </div>
-
-      <p aria-live="polite" className="sr-only">
-        {announce}
-      </p>
-
+  const actions = (
+    <>
       {phase === "THINKING" ? (
         <>
           <button type="button" disabled={disabled} data-demo-press={press ? "" : undefined} onClick={onStart} className={cn(EX_GO_LG, BIG_BUTTON)}>
@@ -320,11 +356,67 @@ export function SpeakingPanel({
         </button>
       ) : null}
       {phase === "DONE" && retakesLeft > 0 ? (
-        <button type="button" disabled={disabled} onClick={onRetake} className={cn(EX_SEC, "h-12 w-full max-w-[380px] self-center")}>
+        <button type="button" disabled={disabled} onClick={onRetake} className={cn(EX_SEC, "h-12 w-full max-w-[380px] self-center [@media(max-height:760px)]:h-11")}>
           <RotateCcw aria-hidden className="size-4" strokeWidth={2.25} />
           {t("retake", { n: retakesLeft })}
         </button>
       ) : null}
+    </>
+  );
+
+  const timesLine = times ? (
+    <p className="tnum text-center text-[14px] text-ex-soft" data-role="speaking-times">
+      {times}
+    </p>
+  ) : null;
+
+  const announcer = (
+    <p aria-live="polite" className="sr-only">
+      {announce}
+    </p>
+  );
+
+  const frame =
+    "flex flex-col gap-4 [@media(max-height:760px)]:gap-2.5 rounded-[28px] rounded-ee-none bg-white p-5 [@media(max-height:760px)]:p-3.5 font-exam-body text-ex-ink shadow-[0_1px_3px_#1d23291f]";
+
+  if (wide) {
+    // The steps over the row, the camera on the start side, the state, the clock and the one button beside it.
+    return (
+      <div data-speaking-phase={phase} data-layout="wide" className={frame}>
+        <Steps phase={phase} />
+        {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
+        <div className="flex items-center gap-5 [@media(max-height:760px)]:gap-3">
+          <div className="w-[44%] max-w-[240px] shrink-0">{cameraBox}</div>
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center [@media(max-height:760px)]:gap-2">
+            <StatusPill phase={phase} />
+            {live}
+            {actions}
+          </div>
+        </div>
+        {announcer}
+        {timesLine}
+        {notice}
+        {fallback}
+      </div>
+    );
+  }
+
+  return (
+    // Beside the task from lg, under it below (item-parts.tsx): as tall as its content, the page scrolls.
+    <div data-speaking-phase={phase} className={cn(frame, "lg:flex-1")}>
+      <StatusPill phase={phase} />
+      <Steps phase={phase} />
+
+      {recording && step ? <CurrentStep step={step} onNext={onNextStep} disabled={disabled} /> : null}
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 [@media(max-height:760px)]:gap-2 text-center">
+        {cameraBox}
+        {live}
+      </div>
+
+      {announcer}
+      {actions}
+      {timesLine}
       {notice}
       {fallback}
     </div>

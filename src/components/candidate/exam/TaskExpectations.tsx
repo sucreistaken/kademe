@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useT, type TypedT } from "@/i18n/candidate-client";
 import { writingLength, type WritingLength, type WritingLengthFields } from "@/lib/exam/writing-length";
 import { durationParts, MINUTES_FROM_SECONDS } from "./teil-screens";
@@ -78,5 +79,26 @@ export function TaskExpectations(props: Expectations) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * What the answer is assessed on, folded behind one small line at the foot of a task column (the writing page's fold,
+ * user 2026-12-14): useful once, noise every time after. A speaking task's times are on its recorder instead.
+ */
+export function AssessmentFold({ section }: { section: keyof typeof CRITERIA }) {
+  const t = useT("examItems");
+  return (
+    <details className="group text-[15px] text-ex-soft" data-role="assessment">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-[8px] py-1 font-semibold text-ex-soft hover:text-ex-ink [&::-webkit-details-marker]:hidden">
+        <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" strokeWidth={2.5} />
+        {t("assessTitle")}
+      </summary>
+      <ul role="list" className="mt-1 list-disc ps-9 leading-[1.6] marker:text-ex-soft">
+        {CRITERIA[section].map((k) => (
+          <li key={k}>{t(k)}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
