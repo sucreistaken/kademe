@@ -34,8 +34,9 @@ import { UmlautBar, insertAt } from "./umlaut-bar";
  * behind a small "How it is assessed" disclosure.
  *
  * On the exam page (`fill`) from READING_WIDE_MIN (1000px) the page is two fixed panes like a Teil reading page: the
- * scene and the text on the start side, scrolling on their own, the task and the box on the end side, so the box is
- * always in view. Narrower, and anywhere else (a group page, the tutorial), it is one column in the page's scroll:
+ * scene, the text, the task and the tickable points on the start side, scrolling on their own, and only the box (with
+ * the umlaut keys and the word count) on the end side, filling its height (user 2026-12-14, the prototype), so the box
+ * is always in view and never squeezed by the task. Narrower, and anywhere else (a group page, the tutorial), it is one column in the page's scroll:
  * scene, task, points, notes, the text (folded, one tap to open), box. A task with nothing to read beside it stays one
  * column at every width.
  */
@@ -443,8 +444,6 @@ function WritingPanes({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [topBar, setTopBar] = useState(TOP_BAR_FALLBACK);
   const [atEnd, setAtEnd] = useState(true);
-  const taskRef = useRef<HTMLElement>(null);
-  const [covered, setCovered] = useState(false);
 
   // The page never scrolls: the window's own scroll is off while the panes show.
   useEffect(() => {
@@ -483,18 +482,6 @@ function WritingPanes({
     };
   }, []);
 
-  // Whether part of the task is out of view behind the docked box (the task pane scrolls).
-  useEffect(() => {
-    const pane = taskRef.current;
-    if (!pane) return;
-    const read = () => setCovered(pane.scrollHeight - pane.clientHeight > 4);
-    read();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
-    ro?.observe(pane);
-    for (const el of pane.children) ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
-
   const height = `calc(100dvh - ${topBar}px - var(--step-footer-space, 112px) + 24px)`;
   return (
     <div data-role="writing-page" className="flex min-h-[360px] bg-ex-bg font-exam-body text-ex-ink flex-col" style={{ height }}>
@@ -523,6 +510,7 @@ function WritingPanes({
             <div className="mx-auto flex max-w-[720px] flex-col gap-5" data-demo-task="">
               {material}
               <Source item={item} folded={false} />
+              {doing}
               <Assessment />
             </div>
           </div>
@@ -540,20 +528,9 @@ function WritingPanes({
             </span>
           </div>
         </section>
-        {/*
-          What to write and the box: the end pane. The box takes the room left; on a short window (1366x650) the task and
-          its points do not leave it enough, so the box sticks to the pane's foot at its smallest height and the points
-          scroll above it: the box is always in view. A shadow over it says there is more task above or below.
-        */}
-        <section ref={taskRef} aria-label={paneLabels.task} className="reading-scroll flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pt-5" data-role="task-pane">
-          {doing}
-          <div
-            className={cn(
-              "sticky bottom-0 z-10 -mx-1 flex min-h-[13.5rem] flex-1 flex-col bg-ex-bg px-1 pb-2 pt-2 transition-shadow",
-              covered && "border-t border-ex-line shadow-[0_-10px_18px_-14px_rgba(29,33,39,0.45)]",
-            )}
-            data-role="answer-dock"
-          >
+        {/* The box: the end pane. It takes the whole height, the umlaut keys and the word count under it: always in view. */}
+        <section aria-label={paneLabels.task} className="flex min-h-0 flex-col px-1 pb-2 pt-5" data-role="task-pane">
+          <div className="flex min-h-0 flex-1 flex-col" data-role="answer-dock">
             {box}
           </div>
         </section>
