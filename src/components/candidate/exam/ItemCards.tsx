@@ -59,7 +59,7 @@ export function ItemCardButton({ card, disabled, onJump, className }: { card: It
         className,
       )}
     >
-      <span className="flex items-center gap-1.5 font-exam-head text-[15px] font-semibold">
+      <span className="flex items-center gap-1.5 font-exam-body text-[15px] font-semibold">
         <span className="tnum truncate">{e("question", { n: card.number })}</span>
         {card.flagged ? <MarkTag className="ms-auto size-4" /> : null}
       </span>
@@ -185,7 +185,7 @@ export function MatchCardRow({
                 c.current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
               )}
             >
-              <span lang={c.label ? "de" : undefined} className="tnum truncate font-exam-head text-[15px] font-semibold">
+              <span lang={c.label ? "de" : undefined} className="tnum truncate font-exam-body text-[15px] font-semibold">
                 {name}
               </span>
               <span lang={c.preview ? "de" : undefined} className="truncate text-[14px]">
