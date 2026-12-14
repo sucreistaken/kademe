@@ -14,7 +14,7 @@ import type { ItemAnswer } from "@/lib/exam/types";
 import { ItemView } from "./ItemView";
 import { ReadingPane } from "./ReadingPane";
 import { MatchUiProvider } from "./match-ui";
-import { matchInstruction } from "./MatchingView";
+import { inlineTargets, matchInstruction } from "./MatchingView";
 
 const noop = () => {};
 
@@ -205,9 +205,70 @@ const persons = (stimulus: CandidateItem["stimulus"] = null): CandidateItem => (
   answer: null,
 });
 
-describe("other matching: one dropdown per row", () => {
-  it("numbers the rows and gives each one button that opens the list, labelled by the row text", () => {
+/** The same rows with long targets (whole sentences): as buttons on every row they would fill the screen, so a list stays. */
+const longPersons = (): CandidateItem => {
+  const base = persons();
+  if (base.content.kind !== "MATCHING") return base;
+  return {
+    ...base,
+    content: {
+      ...base.content,
+      right: [
+        { id: "oa", text: "A: Die Sprachschule Lingua bietet Kurse am Abend an." },
+        { id: "ob", text: "B: Der Fahrradladen am Markt verkauft gebrauchte Räder." },
+        { id: "oc", text: "C: Eine Dreizimmerwohnung in der Altstadt ist frei." },
+        { id: "od", text: "Keine Anzeige passt" },
+      ],
+    },
+  };
+};
+
+describe("other matching with short targets: the targets as buttons on every row (no drop-down, user 2026-12-14)", () => {
+  it("gives each numbered row one radio group of every target, labelled by the row text, and no list to open", () => {
     const { column } = screen(persons());
+    expect(column.match(/data-match-row="/g)).toHaveLength(3);
+    expect(column).not.toContain('aria-haspopup="listbox"');
+    expect(column).not.toContain("matchPlaceholder");
+    const groups = column.split('role="radiogroup"').slice(1);
+    expect(groups).toHaveLength(3);
+    for (const g of groups) expect(g.split("</div>")[0].match(/role="radio"/g)).toHaveLength(4);
+    const textId = column.match(/role="radiogroup" aria-labelledby="([^"]+)"/)?.[1];
+    expect(column).toContain(`<p id="${textId}" lang="de"`);
+    expect(column).toContain("Wählen Sie für jede Nummer die passende Antwort.");
+  });
+
+  it("fills the pick with ink and a check, and turns the row's number blue (answered, never right or wrong)", () => {
+    const { column } = screen(persons(), { matches: { l2: "od" } });
+    const row = column.split('data-match-row="l2"')[1].split("</li>")[0];
+    expect(row).toMatch(/aria-checked="true"[^>]*data-demo-option="l2:od"[^>]*class="[^"]*bg-ex-ink[^"]*">[\s\S]*?Keine Anzeige passt<\/span><svg/);
+    expect(row.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(row).toMatch(/class="tnum[^"]*bg-ex-done[^"]*">2<\/span>/);
+    const open = column.split('data-match-row="l1"')[1].split("</li>")[0];
+    expect(open).toMatch(/class="tnum[^"]*bg-ex-empty[^"]*">1<\/span>/);
+  });
+
+  it("has no tray and nothing to drag", () => {
+    const { column } = screen(persons(), { matches: { l1: "oa" } });
+    for (const gone of ["data-match-tray", "data-match-drop", "data-demo-chip", "cursor-grab", "touch-none", "Ziehen Sie", "sticky"]) {
+      expect(column).not.toContain(gone);
+    }
+  });
+
+  it("takes the title of each advert from its card in the text for its button", () => {
+    const text = "Kleinanzeigen\n\nA  Computerkurs\nWord und Excel.\n\nB  Fotostudio Klick\nBewerbungsfotos.\n\nC  Fahrradladen\nStadträder.";
+    const item = persons({ kind: "READING", title: "Kleinanzeigen", text });
+    const { column } = screen(item, { matches: { l2: "oc" } });
+    expect(column).toContain("Computerkurs");
+    expect(column).toContain("Fotostudio Klick");
+    expect(column).toMatch(/aria-checked="true"[^>]*data-demo-option="l2:oc"[\s\S]*?Fahrradladen/);
+    // Without that text the plain label stays.
+    expect(screen(persons()).column).toContain("Anzeige A");
+  });
+});
+
+describe("other matching with long targets: one list per row", () => {
+  it("numbers the rows and gives each one button that opens the list, labelled by the row text", () => {
+    const { column } = screen(longPersons());
     expect(column.match(/data-match-row="/g)).toHaveLength(3);
     expect(column.match(/aria-haspopup="listbox"/g)).toHaveLength(3);
     expect(column).toMatch(/aria-hidden="true" class="tnum[^"]*">1<\/span>/);
@@ -221,15 +282,15 @@ describe("other matching: one dropdown per row", () => {
     expect(column).toContain("Wählen Sie für jede Nummer die passende Antwort.");
   });
 
-  it("has no tray, no per-row letter buttons and nothing to drag", () => {
-    const { column } = screen(persons(), { matches: { l1: "oa" } });
+  it("has no tray, no per-row target buttons and nothing to drag", () => {
+    const { column } = screen(longPersons(), { matches: { l1: "oa" } });
     for (const gone of ["data-match-tray", "data-match-drop", "data-demo-chip", 'role="radio"', 'role="radiogroup"', "cursor-grab", "touch-none", "Ziehen Sie", "sticky"]) {
       expect(column).not.toContain(gone);
     }
   });
 
   it("shows the chosen letter and its words on the row's button", () => {
-    const { column } = screen(persons(), { matches: { l2: "od" } });
+    const { column } = screen(longPersons(), { matches: { l2: "od" } });
     const button = column.match(/<button[^>]*data-match-trigger="l2"[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(button).toMatch(/>0<\/span>/);
     expect(button).toContain("Keine Anzeige passt");
@@ -237,32 +298,20 @@ describe("other matching: one dropdown per row", () => {
   });
 
   it("sinks the letters other rows hold, saying where, and never sinks the 'fits nobody' entry", () => {
-    const open = screen(persons(), { matches: { l1: "oa", l3: "od" } }, "l2").column;
+    const open = screen(longPersons(), { matches: { l1: "oa", l3: "od" } }, "l2").column;
     expect(badgesOf(open)).toEqual(["B", "C", "0", "A"]);
     expect(open).toContain("matchUsedAt(1)");
     expect(open.match(/matchUsedAt/g)).toHaveLength(1);
-    const zero = badgesOf(screen(persons(), { matches: { l1: "od", l2: "od" } }, "l3").column);
+    const zero = badgesOf(screen(longPersons(), { matches: { l1: "od", l2: "od" } }, "l3").column);
     expect(zero).toEqual(["A", "B", "C", "0"]);
   });
 
   it("offers every row's list as a labelled listbox of options, each wearing its letter", () => {
-    const { column } = screen(persons(), {}, "l1");
+    const { column } = screen(longPersons(), {}, "l1");
     expect(column).toMatch(/role="listbox" aria-label="1: matchTargets"/);
     expect(column.match(/role="option"/g)).toHaveLength(4);
     expect(column).toContain('data-demo-option="l1:oa"');
     expect(column).toContain("Keine Anzeige passt");
-  });
-
-  it("takes the title of each advert from its card in the text, for the list and the button", () => {
-    const text = "Kleinanzeigen\n\nA  Computerkurs\nWord und Excel.\n\nB  Fotostudio Klick\nBewerbungsfotos.\n\nC  Fahrradladen\nStadträder.";
-    const item = persons({ kind: "READING", title: "Kleinanzeigen", text });
-    const open = screen(item, { matches: { l2: "oc" } }, "l1").column;
-    expect(open).toContain("Computerkurs");
-    expect(open).toContain("Fotostudio Klick");
-    expect(open).toContain("Fahrradladen");
-    expect(screen(item, { matches: { l2: "oc" } }).column).toMatch(/data-match-trigger="l2"[\s\S]*?Fahrradladen/);
-    // Without that text the plain label stays.
-    expect(screen(persons(), {}, "l1").column).toContain("Anzeige A");
   });
 
   it("keeps its picture gallery above the rows and puts letter and caption in the list", () => {
@@ -331,5 +380,19 @@ describe("matchInstruction", () => {
       expect(text).toMatch(/^(Klicken|Wählen) Sie /);
       expect(text).not.toMatch(/ziehen|\u2014/i);
     }
+  });
+});
+
+describe("inlineTargets", () => {
+  const v = (label: string, image?: unknown) => ({ label, image });
+  it("puts up to eight short targets on the rows as buttons", () => {
+    expect(inlineTargets(["Anna", "Tom", "Keine Anzeige passt"].map((l) => v(l)))).toBe(true);
+    expect(inlineTargets(Array.from({ length: 8 }, (_, i) => v(`Person ${i}`)))).toBe(true);
+  });
+  it("keeps the list for many targets, a long one, a picture or none", () => {
+    expect(inlineTargets(Array.from({ length: 9 }, (_, i) => v(`Person ${i}`)))).toBe(false);
+    expect(inlineTargets([v("Anna"), v("Die Sprachschule bietet Kurse am Abend an.")])).toBe(false);
+    expect(inlineTargets([v("Bild A", { slot: "a" }), v("Bild B")])).toBe(false);
+    expect(inlineTargets([])).toBe(false);
   });
 });

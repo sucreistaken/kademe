@@ -8,7 +8,8 @@ import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { ANSWER_CARD, CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_OPEN, OPTION_USED, slotTone } from "./exam-look";
+import { ANSWER_CARD, CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_ON, OPTION_OPEN, OPTION_USED, slotTone } from "./exam-look";
+import { radioKeys } from "./item-parts";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
 import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
@@ -45,6 +46,19 @@ export function matchInstruction(kind: { linked: boolean; gapRows: boolean; pict
   if (kind.linked) return INSERT_INSTRUCTION;
   if (kind.gapRows) return INSERT_ROWS_INSTRUCTION;
   return kind.pictures ? PICTURE_INSTRUCTION : MATCH_INSTRUCTION;
+}
+
+/** Targets short enough to stand as buttons on every row: at most this many, each label at most this long. */
+const INLINE_MAX_TARGETS = 8;
+const INLINE_MAX_LABEL = 24;
+
+/**
+ * Whether a matching item's rows are answered with a button per target (names, a few words: "Anna", "Anzeige B")
+ * instead of a list each row opens (user 2026-12-14: no drop-down where the options can be shown as buttons). Long
+ * sentences and pictures keep the list: as buttons on every row they would fill the screen.
+ */
+export function inlineTargets(views: ReadonlyArray<{ label: string; image?: unknown }>): boolean {
+  return views.length > 0 && views.length <= INLINE_MAX_TARGETS && views.every((v) => !v.image && v.label.trim().length <= INLINE_MAX_LABEL);
 }
 
 type MatchingViewProps = {
@@ -93,6 +107,8 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
   const instruction = matchInstruction({ linked: link !== null, gapRows, pictures: gallery.length > 0 });
   /** The targets as a reference beside the text: the choices are made in the text (its gaps, or its cards). */
   const inText = link !== null || cards !== null;
+  /** Rows answered with buttons instead of a list to open: a few short targets without pictures (inlineTargets). */
+  const inlineRows = !gapRows && inlineTargets(views);
 
   // A click on a sentence of the list goes to the gap whose list is open, like a click inside that list.
   const place = (targetId: string) => {
@@ -236,6 +252,36 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 <p id={textId} lang="de" className="text-[16px] leading-[1.5] text-ex-ink">
                   {l.text}
                 </p>
+                {inlineRows ? (
+                  // Short targets (names, a few words): every target as a button on the row, no list to open (user
+                  // 2026-12-14: no drop-down where the options can be shown as buttons). The pick is ink with a check.
+                  <div role="radiogroup" aria-labelledby={textId} className="col-start-2 flex flex-wrap gap-2" data-match-choices={l.id}>
+                    {views.map((v, i) => {
+                      const on = matches[l.id] === v.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          tabIndex={on || (!chosen && i === 0) ? 0 : -1}
+                          disabled={disabled}
+                          onKeyDown={radioKeys}
+                          onClick={() => setRow(l.id, v.id)}
+                          data-demo-option={`${l.id}:${v.id}`}
+                          className={cn(
+                            "inline-flex min-h-[42px] items-center gap-2 rounded-[12px] border px-3 py-1 text-start text-[16px] leading-[1.25] transition-[border-color,box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-not-allowed",
+                            on ? OPTION_ON : OPTION_IDLE,
+                          )}
+                        >
+                          {v.ownLetter ? null : <LetterDisc badge={v.badge} tone={v.disc} small />}
+                          <span lang="de">{v.label}</span>
+                          {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
                 <div className="col-start-2">
                   <MatchPicker
                     wide
@@ -270,6 +316,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     }
                   />
                 </div>
+                )}
               </li>
             );
           })}
