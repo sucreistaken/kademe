@@ -187,9 +187,11 @@ describe("a Teil reading part of two sets on one page", () => {
   it("says the part and the shown set's instruction once per width: in the card row on wide screens, over the panes on narrow ones", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
     const line = html.split('data-role="part-header"')[1].split("</div></div>")[0];
-    expect(line).toContain(mcInstr);
+    // One line (owner 2026-12-15): the task only, the whole wording in its tooltip and behind its "?".
+    expect(line).toMatch(/<p title="Lesen Sie den Text\. Wählen Sie a, b oder c\."[^>]*data-role="set-instruction">Wählen Sie a, b oder c\.<\/p>/);
+    expect(line).toMatch(/aria-label="Hilfe zu dieser Aufgabe"[^>]*data-role="part-help"[^>]*>\?<\/button>/);
     // User 2026-12-15: beside the cards (wide), so the page's own line is hidden there.
-    expect(html).toMatch(/<div class="lg:hidden"><div class="[^"]*" data-role="part-header">/);
+    expect(html).toMatch(/<div class="lg:hidden"><div lang="de" class="[^"]*" data-role="part-header">/);
     const lead = html.split('data-role="card-row-lead"')[1]?.split("</nav>")[0] ?? "";
     expect(lead).toMatch(/>Lesen \d<\/span>/);
     expect(count(lead, mcInstr)).toBe(1);
@@ -356,8 +358,8 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     const said = { ...items[0], prompt: wording };
     const h = render(state("READING", [said], 1, [said], [{ sequences: [1], listening: null }]));
     const line = h.split('data-role="part-header"')[1].split("</div></div>")[0];
-    // The part's chip, then the wording, in the one line.
-    expect(line).toMatch(/>Lesen 1<\/span><div[^>]*data-role="set-instruction">[^<]*Jede Überschrift passt nur einmal\./);
+    // The part's chip, then the task in the one line, the whole wording in its tooltip.
+    expect(line).toMatch(/>Lesen 1<\/span><p title="[^"]*Jede Überschrift passt nur einmal\."[^>]*data-role="set-instruction">Welche Überschrift passt zu welchem Text\?<\/p>/);
     // Once in the card row (wide screens) and once in the page's line (narrow screens, hidden on wide ones).
     expect(count(h, "Jede Überschrift passt nur einmal.")).toBe(2);
     expect(count(h.split('data-role="question-pane"')[1], "Jede Überschrift passt nur einmal.")).toBe(0);
@@ -627,11 +629,15 @@ describe("a Teil listening part with several recordings", () => {
     expect(html.split('data-role="next-questions"')[0].split("<button").pop()).not.toContain("bg-ex-yellow");
   });
 
-  it("heads the page with the recording's title and its instruction, with no part pill; the item card row stands over it (user 2026-12-15)", () => {
+  it("heads the page with the recording's title and the part's one line; the item card row stands over it (user 2026-12-15)", () => {
     expect(count(html, 'data-role="part-header"')).toBe(1);
-    expect(count(html, instr)).toBe(1);
     expect(html).toMatch(/data-role="focus-heading">Teil 1<\/h2>/);
-    expect(html).not.toContain(">Hören 1<");
+    // The part's line as on every question screen (owner 2026-12-15): its pill, the task, the "?"; the recording
+    // sentence only in the whole wording (its tooltip and the "?").
+    const line = html.split('data-role="set-line"')[1]?.split("</div>")[0] ?? "";
+    expect(line).toMatch(/>Hören 1<\/span><p title="Sie hören fünf kurze Texte\. Richtig oder falsch\?"[^>]*data-role="set-instruction">Richtig oder falsch\?<\/p>/);
+    expect(line).toContain('data-role="part-help"');
+    expect(count(html, instr)).toBe(1);
     expect(count(html, 'data-role="item-cards"')).toBe(1);
   });
 
@@ -884,11 +890,12 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).toMatch(/class="[^"]*border-ex-ink[^"]*" style="aspect-ratio:[^"]+" data-picture="C" data-held="2">/);
     expect(count(card, 'data-role="picture-tag"')).toBe(1);
     expect(card).toMatch(/bg-ex-ink[^"]*text-white" data-role="picture-tag"><span aria-hidden="true">2<\/span><span class="sr-only">bei Nr\. 2<\/span>/);
-    // The line over the page: the question and what to do, without the recording sentences or the example.
+    // The line over the page: the task in one line, without the recording sentences or the example (both behind its "?").
     const line = h.split('data-role="set-instruction"')[1].split("</div>")[0];
-    expect(line).toContain("Warum können die Freunde nicht in den Park gehen? Wähle zu jeder Person ein passendes Bild aus A bis I. Wähle jeden Buchstaben nur einmal.");
+    expect(line).toContain(">Warum können die Freunde nicht in den Park gehen?</p>");
     expect(line).not.toContain("Du hörst");
     expect(line).not.toContain("Beispiel");
+    expect(h).not.toContain("Lösung: E");
     // A card per person top right, numbered as the rows (1 to 3); Milana's card has the blue check.
     const row = h.split('data-role="item-cards"')[1]?.split("</nav>")[0] ?? "";
     expect(count(row, "data-match-card=")).toBe(3);

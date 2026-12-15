@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
 import { ownInstruction } from "./part-instruction";
+import { inlineExamplesAsText } from "./instruction-line";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { activeGap, clickedFor, clozeKeyApplies, clozeParts, focusTarget, gapOrder, gapPosition, optionOfKey, pickForGap, scrollToShow, tabStop, type ClickedGap, withoutGap } from "./cloze-model";
@@ -51,7 +52,8 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
   const content = item.content.kind === "GAP" ? item.content : null;
   const gaps = new Map((content?.gaps ?? []).map((g) => [g.id, g]));
   const split = splitInstruction(item.prompt, "stem");
-  const lead = split.content;
+  // The worked example gap ("[Beispiel: wollen]") reads as its word: no example on a question screen (owner 2026-12-15).
+  const lead = inlineExamplesAsText(split.content);
   const instruction = ownInstruction(item, split.instruction);
   // The German title heads the text; it is not its first line.
   const { title, text: passage } = splitTitle(lead);

@@ -21,6 +21,7 @@ import { ItemView } from "./ItemView";
 import { MATCH_INSTRUCTION } from "./MatchingView";
 import { SpeakingItem } from "./MediaItems";
 import { PartHeader } from "./PartHeader";
+import { PassageBody } from "./PassageBody";
 import { ReadingPane } from "./ReadingPane";
 import { SectionIntro } from "./SectionIntro";
 import { SittingBreak } from "./SittingBreak";
@@ -359,8 +360,18 @@ describe("the presentation syntax of a text", () => {
     expect(html).not.toContain("size-9 shrink-0 items-center justify-center rounded-full");
   });
 
-  it("draws the worked example as a muted card labelled Beispiel in German, its solution inside it", () => {
-    const html = inLocale("tr", createElement(ReadingPane, { title: "T", text: "Beispiel: Kino\n0 Das Kino ist montags zu.\nLösung: Ja\n\nText A\nEins.\n\nText B\nZwei.", token: "tok", sectionPosition: 2, sequence: 7 }));
+  const WITH_EXAMPLE = "Beispiel: Kino\n0 Das Kino ist montags zu.\nLösung: Ja\n\nText A\nEins.\n\nText B\nZwei.";
+
+  it("leaves the worked example off a question screen's text and keeps its cards (owner 2026-12-15)", () => {
+    const html = inLocale("tr", createElement(ReadingPane, { title: "T", text: WITH_EXAMPLE, token: "tok", sectionPosition: 2, sequence: 7 }));
+    expect(html).not.toContain('data-role="passage-example"');
+    expect(html).not.toContain("Das Kino ist montags zu.");
+    expect(html).not.toContain("Lösung: Ja");
+    expect(html.match(/data-role="passage-card"/g)).toHaveLength(2);
+  });
+
+  it("draws the worked example elsewhere as a muted card labelled Beispiel in German, its solution inside it", () => {
+    const html = inLocale("tr", createElement(PassageBody, { title: "T", text: WITH_EXAMPLE, sequence: 7, examLook: true }));
     const example = html.split('data-role="passage-example"')[1]?.split("</section>")[0] ?? "";
     expect(example).toContain(">Beispiel<");
     expect(example).toContain(">Kino</h3>");

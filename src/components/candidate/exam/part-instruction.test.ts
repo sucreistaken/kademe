@@ -36,6 +36,13 @@ describe("a prompt the part instruction already says", () => {
     expect(promptSaidByPart(item("Lesen Sie den Text.", " "))).toBe(false);
     expect(promptSaidByPart(item(null, "Richtig oder falsch?"))).toBe(false);
   });
+
+  it("does not count the prompt's worked example: a prompt that is only one says nothing (owner 2026-12-15)", () => {
+    expect(promptSaidByPart(item("Lesen Sie den Text. Welche Notiz passt?", "Welche Notiz passt?\n\nBeispiel: 0 Lena, Lösung: c"))).toBe(true);
+    expect(promptSaidByPart(item("Ordnen Sie zu.", "Beispiel: Lena, Lösung: c"))).toBe(true);
+    expect(promptSaidByPart(item(null, "Beispiel: Lena, Lösung: c"))).toBe(true);
+    expect(promptSaidByPart(item("Ordnen Sie zu.", "Wer kauft was?\n\nBeispiel: Lena, Lösung: c"))).toBe(false);
+  });
 });
 
 describe("ownInstruction: a gap text's own how-to line under its part's instruction", () => {

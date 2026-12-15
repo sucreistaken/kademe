@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { passageBlocks } from "@/lib/exam/passage-blocks";
 import type { CandidateItem } from "@/lib/exam/safe";
-import { answersInText, exampleSolution, statementCards, statementName } from "./statement-cards";
+import { answersInText, statementCards, statementName } from "./statement-cards";
 
 // Shaped like B1 Lesen 3 (letters to the editor); every line is invented.
 const LETTERS = [
@@ -75,20 +75,6 @@ describe("statementCards", () => {
   it("needs cards: a plain text or no statements keep today's layout", () => {
     expect(statementCards(passageBlocks("Karin findet das gut.", ""), st("Karin"))).toBeNull();
     expect(statementCards(blocks, [])).toBeNull();
-  });
-});
-
-describe("exampleSolution", () => {
-  it("reads the example's solution line in the item's wording", () => {
-    const ex = blocks.find((b) => b.kind === "example")!;
-    expect(exampleSolution(ex.lines, "JA_NEIN")).toEqual({ value: "F", line: 1 });
-    expect(exampleSolution(["Text.", "Lösung: Ja"], "JA_NEIN")).toEqual({ value: "R", line: 1 });
-    expect(exampleSolution(["Lösung: richtig", "Text."])).toEqual({ value: "R", line: 0 });
-  });
-
-  it("gives nothing for a solution in another wording or no solution line", () => {
-    expect(exampleSolution(["Lösung: Nein"])).toBeNull();
-    expect(exampleSolution(["Nur Text."], "JA_NEIN")).toBeNull();
   });
 });
 

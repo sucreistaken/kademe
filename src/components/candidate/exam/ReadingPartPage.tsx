@@ -28,6 +28,8 @@ import {
   type QuestionBox,
   type TextSize,
 } from "./question-pages";
+import { instructionLine } from "./instruction-line";
+import { PartLine } from "./PartLine";
 
 /*
  * A Teil reading part page (mockup approved by the user and the school owner 2026-12-11; it replaces the 2026-12-10
@@ -343,9 +345,9 @@ export function ReadingPartPage({
 
   return (
     <div data-role="reading-part" className="flex min-h-[360px] flex-col" style={{ height }}>
-      {/* The part's instruction line: stays put over both panes, one line; "Show all" opens the full wording over the page. */}
+      {/* The part's line: stays put over both panes, one line; its "?" opens the full wording and the worked example. */}
       <div className={cn(lineInBar && "lg:hidden")}>
-        <InstructionStrip key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} />
+        <PartLine key={`${part?.label ?? ""}|${instruction ?? ""}`} label={part?.label ?? null} instruction={instruction} className={cn("flex-none py-2.5", READING_GUTTER)} />
       </div>
 
 
@@ -431,7 +433,7 @@ export function ReadingPartPage({
             {pages.length > 1 ? `, ${t("questionPageOf", { n: pageAt + 1, total: pages.length })}` : ""}
           </p>
           {/* "Choose one option" once over the page's questions when they are all one-answer choices (pick-note.ts). */}
-          {pickOnce && !instructionSaysPick(instruction) ? (
+          {pickOnce && !instructionSaysPick(instructionLine(instruction).short) ? (
             <p className="flex-none pb-2 ps-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
               {t("pickOne")}
             </p>
@@ -494,48 +496,6 @@ export function ReadingPartPage({
         </section>
       </div>
       )}
-    </div>
-  );
-}
-
-/**
- * The line under the top bar: the part's name and its whole instruction, wrapped over as many lines as it needs (user
- * 2026-12-15: the one-line cut with "Show all" / "Show less" was "kötü"). The question pages are measured under it, so
- * a longer instruction only gives them less room.
- */
-/** The part's name and its whole instruction in the card row (`lineInBar`), smaller than the page's own line. */
-export function PartLine({ label, instruction }: { label: string | null; instruction: string | null }) {
-  if (!label && !instruction) return null;
-  return (
-    <div className="flex items-start gap-2.5" data-role="card-row-part">
-      {label ? (
-        <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
-          {label}
-        </span>
-      ) : null}
-      {instruction ? (
-        <div lang="de" className="min-w-0 flex-1 whitespace-pre-line text-[14.5px] font-semibold leading-[21px] text-ex-soft" data-role="set-instruction">
-          {instruction}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function InstructionStrip({ label, instruction }: { label: string | null; instruction: string | null }) {
-  if (!label && !instruction) return null;
-  return (
-    <div className={cn("flex flex-none items-start gap-3 py-2.5", READING_GUTTER)} data-role="part-header">
-      {label ? (
-        <span lang="de" className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
-          {label}
-        </span>
-      ) : null}
-      {instruction ? (
-        <div lang="de" className="min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
-          {instruction}
-        </div>
-      ) : null}
     </div>
   );
 }

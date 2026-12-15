@@ -105,5 +105,10 @@
     "voiceLowBody": "Wir hören Sie, aber Ihre Stimme ist leise. Die Aufnahme läuft weiter.",
     "voiceSilentTitle": "Wir hören Sie nicht",
     "voiceSilentBody": "Bitte prüfen Sie Ihr Mikrofon. Die Aufnahme läuft weiter."
+  },
+  "partHelp": {
+    "helpLabel": "Hilfe zu dieser Aufgabe",
+    "example": "Beispiel",
+    "watchVideo": "Einführungsvideo ansehen"
   }
 }

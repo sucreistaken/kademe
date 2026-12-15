@@ -4,6 +4,7 @@ import type { CandidatePart } from "@/lib/exam/safe";
 import { cn } from "@/lib/cn";
 import { Instruction } from "./item-parts";
 import { partInstructionShown } from "./part-instruction";
+import { PartLine } from "./PartLine";
 
 /**
  * The part of a Teil exam a question belongs to, above the question: the part's German name ("Lesen 2") and the
@@ -28,26 +29,16 @@ export function PartHeader({
   instructions?: ReadonlyArray<{ instruction: string; prompt: string }>;
   className?: string;
   /**
-   * One row: the part's name as a pill and its instruction beside it, like the reading page's line (user 2026-12-15:
-   * the two lines over a gap text took room the text needs).
+   * A question screen's one line (owner 2026-12-15): the part's name as a pill, the instruction's task in one line and
+   * a "?" that opens the full wording and its worked example (PartLine). Without it the whole instruction is printed
+   * (a spoken dialogue's task).
    */
   inline?: boolean;
 }) {
   const all: ReadonlyArray<{ instruction: string; prompt?: string }> = instructions ?? [{ instruction: part.instruction, prompt }];
   const shown = all.filter((x) => partInstructionShown(x, x.prompt));
   if (inline) {
-    return (
-      <div lang="de" className={cn("mb-3 flex items-start gap-3", className)} data-role="part-header">
-        <span className="mt-px shrink-0 whitespace-nowrap rounded-full border border-ex-line bg-white px-3 py-0.5 font-exam-head text-[13.5px] font-semibold text-ex-ink">
-          {part.label}
-        </span>
-        {shown.length ? (
-          <div className="min-w-0 flex-1 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
-            {shown.map((x) => x.instruction).join("\n")}
-          </div>
-        ) : null}
-      </div>
-    );
+    return <PartLine label={part.label} instruction={shown.map((x) => x.instruction).join("\n\n") || null} className={cn("mb-3", className)} />;
   }
   return (
     <div lang="de" className={cn("mb-5 flex flex-col gap-2", className)} data-role="part-header">

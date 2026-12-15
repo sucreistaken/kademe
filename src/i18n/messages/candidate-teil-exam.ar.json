@@ -105,5 +105,10 @@
     "voiceLowBody": "نسمعك، لكن صوتك منخفض. التسجيل مستمر.",
     "voiceSilentTitle": "لا نسمعك",
     "voiceSilentBody": "يُرجى التحقق من الميكروفون. التسجيل مستمر."
+  },
+  "partHelp": {
+    "helpLabel": "مساعدة في هذه المهمة",
+    "example": "مثال",
+    "watchVideo": "شاهد فيديو التعريف"
   }
 }

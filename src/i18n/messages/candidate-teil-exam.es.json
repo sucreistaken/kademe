@@ -105,5 +105,10 @@
     "voiceLowBody": "Le oímos, pero su voz se oye baja. La grabación continúa.",
     "voiceSilentTitle": "No le oímos",
     "voiceSilentBody": "Compruebe su micrófono, por favor. La grabación continúa."
+  },
+  "partHelp": {
+    "helpLabel": "Ayuda con esta tarea",
+    "example": "Ejemplo",
+    "watchVideo": "Ver el vídeo de introducción"
   }
 }

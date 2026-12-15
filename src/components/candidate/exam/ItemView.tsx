@@ -28,6 +28,7 @@ import { useChipDrag } from "./use-chip-drag";
 import { UmlautBar, insertAt } from "./umlaut-bar";
 import { formLayout } from "./form-layout";
 import { ownInstruction, promptSaidByPart } from "./part-instruction";
+import { withoutExample } from "./instruction-line";
 import { PickNoteAbove } from "./pick-note";
 import { statementName } from "./statement-cards";
 import { WritingItem } from "./WritingTask";
@@ -123,10 +124,11 @@ export function ItemView(props: ItemProps) {
  * `whole`: the prompt only says how to answer (true/false, matching).
  */
 function Prompt({ text, id, mode = "stem" }: { text: string; id?: string; mode?: "stem" | "whole" }) {
-  // A "whole" prompt can hold the question as well ("Welche Anzeige passt?"): that is set as a stem.
+  // A "whole" prompt can hold the question as well ("Welche Anzeige passt?"): that is set as a stem. Its worked example
+  // stays off the question screen (owner 2026-12-15); the part line's "?" shows the instruction's.
   const blocks: PromptBlock[] =
     mode === "whole"
-      ? splitPromptBlocks(text)
+      ? splitPromptBlocks(withoutExample(text))
       : (() => {
           const { instruction, content } = splitInstruction(text, mode);
           return [...(instruction ? [{ kind: "instruction" as const, text: instruction }] : []), ...(content ? [{ kind: "question" as const, text: content }] : [])];

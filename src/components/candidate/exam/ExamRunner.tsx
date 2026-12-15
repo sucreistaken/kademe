@@ -27,7 +27,6 @@ import { entersByTyping } from "@/components/candidate/exam/typed-input";
 import { gateKey } from "@/components/candidate/exam/listening-gate";
 import { clearPending, readPending, sessionStore, writePending, type PendingAnswer } from "@/components/candidate/exam/pending-answer";
 import { instructionsAbove, leaveListening, leavesGroup, memberRange, memberSequences, nextAfterGroup, prevBeforeGroup, type PartAudio } from "@/components/candidate/exam/groups";
-import { Instruction } from "@/components/candidate/exam/item-parts";
 import { partInstructionShown } from "@/components/candidate/exam/part-instruction";
 import { ABOVE_FOOTER } from "@/components/visual/footer-action";
 import { useStepFocus } from "@/hooks/use-step-focus";
@@ -48,11 +47,11 @@ import { ReadingPane } from "@/components/candidate/exam/ReadingPane";
 import { BackToText } from "@/components/candidate/exam/BackToText";
 import { SplitRow } from "@/components/candidate/exam/SplitRow";
 import { HEADER_MEASURE } from "@/components/candidate/exam/split-layout";
-import { PartLine, ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
+import { ReadingPartPage, type ReadingPartBlock } from "@/components/candidate/exam/ReadingPartPage";
+import { PartHelp, PartLine } from "@/components/candidate/exam/PartLine";
 import { ListeningFocusPage, type ListeningFocusHandle, type PartBlock } from "@/components/candidate/exam/ListeningFocusPage";
 import { ListeningQuestion } from "@/components/candidate/exam/ListeningQuestion";
 import { heldInOthers, listenRowKind, matchRowLabel } from "@/components/candidate/exam/listening-rows";
-import { pictureLine } from "@/components/candidate/exam/listening-picture-match";
 import { WritingTask } from "@/components/candidate/exam/WritingTask";
 import { ClozePage } from "@/components/candidate/exam/ClozePage";
 import { ReadingQuestionPage, ScrollPane } from "@/components/candidate/exam/ReadingQuestionPage";
@@ -909,28 +908,16 @@ export function ExamRunner({
     return partInstructionShown(first.part, first.prompt) ? null : first.prompt;
   };
   const readingLineOf = (b: { items: CandidateItem[] }): string | null => lineInstructionOf(b) ?? promptLineOf(b);
-  /**
-   * The line over a Teil listening page. Over picture matching (user 2026-12-14: "I don't understand what to do") it
-   * says only the question and what to do, one short line: the recording sentences go (the player says them) and the
-   * worked example goes to its picture's tile.
-   */
-  const listenLineOf = (b: { items: CandidateItem[] }): string | null => {
-    const line = lineInstructionOf(b);
-    return line && b.items[0] && listenRowKind(b.items[0]) === "picture" ? pictureLine(line) : line;
-  };
   const blockOfItem = new Map(readingBlocks.flatMap((b) => b.its.map((g) => [g.sequence, b] as const)));
   /** Each set's instruction, said once above the set's first question, or above its text when the set opens there (`instructionsAbove`). */
   const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
+  // Its one line and a "?" for the full wording (PartLine); the part's pill is in the line over the page already.
   const instructionBlock = (opens: { instruction: string; prompt: string } | undefined, className?: string) =>
-    opens && partInstructionShown(opens, opens.prompt) ? (
-      <div lang="de" className={className} data-role="set-instruction">
-        <Instruction text={opens.instruction} />
-      </div>
-    ) : null;
+    opens && partInstructionShown(opens, opens.prompt) ? <PartLine label={null} instruction={opens.instruction} className={className} dataRole="set-line" /> : null;
 
   /** A Teil part page names the part once at the top; each set's instruction stands above its own first question. */
   const groupHeader = (className: string) =>
-    group?.[0]?.part ? <PartHeader part={group[0].part} prompt={group[0].prompt} instructions={blocks ? [] : undefined} className={className} /> : null;
+    group?.[0]?.part ? <PartHeader part={group[0].part} prompt={group[0].prompt} instructions={blocks ? [] : undefined} className={className} inline /> : null;
 
   /**
    * One question of a group page: its set's instruction when it opens the set (unless the page said it above the text,
@@ -1146,7 +1133,7 @@ export function ExamRunner({
   const matchItem = readingPaged && cards.length === 0 && group?.length === 1 && (readingMatch(group[0]) || rowsMatch(group[0])) ? group[0] : listenMatch;
   // A Teil reading page says its part and instruction at the start of the card row (user 2026-12-15), not over the panes.
   const readingLeadBlock = readingPaged ? blockOfItem.get(readingPages[pageAt]?.[0] ?? pageCurrent) : undefined;
-  const readingLead = readingLeadBlock ? <PartLine label={group?.[0]?.part?.label ?? null} instruction={readingLineOf(readingLeadBlock)} /> : null;
+  const readingLead = readingLeadBlock ? <PartLine label={group?.[0]?.part?.label ?? null} instruction={readingLineOf(readingLeadBlock)} compact dataRole="card-row-part" /> : null;
   const itemRow =
     cards.length > 0 ? (
       <ItemCardRow cards={cards} disabled={busy} onJump={jumpTo} mark={singleMark} lead={readingLead} />
@@ -1304,6 +1291,8 @@ export function ExamRunner({
     <MatchUiProvider scope={members[0] ?? item?.sequence ?? -1}>
     {/* German on a question screen, else the student's language; what warns or explains stays in theirs (StudentLanguage). */}
     <ExamChromeLanguage german={german}>
+    {/* A part line's "?" replays the section's how-it-works video, as the top bar's Hilfe does (PartLine). */}
+    <PartHelp.Provider value={() => setReplayFor(cur.position)}>
     <div className="exam-theme relative min-h-dvh" lang={german ? EXAM_CHROME_LOCALE : undefined} dir={german ? "ltr" : undefined}>
       <ExamTopBar
         inQuestion={state.step === "ITEM"}
@@ -1384,7 +1373,7 @@ export function ExamRunner({
               key={`part-${members[0]}`}
               token={token}
               sectionPosition={cur.position}
-              lineInstruction={listenLineOf}
+              lineInstruction={lineInstructionOf}
               blocks={partBlocks}
               engine={engine}
               onActiveChange={(active) => clipActive(members[0], active)}
@@ -1595,7 +1584,7 @@ export function ExamRunner({
                   answerId={`item-${item.sequence}-answer`}
                   header={
                     <>
-                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-3" /> : null}
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className="mb-3" inline /> : null}
                       {heading}
                     </>
                   }
@@ -1615,7 +1604,7 @@ export function ExamRunner({
                   <ReadingQuestionPage
                     key={item.sequence}
                     answerId={`item-${item.sequence}-answer`}
-                    header={item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-3", HEADER_MEASURE)} /> : null}
+                    header={item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-3", HEADER_MEASURE)} inline /> : null}
                     textSize={textSize}
                     rows={item.content.kind === "TFNG" || item.content.kind === "MATCHING"}
                     done={itemDone}
@@ -1645,7 +1634,7 @@ export function ExamRunner({
             const question = (
               <>
                 {/* A writing or speaking task shows its part in its own task column; a reading question over its row. */}
-                {item.part && !taskSplit && !readingAbove ? <PartHeader part={item.part} prompt={item.prompt} /> : null}
+                {item.part && !taskSplit && !readingAbove ? <PartHeader part={item.part} prompt={item.prompt} inline /> : null}
                 {heading}
                 {/* A speaking task with a recording as its source plays it in its own column, before the preparation time. */}
                 {item.stimulus?.kind === "LISTENING" && item.content.kind !== "SPEAKING" ? (
@@ -1712,7 +1701,7 @@ export function ExamRunner({
                     // A reading question: its part (and the set's instruction) over the row, the text beside the question.
                     // A cloze text has two columns of its own (its text and its option panel): its reading text stays above it.
                     <>
-                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-6", HEADER_MEASURE)} /> : null}
+                      {item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-6", HEADER_MEASURE)} inline /> : null}
                       {clozeHere ? (
                         <>
                           {readingText}
@@ -1798,6 +1787,7 @@ export function ExamRunner({
         </StudentLanguage>
       ) : null}
     </div>
+    </PartHelp.Provider>
     </ExamChromeLanguage>
     </MatchUiProvider>
     </ImageSrcContext.Provider>

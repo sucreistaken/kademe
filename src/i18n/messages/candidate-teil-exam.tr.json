@@ -105,5 +105,10 @@
     "voiceLowBody": "Sizi duyuyoruz ama sesiniz kısık. Kayıt sürüyor.",
     "voiceSilentTitle": "Sizi duyamıyoruz",
     "voiceSilentBody": "Mikrofonunuzu kontrol edin. Kayıt sürüyor."
+  },
+  "partHelp": {
+    "helpLabel": "Bu görevle ilgili yardım",
+    "example": "Örnek",
+    "watchVideo": "Tanıtım videosunu izle"
   }
 }

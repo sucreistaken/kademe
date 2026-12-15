@@ -105,5 +105,10 @@
     "voiceLowBody": "We can hear you, but your voice is quiet. The recording goes on.",
     "voiceSilentTitle": "We cannot hear you",
     "voiceSilentBody": "Please check your microphone. The recording goes on."
+  },
+  "partHelp": {
+    "helpLabel": "Help with this task",
+    "example": "Example",
+    "watchVideo": "Watch the introduction video"
   }
 }

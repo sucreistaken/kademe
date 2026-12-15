@@ -124,7 +124,8 @@ export function ReadingPane({
       ) : null}
       {sequence !== undefined ? <StimulusImages sequence={sequence} images={above} className={headed ? "mt-3" : undefined} /> : null}
       <NotesLayer controller={notes} pen>
-        <PassageBody text={text} title={title} match={match} verdict={verdict} images={images} sequence={sequence} examLook unheaded={!headed && !above?.length} />
+        {/* A question screen: no worked example in the text (owner 2026-12-15); the part line's "?" shows the instruction's. */}
+        <PassageBody text={text} title={title} match={match} verdict={verdict} images={images} sequence={sequence} examLook unheaded={!headed && !above?.length} noExample />
       </NotesLayer>
     </>
   );

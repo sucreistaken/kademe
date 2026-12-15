@@ -32,6 +32,8 @@ import type { PartAudio } from "./groups";
 import { ListeningNowContext, type ListeningNow } from "./ListeningQuestion";
 import { waveBoxes } from "./listening-rows";
 import { waveWhenSettled } from "./exam-wave";
+import { instructionLine } from "./instruction-line";
+import { PartLine } from "./PartLine";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
@@ -60,7 +62,7 @@ import { waveWhenSettled } from "./exam-wave";
  *  - Look (prototype 2026-12-14 `#main.lis`; user 2026-12-14: "very simple, like the prototype"): the questions column
  *    is one h2 (the recording's title), the set's instruction as a soft line, then each question as plain rows
  *    (ListeningQuestion: the row yellow while open and blue once answered, the options white buttons, the picked one
- *    ink). No part pill, no per-row Mark. A fixed column (290px, 370px from 1241px) holds a plain dark player card (one
+ *    ink). The part pill with the one-line instruction and its "?" (PartLine, owner 2026-12-15), no per-row Mark. A fixed column (290px, 370px from 1241px) holds a plain dark player card (one
  *    line saying where the recording is, the yellow button when there is something to press, a wave, the plays left,
  *    the volume) and a plain notes box filling the rest. Once the recording is under way (user 2026-12-14: "nothing
  *    moves, I want to see where I am and when Text 2 comes") the wave fills yellow with the play heard, a clock says
@@ -935,7 +937,7 @@ export function ListeningFocusPage({
   /** Every question on screen is a one-answer choice: "Choose one option" is said once in the header (pick-note.ts). */
   const pickOnce = onePickNote(listed.flatMap((b) => b.items));
   // The instruction already says how to pick: no second line (the questions still leave theirs out).
-  const pickLine = pickOnce && !instructionSaysPick(instruction);
+  const pickLine = pickOnce && !instructionSaysPick(instructionLine(instruction).short);
   const card = shownBlock ? (
     <ListeningNowContext.Provider value={nowPlaying}>
     <PickNoteAbove.Provider value={pickOnce}>
@@ -994,12 +996,8 @@ export function ListeningFocusPage({
         {!ended ? <h2 lang={titleOf(shown).de ? "de" : undefined} className="font-exam-head text-[1.32em] font-semibold leading-tight" data-role="focus-heading">
           {titleOf(shown).text}
         </h2> : null}
-        {/* The instruction in the reading page's look (user 2026-12-15: the small grey lines were hard to read). */}
-        {instruction ? (
-          <div lang="de" className="mt-1 min-w-0 whitespace-pre-line text-[16px] font-semibold leading-[26px] text-ex-soft" data-role="set-instruction">
-            {instruction}
-          </div>
-        ) : null}
+        {/* The part's one line as on every question screen: its pill, the task, and a "?" for the full wording (PartLine). */}
+        {instruction ? <PartLine key={instruction} label={shownBlock?.items[0]?.part?.label ?? null} instruction={instruction} className="mt-1" dataRole="set-line" /> : null}
         {pickLine ? (
           <p className="mt-1 font-exam-head text-[16px] font-semibold text-ex-ink" data-role="pick-note">
             {ex("pickOne")}

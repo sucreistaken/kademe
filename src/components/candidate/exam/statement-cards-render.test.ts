@@ -146,14 +146,12 @@ describe("true/false statements that each name a letter: answered in the letter'
     expect(answered).toContain("bg-ex-done");
   });
 
-  it("shows the worked example's solution on the same buttons, disabled, without repeating its solution line", () => {
-    const ex = cardHead(html, "example");
-    expect(ex).toContain("Beispiel");
-    expect(ex).toContain("Karl, 30 Jahre, Köln</h3>");
-    expect(count(ex, 'role="radio"')).toBe(2);
-    expect(count(ex, "disabled")).toBeGreaterThanOrEqual(2);
-    expect(ex).toMatch(/aria-checked="true"[^>]*disabled=""[^>]*><svg[^]*?<\/svg>Nein<\/button>/);
+  it("leaves the worked example's letter off the screen (owner 2026-12-15: no examples on a question screen)", () => {
+    expect(html).not.toContain('data-statement-card="example"');
+    expect(html).not.toContain('data-role="passage-example"');
+    expect(html).not.toContain("Karl, 30 Jahre, Köln");
     expect(html).not.toContain("Lösung: Nein");
+    expect(count(html, 'data-role="verdict-head"')).toBe(2);
   });
 
   it("says the text's name and title on one line", () => {
@@ -187,7 +185,7 @@ describe("statements that do not each name a card: today's layout", () => {
     expect(html).not.toContain('data-role="verdict-head"');
     expect(html).not.toContain('data-role="statement-overview"');
     expect(html).toContain("data-tfng-list");
-    // The example keeps its own solution line.
-    expect(html).toContain("Lösung: Nein");
+    // No worked example on the question screen here either.
+    expect(html).not.toContain("Lösung: Nein");
   });
 });
