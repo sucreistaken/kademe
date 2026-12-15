@@ -83,10 +83,11 @@ export function ListeningSpeakers({
   };
 
   return (
-    <div className="flex flex-col gap-2" data-listen-row="speakers">
+    <div className="flex flex-col gap-2 bg-inherit" data-listen-row="speakers">
       {prompt}
-      {/* Stays at the top of the question card while the statements scroll under it: who is answered now, always in view. */}
-      <div className="sticky top-0 z-10 flex flex-col gap-2 bg-ex-bg pb-1 pt-2" data-role="speaker-head">
+      {/* Stays at the top of the question card while the statements scroll under it: who is answered now, always in view.
+          It takes the colour of the question's box (ListeningQuestion), so the box looks whole under it. */}
+      <div className="sticky top-0 z-10 flex flex-col gap-2 bg-inherit pb-1 pt-2" data-role="speaker-head">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2.5" data-role="speaker-slots">
           {rows.map((l) => {
             const held = matches[l.id];

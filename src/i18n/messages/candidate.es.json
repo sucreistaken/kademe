@@ -1550,7 +1550,8 @@
     "otherQuestions": "Otras preguntas",
     "stripLabel": "Textos de esta parte",
     "switchNotice": "Ahora el texto {n}: aquí están sus preguntas",
-    "aheadNotice": "Las preguntas del texto {n} aparecen cuando suena.",
+    "readAhead": "Leer las siguientes preguntas",
+    "playingChip": "Suena",
     "peekNote": "Está viendo {name}. Ahora suena el texto {n}.",
     "peekBack": "Volver al texto {n}",
     "totalLabel": "Total"

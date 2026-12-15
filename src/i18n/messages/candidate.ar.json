@@ -1550,7 +1550,8 @@
     "otherQuestions": "أسئلة أخرى",
     "stripLabel": "نصوص هذا الجزء",
     "switchNotice": "الآن النص {n}: أسئلته هنا",
-    "aheadNotice": "تظهر أسئلة النص {n} عندما يُشغَّل.",
+    "readAhead": "اقرأ الأسئلة التالية",
+    "playingChip": "قيد التشغيل",
     "peekNote": "أنت تنظر إلى {name}. يُشغَّل الآن النص {n}.",
     "peekBack": "العودة إلى النص {n}",
     "totalLabel": "المجموع"

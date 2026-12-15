@@ -1550,7 +1550,8 @@
     "otherQuestions": "Weitere Aufgaben",
     "stripLabel": "Texte dieses Teils",
     "switchNotice": "Jetzt Teil {n}: hier sind seine Aufgaben",
-    "aheadNotice": "Die Aufgaben zu Teil {n} kommen, wenn er abgespielt wird.",
+    "readAhead": "Nächste Fragen lesen",
+    "playingChip": "Läuft",
     "peekNote": "Sie sehen {name}. Gerade läuft Teil {n}.",
     "peekBack": "Zurück zu Teil {n}",
     "totalLabel": "Gesamt"

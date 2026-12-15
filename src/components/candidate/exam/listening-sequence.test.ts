@@ -4,12 +4,13 @@ import {
   PAUSE_BETWEEN_MS,
   UNKNOWN_CLIP_MS,
   buildTimeline,
-  canOpenClip,
   clipAt,
   clipFill,
   clipKind,
   clipStates,
   nextClipPlay,
+  peekAt,
+  peekShown,
   playIndex,
   readingMs,
   resumePoint,
@@ -167,14 +168,23 @@ describe("clipFill", () => {
   });
 });
 
-describe("canOpenClip", () => {
-  it("opens the text heard now and the ones over while the recording runs, never one ahead", () => {
-    expect(canOpenClip("current", true)).toBe(true);
-    expect(canOpenClip("past", true)).toBe(true);
-    expect(canOpenClip("ahead", true)).toBe(false);
+describe("peekAt and peekShown (read ahead, owner 2026-12-15)", () => {
+  it("opens any text while the recording runs, the ones ahead too, as a peek tied to the clip heard", () => {
+    // Text 2 (block 1, clip 1) is heard: text 4 ahead and text 1 behind are both peeks while clip 1 is heard.
+    expect(peekAt(3, 1, 1)).toEqual({ block: 3, clip: 1 });
+    expect(peekAt(0, 1, 1)).toEqual({ block: 0, clip: 1 });
   });
-  it("opens every text in the reading time and after the recording", () => {
-    expect(canOpenClip("ahead", false)).toBe(true);
-    expect(canOpenClip("none", false)).toBe(true);
+  it("ends the peek when the text heard is opened, or when nothing is heard", () => {
+    expect(peekAt(1, 1, 1)).toBeNull();
+    expect(peekAt(2, 0, null)).toBeNull();
+  });
+  it("keeps the peeked text on screen only while the same clip is heard: the screen follows the recording on", () => {
+    const peek = { block: 3, clip: 1 };
+    expect(peekShown(peek, 1, true)).toBe(3);
+    // The recording moved on to clip 2: back to the text heard.
+    expect(peekShown(peek, 2, true)).toBeNull();
+    // Not running (reading time, after the end): no peek.
+    expect(peekShown(peek, 1, false)).toBeNull();
+    expect(peekShown(null, 1, true)).toBeNull();
   });
 });

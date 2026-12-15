@@ -171,10 +171,17 @@ export function clipFill(timeline: Timeline, head: number): number[] {
 }
 
 /**
- * Whether the student may open a text's questions while the recording runs: the one heard now and every one already
- * over (answers stay editable), never one still ahead (its questions come by themselves when it plays). Before the
- * recording (reading time) and after it every text may be opened.
+ * What opening text `block` does while the recording runs (`atClip`, the clip heard; `followed`, the block of that
+ * clip). Every text may be opened, the ones still ahead too (owner 2026-12-15: "sonraki sorulara önden okumak isteyene
+ * imkan vermeliyiz"), and answered; the audio is never touched. Opening the text heard ends a peek (null); any other
+ * text is a peek that holds only while `atClip` is the clip heard, so the screen goes back to the text heard as soon as
+ * the recording moves on to another clip.
  */
-export function canOpenClip(state: "ahead" | "current" | "past" | "none", running: boolean): boolean {
-  return !running || state !== "ahead";
+export function peekAt(block: number, followed: number, atClip: number | null): { block: number; clip: number } | null {
+  return atClip === null || block === followed ? null : { block, clip: atClip };
+}
+
+/** The peeked text still on screen: only while the recording runs and is still at the clip it was opened during. */
+export function peekShown(peek: { block: number; clip: number } | null, atClip: number | null, live: boolean): number | null {
+  return live && peek !== null && peek.clip === atClip ? peek.block : null;
 }

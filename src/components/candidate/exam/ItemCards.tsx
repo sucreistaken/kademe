@@ -32,12 +32,14 @@ export function StateMark({ done }: { done: boolean }) {
 }
 
 /**
- * The small ink sound mark on the cards of the text whose recording is playing (user 2026-12-15: "while it plays, show
- * it on the buttons"). Its own small element, never a colour wash: the card's answer state stays yellow or blue.
+ * The small sound mark on the cards of the text whose recording is playing (user 2026-12-15: "while it plays, show it
+ * on the buttons"), in the brand red of the recording dot: the same red as the edge and the "Läuft" chip of those
+ * questions on the listening page (owner 2026-12-15). Red says "being heard" only, never right or wrong. Its own small
+ * element, never a colour wash: the card's answer state stays yellow or blue.
  */
 export function PlayingMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden data-playing-mark="" className={cn("grid size-4 shrink-0 place-items-center text-ex-ink", className)}>
+    <span aria-hidden data-playing-mark="" className={cn("grid size-4 shrink-0 place-items-center text-red", className)}>
       <AudioLines className="size-4 motion-safe:animate-pulse" strokeWidth={2.5} />
     </span>
   );

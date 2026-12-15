@@ -13,17 +13,18 @@ import { nextEmptyRow } from "./match-ui";
  */
 
 /**
- * How a listening question is drawn: true/false rows, a one-answer choice row, "who says what" rows (matching whose
- * targets are words, every target a button), people to statements (the people as slots, the statements once as one
- * list, `speakersToStatements`), picture matching (a strip of the pictures and a row of letters per person,
+ * How a listening question is drawn: true/false rows, a one-answer choice row, a one-answer choice of pictures (A1 and
+ * A2 Hören: three pictures side by side, `pictureWell`), "who says what" rows (matching whose targets are words, every
+ * target a button), people to statements (the people as slots, the statements once as one list,
+ * `speakersToStatements`), picture matching (a strip of the pictures and a row of letters per person,
  * ListeningPictureMatch), or the full question view.
  */
-export type ListenRowKind = "tf" | "choice" | "match" | "speakers" | "picture" | "other";
+export type ListenRowKind = "tf" | "choice" | "pictures" | "match" | "speakers" | "picture" | "other";
 
 export function listenRowKind(item: Pick<CandidateItem, "content">): ListenRowKind {
   const c = item.content;
   if (c.kind === "TFNG") return "tf";
-  if (c.kind === "CHOICE" && !c.multiple && !c.options.some((o) => o.image)) return "choice";
+  if (c.kind === "CHOICE" && !c.multiple) return c.options.some((o) => o.image) ? "pictures" : "choice";
   // Pictures keep their gallery; gap rows ("Lücke 1") are a text insertion, which uses each sentence once.
   if (c.kind === "MATCHING" && c.left.length > 0 && c.right.length > 0 && !c.right.some((r) => r.image) && !c.left.every((l) => gapRowNumber(l.text) !== null))
     return speakersToStatements(c) ? "speakers" : "match";
@@ -127,6 +128,38 @@ export function heldInOthers(
 /** Options short enough (up to four, each 20 letters or fewer) to stand side by side; longer ones are stacked. */
 export function sideBySide(texts: readonly string[]): boolean {
   return texts.length > 0 && texts.length <= 4 && texts.every((t) => t.trim().length <= 20);
+}
+
+/**
+ * What waves when a card of the top bar brings `el` into view (a question's place on the page, or a matching row;
+ * `.exam-wave`, user 2026-12-15): a box itself (a question's box, a matching row), else the question's boxes inside it
+ * (a question of several statement rows waves all of them), else its matching rows (picture matching: the rows are its
+ * boxes), else the element as a whole.
+ */
+export function waveBoxes<E extends { matches: (s: string) => boolean; querySelectorAll: (s: string) => ArrayLike<E> }>(el: E): E[] {
+  if (el.matches("[data-question-box], [data-match-row]")) return [el];
+  for (const inner of ["[data-question-box]", "[data-match-row]"]) {
+    const found = Array.from(el.querySelectorAll(inner));
+    if (found.length > 0) return found;
+  }
+  return [el];
+}
+
+/** The flattest and the tallest shape a picture well takes (height per width): 16:9 and a square. */
+const WELL_FLAT = 9 / 16;
+const WELL_TALL = 1;
+
+/**
+ * The shape (CSS aspect-ratio, "1 / 0.75") of the picture well every option of a choice of pictures shares (owner
+ * 2026-12-15: under book covers of different heights the labels stood at different heights). One shape for all, as tall
+ * as the tallest picture asks, kept between 16:9 and a square: each picture is shown whole in it and centred, and the
+ * labels under the wells start on one line.
+ */
+export function pictureWell(images: ReadonlyArray<{ w: number; h: number } | null | undefined>): string {
+  const ratios = images.flatMap((im) => (im && im.w > 0 && im.h > 0 ? [im.h / im.w] : []));
+  const tallest = ratios.length > 0 ? Math.max(...ratios) : 3 / 4;
+  const ratio = Math.min(WELL_TALL, Math.max(WELL_FLAT, tallest));
+  return `1 / ${Number(ratio.toFixed(4))}`;
 }
 
 /** Prompts that only say how to answer a true/false row ("Richtig oder falsch?"): the buttons say it already. */

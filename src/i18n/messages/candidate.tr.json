@@ -1550,7 +1550,8 @@
     "otherQuestions": "Diğer sorular",
     "stripLabel": "Bu bölümün metinleri",
     "switchNotice": "Şimdi Metin {n}: soruları burada",
-    "aheadNotice": "Metin {n} soruları, metin çalınca gelir.",
+    "readAhead": "Sonraki soruları oku",
+    "playingChip": "Çalıyor",
     "peekNote": "{name} açık. Şu an Metin {n} çalıyor.",
     "peekBack": "Çalan metne dön: Metin {n}",
     "totalLabel": "Toplam"

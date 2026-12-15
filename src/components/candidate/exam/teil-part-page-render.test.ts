@@ -615,7 +615,7 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).not.toContain("Wählen Sie für jede Aussage eine Antwort.");
     expect(card).toMatch(/<h2 id="item-1-label"[^>]*class="sr-only">Frage 1<\/h2>/);
     // The row carries the state (yellow while open) and says "Leer"; the two answers are plain white buttons.
-    expect(card).toMatch(/<div class="[^"]*bg-ex-empty[^"]*" data-statement="s1" data-state="empty">/);
+    expect(card).toMatch(/<div class="[^"]*bg-ex-empty[^"]*" data-statement="s1" data-state="empty"[^>]*>/);
     expect(card).toMatch(/data-role="question-state">Leer<\/span>/);
     expect(count(card, 'role="radio" aria-checked="false"')).toBe(2);
     expect(card).not.toContain("data-picked=");
@@ -743,6 +743,14 @@ describe("a Teil listening part with several recordings", () => {
     // Stopped after a reload: the item cards are still there, and nothing sounds, so no card wears the sound mark.
     expect(count(h, 'data-role="item-cards"')).toBe(1);
     expect(h).not.toContain("data-playing-mark");
+    // Nothing sounds, so no question box is red and none says "Läuft".
+    expect(h).not.toContain('data-role="now-playing"');
+    expect(h.split('data-role="question-card"')[1]).not.toContain("border-red");
+    // Read ahead (owner 2026-12-15): Text 2's questions are one outlined button away while the recording is under way.
+    const pager = h.split('data-role="read-pager"')[1]?.split("</div>")[0] ?? "";
+    expect(pager).toMatch(/data-role="read-ahead">Nächste Fragen lesen<svg/);
+    expect(pager.split('data-role="read-ahead"')[0].split("<button").pop()).toContain("border-ex-ink bg-white");
+    expect(pager).not.toContain('data-role="earlier-text"');
   });
 
   it("lists every text with all its questions once the recording has ended", () => {
@@ -893,7 +901,7 @@ describe("a Teil listening part with several recordings", () => {
     const its = items.map((it) => (it.sequence === 1 ? { ...it, answer: { tfng: { s1: "R" as const } } } : it));
     const h = render(state("LISTENING", its, 1, its, blocks));
     const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
-    expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-statement="s1" data-state="done">/);
+    expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-statement="s1" data-state="done"[^>]*>/);
     expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-ink[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
     expect(count(card, "data-picked=")).toBe(1);
   });
@@ -1127,14 +1135,15 @@ describe("the sound mark on the item cards of the text being played (user 2026-1
     ...(playing ? { playing: true } : {}),
   });
 
-  it("marks only the cards of the text playing with a small ink sound icon and says so; the answer colour stays", () => {
+  it("marks only the cards of the text playing with a small red sound icon and says so; the answer colour stays", () => {
     const h = intl(createElement(ItemCardRow, { cards: [card(1, false), card(2, true), card(3, true, true)], disabled: false, onJump: () => {} }));
     const cards = h.split("<li").slice(1);
     expect(cards.map((c) => c.includes("data-playing-mark"))).toEqual([false, true, true]);
     expect(cards[1]).toContain('aria-label="Question 2, playing now, blank"');
     expect(cards[2]).toContain('aria-label="Question 3, playing now, answered, Richtig"');
-    // A separate small ink element, never a wash: the card stays white, its dot yellow or its check blue.
-    expect(cards[1]).toMatch(/data-playing-mark="" class="[^"]*text-ex-ink[^"]*"><svg[^>]*motion-safe:animate-pulse/);
+    // A separate small element in the brand red of the page's "now playing" edge (owner 2026-12-15), never a wash: the
+    // card stays white, its dot yellow or its check blue.
+    expect(cards[1]).toMatch(/data-playing-mark="" class="[^"]*\btext-red\b[^"]*"><svg[^>]*motion-safe:animate-pulse/);
     expect(cards[1]).toMatch(/<button[^>]*class="[^"]*bg-white/);
     expect(cards[1]).not.toMatch(/<button[^>]*class="[^"]*bg-ex-(empty|done)\b/);
     expect(cards[1]).toContain('data-state-mark="empty"');

@@ -16,10 +16,10 @@ import { TEXT_SIZES, type TextSize } from "./question-pages";
 import { StimulusImages } from "./StimulusImages";
 import {
   buildTimeline,
-  canOpenClip,
   clipKind,
-  clipStates,
   nextClipPlay,
+  peekAt,
+  peekShown,
   playIndex,
   readingMs,
   resumePoint,
@@ -29,19 +29,30 @@ import {
 import { EXAM_TOP_BAR_FALLBACK } from "./exam-look";
 import { TEST_TONE_MS, clipClock, countdownClock, isLowVolume, litBars, playFraction, playTestTone, playerControls, recordingTrack, soundingClip, totalClock } from "./listening-player-look";
 import type { PartAudio } from "./groups";
+import { ListeningNowContext, type ListeningNow } from "./ListeningQuestion";
+import { waveBoxes } from "./listening-rows";
+import { waveWhenSettled } from "./exam-wave";
 
 /*
  * A Teil listening part page in focus mode (mockup approved by the user 2026-12-11). The recording of the whole part
- * plays as one flow, and the screen only ever shows the questions of the text being heard ("Text 2 of 5 · first
- * time", said in the player). When the recording moves on to the next text, the screen moves to its questions by
- * itself: the student never has to find which question belongs to which recording.
+ * plays as one flow, and the screen shows the questions of one text at a time, at first the one being heard ("Text 2
+ * of 5 · first time", said in the player). When the recording moves on to the next text, the screen moves to its
+ * questions by itself: the student never has to find which question belongs to which recording.
  *
  *  - Reading time first (readingMs: 10 s per question, 30 to 90 s): the questions text by text in the same place,
  *    "Next questions: Text 2", and on every text "Start the recording" in the player (user 2026-12-14: the student
  *    did not see how to start), with "Or it starts by itself in 0:46" under it and a sound check above it. The
  *    recording starts by itself when the time is over.
- *  - While it plays: no pause, no seek, no choice of clip. The text before can be opened with one outlined button (its
- *    answers stay editable); a text still ahead cannot. The screen goes back to the text heard when the next one starts.
+ *  - While it plays: no pause, no seek, no choice of clip. Any text can be opened and answered, the ones still ahead
+ *    too (owner 2026-12-15: "sonraki sorulara önden okumak isteyene imkan vermeliyiz"): the top bar's cards, and two
+ *    outlined buttons, the text before and "Read the next questions" (`peekAt`). A line over such a text says which one
+ *    plays, with the way back; the screen goes back to the text heard when the recording moves on to another one
+ *    (`peekShown`). Nothing of this touches the audio.
+ *  - Now playing (owner 2026-12-15: "ses geliyormuş gibi ... kırmızı gibi"): while a text sounds (not in a pause) the
+ *    boxes of its questions wear a red edge and the first one a red "Läuft" chip (ListeningQuestion, through
+ *    ListeningNowContext), the same red as the sound mark on their cards in the top bar. Red says "being heard" only.
+ *  - A card of the top bar (or a matching row's card) clicked: its text opens, the list glides to the question (or the
+ *    row) and its box waves for half a second (`.exam-wave`, exam-wave.ts), at once when it is already in view.
  *  - After it: every text with all its questions, each under its own title.
  *  - Short windows (a 1366x650 laptop, max-height 760px) get tighter spacing so the questions keep their room.
  *  - The page itself never scrolls (as the reading part page): only the question list does, with a "More below" hint,
@@ -222,7 +233,7 @@ export function ListeningFocusPage({
   // ---------------------------------------------------------------- what is on screen
   /** The text read in the reading time (a block index). */
   const [readView, setReadView] = useState(0);
-  /** An earlier text the student opened while the recording runs; it holds while `clip` is the clip heard. */
+  /** Another text (before or ahead) the student opened while the recording runs; it holds while `clip` is the clip heard. */
   const [peek, setPeek] = useState<{ block: number; clip: number } | null>(null);
   /** The text opened after the recording: at first the first one with an open question (frozen, so it does not jump). */
   const [endView, setEndView] = useState<number | null>(() => (phase.k === "ended" ? firstOpenBlock() : null));
@@ -487,13 +498,12 @@ export function ListeningFocusPage({
   // ---------------------------------------------------------------- where the recording is
   const seg = phase.k === "run" ? timeline.segments[phase.index] : null;
   const index = phase.k === "run" || phase.k === "halted" ? phase.index : ended ? timeline.segments.length : -1;
-  const states = clipStates(timeline, index);
   /** The clip the recording is at (heard, paused after, or stopped in), null before and after it. */
   const atClip = phase.k === "run" || phase.k === "halted" ? (timeline.segments[phase.index]?.clip ?? null) : null;
   const intoMs = seg ? (seg.kind === "play" ? heardMs : Math.max(0, now - pauseFrom.current)) : 0;
   const live = phase.k === "run" || phase.k === "halted";
   const followed = atClip !== null ? blockOfClip(atClip) : 0;
-  const activePeek = live && peek && peek.clip === atClip ? peek.block : null;
+  const activePeek = peekShown(peek, atClip, live);
   /** The text whose questions are on screen (null: none, after the recording before a text is picked). */
   const shown: number | null = phase.k === "reading" || phase.k === "countdown" ? Math.min(readView, blocks.length - 1) : live ? (activePeek ?? followed) : endView;
   const shownBlock = shown !== null ? blocks[shown] : null;
@@ -518,27 +528,40 @@ export function ListeningFocusPage({
   useLayoutEffect(() => {
     report.current.onPlaying(playingKey ? playingKey.split(",").map(Number) : []);
   }, [playingKey]);
+  // The same questions on the page: their boxes wear the red edge, the first one the "Läuft" chip (ListeningQuestion).
+  const nowPlaying: ListeningNow = useMemo(() => {
+    const sequences = playingKey ? playingKey.split(",").map(Number) : [];
+    return { playing: new Set(sequences), chipAt: sequences[0] ?? null };
+  }, [playingKey]);
 
   /**
    * What a card of the top bar asked to see (`at`, a selector inside the question list): brought into view once its
    * text is on screen. `top`: always to the top of the list (after the recording, where every text is listed); else
-   * only when it is not in full view. Only the list scrolls, never the page.
+   * only when it is not in full view. Only the list scrolls, never the page. `wave`: what then waves for half a second
+   * (the question's box, or the matching row; user 2026-12-15), once the list has stopped gliding, or once a text just
+   * opened has slid in (`fresh`, the list's 350 ms entry). Every click is a new object, so a second click on the same
+   * card waves again.
    */
-  const [jump, setJump] = useState<{ at: string; top: boolean } | null>(null);
+  const [jump, setJump] = useState<{ at: string; top: boolean; wave: string | null; fresh?: boolean } | null>(null);
   useEffect(() => {
     const box = cardRef.current;
     const el = jump ? box?.querySelector<HTMLElement>(jump.at) : null;
     if (!jump || !box || !el) return;
     const a = box.getBoundingClientRect();
     const b = el.getBoundingClientRect();
-    if (!jump.top && b.top >= a.top && b.bottom <= a.bottom) return;
-    box.scrollBy({ top: b.top - a.top, behavior: "smooth" });
+    const glide = (jump.top || b.top < a.top || b.bottom > a.bottom) && Math.abs(b.top - a.top) >= 1;
+    if (glide) box.scrollBy({ top: b.top - a.top, behavior: "smooth" });
+    const target = jump.wave ? box.querySelector<HTMLElement>(jump.wave) : null;
+    if (!target) return;
+    // In view already: at once; else after the glide (or the text's slide-in), on the list's scrollend or its fallback.
+    const stops = waveBoxes(target).map((b) => waveWhenSettled(b, box, glide || !!jump.fresh));
+    return () => stops.forEach((stop) => stop());
   }, [jump]);
   const questionAt = (sequence: number) => `[data-focus-question="${sequence}"]`;
 
   /**
    * Opens a text (block index), as far as the phase allows, and brings `sequence` (a question of it) into view. While
-   * the recording runs this is the peek: the audio is never touched.
+   * the recording runs any text opens, the ones ahead too (`peekAt`): the audio is never touched.
    */
   function openBlock(bi: number, sequence?: number) {
     if (bi < 0 || bi >= blocks.length) return;
@@ -547,26 +570,25 @@ export function ListeningFocusPage({
       setEndView(bi);
       // After the recording every text is on screen: its title to the top, or the later question of it asked for.
       const first = blocks[bi].items[0]?.sequence;
-      setJump({ at: sequence !== undefined && sequence !== first ? questionAt(sequence) : `[data-end-block="${bi}"]`, top: true });
+      setJump({
+        at: sequence !== undefined && sequence !== first ? questionAt(sequence) : `[data-end-block="${bi}"]`,
+        top: true,
+        wave: sequence !== undefined ? questionAt(sequence) : null,
+      });
       return;
     }
     if (p.k === "reading" || p.k === "countdown") setReadView(bi);
-    else {
-      const c = clipOfBlock(bi);
-      const state = c >= 0 ? states[c] : "none";
-      if (!canOpenClip(state, true)) {
-        setToast(t("aheadNotice", { n: c + 1 }));
-        return;
-      }
-      setPeek(atClip === null || bi === followed ? null : { block: bi, clip: atClip });
-    }
-    if (sequence !== undefined) setJump({ at: questionAt(sequence), top: false });
+    else setPeek(peekAt(bi, followed, atClip));
+    if (sequence !== undefined) setJump({ at: questionAt(sequence), top: false, wave: questionAt(sequence), fresh: bi !== shown });
   }
   useEffect(() => {
     handle.current = {
       open: (sequence) => openBlock(blocks.findIndex((b) => b.items.some((it) => it.sequence === sequence)), sequence),
       // A matching row of the question on screen (a part of one matching question has a card per row).
-      showRow: (rowId) => setJump({ at: `[data-match-row="${rowId.replace(/["\\]/g, "\\$&")}"]`, top: false }),
+      showRow: (rowId) => {
+        const row = `[data-match-row="${rowId.replace(/["\\]/g, "\\$&")}"]`;
+        setJump({ at: row, top: false, wave: row });
+      },
     };
   });
 
@@ -872,14 +894,26 @@ export function ListeningFocusPage({
           ) : null}
         </div>
       ) : null;
-  } else if (live && shown !== null && shown > 0 && activePeek === null) {
-    // While it plays: the way to an earlier text (its answers stay editable); the peek line then leads back.
+  } else if (live && shown !== null && blocks.length > 1) {
+    // While it plays: the text before and the next one's questions, to read ahead (owner 2026-12-15), both outlined; the
+    // answers of any text stay editable and the peek line over it leads back to the text heard. Never the audio.
+    const last = shown >= blocks.length - 1;
     pager = (
-      <div className="flex flex-none items-center" data-role="read-pager">
-        <button type="button" onClick={() => openBlock(shown - 1)} className={EX_SEC} data-role="earlier-text">
-          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
-          {nameOf(shown - 1)}
-        </button>
+      <div className="flex flex-none items-center justify-between gap-3" data-role="read-pager">
+        {shown > 0 ? (
+          <button type="button" onClick={() => openBlock(shown - 1)} className={EX_SEC} data-role="earlier-text">
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
+            {nameOf(shown - 1)}
+          </button>
+        ) : (
+          <span />
+        )}
+        {!last ? (
+          <button type="button" onClick={() => openBlock(shown + 1)} className={EX_SEC} data-role="read-ahead">
+            {t("readAhead")}
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.5} />
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -903,6 +937,7 @@ export function ListeningFocusPage({
   // The instruction already says how to pick: no second line (the questions still leave theirs out).
   const pickLine = pickOnce && !instructionSaysPick(instruction);
   const card = shownBlock ? (
+    <ListeningNowContext.Provider value={nowPlaying}>
     <PickNoteAbove.Provider value={pickOnce}>
     <div className="relative flex min-h-0 flex-[0_1_auto] flex-col">
       <div
@@ -912,7 +947,8 @@ export function ListeningFocusPage({
         data-role="question-card"
         data-block={shown ?? undefined}
       >
-        <div className="flex flex-col gap-2" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
+        {/* pt-2.5: room over the first box for the "Läuft" chip on its top edge, so the list never moves when it shows. */}
+        <div className="flex flex-col gap-2 pt-2.5" style={scale !== 1 ? ({ zoom: scale } as CSSProperties) : undefined}>
           {(ended ? blocks.map((b, bi) => [b, bi] as const) : [[shownBlock, shown ?? 0] as const]).map(([b, bi]) => (
             // After the recording every text is listed with its questions, each under its own title, so nothing hides behind a tab.
             <div key={b.items[0].sequence} className={cn("flex flex-col gap-2", ended && bi > 0 && "mt-3")} data-end-block={ended ? bi : undefined}>
@@ -946,6 +982,7 @@ export function ListeningFocusPage({
       </div>
     </div>
     </PickNoteAbove.Provider>
+    </ListeningNowContext.Provider>
   ) : null;
 
   // The text on screen (prototype: one h2, the recording's title), and the set's instruction as one soft line under it.

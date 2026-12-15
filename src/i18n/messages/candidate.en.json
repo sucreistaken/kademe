@@ -1550,7 +1550,8 @@
     "otherQuestions": "Other questions",
     "stripLabel": "Texts of this part",
     "switchNotice": "Now Part {n}: its questions are here",
-    "aheadNotice": "The questions of Part {n} come when it plays.",
+    "readAhead": "Read the next questions",
+    "playingChip": "Playing",
     "peekNote": "You are looking at {name}. Part {n} is playing.",
     "peekBack": "Back to Part {n}",
     "totalLabel": "Total"

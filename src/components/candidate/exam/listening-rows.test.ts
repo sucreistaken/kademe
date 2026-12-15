@@ -5,6 +5,7 @@ import {
   listenRowKind,
   matchRowLabel,
   pickStatement,
+  pictureWell,
   sideBySide,
   speakerPromptShown,
   speakerTitleKey,
@@ -12,6 +13,7 @@ import {
   statementLabel,
   statementParts,
   tfPromptShown,
+  waveBoxes,
 } from "./listening-rows";
 
 const content = (c: unknown) => ({ content: c }) as Pick<CandidateItem, "content">;
@@ -22,7 +24,9 @@ describe("listening rows", () => {
     expect(listenRowKind(content({ kind: "TFNG", twoWay: true, statements: [] }))).toBe("tf");
     expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x" }] }))).toBe("choice");
     expect(listenRowKind(content({ kind: "CHOICE", multiple: true, options: [{ id: "a", text: "x" }] }))).toBe("other");
-    expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x", image: { key: "k" } }] }))).toBe("other");
+    // A one-answer choice of pictures (A1 and A2 Hören) is drawn by the listening page too; several answers keep their view.
+    expect(listenRowKind(content({ kind: "CHOICE", options: [{ id: "a", text: "x", image: { key: "k" } }] }))).toBe("pictures");
+    expect(listenRowKind(content({ kind: "CHOICE", multiple: true, options: [{ id: "a", text: "x", image: { key: "k" } }] }))).toBe("other");
     expect(listenRowKind(content({ kind: "MATCHING", left: [], right: [] }))).toBe("other");
     const people = [{ id: "a", text: "Moderatorin" }, { id: "b", text: "Herr Kunz" }];
     expect(listenRowKind(content({ kind: "MATCHING", left: [{ id: "1", text: "Kinder brauchen feste Zeiten." }], right: people }))).toBe("match");
@@ -37,6 +41,38 @@ describe("listening rows", () => {
     expect(sideBySide(["muss man lange warten.", "kann man alles essen.", "gibt es keinen Kaffee."])).toBe(false);
     expect(sideBySide([])).toBe(false);
     expect(sideBySide(["a", "b", "c", "d", "e"])).toBe(false);
+  });
+
+  it("gives every picture of a choice one well, as tall as the tallest picture asks, between 16:9 and a square", () => {
+    // Three photos of 3:2 and one a little taller: the taller one sets the well.
+    expect(pictureWell([{ w: 960, h: 640 }, { w: 960, h: 652 }, { w: 960, h: 638 }])).toBe("1 / 0.6792");
+    // Book covers (portrait): a square well, each cover whole in it.
+    expect(pictureWell([{ w: 200, h: 300 }, { w: 200, h: 260 }, { w: 200, h: 320 }])).toBe("1 / 1");
+    // A panorama: no flatter than 16:9.
+    expect(pictureWell([{ w: 1000, h: 300 }])).toBe("1 / 0.5625");
+    // An option without a picture, or a picture without a size, does not count.
+    expect(pictureWell([null, undefined, { w: 0, h: 0 }, { w: 400, h: 300 }])).toBe("1 / 0.75");
+    expect(pictureWell([])).toBe("1 / 0.75");
+  });
+
+  it("waves the boxes of what a card brought into view: every box of the question, a row itself, else the rows", () => {
+    type El = { id: string; attrs: string[]; kids: El[]; matches: (s: string) => boolean; querySelectorAll: (s: string) => El[] };
+    const el = (id: string, attrs: string[], kids: El[] = []): El => ({
+      id,
+      attrs,
+      kids,
+      matches: (s) => attrs.some((a) => s.includes(`[${a}]`)),
+      querySelectorAll: (s) => kids.filter((k) => k.matches(s)),
+    });
+    const ids = (xs: El[]) => xs.map((e) => e.id);
+    // A true/false question of two statements: both its rows.
+    expect(ids(waveBoxes(el("q", ["data-focus-question"], [el("r1", ["data-question-box"]), el("r2", ["data-question-box"])])))).toEqual(["r1", "r2"]);
+    // A matching row's card: that row.
+    expect(ids(waveBoxes(el("row", ["data-match-row"])))).toEqual(["row"]);
+    // Picture matching: its person rows are its boxes.
+    expect(ids(waveBoxes(el("q", ["data-focus-question"], [el("p1", ["data-match-row"]), el("p2", ["data-match-row"])])))).toEqual(["p1", "p2"]);
+    // Nothing marked: the element itself.
+    expect(ids(waveBoxes(el("q", ["data-focus-question"], [el("x", [])])))).toEqual(["q"]);
   });
 
   it("leaves out a prompt that only says how to answer, or that the part already says", () => {
