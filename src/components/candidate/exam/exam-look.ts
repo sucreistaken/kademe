@@ -55,8 +55,8 @@ export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-e
 export const CURRENT_RING = "shadow-[0_0_0_2px_var(--color-ex-ink)]";
 
 /**
- * A white answer container on the cream ground (colour rule, user 2026-12-14): a question card, a statement row, the
- * situation card. It never carries the answer state; the small control or pill inside it does.
+ * An answer container on the cream ground: the card's rim, corners and shadow. A question's own box takes the state on
+ * top of it with `slotTone` (yellow while open, blue once answered; user 2026-12-15, over the white card of 2026-12-14).
  */
 export const ANSWER_CARD = cn("rounded-[14px] border border-ex-line bg-white", CARD_SHADOW);
 

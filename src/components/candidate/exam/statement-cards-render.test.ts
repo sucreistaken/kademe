@@ -133,15 +133,17 @@ describe("true/false statements that each name a letter: answered in the letter'
     expect(cardHead(html, "s2")).toContain("Ingolf, 40 Jahre, Bonn</h3>");
   });
 
-  it("carries the state on the buttons only: picked ink with a check, open ones yellow, the card stays white", () => {
+  it("the card is the statement's box (yellow open, blue answered); its buttons are white and the picked one ink with a check", () => {
     const karin = cardHead(html, "s1");
     expect(karin).toMatch(/aria-checked="true"[^>]*class="[^"]*bg-ex-ink[^"]*"[^>]*><svg[^]*?<\/svg>Ja<\/button>/);
     const ingolf = cardHead(html, "s2");
     expect(ingolf).not.toContain('aria-checked="true"');
-    expect(count(ingolf, "bg-ex-empty")).toBe(2);
-    const section = html.match(/<section[^>]*data-statement-card="s2"[^>]*>/)?.[0] ?? "";
-    expect(section).toContain("bg-white");
-    expect(section).not.toMatch(/bg-ex-(?:empty|done)|shadow-\[0_0_0_2px/);
+    expect(count(ingolf, "bg-ex-empty")).toBe(0);
+    const open = html.match(/<section[^>]*data-statement-card="s2"[^>]*>/)?.[0] ?? "";
+    expect(open).toContain("bg-ex-empty");
+    expect(open).not.toMatch(/bg-white|shadow-\[0_0_0_2px/);
+    const answered = html.match(/<section[^>]*data-statement-card="s1"[^>]*>/)?.[0] ?? "";
+    expect(answered).toContain("bg-ex-done");
   });
 
   it("shows the worked example's solution on the same buttons, disabled, without repeating its solution line", () => {

@@ -16,7 +16,8 @@ import { dialogDone } from "./answer-progress";
 import { ClozeItem } from "./ClozeItem";
 import { poolPlacement } from "./bank-model";
 import { WordBankItem } from "./WordBankItem";
-import { CURRENT_RING, OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
+import { CURRENT_RING, OPTION_IDLE, OPTION_ON, slotTone } from "./exam-look";
+import { waveWhenSettled } from "./exam-wave";
 import { activeGap, clickedFor, pickForGap, type ClickedGap } from "./cloze-model";
 import { ChoiceGapPill, ChoiceGapSheet } from "./GapChoices";
 import { ExamImage, pictureCaption } from "./ExamImage";
@@ -237,8 +238,9 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                 disabled={disabled}
                 onClick={() => toggle(o.id)}
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 rounded-[16px] border bg-white p-2 text-start text-[16px] text-ex-ink transition-shadow",
-                  on ? "border-ex-ink shadow-[0_0_0_2px_var(--color-ex-ink)]" : "border-[#bfb490] hover:border-ex-ink",
+                  "flex min-w-0 flex-col gap-2 rounded-[16px] border p-2 text-start text-[16px] transition-shadow",
+                  // The picked picture option is ink with white text like every pick (user 2026-12-15).
+                  on ? "border-ex-ink bg-ex-ink text-white shadow-[0_0_0_2px_var(--color-ex-ink)]" : "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink",
                 )}
               >
                 {o.image ? <ExamImage sequence={item.sequence} image={o.image} /> : null}
@@ -248,7 +250,7 @@ function ChoiceItem({ item, answer, onChange, disabled, hidePrompt }: ItemProps)
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center font-exam-head text-[13px] font-semibold",
                       multiple ? "rounded-[5px]" : "rounded-full",
-                      on ? "border border-ex-ink bg-ex-ink text-white" : "border border-[#bfb490] text-ex-soft",
+                      on ? "border border-white bg-ex-ink text-white" : "border border-[#bfb490] text-ex-soft",
                     )}
                   >
                     {on ? <Check className="size-3.5" strokeWidth={3} /> : String.fromCharCode(65 + i)}
@@ -315,11 +317,12 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt, answersInText 
         {item.content.statements.map((s, n) => {
           const picked = answer.tfng?.[s.id];
           const textId = `${uid}-s${n}`;
-          // The row is white; the number chip and the words carry the state: yellow until answered, blue once (never right or wrong).
+          // The row is the statement's own box: yellow until answered, blue once (never right or wrong); the number chip and
+          // the words stay white, the picked word is ink (user 2026-12-15).
           return (
-            <li key={s.id} lang="de" className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] border border-ex-line bg-white py-2.5 pe-3 ps-4">
+            <li key={s.id} lang="de" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[14px] border py-2.5 pe-3 ps-4", slotTone(!!picked))}>
               <span className="flex min-w-[12rem] flex-1 items-baseline gap-2">
-                <span aria-hidden className={cn("tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold text-ex-ink", slotTone(!!picked))}>
+                <span aria-hidden className="tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-ex-ink/30 bg-white font-exam-head text-[14px] font-semibold text-ex-ink">
                   {n + 1}
                 </span>
                 <p id={textId} lang="de" className="text-[16px] leading-[1.45] text-ex-ink">
@@ -343,7 +346,7 @@ function TfngItem({ item, answer, onChange, disabled, hidePrompt, answersInText 
                       data-demo-option={`${s.id}:${v}`}
                       className={cn(
                         "flex min-h-[38px] min-w-[3.25rem] items-center justify-center rounded-[10px] border px-3 py-1 text-center font-exam-head text-[15px] font-semibold leading-tight disabled:cursor-not-allowed",
-                        on ? OPTION_ON : picked ? OPTION_IDLE : OPTION_OPEN,
+                        on ? OPTION_ON : OPTION_IDLE,
                       )}
                     >
                       {label}
@@ -379,6 +382,8 @@ function StatementOverview({ item, answer }: { item: CandidateItem; answer: Item
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Only the text pane scrolls (never scrollIntoView: that would move the page as well).
     scroller.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+    // The card waves once it is in view (a click on a statement row is a jump to its question, like the card row's).
+    waveWhenSettled(card, scroller, smooth && Math.abs(Math.max(0, top) - scroller.scrollTop) > 2);
     const radios = [...card.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
     (radios.find((r) => r.getAttribute("aria-checked") === "true") ?? radios[0])?.focus({ preventScroll: true });
   };
@@ -399,9 +404,12 @@ function StatementOverview({ item, answer }: { item: CandidateItem; answer: Item
                 type="button"
                 onClick={() => go(s.id)}
                 data-statement-row={s.id}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[12px] border border-ex-line bg-white px-2.5 py-1.5 text-start text-[16px] text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal"
+                className={cn(
+                  "flex min-h-[40px] w-full items-center gap-2.5 rounded-[12px] border px-2.5 py-1.5 text-start text-[16px] text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal",
+                  slotTone(!!picked),
+                )}
               >
-                <span aria-hidden className={cn("tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold", slotTone(!!picked))}>
+                <span aria-hidden className="tnum inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-ex-ink/30 bg-white font-exam-head text-[14px] font-semibold">
                   {n + 1}
                 </span>
                 <span lang="de" className="min-w-0 flex-1 truncate">

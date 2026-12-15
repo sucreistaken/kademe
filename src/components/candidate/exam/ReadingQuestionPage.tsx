@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ArrowDown } from "lucide-react";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { ANSWER_CARD, CARD_SHADOW, CUE, passageSize } from "./exam-look";
+import { ANSWER_CARD, CARD_SHADOW, CUE, passageSize, slotTone } from "./exam-look";
 import { ClozePage } from "./ClozePage";
 import type { TextSize } from "./question-pages";
 
@@ -16,7 +16,7 @@ import type { TextSize } from "./question-pages";
  * at its foot until its end is in view. Below lg the text is on top and the question under it, both in view.
  *
  * `rows`: a question drawn as rows of its own (true/false statements, matching rows) stands on the ground; any other
- * question is one white card (colour rule, user 2026-12-14).
+ * question is one card, yellow while open and blue once answered (colour rule, user 2026-12-15).
  */
 export function ReadingQuestionPage({
   header,
@@ -24,6 +24,7 @@ export function ReadingQuestionPage({
   text,
   question,
   rows,
+  done = false,
   textSize,
 }: {
   header: ReactNode;
@@ -31,6 +32,8 @@ export function ReadingQuestionPage({
   text: ReactNode;
   question: ReactNode;
   rows: boolean;
+  /** The question is answered: its card is blue, else yellow (rows show the state per row). */
+  done?: boolean;
   textSize: TextSize;
 }) {
   return (
@@ -44,7 +47,9 @@ export function ReadingQuestionPage({
           {text}
         </ScrollPane>
         <ScrollPane role="question">
-          <div className={rows ? "px-0.5" : cn(ANSWER_CARD, "px-[18px] pb-4 pt-3")}>{question}</div>
+          <div className={rows ? "rounded-[14px] px-0.5" : cn(ANSWER_CARD, slotTone(done), "px-[18px] pb-4 pt-3")} data-wave-box="">
+            {question}
+          </div>
         </ScrollPane>
       </div>
     </ClozePage>

@@ -70,7 +70,8 @@ import { useT } from "@/i18n/candidate-client";
 import type { CandidateLocale } from "@/i18n/locale";
 import { cn } from "@/lib/cn";
 import { Check } from "lucide-react";
-import { ANSWER_CARD, statePill } from "./exam-look";
+import { ANSWER_CARD, slotTone, statePill } from "./exam-look";
+import { playWave, waveWhenSettled } from "./exam-wave";
 
 /**
  * The exam: section introductions and questions on one page, so moving on
@@ -397,6 +398,20 @@ export function ExamRunner({
       ? `${cur?.position}:${nav?.review ? "review" : item?.sequence}`
       : `intro:${cur?.position}:${warmHere.phase}${warmHere.phase === "practice" ? warmHere.step : ""}`;
   const headingRef = useStepFocus<HTMLHeadingElement>(view);
+  // A card-row click that opens another screen: the question of that screen waves once it is drawn (exam-wave.ts).
+  const waveOnArrival = useRef(false);
+  const waveQuestionHere = () => {
+    if (!item || item.content.kind === "WRITING" || item.content.kind === "SPEAKING") return;
+    const box = pageRef.current?.querySelector<HTMLElement>("[data-wave-box]") ?? document.getElementById(`item-${item.sequence}-answer`);
+    if (box) playWave(box);
+  };
+  useEffect(() => {
+    if (!waveOnArrival.current) return;
+    waveOnArrival.current = false;
+    waveQuestionHere();
+    // Only a new screen waves; the flag is read once per screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
   /**
    * A Teil reading part page (ReadingPartPage, approved 2026-12-11): the page never scrolls, only its text does, and
    * its questions come in pages that fit. Every other group page (a recording's, a Hören part's) keeps the one scroll.
@@ -645,6 +660,11 @@ export function ExamRunner({
 
   // What the student filled in, per question on screen, as it is now (not as last saved).
   const progressOf = new Map(shown.map((it) => [it.sequence, answerProgress(it.content, answers[it.sequence])]));
+  /** The question on a single-question page is answered (its box is blue, else yellow). */
+  const itemDone = (() => {
+    const p = item ? progressOf.get(item.sequence) : undefined;
+    return !!p && p.total > 0 && p.filled === p.total;
+  })();
   const sumProgress = [...progressOf.values()].reduce((a, p) => ({ filled: a.filled + p.filled, total: a.total + p.total }), { filled: 0, total: 0 });
   const progress = item ? sumProgress : null;
   const filling = progress ? progressState(progress) : null;
@@ -1057,8 +1077,21 @@ export function ExamRunner({
   const jumpTo = (s: number) => {
     if (readingPaged && members.includes(s)) openPage(s, true);
     else if (listeningFocus && members.includes(s)) listenHandle.current?.open(s);
-    else if (nav) goToGuarded(s);
-    else document.getElementById(`item-${s}`)?.scrollIntoView({ block: "start" });
+    else if (nav) {
+      // The same screen again: it waves now; another screen waves when it is drawn (the effect on `view`).
+      if (s === item?.sequence) return waveQuestionHere();
+      waveOnArrival.current = true;
+      window.setTimeout(() => (waveOnArrival.current = false), 3000);
+      goToGuarded(s);
+    } else {
+      const box = document.getElementById(`item-${s}`);
+      if (!box) return;
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const margin = parseFloat(getComputedStyle(box).scrollMarginTop) || 0;
+      const moves = Math.abs(box.getBoundingClientRect().top - margin) > 2;
+      box.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+      waveWhenSettled(box, document, moves && !still);
+    }
   };
   /** The questions the screen shows now: a reading page's question page, a listening part's text, else the page's. */
   const onScreen = readingPaged ? (readingPages[pageAt] ?? members) : (listenCurrent ?? members);
@@ -1568,7 +1601,8 @@ export function ExamRunner({
                   }
                 >
                   <div className="reading-scroll min-h-0 flex-1 overflow-y-auto p-[3px]" data-role="gap-scroll">
-                    <div className={cn(ANSWER_CARD, "mx-auto w-full max-w-[1100px] px-6 pb-4 pt-4")}>
+                    {/* The question's own box: yellow while open, blue once answered (user 2026-12-15). */}
+                    <div className={cn(ANSWER_CARD, slotTone(itemDone), "mx-auto w-full max-w-[1100px] px-6 pb-4 pt-4")} data-wave-box="">
                       <ItemView item={item} answer={answer} onChange={change} disabled={inputsOff} inPane />
                     </div>
                   </div>
@@ -1584,6 +1618,7 @@ export function ExamRunner({
                     header={item.part ? <PartHeader part={item.part} prompt={item.prompt} className={cn("mb-3", HEADER_MEASURE)} /> : null}
                     textSize={textSize}
                     rows={item.content.kind === "TFNG" || item.content.kind === "MATCHING"}
+                    done={itemDone}
                     text={
                       <ReadingPane
                         title={item.stimulus.title}

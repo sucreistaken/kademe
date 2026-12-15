@@ -192,7 +192,7 @@ export function ClozeItem({ item, answer, onChange, disabled }: ItemProps) {
         </div>
 
         {/* The answer sheet: every gap as a row with its words in view. */}
-        <section {...ui} className={cn(PAPER, "flex min-h-0 flex-col px-4 pb-2 pt-3")} data-role="cloze-sheet">
+        <section {...ui} className={cn(PAPER, "flex min-h-0 flex-col px-4 pb-2 pt-3")} data-role="cloze-sheet" data-wave-box="">
           <p className="mb-2 flex-none font-exam-head text-[16px] font-semibold text-ex-ink" data-role="cloze-sheet-cue">
             {t("clozeSheetCue")}
           </p>

@@ -8,7 +8,7 @@ import type { CandidateItem } from "@/lib/exam/safe";
 import type { ItemAnswer } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { ANSWER_CARD, CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_ON, OPTION_OPEN, OPTION_USED, slotTone } from "./exam-look";
+import { ANSWER_CARD, CURRENT_RING, OPTION_DONE, OPTION_IDLE, OPTION_ON, OPTION_USED, slotTone } from "./exam-look";
 import { radioKeys } from "./item-parts";
 import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
@@ -257,11 +257,11 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                 key={l.id}
                 data-match-row={l.id}
                 dir="ltr"
-                // A white row (colour rule, user 2026-12-14); its number chip and its "Choose" field carry the state: yellow
-                // while the row has no choice, blue once it has one (answered, never right or wrong), the open one ink-ringed.
-                className={cn(ANSWER_CARD, "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-3.5")}
+                // The row is the question's own box (user 2026-12-15): yellow while it has no choice, blue once it has one
+                // (answered, never right or wrong); the chosen target is ink with white text, the open row ink-ringed.
+                className={cn(ANSWER_CARD, slotTone(!!chosen), "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-3.5")}
               >
-                <span aria-hidden className={cn("tnum mt-0.5 flex size-7 items-center justify-center rounded-full border font-exam-head text-[14px] font-semibold text-ex-ink", slotTone(!!chosen))}>
+                <span aria-hidden className="tnum mt-0.5 flex size-7 items-center justify-center rounded-full border border-ex-ink/30 bg-white font-exam-head text-[14px] font-semibold text-ex-ink">
                   {n + 1}
                 </span>
                 <p id={textId} lang="de" className="text-[16px] leading-[1.5] text-ex-ink">
@@ -312,7 +312,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                     triggerClassName={cn(
                       "flex h-11 w-full items-center gap-3 rounded-[12px] border px-3 text-start text-[16px] transition-colors disabled:cursor-not-allowed",
                       shortList ? "max-w-[16rem]" : "max-w-[34rem]",
-                      chosen ? cn(slotTone(true), "font-semibold text-ex-ink hover:border-ex-ink") : OPTION_OPEN,
+                      chosen ? OPTION_ON : OPTION_IDLE,
                       open && CURRENT_RING,
                     )}
                     triggerChildren={
@@ -327,7 +327,7 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
                         ) : (
                           <span className="min-w-0 flex-1 text-ex-soft">{ti("matchPlaceholder")}</span>
                         )}
-                        <ChevronDown aria-hidden className="size-4 shrink-0 text-ex-soft" strokeWidth={2.5} />
+                        <ChevronDown aria-hidden className={cn("size-4 shrink-0", chosen ? "text-white/75" : "text-ex-soft")} strokeWidth={2.5} />
                       </>
                     }
                   />

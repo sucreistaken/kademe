@@ -8,6 +8,7 @@ import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { ANSWER_CARD, CARD_SHADOW, CUE, EXAM_SCALE, EXAM_TOP_BAR_FALLBACK, passageSize, slotTone } from "./exam-look";
 import { AdsMatch } from "./AdsMatch";
+import { waveWhenSettled } from "./exam-wave";
 import { readingMatch } from "./match-targets";
 import { instructionSaysPick, onePickNote, PickNoteAbove } from "./pick-note";
 import { ReadingPane } from "./ReadingPane";
@@ -67,8 +68,6 @@ const TOP_BAR_ATTR = "data-exam-top-bar";
 const TOP_BAR_FALLBACK = EXAM_TOP_BAR_FALLBACK;
 /** How long the "Now Text B" notice stays. */
 const TOAST_MS = 2600;
-/** How long a question jumped to from the card row keeps its ring. */
-const FLASH_MS = 1800;
 
 const wideQuery = `(min-width: ${READING_WIDE_MIN}px)`;
 function subscribeWide(onChange: () => void) {
@@ -256,8 +255,8 @@ export function ReadingPartPage({
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [pageKey]);
 
-  // A jump from the card row: the list glides to the question (its top a little under the list's top) and rings it.
-  const [flash, setFlash] = useState<number | null>(null);
+  // A jump from the card row: the list glides to the question (its top a little under the list's top) and, once it is
+  // there, the question waves for half a second (.exam-wave); a second click on the same card waves it again.
   const focusAt = focus?.at ?? 0;
   useEffect(() => {
     if (!focus) return;
@@ -265,15 +264,16 @@ export function ReadingPartPage({
     const box = list?.querySelector<HTMLElement>(`[data-page-question="${focus.sequence}"]`);
     if (!list || !box) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cancelWave: (() => void) | null = null;
     const frame = window.requestAnimationFrame(() => {
-      const top = box.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 6;
-      list.scrollTo({ top: Math.max(0, top), behavior: still ? "auto" : "smooth" });
-      setFlash(focus.sequence);
+      const top = Math.max(0, box.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 6);
+      const moves = !still && Math.abs(top - list.scrollTop) > 2;
+      list.scrollTo({ top, behavior: still ? "auto" : "smooth" });
+      cancelWave = waveWhenSettled(box, list, moves);
     });
-    const off = window.setTimeout(() => setFlash(null), FLASH_MS);
     return () => {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(off);
+      cancelWave?.();
     };
     // A new jump (its time) runs this, not a new focus object of the same jump.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -456,8 +456,6 @@ export function ReadingPartPage({
                       aria-hidden={on ? undefined : true}
                       className={cn(
                         rows ? "rounded-[14px] px-0.5" : cn(ANSWER_CARD, slotTone(isDone(g.sequence)), "px-[18px] pb-4 pt-3"),
-                        "transition-shadow duration-300",
-                        flash === g.sequence && "shadow-[0_0_0_3px_var(--color-ex-ink)]",
                         !on && "invisible absolute inset-x-0 top-0",
                         // The one question of a page (a heading list) stays at the pane's top (UX review 2026-12-14).
                         on && page.length === 1 && "sticky top-0",

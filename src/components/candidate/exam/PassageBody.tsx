@@ -12,7 +12,7 @@ import { tfngChoices } from "@/lib/exam/tfng-labels";
 import type { ItemAnswer, TfngValue } from "@/lib/exam/types";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
-import { CARD_SHADOW, OPTION_IDLE, OPTION_ON, OPTION_OPEN, slotTone } from "./exam-look";
+import { CARD_SHADOW, OPTION_IDLE, OPTION_ON, slotTone } from "./exam-look";
 import { InsertionSlot } from "./InsertionSlot";
 import { radioKeys } from "./item-parts";
 import { focusStart, LetterDisc, listKeys, Options, RADIX_PANEL } from "./MatchPicker";
@@ -69,6 +69,7 @@ function AdCard({
   examLook = false,
   chosenFor = null,
   verdict,
+  answered,
 }: {
   card: Card;
   index: number;
@@ -82,6 +83,8 @@ function AdCard({
   chosenFor?: { text: string; lang?: string } | null;
   /** The true/false statement answered in this card's head (statement-cards.ts): the title shares the head with it. */
   verdict?: VerdictView;
+  /** The card is a matching row's own box (its heading is picked in its head): yellow while open, blue once it has a heading. */
+  answered?: boolean;
 }) {
   const tone = AD_TONE_CLASSES[adTone(card.marker, index)];
   const plainTitle = card.heading.startsWith("###") ? card.title : (card.title ?? card.heading);
@@ -89,7 +92,8 @@ function AdCard({
   if (verdict) {
     return (
       <section
-        className={cn("min-w-0 overflow-hidden break-words rounded-[18px] border border-ex-line bg-white p-5 text-ex-ink", CARD_SHADOW)}
+        // The card is the statement's own box: yellow until its verdict is given, blue once it is (user 2026-12-15).
+        className={cn("min-w-0 overflow-hidden break-words rounded-[18px] border p-5 text-ex-ink", slotTone(!!verdict.picked), CARD_SHADOW)}
         data-role="passage-card"
         data-statement-card={verdict.id}
       >
@@ -109,7 +113,13 @@ function AdCard({
         "min-w-0 break-words",
         examLook
           ? // One text card look (UX review 2026-12-14): white, a 1px warm rim and the soft card shadow, on the cream ground.
-            cn("overflow-hidden rounded-[18px] border bg-white p-5 text-ex-ink", CARD_SHADOW, chosenFor ? "border-dashed border-[#8c815f]" : "border-ex-line")
+            cn(
+              "overflow-hidden rounded-[18px] border p-5 text-ex-ink",
+              CARD_SHADOW,
+              // A text that is a matching row's own box (headings to texts) is yellow until it has a heading, blue after.
+              answered === undefined ? "border-ex-line bg-white" : slotTone(answered),
+              chosenFor && "border-dashed border-[#8c815f]",
+            )
           : cn("rounded-[22px] border-2 p-5 text-ink", tone.card),
       )}
       data-role="passage-card"
@@ -185,9 +195,9 @@ function CardSlot({
       data-card-picker={rowId}
       dir="ltr"
       className={cn(
-        // The head stays white like the prototype's text card; only the field carries the answer state (yellow empty,
-        // blue chosen, ink ring on the text being matched), so the page is not one wash of yellow (user 2026-12-14).
-        "-mx-5 -mt-5 mb-3 flex min-h-[56px] items-center gap-3 rounded-t-[17px] border-b border-ex-line bg-white px-5 py-2 text-[16px] font-semibold text-ex-ink",
+        // The card around it is the text's box (yellow while it has no heading, blue after); the field is the picked
+        // option, ink with white text once it holds a heading (user 2026-12-15), an ink ring on the text being matched.
+        "-mx-5 -mt-5 mb-3 flex min-h-[56px] items-center gap-3 rounded-t-[17px] border-b border-ex-line px-5 py-2 text-[16px] font-semibold text-ex-ink",
       )}
     >
       <span id={`${uid}-label`} lang="de" className="shrink-0">
@@ -209,8 +219,8 @@ function CardSlot({
               change(true);
             }}
             className={cn(
-              "flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 py-1.5 text-start text-[16px] font-normal text-ex-ink hover:border-ex-ink focus-visible:border-ex-ink disabled:cursor-not-allowed",
-              slotTone(!!chosen),
+              "flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[12px] border px-3 py-1.5 text-start text-[16px] font-normal hover:border-ex-ink focus-visible:border-ex-ink disabled:cursor-not-allowed",
+              chosen ? OPTION_ON : "border-[#bfb490] bg-white text-ex-ink",
               current && "border-ex-ink shadow-[0_0_0_1px_var(--color-ex-ink)]",
             )}
           >
@@ -224,7 +234,7 @@ function CardSlot({
             ) : (
               <span className="min-w-0 flex-1 truncate text-ex-soft">{ti("cardPickPlaceholder")}</span>
             )}
-            <ChevronDown aria-hidden className="size-4 shrink-0 text-ex-soft" strokeWidth={2.5} />
+            <ChevronDown aria-hidden className={cn("size-4 shrink-0", chosen ? "text-white/75" : "text-ex-soft")} strokeWidth={2.5} />
           </button>
         </PopoverTrigger>
         <PopoverContent
@@ -294,7 +304,7 @@ function VerdictHead({ title, verdict, example = false }: { title: string; verdi
     <div
       className={cn(
         "-mx-5 -mt-5 mb-3 flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-2.5",
-        example ? "border-dashed border-[#8c815f]" : "rounded-t-[17px] border-ex-line bg-white",
+        example ? "border-dashed border-[#8c815f]" : "rounded-t-[17px] border-ex-line",
       )}
       data-role="verdict-head"
     >
@@ -333,7 +343,7 @@ function VerdictHead({ title, verdict, example = false }: { title: string; verdi
                     ? on
                       ? OPTION_ON
                       : "border-[#bfb490] bg-white text-ex-soft"
-                    : cn("disabled:cursor-not-allowed", on ? OPTION_ON : verdict.picked ? OPTION_IDLE : OPTION_OPEN),
+                    : cn("disabled:cursor-not-allowed", on ? OPTION_ON : OPTION_IDLE),
                 )}
               >
                 {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : null}
@@ -591,6 +601,12 @@ export function PassageBody({
     );
   };
 
+  /** Whether the matching row whose card is block `at` has a heading; undefined for a card that is no row's box. */
+  const answeredAt = (at: number): boolean | undefined => {
+    const rowId = rowAt.get(at);
+    return rowId !== undefined && match && content && cardRows ? !!matches[rowId] : undefined;
+  };
+
   const out: React.ReactNode[] = [];
   let run: Array<{ card: Card; index: number; at: number } | { example: Example; solution: { view: VerdictView; line: number }; at: number }> = [];
   const flush = (key: number) => {
@@ -620,6 +636,7 @@ export function PassageBody({
               images={inBlock.get(r.at)}
               renderImage={renderImage}
               picker={cardPicker(r.at)}
+              answered={answeredAt(r.at)}
               examLook={examLook}
               chosenFor={chosenFor(r.card)}
               verdict={verdictAt(r.at)}

@@ -315,10 +315,11 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     // No white pane card around the cards: the article is flat and holds no paper box.
     expect(html).toMatch(/<article class="scroll-mt-20" data-role="reading-text" data-flat="">/);
     expect(text.split("<section")[0]).not.toContain("bg-white");
-    // Each card: white, a 1px warm rim, the soft shadow, 18px corners; the grid does not stretch a short card.
+    // Each card: a 1px rim, the soft shadow, 18px corners, yellow while its row has no heading (user 2026-12-15); the grid does not stretch a short card.
     const card = html.match(/<section class="([^"]*)" data-role="passage-card"/)?.[1] ?? "";
     expect(card).toContain("rounded-[18px]");
-    expect(card).toContain("border-ex-line");
+    expect(card).toContain("border-ex-empty-line");
+    expect(card).toContain("bg-ex-empty");
     expect(card).toContain("shadow-[0_1px_3px_#1d23291f]");
     expect(html).toMatch(/class="grid gap-4 items-start[^"]*"><section/);
   });
@@ -1163,9 +1164,9 @@ describe("pages outside a Teil part (pool level check and placement, course test
     // The text keeps its back anchor; the question needs no way back (the text is always in view).
     expect(html).toMatch(/<article[^>]*data-back-anchor="text-2"/);
     expect(html).not.toContain('data-back-for="text-2"');
-    // The question is one white card; only its options carry the state (colour rule).
+    // The question is one card, yellow while open (colour rule 2026-12-15); the picked option is ink.
     const question = html.split('data-role="question-scroll"')[1];
-    expect(question).toMatch(/^[^>]*><div class="rounded-\[14px\] border border-ex-line bg-white/);
+    expect(question).toMatch(/^[^>]*><div class="rounded-\[14px\] border [^"]*border-ex-empty-line bg-ex-empty/);
     // The calm "more below" cue of the text pane, said in the screen's language (German on a question screen).
     expect(html).toContain("Der Text geht unten weiter");
   });
@@ -1174,7 +1175,7 @@ describe("pages outside a Teil part (pool level check and placement, course test
     const items = [item(1, "READING", { content: TF, prompt: "Richtig oder falsch?", stimulus: stimulus("t4", "READING", "Brief", "Lieber Max, ...") })];
     const html = render(state("READING", items, 1, null, null));
     const question = html.split('data-role="question-scroll"')[1];
-    expect(question).toMatch(/^[^>]*><div class="px-0.5">/);
+    expect(question).toMatch(/^[^>]*><div class="rounded-\[14px\] px-0.5"/);
     expect(html).toContain("data-tfng-list");
   });
 
@@ -1192,7 +1193,7 @@ describe("pages outside a Teil part (pool level check and placement, course test
     expect(count(html, 'data-role="cloze-page"')).toBe(1);
     expect(count(html, 'data-role="gap-scroll"')).toBe(1);
     const pane = html.split('data-role="gap-scroll"')[1];
-    expect(pane).toMatch(/^[^>]*><div class="rounded-\[14px\] border border-ex-line bg-white/);
+    expect(pane).toMatch(/^[^>]*><div class="rounded-\[14px\] border [^"]*border-ex-empty-line bg-ex-empty/);
     // The box sticks to the pane's own foot, not above the window's bottom bar.
     expect(pane).toMatch(/style="bottom:0(px)?"[^>]*data-role="gap-pool"/);
   });

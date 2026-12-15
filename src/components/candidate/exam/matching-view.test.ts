@@ -159,13 +159,14 @@ describe("text insertion whose gaps cannot be found in the text", () => {
     expect(column).not.toContain("data-insert-list");
     expect(column.match(/data-match-row="/g)).toHaveLength(2);
     expect(column.match(/aria-haspopup="listbox"/g)).toHaveLength(2);
-    // Colour rule (user 2026-12-14): the rows are white; the "Choose" field carries the state.
-    for (const row of column.match(/<li[^>]*data-match-row="[^"]+"[^>]*>/g) ?? []) {
-      expect(row).toContain("bg-white");
-      expect(row).not.toMatch(/bg-ex-(?:empty|done)/);
-    }
-    expect(column.match(/<button[^>]*data-match-trigger="l1"[^>]*>/)?.[0]).toContain("bg-ex-done");
-    expect(column.match(/<button[^>]*data-match-trigger="l2"[^>]*>/)?.[0]).toContain("bg-ex-empty");
+    // Colour rule (user 2026-12-15): the row is the question's box, blue with a choice and yellow without; the chosen
+    // target is ink, an empty "Choose" field a white pill.
+    const rows = column.match(/<li[^>]*data-match-row="[^"]+"[^>]*>/g) ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("bg-ex-done");
+    expect(rows[1]).toContain("bg-ex-empty");
+    expect(column.match(/<button[^>]*data-match-trigger="l1"[^>]*>/)?.[0]).toContain("bg-ex-ink");
+    expect(column.match(/<button[^>]*data-match-trigger="l2"[^>]*>/)?.[0]).toContain("bg-white");
   });
 
   it("names the gap, not a row number, where a sentence is already used", () => {
@@ -237,14 +238,14 @@ describe("other matching with short targets: the targets as buttons on every row
     expect(column).toContain("Wählen Sie für jede Nummer die passende Antwort.");
   });
 
-  it("gives the pick the ink look and a check, and turns the row's number blue (answered, never right or wrong)", () => {
+  it("gives the pick the ink look and a check, and turns the row blue (answered, never right or wrong)", () => {
     const { column } = screen(persons(), { matches: { l2: "od" } });
     const row = column.split('data-match-row="l2"')[1].split("</li>")[0];
     expect(row).toMatch(/aria-checked="true"[^>]*data-demo-option="l2:od"[^>]*class="[^"]*bg-ex-ink[^"]*">[\s\S]*?Keine Anzeige passt<\/span><svg/);
     expect(row.match(/aria-checked="true"/g)).toHaveLength(1);
-    expect(row).toMatch(/class="tnum[^"]*bg-ex-done[^"]*">2<\/span>/);
-    const open = column.split('data-match-row="l1"')[1].split("</li>")[0];
-    expect(open).toMatch(/class="tnum[^"]*bg-ex-empty[^"]*">1<\/span>/);
+    
+    expect(column.match(/<li[^>]*data-match-row="l2"[^>]*>/)?.[0]).toContain("bg-ex-done");
+    expect(column.match(/<li[^>]*data-match-row="l1"[^>]*>/)?.[0]).toContain("bg-ex-empty");
   });
 
   it("has no tray and nothing to drag", () => {
