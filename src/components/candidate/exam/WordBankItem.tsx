@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
@@ -8,9 +8,10 @@ import { ownInstruction } from "./part-instruction";
 import { useT } from "@/i18n/candidate-client";
 import { cn } from "@/lib/cn";
 import { bankLetter, bankPick, poolPlacement, saysOnceRule } from "./bank-model";
+import { displayWord, gapSentenceStarts, isCapitalBank } from "./bank-display";
 import { activeGap, clickedFor, clozeParts, gapOrder, gapPosition, scrollToShow, type ClickedGap, withoutGap } from "./cloze-model";
 import { GapClearWrap } from "./GapChoices";
-import { OPTION_DONE, OPTION_IDLE, PAPER, gapPill } from "./exam-look";
+import { OPTION_DONE, OPTION_IDLE, PAPER, gapPill, passageSize } from "./exam-look";
 import { Instruction } from "./item-parts";
 import type { ItemProps } from "./ItemView";
 
@@ -36,8 +37,9 @@ const WORD_USED = "border-ex-line bg-white text-ex-soft hover:border-ex-ink hove
  * its content):
  * - text only: from 1000px the letter on the start side, the box beside it; below, the letter over the box.
  * - with a reading text (`textPane`, an advert in Sprachbausteine 2): from 1000px the text on the start side and, beside
- *   it, the box on top of the letter (compact, its words wrap in a few rows); from 1500px three columns: text, letter,
- *   box. Below 1000px: text, box, letter. Only the text and the letter scroll inside themselves.
+ *   it, the box on top of the letter (compact, its words wrap in a few rows); from 1200px three columns: the advert (about a
+ *   quarter, smaller type), the letter (the widest, so it fits one screen) and the box. A bank printed in capitals is shown
+ *   in normal German spelling (bank-display.ts; keys and saved answers are untouched). Below 1000px: text, box, letter. Only the text and the letter scroll inside themselves.
  */
 export function WordBankItem({ item, answer, onChange, disabled, textPane }: ItemProps) {
   const t = useT("exam");
@@ -86,9 +88,13 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
   const letters = false;
   const showOnce = !saysOnceRule(texts);
   const place = gapPosition(order, current);
-  const currentWord = current ? (answer.gaps?.[current] ?? "") : "";
+  // A bank printed in capitals is shown in normal German spelling (display only: the stored words stay as they are).
+  const capitals = isCapitalBank(pool);
+  const startsAt = gapSentenceStarts(parts);
+  const shownIn = (id: string, word: string) => displayWord(word, capitals, startsAt.get(id) ?? false);
+  const currentWord = current ? shownIn(current, answer.gaps?.[current] ?? "") : "";
   // Every slot as wide as the longest word, so the width says nothing about the answer.
-  const slotWidth = `${Math.max(4, ...pool.map((c) => c.length)) + 3}ch`;
+  const slotWidth = `${Math.max(4, ...pool.map((c) => displayWord(c, capitals).length)) + 3}ch`;
   const withText = !!textPane;
 
   const pick = (idx: number) => {
@@ -118,14 +124,14 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
       className={cn(
         "reading-scroll min-h-0 overflow-y-auto p-[3px]",
         withText
-          ? "row-start-3 min-[1000px]:col-start-2 min-[1000px]:row-start-2 min-[1500px]:row-start-1"
+          ? "row-start-3 min-[1000px]:col-start-2 min-[1000px]:row-start-2 min-[1200px]:row-start-1"
           : "row-start-1 min-[1000px]:col-start-1",
       )}
       data-role="bank-letter-scroll"
     >
-      <div lang="de" className={cn(PAPER, "w-full rounded-[28px_28px_0_28px] px-6 py-6", withText ? "sm:px-8" : "sm:px-10")} data-role="word-bank-letter">
+      <div lang="de" className={cn(PAPER, "w-full rounded-[28px_28px_0_28px] px-5 py-5", withText ? "sm:px-6" : "sm:px-10")} data-role="word-bank-letter">
         {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
-        <p className="whitespace-pre-line text-[1.2em] leading-[2.1] text-ex-ink">
+        <p className="whitespace-pre-line text-[1.12em] leading-[1.85] text-ex-ink">
           {parts.map((part, i) => {
             if ("text" in part) return <span key={i}>{part.text}</span>;
             if (!known.has(part.gapId)) return <span key={i}>____</span>;
@@ -137,17 +143,17 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`${gapLabel(id)}: ${value || ti("gapEmpty")}`}
+                aria-label={`${gapLabel(id)}: ${value ? shownIn(id, value) : ti("gapEmpty")}`}
                 aria-current={isCurrent ? "true" : undefined}
                 data-gap-slot={id}
                 onClick={(e) => clickGap(id, e)}
                 style={{ minWidth: slotWidth }}
-                className={gapPill(!!value.trim(), isCurrent)}
+                className={cn(gapPill(!!value.trim(), isCurrent), "h-[1.7em]")}
               >
                 <span aria-hidden className="tnum text-[0.75em] font-normal text-ex-soft">
                   {number(id)}
                 </span>
-                {value ? <span lang="de">{value}</span> : null}
+                {value ? <span lang="de">{shownIn(id, value)}</span> : null}
               </button>
               </GapClearWrap>
             );
@@ -164,7 +170,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
         PAPER,
         "flex min-h-0 flex-col px-4 pb-3 pt-3",
         withText
-          ? "row-start-2 min-[1000px]:col-start-2 min-[1000px]:row-start-1 min-[1500px]:col-start-3 min-[1500px]:self-start min-[1500px]:max-h-full"
+          ? "row-start-2 min-[1000px]:col-start-2 min-[1000px]:row-start-1 min-[1200px]:col-start-3 min-[1200px]:self-start min-[1200px]:max-h-full"
           : "row-start-2 max-h-[38dvh] min-[1000px]:col-start-2 min-[1000px]:row-start-1 min-[1000px]:max-h-full min-[1000px]:self-start",
       )}
       data-role="word-box"
@@ -203,7 +209,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
               data-demo-option={current ? `${current}:${idx}` : undefined}
               onClick={() => pick(idx)}
               className={cn(
-                "inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border px-4 py-1 text-[17px] font-semibold leading-[1.2] transition-[border-color,box-shadow,transform,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-not-allowed",
+                "inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border px-3.5 py-1 text-[16px] font-semibold leading-[1.2] transition-[border-color,box-shadow,transform,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ex-teal disabled:cursor-not-allowed",
                 own ? OPTION_DONE : holder ? WORD_USED : OPTION_IDLE,
               )}
             >
@@ -213,7 +219,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
                   <span aria-hidden>)</span>
                 </span>
               ) : null}
-              <span lang="de">{word}</span>
+              <span lang="de">{displayWord(word, capitals)}</span>
               {holder ? (
                 <span {...ui} className="tnum inline-flex min-w-[1.5em] items-center justify-center rounded-full border border-ex-done-line bg-ex-done px-1.5 text-[12px] font-semibold leading-[1.5] text-ex-ink">
                   <span aria-hidden>{number(holder)}</span>
@@ -241,14 +247,18 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
             ? cn(
                 "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]",
                 "min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] min-[1000px]:grid-rows-[auto_minmax(0,1fr)] min-[1000px]:gap-x-6",
-                "min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.75fr)] min-[1500px]:grid-rows-[minmax(0,1fr)]",
+                "min-[1200px]:grid-cols-[minmax(0,26fr)_minmax(0,50fr)_minmax(0,24fr)] min-[1200px]:grid-rows-[minmax(0,1fr)]",
               )
             : "grid-rows-[minmax(0,1fr)_auto] min-[1000px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[1000px]:grid-rows-[minmax(0,1fr)] min-[1000px]:gap-6",
         )}
         data-layout={withText ? "text-letter-box" : "letter-box"}
       >
         {withText ? (
-          <div className="reading-scroll row-start-1 min-h-0 overflow-y-auto p-[3px] min-[1000px]:col-start-1 min-[1000px]:row-span-2 min-[1500px]:row-span-1" data-role="bank-text-scroll">
+          <div
+            className="reading-scroll row-start-1 min-h-0 overflow-y-auto p-[3px] min-[1000px]:col-start-1 min-[1000px]:row-span-2 min-[1200px]:row-span-1"
+            style={{ "--text-passage": passageSize(14) } as CSSProperties}
+            data-role="bank-text-scroll"
+          >
             {textPane}
           </div>
         ) : null}

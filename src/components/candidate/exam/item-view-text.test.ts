@@ -348,6 +348,29 @@ describe("word-bank item", () => {
     expect(wordButton(own, "heiße")).toContain("bg-ex-done");
   });
 
+  it("shows a bank printed in capitals in normal spelling and keeps the stored word", () => {
+    const caps = toCandidateItem(
+      snapshot(
+        WORD_BANK_SKILL_TAG,
+        "Setzen Sie die passenden Wörter in die Lücken ein.\n\n{{g1}} bin ich da. Das ist {{g2}} Erfolg.",
+        { kind: "GAP", gaps: [{ id: "g1" }, { id: "g2" }] },
+        { kind: "GAP", answers: { g1: ["AUSSERDEM"], g2: ["GROSS"] }, distractors: ["ERFOLG", "LEBEN"] },
+      ),
+      {},
+      null,
+      1,
+      { maxPlays: 0 },
+    );
+    const html = render(caps, { gaps: { g1: "AUSSERDEM" } });
+    expect(html).toContain("<span lang=\"de\">Außerdem</span>");
+    expect(html).toContain("<span lang=\"de\">groß</span>");
+    expect(html).toContain("<span lang=\"de\">Erfolg</span>");
+    expect(html).not.toContain(">GROSS<");
+    expect(html).not.toContain(">AUSSERDEM<");
+    // A bank that is not in capitals is shown as written.
+    expect(render(wordBank())).toContain("<span lang=\"de\">Straßenbahnhaltestelle</span>");
+  });
+
   it("lays a bank with a reading text out as text, box and letter; one without as letter and box", () => {
     const plain = render(wordBank());
     expect(plain).toContain('data-layout="letter-box"');
