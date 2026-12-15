@@ -843,10 +843,10 @@ describe("a Teil listening part with several recordings", () => {
     const h = render(state("LISTENING", one, 1, one, [{ sequences: [1], listening: null }]));
     const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
     expect(card).toContain('data-listen-row="picture"');
-    // Nine tiles A to I: the eight pictures and the example's letter, dimmed, with its caption.
-    expect([...card.matchAll(/data-picture="([A-Z])"/g)].map((m) => m[1]).join("")).toBe("ABCDEFGHI");
-    expect(card).toMatch(/data-picture="E" data-example=""/);
-    expect(card).toContain(">Beispiel: Konstantin</span>");
+    // The worked example is not drawn at all (owner 2026-12-15): eight tiles with their official letters, no E tile.
+    expect([...card.matchAll(/data-picture="([A-Z])"/g)].map((m) => m[1]).join("")).toBe("ABCDFGHI");
+    expect(card).not.toContain("Beispiel");
+    expect(card).not.toContain("Konstantin");
     // One row per person, the book's own number left out; eight letters each, no select, no "Wählen", no "1." heading.
     expect(count(card, "data-match-row=")).toBe(3);
     expect(card).toContain("1.</span> Nora");
@@ -854,11 +854,28 @@ describe("a Teil listening part with several recordings", () => {
     expect(card).not.toContain("<select");
     expect(card).not.toContain("Wählen");
     expect(card).not.toContain("passende Bild");
-    // Milana (row 2) chose C: her row is blue with C ink, C's tile and the other rows' C name her.
+    // The row is the question's box: Milana (row 2) chose C, so her row is blue and her C ink with a white letter; the
+    // others are yellow. No visible state word, no check, no count badges: the state is said to a screen reader only.
     expect(count(card, 'data-state="done"')).toBe(1);
+    expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-match-row="[^"]+" data-state="done">/);
+    expect(count(card, 'data-state="empty"')).toBe(2);
+    expect(count(card, "bg-ex-empty")).toBe(2);
     expect(count(card, "data-picked=")).toBe(1);
+    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-ink[^"]*text-white[^"]*">C<\/button>/);
+    expect(card).toContain('<span class="sr-only" data-role="question-state">Leer</span>');
+    expect(card).toContain('<span class="sr-only" data-role="question-state">Beantwortet</span>');
+    expect(count(card, ">Leer<")).toBe(count(card, 'data-role="question-state">Leer<'));
+    expect(card).not.toContain("<svg");
+    // The other rows' C is dashed and soft (held by row 2), still a button; it says whose it is to a screen reader only.
     expect(count(card, 'data-taken="2"')).toBe(2);
-    expect(card).toMatch(/data-role="picture-tag"><span aria-hidden="true">2<\/span>/);
+    expect(card).toMatch(/data-taken="2" class="[^"]*border-dashed[^"]*">C<span class="sr-only">bei Nr\. 2<\/span><\/button>/);
+    // The current row (the first one open, Nora) has the 2px ink ring, the same row the card row marks.
+    expect(count(card, "data-current=")).toBe(1);
+    expect(card).toMatch(/shadow-\[0_0_0_2px_var\(--color-ex-ink\)\][^"]*" data-match-row="[^"]+" data-state="empty" data-current="" aria-current="step"><div[^>]*><p[^>]*><span class="tnum">1\.<\/span> Nora/);
+    // C's tile: a thin ink border and one ink tag with the person's number, nothing else.
+    expect(card).toMatch(/class="[^"]*border-ex-ink[^"]*" style="aspect-ratio:[^"]+" data-picture="C" data-held="2">/);
+    expect(count(card, 'data-role="picture-tag"')).toBe(1);
+    expect(card).toMatch(/bg-ex-ink[^"]*text-white" data-role="picture-tag"><span aria-hidden="true">2<\/span><span class="sr-only">bei Nr\. 2<\/span>/);
     // The line over the page: the question and what to do, without the recording sentences or the example.
     const line = h.split('data-role="set-instruction"')[1].split("</div>")[0];
     expect(line).toContain("Warum können die Freunde nicht in den Park gehen? Wähle zu jeder Person ein passendes Bild aus A bis I. Wähle jeden Buchstaben nur einmal.");
