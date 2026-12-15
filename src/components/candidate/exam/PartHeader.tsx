@@ -38,7 +38,10 @@ export function PartHeader({
   const all: ReadonlyArray<{ instruction: string; prompt?: string }> = instructions ?? [{ instruction: part.instruction, prompt }];
   const shown = all.filter((x) => partInstructionShown(x, x.prompt));
   if (inline) {
-    return <PartLine label={part.label} instruction={shown.map((x) => x.instruction).join("\n\n") || null} className={cn("mb-3", className)} />;
+    // One line plus its "?" never says a prompt's words twice in full, so it carries the instruction even when the
+    // prompt under it repeats it (the item then leaves its own how-to out, `ownInstruction`).
+    const said = all.map((x) => x.instruction.trim()).filter(Boolean);
+    return <PartLine label={part.label} instruction={said.join("\n\n") || null} className={cn("mb-3", className)} />;
   }
   return (
     <div lang="de" className={cn("mb-5 flex flex-col gap-2", className)} data-role="part-header">

@@ -913,7 +913,7 @@ export function ExamRunner({
   const setInstructions = blocks ? instructionsAbove(pageOrder) : new Map<number, { instruction: string; prompt: string }>();
   // Its one line and a "?" for the full wording (PartLine); the part's pill is in the line over the page already.
   const instructionBlock = (opens: { instruction: string; prompt: string } | undefined, className?: string) =>
-    opens && partInstructionShown(opens, opens.prompt) ? <PartLine label={null} instruction={opens.instruction} className={className} dataRole="set-line" /> : null;
+    opens && opens.instruction.trim() ? <PartLine label={null} instruction={opens.instruction} className={className} dataRole="set-line" /> : null;
 
   /** A Teil part page names the part once at the top; each set's instruction stands above its own first question. */
   const groupHeader = (className: string) =>

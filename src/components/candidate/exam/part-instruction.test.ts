@@ -54,9 +54,12 @@ describe("ownInstruction: a gap text's own how-to line under its part's instruct
     expect(ownInstruction({ part, prompt }, own)).toBeNull();
   });
 
-  it("keeps it without a part, with an empty part instruction, or when the prompt already says the part's words", () => {
+  it("keeps it without a part or with an empty part instruction", () => {
     expect(ownInstruction({ prompt }, own)).toBe(own);
     expect(ownInstruction({ part: { ...part, instruction: " " }, prompt }, own)).toBe(own);
-    expect(ownInstruction({ part: { ...part, instruction: own }, prompt }, own)).toBe(own);
+  });
+
+  it("leaves it out when the prompt already says the part's words: the one-line part line carries them (owner 2026-12-15)", () => {
+    expect(ownInstruction({ part: { ...part, instruction: own }, prompt }, own)).toBeNull();
   });
 });

@@ -40,5 +40,8 @@ export function promptSaidByPart(item: Pick<CandidateItem, "part" | "prompt">): 
  * item's line still stays out, or the screen would say the task twice again.
  */
 export function ownInstruction(item: Pick<CandidateItem, "part" | "prompt">, instruction: string | null): string | null {
-  return item.part && partInstructionShown(item.part, item.prompt) ? null : instruction;
+  if (!item.part) return instruction;
+  // The question screen's one-line part line (owner 2026-12-15) carries the instruction whenever the part has one,
+  // also when the prompt repeats it: the item's own how-to would say it a second time in full.
+  return partInstructionShown(item.part, item.prompt) || flat(item.part.instruction) ? null : instruction;
 }
