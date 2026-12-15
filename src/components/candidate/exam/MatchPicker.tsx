@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { moveIndex, typeaheadIndex } from "@/lib/exam/match-options";
 import { cn } from "@/lib/cn";
+import { OPTION_ON } from "./exam-look";
 import { useMatchUi } from "./match-ui";
 import { useScreenLang } from "./exam-language";
 import type { PickerChoice } from "./match-targets";
@@ -55,8 +56,8 @@ export function Options({
   onPick: (targetId: string | null) => void;
 }) {
   const row = "flex cursor-pointer items-start gap-3 rounded-[12px] px-3 py-2 text-start text-[16px] leading-[1.4] [--focus-offset:-2px]";
-  // The pick wears the answered blue in every list (user 2026-12-15: no ink-filled pick).
-  const picked = "border border-ex-done-line bg-ex-done font-semibold text-ex-ink";
+  // The pick is the ink pick of every option (OPTION_ON, user 2026-12-15 "tek bir form").
+  const picked = cn("border", OPTION_ON);
   return (
     <>
       {choices.map((c) => (

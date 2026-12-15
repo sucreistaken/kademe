@@ -191,10 +191,10 @@ describe("gaps answered from a few words (no drop-down, user 2026-12-14)", () =>
     expect(html.indexOf("Schriftform.")).toBeLessThan(html.indexOf('data-role="gap-choices"'));
   });
 
-  it("shows the chosen word blue in the pill and blue with a check among the words", () => {
+  it("shows the chosen word blue in the pill and ink with a check among the words (one pick look, user 2026-12-15)", () => {
     const html = renderWith(sentence([{ id: "g1", choices: ["die", "der", "zur", "in"] }], "Sie bedarf {{g1}} Schriftform."), { g1: "der" });
     expect(html).toMatch(/aria-label="gapLabel\(1\): der" data-choice-gap="1" class="[^"]*bg-ex-done/);
-    expect(html).toMatch(/aria-checked="true" data-demo-option="der"[^>]*class="[^"]*bg-ex-done[^"]*"><span lang="de" class="min-w-0 flex-1">der<\/span><svg/);
+    expect(html).toMatch(/aria-checked="true" data-demo-option="der"[^>]*class="[^"]*bg-ex-ink[^"]*"><span lang="de" class="min-w-0 flex-1">der<\/span><svg/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
   });
 

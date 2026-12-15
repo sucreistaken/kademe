@@ -29,8 +29,8 @@ const LETTER =
 const LETTER_FREE = "border-[#bfb490] bg-white text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)]";
 /** A letter another person chose: still clickable, tinted blue with that person's number, so "each letter once" shows. */
 const LETTER_TAKEN = "border-ex-done-line bg-[#e8f6fa] text-ex-soft hover:border-ex-ink";
-/** The picked letter: the answered blue with ink text, like every picked option (OPTION_ON). */
-const LETTER_PICKED = "border-ex-done-line bg-ex-done text-ex-ink";
+/** The picked letter: the ink pick of every option (OPTION_ON). */
+const LETTER_PICKED = "border-ex-ink bg-ex-ink text-white";
 
 export function ListeningPictureMatch({
   item,

@@ -39,16 +39,14 @@ export const OPTION_IDLE = "border-[#bfb490] bg-white text-ex-ink hover:border-e
 export const OPTION_OPEN = "border-ex-empty-line bg-ex-empty text-ex-ink hover:border-ex-ink hover:shadow-[0_0_0_1px_var(--color-ex-ink)] motion-safe:enabled:hover:-translate-y-px";
 
 /**
- * The picked option: the answered blue with ink text and its check, the same look everywhere (user 2026-12-15: "bu siyah
- * olmasın, başta ne kullandıysak burada da olsun"; it used to be filled with ink, white text).
+ * The picked option: filled with ink, white text and its check, the one look of a pick everywhere. The question's box
+ * around it says the state (yellow open, blue answered), so a blue pick in a blue box could not be told apart (user
+ * 2026-12-15, after a day of blue picks: "mavi mavi, siyah belirgin olsun, tek bir form").
  */
-export const OPTION_ON = "border-ex-done-line bg-ex-done font-semibold text-ex-ink";
+export const OPTION_ON = "border-ex-ink bg-ex-ink font-semibold text-white";
 
-/**
- * A heading chosen for the text on screen (UX review 2026-12-14): the answered blue with ink text and an ink check, so
- * the list says "answered" the same way as the text's slot, never a heavy ink row.
- */
-export const OPTION_DONE = "border-ex-done-line bg-ex-done font-semibold text-ex-ink";
+/** A heading or word chosen for the slot on screen: the same ink pick as every option (OPTION_ON, user 2026-12-15). */
+export const OPTION_DONE = OPTION_ON;
 
 /** An option another slot holds (a heading used for another text): dashed and dimmed, still pickable. */
 export const OPTION_USED = "border-dashed border-[#8c815f] bg-transparent text-ex-soft hover:border-ex-ink";

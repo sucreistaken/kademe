@@ -237,10 +237,10 @@ describe("other matching with short targets: the targets as buttons on every row
     expect(column).toContain("Wählen Sie für jede Nummer die passende Antwort.");
   });
 
-  it("gives the pick the answered blue and a check, and turns the row's number blue (answered, never right or wrong)", () => {
+  it("gives the pick the ink look and a check, and turns the row's number blue (answered, never right or wrong)", () => {
     const { column } = screen(persons(), { matches: { l2: "od" } });
     const row = column.split('data-match-row="l2"')[1].split("</li>")[0];
-    expect(row).toMatch(/aria-checked="true"[^>]*data-demo-option="l2:od"[^>]*class="[^"]*bg-ex-done[^"]*">[\s\S]*?Keine Anzeige passt<\/span><svg/);
+    expect(row).toMatch(/aria-checked="true"[^>]*data-demo-option="l2:od"[^>]*class="[^"]*bg-ex-ink[^"]*">[\s\S]*?Keine Anzeige passt<\/span><svg/);
     expect(row.match(/aria-checked="true"/g)).toHaveLength(1);
     expect(row).toMatch(/class="tnum[^"]*bg-ex-done[^"]*">2<\/span>/);
     const open = column.split('data-match-row="l1"')[1].split("</li>")[0];

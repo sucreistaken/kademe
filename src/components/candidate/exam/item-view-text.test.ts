@@ -153,8 +153,8 @@ describe("cloze item", () => {
     expect(rowOf(html, "g1")).toMatch(/data-state="DONE"/);
     expect(rowOf(html, "g1")).toMatch(/bg-ex-done[^>]*data-state="DONE"/);
     expect(rowOf(html, "g3")).toMatch(/bg-ex-empty[^>]*data-state="EMPTY"/);
-    // The picked word: checked and blue; the others white.
-    expect(rowOf(html, "g1")).toMatch(/aria-checked="true"[^>]*data-demo-option="falsch"[^>]*bg-ex-done/);
+    // The picked word: checked and ink (one pick look, user 2026-12-15); the others white.
+    expect(rowOf(html, "g1")).toMatch(/aria-checked="true"[^>]*data-demo-option="falsch"[^>]*bg-ex-ink/);
     expect(rowOf(html, "g1")).toMatch(/aria-checked="false"[^>]*data-demo-option="anders"[^>]*bg-white/);
     // The filled gaps show their word in the text; the empty one its number.
     expect(html).toMatch(/data-cloze-gap="g1"[^>]*>(?:(?!<\/button>).)*<span lang="de">falsch<\/span><\/button>/);

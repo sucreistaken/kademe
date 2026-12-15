@@ -222,7 +222,7 @@ export function AdsMatch({
                     data-role="no-ad"
                     className={cn(
                       "ms-[2.375rem] mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[14px] font-semibold leading-[1.5] disabled:cursor-not-allowed",
-                      noneHeld ? "border-ex-done-line bg-ex-done text-ex-ink" : "border-[#bfb490] bg-white text-ex-soft hover:border-ex-ink hover:text-ex-ink",
+                      noneHeld ? "border-ex-ink bg-ex-ink text-white" : "border-[#bfb490] bg-white text-ex-soft hover:border-ex-ink hover:text-ex-ink",
                     )}
                   >
                     {noneHeld ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}

@@ -133,9 +133,9 @@ describe("true/false statements that each name a letter: answered in the letter'
     expect(cardHead(html, "s2")).toContain("Ingolf, 40 Jahre, Bonn</h3>");
   });
 
-  it("carries the state on the buttons only: picked blue with a check, open ones yellow, the card stays white", () => {
+  it("carries the state on the buttons only: picked ink with a check, open ones yellow, the card stays white", () => {
     const karin = cardHead(html, "s1");
-    expect(karin).toMatch(/aria-checked="true"[^>]*class="[^"]*bg-ex-done[^"]*"[^>]*><svg[^]*?<\/svg>Ja<\/button>/);
+    expect(karin).toMatch(/aria-checked="true"[^>]*class="[^"]*bg-ex-ink[^"]*"[^>]*><svg[^]*?<\/svg>Ja<\/button>/);
     const ingolf = cardHead(html, "s2");
     expect(ingolf).not.toContain('aria-checked="true"');
     expect(count(ingolf, "bg-ex-empty")).toBe(2);

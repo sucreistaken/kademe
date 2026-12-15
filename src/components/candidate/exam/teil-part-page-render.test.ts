@@ -328,7 +328,7 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     expect(h).toContain("grid-cols-[minmax(0,60fr)_minmax(0,40fr)]");
   });
 
-  it("shows the heading chosen for the current text in the answered blue with a check, every heading whole (wrapping)", () => {
+  it("shows the heading chosen for the current text in the ink pick with a check, every heading whole (wrapping)", () => {
     const aId = right.find((r) => r.text.startsWith("A:"))!.id;
     const chosen = { ...items[0], answer: { matches: { l1: bId, l2: aId } } };
     const h = render(state("READING", [chosen], 1, [chosen], [{ sequences: [1], listening: null }]));
@@ -336,10 +336,9 @@ describe("a Teil reading part whose matching rows are the cards of its text (hea
     // Every text holds a heading, so the first text is current: Text 1 holds B.
     const pressed = side.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(pressed).toContain("Bibliothek länger geöffnet");
-    expect(pressed).toContain("bg-ex-done");
-    expect(pressed).toContain("border-ex-done-line");
-    expect(pressed).toContain("text-ex-ink");
-    expect(pressed).not.toContain("bg-ex-ink");
+    // The one pick look (user 2026-12-15): ink, white text.
+    expect(pressed).toContain("border-ex-ink bg-ex-ink font-semibold text-white");
+    expect(pressed).not.toContain("bg-ex-done");
     expect(pressed).toMatch(/title="[^"]*Bibliothek länger geöffnet"/);
     // Every row at least one line high; a long heading wraps and is never cut (user 2026-12-15).
     for (const b of side.match(/<button[^>]*data-demo-option=[^>]*>/g) ?? []) expect(b).toContain("min-h-[42px]");
@@ -872,7 +871,7 @@ describe("a Teil listening part with several recordings", () => {
     const h = render(state("LISTENING", its, 1, its, blocks));
     const card = h.split('data-role="question-card"')[1].split('data-role="card-scroll-hint"')[0];
     expect(card).toMatch(/<div class="[^"]*bg-ex-done[^"]*" data-statement="s1" data-state="done">/);
-    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-done[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
+    expect(card).toMatch(/data-picked="" class="[^"]*bg-ex-ink[^"]*"><span class="min-w-0 flex-1">Richtig<\/span><svg/);
     expect(count(card, "data-picked=")).toBe(1);
   });
 
@@ -1025,7 +1024,7 @@ describe("people to statements on a Teil listening part (B2 Hören 1 shape, owne
     const c = buttonWith(h, `data-statement-option="${idOf(one, "c")}"`);
     expect(c).toContain('aria-pressed="true"');
     expect(c).toContain("data-picked=");
-    expect(c).toContain("border-ex-done-line bg-ex-done font-semibold text-ex-ink");
+    expect(c).toContain("border-ex-ink bg-ex-ink font-semibold text-white");
     expect(c).toContain("<svg");
     expect(c).not.toContain("(Person 1)");
     expect(count(h, "data-picked=")).toBe(1);
