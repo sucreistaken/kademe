@@ -674,6 +674,48 @@ html:has([data-step-footer]) {
     background-color: #fff;
   }
 }
+/*
+ * A question reached from the card row (a "Frage n" card in the top bar): a light band runs across its box like a
+ * wave, with a short ink ring, for half a second (user 2026-12-15: "dalgalı bir şekilde yarım saniyelik vurgulanacak").
+ * The band is a background-image layer over the box's own colour, so the text stays on top and readable. To replay it
+ * on the same box, drop the class for a frame or re-key the element. Reduced motion: a plain ring, no band.
+ */
+@keyframes exam-wave {
+  0% {
+    background-position: 130% 0;
+    box-shadow: 0 0 0 0 rgb(29 33 39 / 0);
+    transform: scale(1);
+  }
+  35% {
+    box-shadow: 0 0 0 3px rgb(29 33 39 / 0.9);
+    transform: scale(1.012);
+  }
+  100% {
+    background-position: -30% 0;
+    box-shadow: 0 0 0 2px rgb(29 33 39 / 0);
+    transform: scale(1);
+  }
+}
+.exam-wave {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.7) 42%,
+    rgb(253 211 29 / 0.6) 50%,
+    rgb(255 255 255 / 0.7) 58%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  animation: exam-wave 500ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exam-wave {
+    animation: none;
+    background-image: none;
+    box-shadow: 0 0 0 2px var(--color-ex-ink);
+  }
+}
 @keyframes reading-text-in {
   from {
     opacity: 0;
