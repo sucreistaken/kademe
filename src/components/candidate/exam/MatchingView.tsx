@@ -14,6 +14,7 @@ import { ExamImage } from "./ExamImage";
 import { LetterDisc, MatchPicker } from "./MatchPicker";
 import { currentRow, MatchUiProvider, nextEmptyRow, useHasMatchUi, useMatchUi } from "./match-ui";
 import { cardLabel, cardNumbers, cardTitles, pickerChoices, rowCards, targetViews, withMatch } from "./match-targets";
+import { playWave } from "./exam-wave";
 
 /**
  * Matching, the ways it is answered. Nothing is dragged; every row gets one choice.
@@ -90,6 +91,25 @@ function MatchingBody({ item, answer, onChange, disabled, hidePrompt, prompt }: 
     const row = rowList.current?.querySelector<HTMLElement>(`[data-match-row="${CSS.escape(ui.openRow)}"]`);
     row?.scrollIntoView({ block: "nearest" });
   }, [ui.openRow]);
+  // A click on a row's card in the top row (`data-match-card`) waves that row for half a second (user 2026-12-15).
+  useEffect(() => {
+    let frame = 0;
+    const onClick = (e: MouseEvent) => {
+      const rowId = (e.target as Element | null)?.closest?.("[data-match-card]")?.getAttribute("data-match-card");
+      if (!rowId) return;
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const row = rowList.current?.querySelector<HTMLElement>(`[data-match-row="${CSS.escape(rowId)}"]`);
+        // The listening page waves its rows itself (its `showRow`), after its own glide.
+        if (row && !row.closest('[data-role="listening-part"]')) playWave(row);
+      });
+    };
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
   if (item.content.kind !== "MATCHING") return null;
   const rows = item.content.left;
   const rowOrder = rows.map((l) => l.id);

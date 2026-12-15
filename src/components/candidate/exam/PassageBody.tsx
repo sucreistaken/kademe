@@ -22,6 +22,7 @@ import { cardScrollTop, cardTitles, pickerChoices, cardLabel, rowCards, targetVi
 import { LETTER_CARD_COLUMNS } from "./reading-width";
 import { exampleSolution, statementCards } from "./statement-cards";
 import { StimulusImages } from "./StimulusImages";
+import { waveWhenSettled } from "./exam-wave";
 
 type Card = Extract<PassageBlock, { kind: "card" }>;
 type Example = Extract<PassageBlock, { kind: "example" }>;
@@ -531,13 +532,11 @@ export function PassageBody({
   const lastRow = useRef<string | null | undefined>(undefined);
   // A new current text (picked in the item card row, or the next empty one after a pick) comes into view in the text
   // pane, its slot at the top. Only the pane scrolls (never scrollIntoView: that would move the page as well).
-  useEffect(() => {
-    const was = lastRow.current;
-    lastRow.current = cardRowNow;
-    if (was === undefined || was === cardRowNow || !cardRowNow) return;
-    const slot = rootRef.current?.querySelector<HTMLElement>(`[data-card-picker="${CSS.escape(cardRowNow)}"]`);
+  /** Glides the text pane to a row's card when it is not in view; returns the card and whether a glide started. */
+  const bringCard = (rowId: string): { card: HTMLElement; scroller: HTMLElement; moves: boolean } | null => {
+    const slot = rootRef.current?.querySelector<HTMLElement>(`[data-card-picker="${CSS.escape(rowId)}"]`);
     const scroller = slot?.closest<HTMLElement>('[data-role="text-scroll"]');
-    if (!slot || !scroller) return;
+    if (!slot || !scroller) return null;
     const card = slot.closest<HTMLElement>('[data-role="passage-card"]') ?? slot;
     const toolbar = scroller.querySelector<HTMLElement>('[data-role="pane-toolbar"]')?.offsetHeight ?? 0;
     const top = cardScrollTop({
@@ -546,10 +545,44 @@ export function PassageBody({
       viewHeight: scroller.clientHeight,
       topClear: toolbar + 12,
     });
-    if (top === null) return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (top === null || Math.abs(top - scroller.scrollTop) <= 2) return { card, scroller, moves: false };
     scroller.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+    return { card, scroller, moves: smooth };
+  };
+  useEffect(() => {
+    const was = lastRow.current;
+    lastRow.current = cardRowNow;
+    if (was === undefined || was === cardRowNow || !cardRowNow) return;
+    bringCard(cardRowNow);
   }, [cardRowNow]);
+  // A click on a text's card in the top row (MatchCardRow renders `data-match-card`): the text card glides into view
+  // and waves for half a second (user 2026-12-15), also when it is the current one already.
+  const cardIds = cardRows ? [...cardRows.keys()].join(" ") : "";
+  useEffect(() => {
+    if (!cardIds) return;
+    const ids = new Set(cardIds.split(" "));
+    let cancel: () => void = () => undefined;
+    let frame = 0;
+    const onClick = (e: MouseEvent) => {
+      const rowId = (e.target as Element | null)?.closest?.("[data-match-card]")?.getAttribute("data-match-card");
+      if (!rowId || !ids.has(rowId)) return;
+      window.cancelAnimationFrame(frame);
+      // After the click's own render, so the current-row glide above has started.
+      frame = window.requestAnimationFrame(() => {
+        const got = bringCard(rowId);
+        if (!got) return;
+        cancel();
+        cancel = waveWhenSettled(got.card, got.scroller, got.moves);
+      });
+    };
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.cancelAnimationFrame(frame);
+      cancel();
+    };
+  }, [cardIds]);
   /**
    * Other matching whose targets are the adverts of this text (persons to adverts): each advert card says which rows
    * chose it, the way the prototype's ad grid does ("Chosen for no. 2"). The rows are numbered as in the row list.
