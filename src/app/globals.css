@@ -665,13 +665,10 @@ html:has([data-step-footer]) {
   border-radius: 8px;
   border: 3px solid #eef1f4;
 }
-/* The situation that became current after a pick on the adverts page: a short yellow-soft flash. motion-safe only. */
+/* The situation that became current after a pick on the adverts page: a short deeper-yellow flash that fades into the row's own colour. motion-safe only. */
 @keyframes ads-row-flash {
   from {
-    background-color: var(--color-ex-empty);
-  }
-  to {
-    background-color: #fff;
+    background-color: color-mix(in srgb, var(--color-ex-empty) 80%, var(--color-ex-ink));
   }
 }
 /*

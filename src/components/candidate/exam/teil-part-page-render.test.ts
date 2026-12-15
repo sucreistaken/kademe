@@ -425,18 +425,16 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
   const list = html.split('data-role="situation-list"')[1]?.split("</ol>")[0] ?? "";
   const rowsOf = (h: string) => h.split('data-role="situation-row"').slice(1);
 
-  it("lists ALL situations as white rows with their full sentence, the first empty one current", () => {
+  it("lists ALL situations as question boxes with their full sentence (yellow open, blue answered), the first empty one current", () => {
     const rows = rowsOf(list);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain("Juan kann nur am Abend einen Kurs besuchen.");
     expect(rows[1]).toContain("Giovanna sucht Hörbücher.");
-    // Colour rule (user 2026-12-14): the rows are white; the current one has the 2px ink ring.
+    // Colour rule (user 2026-12-15): the row is the question's box, blue once answered, yellow while open; the current one has the 2px ink ring.
     const classes = [...list.matchAll(/<li data-row="[^"]*" data-role="situation-row"(?: aria-current="step")? class="([^"]*)"/g)].map((m) => m[1]);
     expect(classes).toHaveLength(2);
-    for (const c of classes) {
-      expect(c).toContain("bg-white");
-      expect(c).not.toMatch(/bg-ex-(?:empty|done)/);
-    }
+    expect(classes[0]).toMatch(/border-ex-done-line bg-ex-done/);
+    expect(classes[1]).toMatch(/bg-ex-empty/);
     expect(list).toMatch(/data-row="l2" data-role="situation-row" aria-current="step" class="[^"]*shadow-\[0_0_0_2px_var\(--color-ex-ink\)\]/);
     expect(list).not.toMatch(/data-row="l1" data-role="situation-row" aria-current/);
     // The old single situation card and its "Situation 2/2" header are gone.
@@ -444,10 +442,10 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
     expect(html).not.toContain("Situation 2/2");
   });
 
-  it("shows each answer slot: the advert's letter big in blue with a clear button, '?' in yellow while open", () => {
+  it("shows each answer slot: the advert's letter in an ink pill with a clear button, a white '?' pill while open", () => {
     const [first, second] = rowsOf(list);
-    expect(first).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-slot" data-state="DONE"><span>A<\/span><button[^>]*aria-label="Antwort für Situation 1 entfernen"/);
-    expect(second).toMatch(/class="[^"]*bg-ex-empty[^"]*" data-role="situation-slot" data-state="EMPTY"><span aria-hidden="true">\?<\/span><span class="sr-only">Leer<\/span>/);
+    expect(first).toMatch(/class="[^"]*bg-ex-ink[^"]*text-white[^"]*" data-role="situation-slot" data-state="DONE"><span>A<\/span><button[^>]*aria-label="Antwort für Situation 1 entfernen"/);
+    expect(second).toMatch(/class="[^"]*border-dashed[^"]*bg-white[^"]*" data-role="situation-slot" data-state="EMPTY"><span aria-hidden="true">\?<\/span><span class="sr-only">Leer<\/span>/);
     expect(second).not.toContain('data-role="slot-clear"');
   });
 
@@ -462,13 +460,20 @@ describe("a Teil reading part of situations to adverts (B1 Lesen 2 layout, lead 
     expect(rowsOf(list)[0]).not.toContain("Keine Anzeige passt");
   });
 
-  it("names what to click over the adverts and tags the advert situation 1 holds with a small blue '1'", () => {
+  it("names what to click over the adverts and tags the advert situation 1 holds with a small ink '1' under its title", () => {
     expect(html).toContain('data-role="ads-hint">Klicken Sie auf die Anzeige, die zu Situation 2 passt</p>');
     expect(count(html, 'data-role="ad-card"')).toBe(2);
     expect(html).toContain("Sprachkurse am Abend");
     const tags = html.split('data-role="ad-tags"')[1] ?? "";
-    expect(tags).toMatch(/^><span title="Situation 1" class="[^"]*bg-ex-done[^"]*" data-role="ad-tag"><span class="sr-only">Situation 1<\/span><span aria-hidden="true">1<\/span>/);
+    expect(tags).toMatch(/^><span title="Situation 1" class="[^"]*bg-ex-ink[^"]*text-white[^"]*" data-role="ad-tag"><span class="sr-only">Situation 1<\/span><span aria-hidden="true">1<\/span>/);
     expect(count(html, 'data-role="ad-tag"')).toBe(1);
+    // The tags sit on their own line after the title (never beside it), and the title can hyphenate.
+    const card = html.split('data-role="ad-card"')[1]?.split("</button>")[0] ?? "";
+    expect(card.indexOf("Sprachkurse am Abend")).toBeLessThan(card.indexOf('data-role="ad-tags"'));
+    expect(card).toMatch(/<\/b><\/span><span lang="[^"]*" class="mt-1\.5 flex flex-wrap[^"]*" data-role="ad-tags"/);
+    expect(card).toContain("hyphens-auto");
+    // No worked example on this page.
+    expect(html).not.toContain('data-role="passage-example"');
     // No reading pane, no row list of the other matching layouts.
     expect(html).not.toContain('data-role="question-pane"');
     expect(html).not.toContain("data-match-row=");
@@ -551,7 +556,7 @@ describe("situations to adverts: a situation answered 'no ad fits'", () => {
 
   it("shows '–' in the blue slot and no advert tag; the next empty situation is current", () => {
     const first = html.split('data-row="l1" data-role="situation-row"')[1]?.split("</li>")[0] ?? "";
-    expect(first).toMatch(/class="[^"]*bg-ex-done[^"]*" data-role="situation-slot" data-state="DONE"><span>–<\/span>/);
+    expect(first).toMatch(/class="[^"]*bg-ex-ink[^"]*" data-role="situation-slot" data-state="DONE"><span>–<\/span>/);
     expect(count(html, 'data-role="ad-tag"')).toBe(0);
     expect(html).toMatch(/data-row="l2" data-role="situation-row" aria-current="step"/);
     expect(html).toContain('data-role="ads-hint">Klicken Sie auf die Anzeige, die zu Situation 2 passt</p>');
