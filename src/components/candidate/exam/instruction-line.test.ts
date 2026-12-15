@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inlineExamplesAsText, instructionLine, withoutExample } from "./instruction-line";
+import { inlineExamplesAsText, instructionLine, splitMaterial, withoutExample } from "./instruction-line";
 
 /*
  * Every instruction here is invented, in the shapes the sets use (a read-first sentence, the task, an order note, a
@@ -87,8 +87,8 @@ describe("instructionLine", () => {
     expect(instructionLine("Folgende Wörter bzw. Namen stehen an der Tafel:\nH. Berger: Gärtner\n\nSie hören einen Vortrag über Gärten.").short).toBe(
       "Sie hören einen Vortrag über Gärten.",
     );
-    expect(instructionLine("")).toEqual({ short: "", full: "", example: null });
-    expect(instructionLine(null)).toEqual({ short: "", full: "", example: null });
+    expect(instructionLine("")).toEqual({ short: "", full: "", example: null, material: null });
+    expect(instructionLine(null)).toEqual({ short: "", full: "", example: null, material: null });
   });
 
   it("finds the example in its other spellings and ends it after its solution", () => {
@@ -119,5 +119,49 @@ describe("inlineExamplesAsText", () => {
     expect(inlineExamplesAsText("Mit dem Projekt [Beispiel 0: wollen] die Schulen {{g1}} Kinder helfen.")).toBe("Mit dem Projekt wollen die Schulen {{g1}} Kinder helfen.");
     expect(inlineExamplesAsText("Der Garten [Beispiel: blüht]")).toBe("Der Garten blüht");
     expect(inlineExamplesAsText("Eine Liste [1] ohne Beispiel.")).toBe("Eine Liste [1] ohne Beispiel.");
+  });
+});
+
+describe("material the student answers from stays on screen", () => {
+  it("keeps a list of terms written up before a lecture, the how-to gives the short line", () => {
+    const text = [
+      "Diese Wörter stehen vor dem Vortrag an der Tafel:",
+      "der Leuchtturm: Turm mit Licht für Schiffe",
+      "die Brandung: Wellen an der Küste",
+      "Jonas Feldmann: Kapitän aus Kiel",
+      "die Seekarte: Karte für Seeleute",
+      "",
+      "Sie hören einen Vortrag über alte Leuchttürme. Beantworten Sie die Fragen kurz.",
+    ].join("\n");
+    const line = instructionLine(text);
+    expect(line.material).toContain("der Leuchtturm: Turm mit Licht für Schiffe");
+    expect(line.material?.startsWith("Diese Wörter stehen vor dem Vortrag an der Tafel:")).toBe(true);
+    expect(line.short).not.toContain("Leuchtturm:");
+    expect(line.short).toContain("Beantworten Sie die Fragen kurz.");
+  });
+
+  it("keeps a block under a short heading (a brochure's part) and writes an inline example as plain words", () => {
+    const text = [
+      "Hören Sie die Nachricht. Ergänzen Sie fehlende Angaben.",
+      "",
+      "Herbstfahrt an den Bodensee",
+      "Abfahrt am Samstag um 7 Uhr am Busbahnhof, Rückkehr am Sonntag gegen 20 Uhr.",
+      "Im Preis enthalten sind [Beispiel 0: zwei] Übernachtungen und eine Schifffahrt.",
+    ].join("\n");
+    const { howTo, material } = splitMaterial(text);
+    expect(howTo).toBe("Hören Sie die Nachricht. Ergänzen Sie fehlende Angaben.");
+    expect(material).toContain("Herbstfahrt an den Bodensee");
+    expect(material).toContain("Im Preis enthalten sind zwei Übernachtungen");
+    expect(material).not.toContain("Beispiel");
+  });
+
+  it("does not take a context sentence or a short second how-to for material", () => {
+    const context = [
+      "Lesen Sie die Situationen und die Anzeigen.",
+      "",
+      "Die Moderatorin einer Sendung spricht mit zwei Gästen über das Wohnen in der Stadt und auf dem Land, über Mieten und über lange Wege zur Arbeit.",
+    ].join("\n");
+    expect(instructionLine(context).material).toBeNull();
+    expect(instructionLine("Lesen Sie den Text.\n\nWählen Sie die richtige Antwort.").material).toBeNull();
   });
 });

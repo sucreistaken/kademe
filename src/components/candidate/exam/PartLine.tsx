@@ -48,11 +48,11 @@ export function PartLine({
   const openTutorial = useContext(PartHelp);
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement | null>(null);
-  const { short, full, example } = instructionLine(instruction);
+  const { short, full, example, material } = instructionLine(instruction);
   const help = !!full || !!example || !!openTutorial;
   if (!label && !short && !help) return null;
-  return (
-    <div lang="de" className={cn("flex min-w-0 items-center gap-2.5", className)} data-role={dataRole}>
+  const line = (
+    <div lang="de" className={cn("flex min-w-0 items-center gap-2.5", !material && className)} data-role={material ? undefined : dataRole}>
       {label ? <span className={PART_PILL}>{label}</span> : null}
       {short ? (
         <p
@@ -116,6 +116,21 @@ export function PartLine({
           </PopoverContent>
         </Popover>
       ) : null}
+    </div>
+  );
+  if (!material) return line;
+  // Content the student answers from (terms written up before a lecture, a brochure's parts): always on screen in full,
+  // in its own small box under the line that scrolls inside when it is long.
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)} data-role={dataRole}>
+      {line}
+      <div
+        lang="de"
+        className="reading-scroll max-h-[28dvh] overflow-y-auto whitespace-pre-line rounded-[12px] border border-ex-line bg-white px-3.5 py-2 text-[14.5px] leading-[1.45] text-ex-ink"
+        data-role="part-material"
+      >
+        {material}
+      </div>
     </div>
   );
 }

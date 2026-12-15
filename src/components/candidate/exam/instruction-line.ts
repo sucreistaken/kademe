@@ -13,7 +13,54 @@ export type InstructionLine = {
   full: string;
   /** The worked example ("Beispiel: ... Lösung: C"), line breaks kept, or null when it has none. */
   example: string | null;
+  /**
+   * Content the instruction carries that the student works with while answering, not a how-to: the terms written up
+   * before a lecture, a presentation's outline, the parts of a brochure, an introduction (DSH / telc C1 / Goethe B2 old
+   * format Hören). It stays on screen in full under the short line; null for a plain instruction.
+   */
+  material: string | null;
 };
+
+/** A material block needs at least this much text, so a short second how-to line never counts. */
+const MATERIAL_MIN = 120;
+
+/** A how-to sentence opens with one of these ("Sie hören ...", "Lesen Sie ...", "Wählen Sie ..."). */
+const HOW_TO_START = /^(?:Sie\b|Lesen\b|Hören\b|Wählen\b|Ordnen\b|Ergänzen\b|Kreuzen\b|Markieren\b|Entscheiden\b|Schreiben\b|Notieren\b|Verbessern\b|Beantworten\b)/u;
+/** A short heading line: no sentence end, no lead colon, not a how-to ("Silvesterreise Wien", "Einleitung", "Vortrag"). */
+const isTitle = (l: string) => l.length <= 70 && !/[.!?:]$/u.test(l) && !HOW_TO_START.test(l);
+/** "Hippokrates: griechischer Arzt", "sesshaft werden: sich niederlassen". */
+const DEFINITION = /^[^.:!?]{1,60}:\s?\S/u;
+const linesOf = (p: string) => p.split("\n").map((l) => l.trim()).filter(Boolean);
+
+/**
+ * A paragraph the student answers from rather than a how-to: a list after its lead line ("Folgende Begriffe werden
+ * vor dem Vortrag angeschrieben:" then the terms), a list of terms with their meanings, a table, or a block under a
+ * short heading (a brochure's part, an "Einleitung", a presentation's slide). A paragraph that opens with a sentence
+ * ("Die Moderatorin der Sendung ... diskutiert mit ...") is context, not material: it goes behind the "?".
+ */
+function isMaterial(paragraph: string): boolean {
+  const lines = linesOf(paragraph);
+  if (lines.length < 2) return false;
+  if (lines[0].endsWith(":") && lines.length >= 3) return true;
+  if (lines.length >= 3 && lines.filter((l) => DEFINITION.test(l)).length / lines.length >= 0.6) return true;
+  if (lines.some((l) => l.includes("|"))) return true;
+  return isTitle(lines[0]);
+}
+
+/**
+ * The instruction split into its how-to and its material (`material` above), paragraph by paragraph. A one-line
+ * heading paragraph right before material ("Präsentation") goes with it. Material shorter than MATERIAL_MIN is none.
+ */
+export function splitMaterial(full: string): { howTo: string; material: string | null } {
+  const paragraphs = full.split(/\n\s*\n/u).map((p) => p.trim()).filter(Boolean);
+  const kinds = paragraphs.map(isMaterial);
+  paragraphs.forEach((p, i) => {
+    if (!kinds[i] && kinds[i + 1] && linesOf(p).length === 1 && isTitle(linesOf(p)[0])) kinds[i] = true;
+  });
+  const material = paragraphs.filter((_, i) => kinds[i]).join("\n\n");
+  if (material.replace(/\s+/gu, " ").length < MATERIAL_MIN) return { howTo: full, material: null };
+  return { howTo: paragraphs.filter((_, i) => !kinds[i]).join("\n\n"), material: inlineExamplesAsText(material) };
+}
 
 /**
  * The first line of a worked example: "Beispiel", "Beispiel:", "Beispiel 0", "Beispiel 0:", "Beispiel (0)",
@@ -208,13 +255,15 @@ function shortOf(full: string): string {
 /** The instruction as a short line, its full wording without the worked example, and the example on its own. */
 export function instructionLine(instruction: string | null | undefined): InstructionLine {
   const text = tidy(instruction ?? "");
-  if (!text) return { short: "", full: "", example: null };
+  if (!text) return { short: "", full: "", example: null, material: null };
   const { rest, example } = splitExample(text);
   const full = tidy(rest.join("\n"));
+  const { howTo, material } = splitMaterial(full);
   return {
-    short: shortOf(full || text),
+    short: shortOf(howTo || full || text),
     full,
     example: example.length > 0 ? example.map((b) => b.join("\n")).join("\n\n") : null,
+    material,
   };
 }
 
