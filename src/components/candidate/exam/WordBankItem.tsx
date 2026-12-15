@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { useLocale } from "next-intl";
 import { isCandidateLocale, dirOf } from "@/i18n/locale";
 import { splitInstruction, splitTitle } from "@/lib/exam/prompt-instruction";
@@ -131,9 +131,20 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
     >
       <div lang="de" className={cn(PAPER, "w-full rounded-[28px_28px_0_28px] px-5 py-5", withText ? "sm:px-6" : "sm:px-10")} data-role="word-bank-letter">
         {title ? <h3 className="mb-3 font-exam-head text-[1.35em] font-semibold leading-[1.3] text-ex-ink">{title}</h3> : null}
-        <p className="whitespace-pre-line text-[1.12em] leading-[1.85] text-ex-ink">
+        <p className="whitespace-pre-line text-[1.12em] leading-[1.8] text-ex-ink">
           {parts.map((part, i) => {
-            if ("text" in part) return <span key={i}>{part.text}</span>;
+            // A blank line between paragraphs is a small gap, not a whole empty line (owner 2026-12-15: one screen).
+            if ("text" in part)
+              return (
+                <span key={i}>
+                  {part.text.split(/\n[ \t]*\n/u).map((piece, k) => (
+                    <Fragment key={k}>
+                      {k > 0 ? <span aria-hidden className="block h-[0.55em]" /> : null}
+                      {piece}
+                    </Fragment>
+                  ))}
+                </span>
+              );
             if (!known.has(part.gapId)) return <span key={i}>____</span>;
             const id = part.gapId;
             const value = answer.gaps?.[id] ?? "";
@@ -247,7 +258,7 @@ export function WordBankItem({ item, answer, onChange, disabled, textPane }: Ite
             ? cn(
                 "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]",
                 "min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] min-[1000px]:grid-rows-[auto_minmax(0,1fr)] min-[1000px]:gap-x-6",
-                "min-[1200px]:grid-cols-[minmax(0,26fr)_minmax(0,50fr)_minmax(0,24fr)] min-[1200px]:grid-rows-[minmax(0,1fr)]",
+                "min-[1200px]:grid-cols-[minmax(0,23fr)_minmax(0,57fr)_minmax(0,20fr)] min-[1200px]:grid-rows-[minmax(0,1fr)]",
               )
             : "grid-rows-[minmax(0,1fr)_auto] min-[1000px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[1000px]:grid-rows-[minmax(0,1fr)] min-[1000px]:gap-6",
         )}
