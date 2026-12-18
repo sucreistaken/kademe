@@ -82,7 +82,7 @@ export function Help({ token, contactEmail }: { token: string; contactEmail: str
         aria-expanded={open}
         aria-controls={open ? panel : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 items-center rounded-lg px-2 text-[14px] text-ink underline decoration-underline underline-offset-4 hover:decoration-ink"
+        className="flex min-h-11 items-center rounded-lg px-2 text-[14px] text-[#d5d9dc] underline underline-offset-4 hover:text-white"
       >
         {open ? t("closeHelp") : t("help")}
       </button>

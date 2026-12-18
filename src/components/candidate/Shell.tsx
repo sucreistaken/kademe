@@ -2,11 +2,12 @@ import { BrandLockup } from "@/components/visual/brand-mark";
 import { DocumentLocale } from "@/components/candidate/DocumentLocale";
 import { LanguagePicker } from "@/components/candidate/LanguagePicker";
 import { candidateT } from "@/i18n/candidate";
+import { cn } from "@/lib/cn";
 import { dirOf, type CandidateLocale } from "@/i18n/locale";
 
 /**
- * The candidate frame, straight off artboards A8, A9 and A12: a 56px bar over a
- * 1000px column on the paper ground. Vertical padding belongs to the screen,
+ * The candidate frame, straight off artboards A8, A9 and A12: the exam's dark bar over a
+ * 1000px column on its cream ground (`.brand-theme`, globals.css; user 2026-12-18: one look before, in and after the exam). Vertical padding belongs to the screen,
  * not to the frame, because each artboard sets its own.
  *
  * `lang` sits on the subtree rather than only on <html>: the document is Turkish
@@ -38,21 +39,22 @@ export function CandidateShell({
   /**
    * No 1000px cap on the main area. The exam page uses it so the two-column
    * reading view can use the width it asks for; every other screen of the exam
-   * centres its own column.
+   * centres its own column. The exam brings its own root (`.exam-theme`), so the wide
+   * frame does not add `.brand-theme`.
    */
   wide?: boolean;
   children: React.ReactNode;
 }) {
   const t = candidateT(locale);
   return (
-    <div lang={locale} dir={dirOf(locale)} className="min-h-dvh bg-paper">
+    <div lang={locale} dir={dirOf(locale)} className={cn("min-h-dvh bg-ex-bg", !wide && "brand-theme")}>
       <DocumentLocale locale={locale} />
       {header ? (
-      <header className="flex h-16 items-center justify-between gap-4 border-b border-hairline bg-surface px-5 sm:px-7">
-        <BrandLockup byline={t("common.byline")} />
+      <header className="flex h-16 items-center justify-between gap-4 bg-ex-ink px-5 text-white sm:px-7">
+        <BrandLockup byline={t("common.byline")} onInk />
         <span className="flex min-w-0 items-center gap-3">
           {meta ? (
-            <span className="hidden min-w-0 truncate rounded-full bg-subtle px-3 py-1 text-[12.5px] font-semibold text-ink-2 md:inline">{meta}</span>
+            <span className="hidden min-w-0 truncate rounded-full bg-white/10 px-3 py-1 text-[13px] text-[#d5d9dc] md:inline">{meta}</span>
           ) : null}
           {language}
         </span>

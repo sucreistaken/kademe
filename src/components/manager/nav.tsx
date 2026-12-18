@@ -37,8 +37,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
 };
 
 /**
- * HIRING-UX 4.1: one panel, a grouped side menu, no mode switch. The menu is the exam's dark bar stood upright
- * (user 2026-12-18): ink ground, light text, and the current place is the exam's yellow pill with ink text.
+ * HIRING-UX 4.1: one panel, a grouped side menu, no mode switch. The menu is white like the cards
+ * (user 2026-12-18) and the current place is the exam's yellow pill with ink text.
  *
  * The classes use the same `data-active:` variant as SidebarMenuButton's base
  * classes, so tailwind-merge replaces them instead of leaving two rules to
@@ -70,14 +70,14 @@ export function ManagerNav({
     <Sidebar mobileTitle={mobileTitle} mobileDescription={mobileDescription}>
       <SidebarHeader className="flex-row items-center px-4 py-4">
         <Link href="/dashboard">
-          <BrandLockup byline={byline} onInk />
+          <BrandLockup byline={byline} />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         {groups.map((group) => (
           <SidebarGroup key={group.key} className={group.key === "settings" ? "mt-auto border-t border-sidebar-border" : undefined}>
             {group.label ? (
-              <SidebarGroupLabel className="px-3 text-[13px] font-semibold text-sidebar-foreground/80">
+              <SidebarGroupLabel className="px-3 text-[13px] font-semibold text-muted">
                 {group.label}
               </SidebarGroupLabel>
             ) : null}

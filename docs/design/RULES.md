@@ -1,13 +1,13 @@
 # Kademe design rules
 
 > **Panel look since 2026-12-18: the exam's look (user decision).** The manager shell and the
-> sign-in pages carry `.panel-theme`; the block `html:has(.panel-theme)` at the end of
+> sign-in pages carry `.brand-theme`; the block `html:has(.brand-theme)` at the end of
 > `src/app/globals.css` gives the same token names the exam's values: cream ground, white cards
-> with a soft shadow (no lips), yellow primary pills with ink text, an ink side menu whose current
+> with a soft shadow (no lips), yellow primary pills with ink text, a white side menu whose current
 > item is a yellow pill, Outfit headings, Source Sans 3 text, no capitals. Tabs use `tabLook`
 > (`src/components/panel/tab-look.ts`), result pages open with `ResultHead`. Where the text below
-> says cyan button, white ground, Nunito or lips, that now holds only for the pages a candidate
-> sees before and after the exam. Say a thing once per screen; draw no empty section.
+> says cyan button, white ground, Nunito or lips, it is history: the student's pages before and
+> after the exam (`CandidateShell`) and the hiring candidate's pages (`HiringFrame`) wear it too. Say a thing once per screen; draw no empty section.
 
 > **Current visual contract (2026-10-16): the Campus German redesign.** The look is
 > defined by `docs/design/ux-designs/ux-kademe-2026-10-16/DESIGN.md` (look, tokens,

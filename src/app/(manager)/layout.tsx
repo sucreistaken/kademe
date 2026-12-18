@@ -30,7 +30,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
   const groups = buildNav(contentLocale(locale), { today: t("nav.dashboard"), settings: t("nav.settings"), advanced: t("nav.advanced") });
 
   return (
-    <SidebarProvider lang={locale} className="panel-theme" style={{ "--sidebar-width": "240px" } as React.CSSProperties}>
+    <SidebarProvider lang={locale} className="brand-theme" style={{ "--sidebar-width": "240px" } as React.CSSProperties}>
       <ManagerNav
         groups={groups}
         mobileTitle={t("nav.menuTitle")}
@@ -39,9 +39,9 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         footer={
           <div className="flex items-center gap-2.5">
             <LangSwitch locale={locale} />
-            <span className="truncate text-[13px] text-sidebar-foreground">{user.name}</span>
+            <span className="truncate text-[13px] text-muted">{user.name}</span>
             <span
-              className="ml-auto grid size-7 shrink-0 place-items-center rounded-full bg-sidebar-accent text-[11px] font-semibold text-white"
+              className="ml-auto grid size-7 shrink-0 place-items-center rounded-full bg-sidebar-accent text-[11px] font-semibold text-ink-2"
               aria-hidden
             >
               {initials}
@@ -50,8 +50,8 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         }
       />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-3 bg-sidebar px-4 text-white lg:hidden">
-          <SidebarTrigger aria-label={t("nav.openMenu")} className="text-white hover:bg-sidebar-accent hover:text-white" />
+        <header className="flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+          <SidebarTrigger aria-label={t("nav.openMenu")} className="text-ink" />
           <Link href="/dashboard" className="font-exam-head text-[17px] font-semibold">
             Kademe
           </Link>

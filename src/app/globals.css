@@ -191,7 +191,7 @@
   /*
    * Exam surface redesign (2026-12-14, prototype "Kademe sınav denemesi"): the running exam follows
    * campusgerman.com today, Outfit headings and Source Sans 3 body on a cream ground, yellow primary.
-   * The candidate exam uses these (the `.exam-theme` root below), and since 2026-12-18 the panel (`.panel-theme`).
+   * The candidate exam uses these (the `.exam-theme` root below), and since 2026-12-18 the panel (`.brand-theme`).
    */
   --font-exam-head: var(--font-outfit), system-ui, sans-serif;
   --font-exam-body: var(--font-source-sans), system-ui, sans-serif;
@@ -823,14 +823,14 @@ html:has([data-step-footer]) {
 }
 
 /*
- * The panel in the exam's look (user 2026-12-18: "aynı format, aynı font, farklı marka dili olmasın"): cream ground,
- * white cards with a soft shadow instead of lips, yellow primary pills with ink text, an ink side menu, Outfit headings
+ * The panel and the student's pages around the exam in the exam's look (user 2026-12-18: "aynı format, aynı font, farklı marka dili olmasın"): cream ground,
+ * white cards with a soft shadow instead of lips, yellow primary pills with ink text, a white side menu, Outfit headings
  * and Source Sans 3 text. Only values change here, the panel's components keep their token names. It sits on <html>
- * while a `.panel-theme` root is on the page (the manager shell and the sign-in pages), so dialogs, menus and sheets
+ * while a `.brand-theme` root is on the page (the manager shell, the sign-in pages, CandidateShell and HiringFrame), so dialogs, menus and sheets
  * that open in a portal take it too. No scale: the panel draws its own sizes (compare `--exam-scale` above).
  * Unlayered, so it beats the unlayered :root block of the shadcn variables.
  */
-html:has(.panel-theme) {
+html:has(.brand-theme) {
   --font-sans: var(--font-exam-body);
   --font-weight-black: 600;
   --font-weight-extrabold: 600;
@@ -903,41 +903,38 @@ html:has(.panel-theme) {
   --border: var(--color-ex-line);
   --input: #857a58;
   --ring: var(--color-ex-teal);
-  /* The side menu is the exam's dark bar, upright: white text, the current place a yellow pill. */
-  --sidebar: var(--color-ex-ink);
-  --sidebar-foreground: #d5d9dc;
+  /* The side menu is white like the cards, the current place a yellow pill (user 2026-12-18: a full-height ink menu
+     "boğuyor"; only the thin exam bar stays ink). */
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ex-ink);
   --sidebar-primary: var(--color-ex-yellow);
   --sidebar-primary-foreground: var(--color-ex-ink);
-  --sidebar-accent: #313a43;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #3a444e;
-  --sidebar-ring: var(--color-ex-yellow);
+  --sidebar-accent: #f6f0e2;
+  --sidebar-accent-foreground: var(--color-ex-ink);
+  --sidebar-border: var(--color-ex-line);
+  --sidebar-ring: var(--color-ex-teal);
 }
 /* Tailwind writes a shadow token's value into its utility, so the variables cannot change it: the utilities are set here. */
-html:has(.panel-theme) :is(.shadow-card, .shadow-panel, .shadow-panel-soft) {
+html:has(.brand-theme) :is(.shadow-card, .shadow-panel, .shadow-panel-soft) {
   --tw-shadow: 0 1px 3px #1d23291f;
 }
-html:has(.panel-theme) :is(.shadow-lip, .shadow-lip-soft, .shadow-lip-pressed) {
+html:has(.brand-theme) :is(.shadow-lip, .shadow-lip-soft, .shadow-lip-pressed) {
   --tw-shadow: 0 0 #0000;
 }
 @layer base {
-  html:has(.panel-theme) :is(h1, h2, h3, h4, [data-slot="button"]):not(:lang(ar)) {
+  html:has(.brand-theme) :is(h1, h2, h3, h4, [data-slot="button"]):not(:lang(ar)) {
     font-family: var(--font-exam-head);
   }
 }
-html:has(.panel-theme) body {
+html:has(.brand-theme) body {
   background: var(--color-ex-bg);
 }
 /* A field is white on the cream ground too; the team-only dark panel (.vault) keeps its own dark fields. */
-html:has(.panel-theme) :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):not(:disabled, .vault *) {
+html:has(.brand-theme) :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):not(:disabled, .vault *) {
   background-color: var(--color-surface);
 }
 /* The exam never sets a label in capitals; the panel's small section labels read as plain words too. */
-html:has(.panel-theme) .uppercase {
+html:has(.brand-theme) .uppercase {
   text-transform: none;
   letter-spacing: 0;
-}
-/* The teal ring is too dark on the ink menu. */
-html:has(.panel-theme) [data-slot="sidebar"] :focus-visible {
-  outline-color: var(--color-ex-yellow);
 }

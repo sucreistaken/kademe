@@ -30,15 +30,15 @@ export function HiringFrame({
 }) {
   const t = candidateT(locale);
   return (
-    <div lang={locale} className="min-h-dvh bg-paper" style={{ "--card-radius": "12px" } as React.CSSProperties}>
-      <header className="border-b border-hairline bg-surface">
+    <div lang={locale} className="brand-theme min-h-dvh bg-ex-bg">
+      <header className="bg-ex-ink text-white">
         <div className="mx-auto flex h-14 w-full max-w-[1000px] items-center justify-between gap-3 px-4 sm:px-7">
-          <span className="min-w-0 truncate text-[14px] font-semibold text-ink">{orgName}</span>
+          <span className="min-w-0 truncate font-exam-head text-[16px] font-semibold">{orgName}</span>
           <span className="flex shrink-0 items-center gap-1">
             <nav aria-label={t("hiringFrame.languages")} className="flex items-center">
               {(["tr", "en"] as const).map((l) =>
                 l === locale ? (
-                  <span key={l} aria-current="true" className="flex min-h-11 items-center px-2 text-[14px] font-medium text-ink">
+                  <span key={l} aria-current="true" className="flex min-h-11 items-center px-2 text-[14px] font-medium text-white">
                     {NAMES[l]}
                   </span>
                 ) : (
@@ -47,7 +47,7 @@ export function HiringFrame({
                     locale={l}
                     waitReason={t("hiringFrame.languageWait")}
                     uploadWaitReason={t("hiringFrame.languageWaitUpload")}
-                    className="flex min-h-11 items-center rounded-lg px-2 text-[14px] text-muted underline decoration-underline underline-offset-4 hover:text-ink"
+                    className="flex min-h-11 items-center rounded-lg px-2 text-[14px] text-[#d5d9dc] underline underline-offset-4 hover:text-white"
                   >
                     {NAMES[l]}
                   </LanguageLink>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-/** The panel wears the exam's look (2026-12-18): its theme block takes the exam's tokens, and every text pair on it stays readable. */
+/** The panel and the pages around the exam wear the exam's look (2026-12-18): its theme block takes the exam's tokens, and every text pair on it stays readable. */
 const read = (file: string) => readFileSync(path.resolve(process.cwd(), file), "utf8");
 const css = read("src/app/globals.css");
 
@@ -13,7 +13,7 @@ function vars(header: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
 }
 const base = vars("@theme");
-const panel = vars("html:has(.panel-theme)");
+const panel = vars("html:has(.brand-theme)");
 
 function hex(name: string): string {
   const value = panel[name] ?? base[name];
@@ -29,16 +29,17 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe("the panel theme", () => {
-  it("is worn by the manager shell and the sign-in pages", () => {
-    for (const file of ["src/app/(manager)/layout.tsx", "src/app/(auth)/login/page.tsx", "src/app/(auth)/setup/[token]/page.tsx"]) expect(read(file), file).toContain("panel-theme");
+describe("the brand theme", () => {
+  it("is worn by the manager shell, the sign-in pages and the pages around the exam", () => {
+    for (const file of ["src/app/(manager)/layout.tsx", "src/app/(auth)/login/page.tsx", "src/app/(auth)/setup/[token]/page.tsx", "src/components/candidate/Shell.tsx", "src/components/hiring/candidate/frame.tsx"]) expect(read(file), file).toContain("brand-theme");
   });
 
   it("takes its ground, ink, primary fill and fonts from the exam", () => {
     expect(hex("--background")).toBe(base["--color-ex-bg"]);
     expect(hex("--color-ink")).toBe(base["--color-ex-ink"]);
     expect(hex("--color-brand")).toBe(base["--color-ex-yellow"]);
-    expect(hex("--sidebar")).toBe(base["--color-ex-ink"]);
+    expect(hex("--sidebar")).toBe(base["--color-surface"]);
+    expect(hex("--sidebar-primary")).toBe(base["--color-ex-yellow"]);
     expect(panel["--font-sans"]).toBe("var(--font-exam-body)");
   });
 

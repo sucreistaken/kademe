@@ -23,7 +23,7 @@ export default async function LoginPage() {
   const panelMode = panelPasswordHash() !== null;
 
   return (
-    <main className="panel-theme flex min-h-screen items-center justify-center px-6" lang={locale}>
+    <main className="brand-theme flex min-h-screen items-center justify-center px-6" lang={locale}>
       <div className="w-full max-w-[380px]">
         <div className="mb-8 flex items-center justify-between gap-3">
           <BrandLockup byline={t("brand.byline")} markClassName="size-8" />

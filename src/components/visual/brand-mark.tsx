@@ -41,13 +41,13 @@ export function PetalGlyph({ className }: { className?: string }) {
  * German product on the front doors and frames: the login, the invite page, the
  * panel menu and the candidate bar. Not on the running exam's bar.
  */
-export function BrandLockup({ byline, markClassName, onInk = false }: { byline: string; markClassName?: string; /** On the panel's ink menu: white name, light byline. */ onInk?: boolean }) {
+export function BrandLockup({ byline, markClassName, onInk = false }: { byline: string; markClassName?: string; /** On the ink bar of the student's pages: white name, light byline. */ onInk?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <BrandMark className={markClassName} />
       <span className="flex flex-col">
         <span className={cn("text-[20px] font-black leading-[1.05] tracking-[-0.015em]", onInk ? "font-exam-head text-white" : "text-ink")}>Kademe</span>
-        <span className={cn("flex items-center gap-1 text-[11.5px] font-bold leading-[1.1]", onInk ? "text-sidebar-foreground" : "text-muted")}>
+        <span className={cn("flex items-center gap-1 text-[11.5px] font-bold leading-[1.1]", onInk ? "text-[#d5d9dc]" : "text-muted")}>
           <PetalGlyph />
           {byline}
         </span>
