@@ -60,7 +60,7 @@ export default async function SettingsPage({
   }));
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <div>
         <h1 className="text-headline">
           {t("settings.title")}
@@ -193,7 +193,7 @@ export default async function SettingsPage({
               </p>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-[12.5px] text-muted">

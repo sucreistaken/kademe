@@ -8,11 +8,11 @@ import { Dot, Level, shortDateTime } from "@/components/panel/bits";
 import { EmptyState } from "@/components/manager/empty-state";
 import { NextTaskCard } from "@/components/manager/next-task-card";
 import { PanelHeader } from "@/components/manager/panel-header";
-import { TodayGlance } from "@/components/manager/today-glance";
 import { Disclosure } from "@/components/visual/disclosure";
 import { IconTile } from "@/components/visual/icon-tile";
 import { extendLink } from "@/app/(manager)/actions";
 import { can } from "@/lib/authorize";
+import { cn } from "@/lib/cn";
 import { shownStudentName } from "@/lib/student-name";
 import { attentionRows, daysWaiting, inviteEmphasis, pickNextTask, splitQueue, todaySummary } from "@/lib/today";
 import { expiringLinks } from "@/server/links";
@@ -39,14 +39,13 @@ function Cell({ cell, preA1 }: { cell: TodayCell; preA1: string }) {
 }
 
 /**
- * "Today": "what should I look at?", readable in one look. Four tiles say how
- * much waits for the manager, how much the AI is still preparing, who is in an
- * exam and which links run out; each tile jumps to its part. The next task
- * (K10) holds the one filled button and says why it is first. Left: what needs
+ * "Today": "what should I look at?", readable in one look. The next task (K10)
+ * holds the one filled button.
+ * A part with nothing in it is not drawn. Left: what needs
  * the manager (attention rows, then the results waiting for a decision, oldest
  * first, the first few with a link to the rest). Right: what needs nobody
  * (the AI's unfinished work, exams in progress, expiring links with "7 gün
- * uzat", hiring's control view). No result the AI is still grading is listed
+ * uzat"). No result the AI is still grading is listed
  * among the manager's decisions.
  */
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -63,8 +62,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const attention = attentionRows(items);
   const summary = todaySummary(items);
   const running = items.filter((i) => i.lane === "running");
-  // H1: a solution with a control view of its own (hiring's openings) is one link away; everyone who sees its menu sees the link.
-  const overviews = modules.flatMap((m) => (m.overview ? [{ key: m.key, href: m.overview.href, label: m.overview.label[contentLocale(locale)] }] : []));
   const expiring = await expiringLinks(user.orgId);
   // Extending a link needs the same right as inviting a student.
   const canExtend = can(user, "student:invite");
@@ -92,25 +89,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     return days === null ? null : t("today.waited", { days });
   };
   const nextNote = next?.lane === "review" ? (next.cells.find((c) => c.kind === "dot")?.text ?? null) : null;
-  const glance = [
-    { key: "you", label: t("today.glanceYou"), sub: t("today.glanceYouSub"), count: summary.count, href: "#today-you", emphasis: true },
-    { key: "ai", label: t("today.glanceAi"), sub: t("today.glanceAiSub"), count: ai.length, href: "#today-ai" },
-    { key: "running", label: t("today.glanceRunning"), sub: t("today.glanceRunningSub"), count: running.length, href: "#today-running" },
-    { key: "expiring", label: t("today.glanceExpiring"), sub: t("today.glanceExpiringSub"), count: expiring.length, href: "#today-expiring" },
-    // Hiring is the platform's focus: its open rows get a tile that opens its control view.
-    ...overviews.map((o) => ({ key: `overview-${o.key}`, label: labelOf(o.key), sub: o.label, count: items.filter((i) => i.solution === o.key && (i.lane === "attention" || i.lane === "review")).length, href: o.href })),
-  ];
+  // The next task stands in its own card, so the list under it holds only the others.
+  const rest = you.filter((i) => i.id !== next?.id);
   const showEmpty = emphasis === "empty" && you.length === 0;
-  const nothingAtAll = showEmpty && ai.length === 0 && running.length === 0 && expiring.length === 0;
+  const hasAside = ai.length > 0 || running.length > 0 || expiring.length > 0 || !!sp.extended;
+  const hasMain = attention.length > 0 || rest.length > 0;
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <PanelHeader
         title={t("today.title")}
-        meta={[t("today.summary", { count: summary.count }), summary.oldest ? t("today.oldest", { date: shortDateTime(summary.oldest, locale) }) : null, t("today.aiNote", { count: summary.ai })].filter(Boolean).join(" ")}
+        meta={t("today.summary", { count: summary.count })}
         primary={
           emphasis === "empty" ? undefined : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {testButton}
               {inviteButton(emphasis === "outline" ? "secondary" : "primary")}
             </div>
@@ -130,12 +122,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         />
       ) : null}
 
-      {nothingAtAll ? null : (
-        <div className="mt-6">
-          <TodayGlance tiles={glance} label={t("today.title")} />
-        </div>
-      )}
-
       {next ? (
         <div className="mt-6">
           <NextTaskCard
@@ -145,14 +131,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             title={next.title}
             detail={next.lane === "task" ? (next.detail ?? null) : null}
             note={nextNote}
-            reason={next.lane === "review" ? t("today.nextReason") : null}
-            meta={(next.lane === "review" ? [next.subtitle, waitedText(next)] : [next.subtitle, next.sortAt ? shortDateTime(next.sortAt, locale) : null]).filter(Boolean).join(" · ") || null}
+            meta={(next.lane === "review" ? [waitedText(next)] : [next.subtitle, next.sortAt ? shortDateTime(next.sortAt, locale) : null]).filter(Boolean).join(" · ") || null}
             action={{ label: next.lane === "task" ? t("today.nextRequest") : t("today.review"), href: next.href }}
           />
         </div>
       ) : null}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className={cn("mt-8 grid gap-8 lg:items-start", hasMain && hasAside && "lg:grid-cols-[minmax(0,1fr)_360px]")}>
+        {hasMain ? (
         <div className="space-y-8">
           {attention.length ? (
             <section aria-labelledby="today-attention">
@@ -183,39 +169,27 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </section>
           ) : null}
 
+          {rest.length ? (
           <section id="today-you" aria-labelledby="today-you-title" className="scroll-mt-6">
-            <h2 id="today-you-title" className="mb-3 text-[15px] font-semibold text-ink">
-              {t("today.youTitle", { count: you.length })}
+            <h2 id="today-you-title" className="mb-3 text-[17px] font-semibold text-ink">
+              {t("today.restTitle", { count: rest.length })}
             </h2>
-            {you.length === 0 ? (
-              <Card className="px-6 py-6 text-center">
-                <p className="text-[15px] font-medium text-ink">{t("today.youEmpty")}</p>
-                {/* The invite hint only where it is a second way to the invite: not under the empty state's own invite, never to someone who may invite for nothing. */}
-                {!showEmpty && invite.kind !== "none" ? <p className="mt-1 text-[13.5px] text-muted">{t("today.queueEmptyHint")}</p> : null}
-              </Card>
-            ) : (
-              <Card className="divide-y divide-line">
-                {you.slice(0, YOU_SHOWN).map((r) => {
-                  const days = daysWaiting(r.sortAt, now);
-                  return (
-                    <Link
-                      key={r.id}
-                      href={r.href}
-                      className="grid grid-cols-1 items-center gap-2 px-5 py-4 hover:bg-canvas md:grid-cols-[1.4fr_1.2fr_0.5fr_1.3fr_1.1fr_auto]"
-                    >
-                      <span>
-                        <span className="block text-[14.5px] font-semibold text-ink">{r.title}</span>
-                        <span className={days !== null && days >= 3 ? "text-[12.5px] font-medium text-ink-2" : "text-[12.5px] text-muted"}>{waitedText(r) ?? r.subtitle}</span>
-                      </span>
-                      {r.cells.map((cell, i) => (
-                        <Cell key={i} cell={cell} preA1={t("resultLevel.A0")} />
-                      ))}
-                      <span className="text-[13px] font-medium text-ink underline decoration-underline underline-offset-2">{t("today.review")}</span>
-                    </Link>
-                  );
-                })}
-              </Card>
-            )}
+            <Card className="divide-y divide-line overflow-hidden">
+              {rest.slice(0, YOU_SHOWN).map((r) => (
+                <Link key={r.id} href={r.href} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 hover:bg-canvas">
+                  <span className="min-w-0">
+                    <span className="block text-[16px] font-semibold text-ink">{r.title}</span>
+                    <span className="text-[14px] text-muted">{[r.cells[0]?.kind === "text" ? r.cells[0].text : null, waitedText(r) ?? r.subtitle].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {r.cells.filter((cell) => cell.kind === "dot").map((cell, i) => (
+                      <Cell key={i} cell={cell} preA1={t("resultLevel.A0")} />
+                    ))}
+                    <ChevronRight className="size-4 text-muted" strokeWidth={1.75} aria-hidden />
+                  </span>
+                </Link>
+              ))}
+            </Card>
             {you.length > YOU_SHOWN ? (
               <Link href={REVIEW_TAB} className={`${TEXT_LINK} mt-1`}>
                 {t("today.showAll", { count: you.length })}
@@ -223,9 +197,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               </Link>
             ) : null}
           </section>
+          ) : null}
         </div>
+        ) : null}
 
-        <aside className="space-y-8">
+        {hasAside ? (
+        <aside className={"space-y-4"}>
+          {ai.length ? (
           <section id="today-ai" className="scroll-mt-6">
             <Disclosure label={t("today.aiTitle", { count: ai.length })}>
               <p className="mb-2 text-[13px] text-muted">{t("today.aiHint")}</p>
@@ -245,34 +223,30 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               ) : null}
             </Disclosure>
           </section>
-
+          ) : null}
+          {running.length ? (
           <section id="today-running" className="scroll-mt-6">
-            <Disclosure label={t("today.runningCount", { title: t("today.runningTitle"), count: running.length })}>
+            <Disclosure defaultOpen={!hasMain} label={t("today.runningCount", { title: t("today.runningTitle"), count: running.length })}>
               <Card className="divide-y divide-line">
-                {running.length === 0 ? (
-                  <p className="px-5 py-4 text-[13.5px] text-muted">{t("today.runningEmpty")}</p>
-                ) : (
-                  running.map((r) => (
+                {running.map((r) => (
                     <Link key={r.id} href={r.href} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-canvas">
                       <span className="text-[14px] font-medium text-ink">{r.title}</span>
                       {r.cells.map((cell, i) => (
                         <Cell key={i} cell={cell} preA1={t("resultLevel.A0")} />
                       ))}
                     </Link>
-                  ))
-                )}
+                  ))}
               </Card>
             </Disclosure>
           </section>
-
+          ) : null}
+          {expiring.length || sp.extended ? (
           <section id="today-expiring" className="scroll-mt-6">
             <h2 className="mb-3 text-[15px] font-semibold text-ink">{t("today.expiringTitle")}</h2>
             {sp.extended ? <p className="mb-2 text-[13px] text-muted">{t("today.extended")}</p> : null}
+            {expiring.length ? (
             <Card className="divide-y divide-line">
-              {expiring.length === 0 ? (
-                <p className="px-5 py-4 text-[13.5px] text-muted">-</p>
-              ) : (
-                expiring.map((e) => (
+              {expiring.map((e) => (
                   <div key={e.link.id} className="flex items-center justify-between gap-4 px-4 py-3">
                     <span>
                       <span className="block text-[14px] font-medium text-ink">{shownStudentName(e.name, t("linkInvite.nameless"))}</span>
@@ -288,11 +262,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       </form>
                     ) : null}
                   </div>
-                ))
-              )}
+                ))}
             </Card>
+            ) : null}
           </section>
+          ) : null}
         </aside>
+        ) : null}
       </div>
     </main>
   );

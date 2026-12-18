@@ -51,7 +51,7 @@ export default async function CompetencyPage({
   const canWrite = can(user, "library:write");
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <Link href="/library/competencies" className="text-[13px] text-muted hover:text-ink">
         {t("libCompetencies.back")}
       </Link>

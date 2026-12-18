@@ -42,7 +42,7 @@ export const MAX_FILE_BYTES = 700 * 1024;
 const SECTION_ICON = { GRAMMAR: SpellCheck, READING: BookOpen, LISTENING: Headphones } as const;
 const LINK =
   "inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-ink underline decoration-underline underline-offset-4 transition-colors duration-[120ms] ease-out hover:decoration-ink";
-const SMALL = "inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas";
+const SMALL = "inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-button-edge bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas";
 const SELECT = "h-10 rounded-lg border border-input bg-surface px-2 text-[13.5px] text-ink";
 
 type Source = { kind: "file"; name: string; text: string } | { kind: "paste"; text: string } | null;

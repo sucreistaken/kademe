@@ -58,7 +58,7 @@ export default async function OpeningCandidatesPage({
   );
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <OpeningHeader opening={opening} active="candidates" locale={locale} t={t} action={action} />
       {notice ? (
         <UrlNotice params={NOTICE_PARAMS}>

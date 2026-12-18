@@ -56,7 +56,7 @@ export default function UiGalleryPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <TooltipProvider>
-      <main className="mx-auto max-w-[1360px] px-page py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-page py-8">
         <h1 className="text-[26px] font-semibold text-ink">UI primitives</h1>
         <div className="mt-section grid gap-section lg:grid-cols-2">
           <Card>

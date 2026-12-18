@@ -15,7 +15,7 @@ export type SetDraft = (patch: Partial<EditorDraft> | ((d: EditorDraft) => Parti
 
 const FIELD = "h-11 bg-surface text-[15px]";
 const LABEL = "mb-1.5 block text-[14px] font-semibold text-ink";
-const SMALL = "inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted";
+const SMALL = "inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-button-edge bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted";
 const ICON = "grid size-10 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
 const SEG = "inline-flex min-h-10 cursor-pointer items-center rounded-[10px] border px-3 text-[13.5px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
 const segClass = (on: boolean) => cn(SEG, on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas");

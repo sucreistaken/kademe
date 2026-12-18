@@ -9,7 +9,7 @@ export default async function BankUploadPage() {
   await requireUser("bank:write");
   const locale = await managerLocale();
   return (
-    <main className="mx-auto w-full max-w-[1080px] px-page pt-6">
+    <main className="mx-auto max-w-[1080px] px-page pt-6">
       <BankUploadWizard locale={locale} />
     </main>
   );

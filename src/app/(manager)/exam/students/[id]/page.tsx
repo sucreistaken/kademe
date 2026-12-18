@@ -45,6 +45,8 @@ import { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
 import { intlTag } from "@/lib/format";
 import { shownStudentName } from "@/lib/student-name";
+import { ResultHead } from "@/components/panel/result/result-head";
+import { tabLook } from "@/components/panel/tab-look";
 
 export const dynamic = "force-dynamic";
 
@@ -191,95 +193,76 @@ export default async function ResultPage({
     .map((r) => ({ section: r.section, start: r.startedAt!.getTime(), end: (r.submittedAt ?? new Date()).getTime() }));
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
-      <Link href="/exam/students" className="text-[13px] text-muted hover:text-ink">
-        {t("result.back")}
-      </Link>
-
-      {/* Decision line */}
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
-        <div>
-          <h1 className="text-headline text-ink">{shownStudentName(candidate.fullName, t("linkInvite.nameless"))}</h1>
-          <p className="mt-1 text-[13.5px] text-muted">
-            {assessment.blueprintName} · {t(`mode.${assessment.mode}`)}
-            {assessment.claimedLevel ? ` · ${t("mode.claimed", { level: assessment.claimedLevel })}` : ""} · {shortDateTime(attempt?.completedAt ?? null, locale)}
-          </p>
-        </div>
-        <div className="flex items-end gap-8">
-          {claimed ? null : (
-          <div>
-            <div className="text-[12px] uppercase tracking-[0.04em] text-muted">{t("result.overall")}</div>
-            <div className={cn("tnum text-[40px] font-bold leading-none", final ? "text-ink" : "text-ink-3")}>{overall ?? "-"}</div>
-            {isPreA1(overall) ? <div className={cn("mt-1 text-[13px] font-semibold", final ? "text-ink" : "text-ink-3")}>{t("resultLevel.A0Name")}</div> : null}
-            {!final && computed?.reviewReasons?.includes("CHANCE_BELOW_POOLED") ? (
-              <div className="mt-1 max-w-[260px] text-[12.5px] leading-[1.45] text-ink-2">{t("resultLevel.chanceBelowPooled")}</div>
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
+      <ResultHead
+        back={t("result.back")}
+        name={shownStudentName(candidate.fullName, t("linkInvite.nameless"))}
+        meta={
+          <>
+            {t(`mode.${assessment.mode}`)}
+            {assessment.claimedLevel ? ` · ${t("mode.claimed", { level: assessment.claimedLevel })}` : ""}
+            {attempt?.completedAt ? ` · ${shortDateTime(attempt.completedAt, locale)}` : ""}
+          </>
+        }
+        label={claimed ? (final || !outcome ? t("result.claimHeading") : `${t("result.claimHeading")} · ${t("result.preliminary")}`) : t("result.overall")}
+        value={claimed ? (outcome ? t(`result.outcome${outcome}`) : "-") : (overall ?? "-")}
+        size={claimed ? "word" : "level"}
+        final={final}
+        note={
+          <>
+            {!claimed && isPreA1(overall) ? <div className={cn("mt-1 text-[13px] font-semibold", final ? "text-ink" : "text-ink-3")}>{t("resultLevel.A0Name")}</div> : null}
+            {!claimed && !final && computed?.reviewReasons?.includes("CHANCE_BELOW_POOLED") ? (
+              <div className="mt-1 text-[12.5px] leading-[1.45] text-ink-2">{t("resultLevel.chanceBelowPooled")}</div>
             ) : null}
-          </div>
-          )}
-          {assessment.mode === "PLACEMENT" && placement ? (
-            <div className="max-w-[300px]">
-              {isPreA1(overall) ? (
-                <>
-                  {/* An A0 result starts in the first course; the pooled sublevel is only the raw estimate. */}
-                  <div className="tnum text-[14px] font-semibold text-ink">{t("result.sublevel", { sublevel: FIRST_CLASS.sublevel })}</div>
-                  <div className="text-[12.5px] text-ink-2">{t("resultLevel.A0Class")}</div>
-                  {placement.sublevel && placement.sublevel !== FIRST_CLASS.sublevel ? (
-                    <div className="tnum text-[12.5px] text-muted">{t("resultLevel.rawEstimate", { sublevel: placement.sublevel })}</div>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {placement.sublevel ? (
-                    <div className="tnum text-[14px] font-semibold text-ink">{t("result.sublevel", { sublevel: placement.sublevel })}</div>
-                  ) : null}
-                  {firstCourse ? <div className="text-[12.5px] text-ink-2">{t("resultLevel.A0Class")}</div> : null}
-                </>
-              )}
-              {placementCapNote(placement, t) ? <div className="text-[12.5px] text-muted">{placementCapNote(placement, t)}</div> : null}
-              {placement.borderline ? (
-                <>
-                  <div className="text-[13px] font-medium text-ink">{t("result.borderline")}</div>
-                  {placement.recommended ? (
-                    <div className="tnum text-[12.5px] text-muted">
-                      {t("result.recommendedClass", { level: isPreA1(placement.recommended) ? FIRST_CLASS.sublevel : placement.recommended })}
-                    </div>
-                  ) : null}
-                  <ul className="mt-0.5 text-[12.5px] text-muted">
-                    {placement.reasons.map((r) => (
-                      <li key={r}>
-                        {r.startsWith("PRODUCTIVE_GAP:")
-                          ? t("result.borderlinePRODUCTIVE_GAP", { section: t(`sectionName.${r.slice("PRODUCTIVE_GAP:".length) as Section}`) })
-                          : t(`result.borderline${r as "NEAR_CUT" | "HIGH_UNCERTAINTY"}`)}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-          {assessment.mode === "LEVEL_VERIFICATION" ? (
-            <div className="max-w-[300px]">
-              <div className="text-[12px] uppercase tracking-[0.04em] text-muted">{t("result.claimHeading")}</div>
-              <div className={cn("text-[20px] font-bold leading-tight", final ? "text-ink" : "text-ink-3")}>
-                {outcome ? `${final ? "" : `${t("result.preliminary")}: `}${t(`result.outcome${outcome}`)}` : "-"}
+            {assessment.mode === "PLACEMENT" && placement ? (
+              <div className="mt-1">
+                {isPreA1(overall) ? (
+                  <>
+                    {/* An A0 result starts in the first course; the pooled sublevel is only the raw estimate. */}
+                    <div className="tnum text-[14px] font-semibold text-ink">{t("result.sublevel", { sublevel: FIRST_CLASS.sublevel })}</div>
+                    <div className="text-[12.5px] text-ink-2">{t("resultLevel.A0Class")}</div>
+                    {placement.sublevel && placement.sublevel !== FIRST_CLASS.sublevel ? (
+                      <div className="tnum text-[12.5px] text-muted">{t("resultLevel.rawEstimate", { sublevel: placement.sublevel })}</div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {placement.sublevel ? (
+                      <div className="tnum text-[14px] font-semibold text-ink">{t("result.sublevel", { sublevel: placement.sublevel })}</div>
+                    ) : null}
+                    {firstCourse ? <div className="text-[12.5px] text-ink-2">{t("resultLevel.A0Class")}</div> : null}
+                  </>
+                )}
+                {placementCapNote(placement, t) ? <div className="text-[12.5px] text-muted">{placementCapNote(placement, t)}</div> : null}
+                {placement.borderline ? (
+                  <>
+                    <div className="text-[13px] font-medium text-ink">{t("result.borderline")}</div>
+                    {placement.recommended ? (
+                      <div className="tnum text-[12.5px] text-muted">
+                        {t("result.recommendedClass", { level: isPreA1(placement.recommended) ? FIRST_CLASS.sublevel : placement.recommended })}
+                      </div>
+                    ) : null}
+                    <ul className="mt-0.5 text-[12.5px] text-muted">
+                      {placement.reasons.map((r) => (
+                        <li key={r}>
+                          {r.startsWith("PRODUCTIVE_GAP:")
+                            ? t("result.borderlinePRODUCTIVE_GAP", { section: t(`sectionName.${r.slice("PRODUCTIVE_GAP:".length) as Section}`) })
+                            : t(`result.borderline${r as "NEAR_CUT" | "HIGH_UNCERTAINTY"}`)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
               </div>
-              {computed?.verification?.hint && hintTarget ? (
-                <div className="mt-1 text-[12.5px] font-medium text-ink">{t("result.hintAboveClaim", { level: hintTarget })}</div>
-              ) : null}
-            </div>
-          ) : null}
-          {row ? <Dot tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Dot> : null}
-          {reportAllowed(result?.status) ? (
-            <Link href={`/exam/students/${id}/report`} className="inline-flex h-9 items-center rounded-[8px] border border-line-strong px-3 text-[13px] font-medium text-ink hover:bg-canvas">
-              {t("resultReport.button")}
-            </Link>
-          ) : (
-            <span title={t("resultReport.buttonBlocked")} aria-disabled="true" className="inline-flex h-9 cursor-not-allowed items-center rounded-[8px] border border-line px-3 text-[13px] font-medium text-muted">
-              {t("resultReport.button")}
-            </span>
-          )}
-        </div>
-      </div>
+            ) : null}
+            {claimed && computed?.verification?.hint && hintTarget ? (
+              <div className="mt-1 text-[12.5px] font-medium text-ink">{t("result.hintAboveClaim", { level: hintTarget })}</div>
+            ) : null}
+          </>
+        }
+        status={row ? <Dot tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Dot> : null}
+        report={{ label: t("resultReport.button"), href: reportAllowed(result?.status) ? `/exam/students/${id}/report` : null, blocked: t("resultReport.buttonBlocked") }}
+      />
 
       {problems.length ? (
         <section id="problems" aria-labelledby="problems-title" className="mt-6 scroll-mt-6">
@@ -310,10 +293,7 @@ export default async function ResultPage({
               <Link
                 key={k}
                 href={`/exam/students/${id}?tab=${k}`}
-                className={cn(
-                  "rounded-[8px] px-3 py-1.5 text-[13.5px]",
-                  k === tab ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-canvas hover:text-ink",
-                )}
+                className={tabLook(k === tab)}
               >
                 {k === "summary" ? t("result.tabSummary") : k === "integrity" ? t("result.tabIntegrity") : t(`sectionName.${k as Section}`)}
               </Link>
@@ -338,7 +318,7 @@ export default async function ResultPage({
                 const precision = sd === null ? "" : sd < 0.45 ? t("result.precisionGood") : sd < 0.7 ? t("result.precisionFair") : t("result.precisionLow");
                 const decider = skill?.decider;
                 return (
-                  <Link key={s} href={`/exam/students/${id}?tab=${s}`} className={cn("grid items-center gap-4 px-5 py-4 hover:bg-canvas", claimed ? "grid-cols-[140px_130px_1fr]" : "grid-cols-[140px_60px_1fr]")}>
+                  <Link key={s} href={`/exam/students/${id}?tab=${s}`} className={cn("grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-canvas", claimed ? "sm:grid-cols-[140px_130px_1fr]" : "sm:grid-cols-[140px_60px_1fr]")}>
                     <span className="text-[14px] font-semibold text-ink">{t(`sectionName.${s as Section}`)}</span>
                     {claimed ? (
                       <span className={cn("text-[14px] font-bold", vState(s)?.shown === "REVIEW" || !skill?.verdict ? "text-ink-3" : "text-ink")}>
@@ -350,7 +330,7 @@ export default async function ResultPage({
                       {isPreA1(skill?.level) ? <span className="block text-[11px] font-semibold leading-tight">{t("resultLevel.A0Name")}</span> : null}
                     </span>
                     )}
-                    <span className="text-[13px] text-muted">
+                    <span className="col-span-2 text-[14px] text-muted sm:col-span-1">
                       {!run?.submittedAt
                         ? t("result.inProgress")
                         : isBankEmptySkip(run)
@@ -525,43 +505,31 @@ export default async function ResultPage({
         {/* Rail: the skills with their source, and the one action. */}
         <aside id="finalize" className="scroll-mt-6 lg:sticky lg:top-6 lg:self-start">
           <Card className="p-5 shadow-panel">
-            <ul className="divide-y divide-line">
-              {view.sections.map((s) => {
-                const skill = computed?.skills[s as Section];
-                const override = result?.skillOverrides?.[s];
-                return (
-                  <li key={s} className="flex items-baseline justify-between py-2">
-                    <span className="text-[13.5px] text-ink-2">{t(`sectionName.${s as Section}`)}</span>
-                    <span className="flex items-baseline gap-2">
-                      <span className="text-[11.5px] text-muted">{skill?.decider ? t(`source.${override ? "TEACHER" : skill.decider}`) : ""}</span>
-                      {claimed ? (
-                        <span className="text-[13.5px] font-bold text-ink">{skill?.pending ? "-" : shownLabel(vState(s))}</span>
-                      ) : (
-                        <span className="tnum text-[15px] font-bold text-ink">{label(skill?.level) ?? "-"}</span>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {claimed ? (
-              <div className="mt-3 border-t border-line pt-3">
-                <span className="text-[13.5px] font-semibold text-ink">{outcome ? t(`result.outcome${outcome}`) : "-"}</span>
-                {result?.overallOverride ? <p className="mt-1 text-[11.5px] text-muted">{`${t("source.TEACHER")}: ${result.overallOverrideReason ?? ""}`}</p> : null}
-              </div>
-            ) : (
-              <>
-                <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
-                  <span className="text-[13.5px] font-semibold text-ink">{t("result.overall")}</span>
-                  <span className="tnum text-[20px] font-bold text-ink">{label(overall) ?? "-"}</span>
-                </div>
-                <p className="mt-1 text-[11.5px] text-muted">
-                  {result?.overallOverride ? `${t("source.TEACHER")}: ${result.overallOverrideReason ?? ""}` : t("result.overallRule")}
-                </p>
-              </>
-            )}
+            {/* Finalized: each skill's value. Before that the checklist's rows carry it, so nothing is listed twice. */}
+            {final ? (
+              <ul className="divide-y divide-line">
+                {view.sections.map((s) => {
+                  const skill = computed?.skills[s as Section];
+                  const override = result?.skillOverrides?.[s];
+                  return (
+                    <li key={s} className="flex items-baseline justify-between py-2">
+                      <span className="text-[13.5px] text-ink-2">{t(`sectionName.${s as Section}`)}</span>
+                      <span className="flex items-baseline gap-2">
+                        <span className="text-[11.5px] text-muted">{skill?.decider ? t(`source.${override ? "TEACHER" : skill.decider}`) : ""}</span>
+                        {claimed ? (
+                          <span className="text-[13.5px] font-bold text-ink">{skill?.pending ? "-" : shownLabel(vState(s))}</span>
+                        ) : (
+                          <span className="tnum text-[15px] font-bold text-ink">{label(skill?.level) ?? "-"}</span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {result?.overallOverride ? <p className="mb-4 text-[13px] text-muted">{`${t("source.TEACHER")}: ${result.overallOverrideReason ?? ""}`}</p> : null}
 
-            <div className="mt-5">
+            <div className={final ? "mt-5" : undefined}>
               {final ? (
                 <>
                   <p className="text-[13px] text-muted">{t("result.finalized", { date: shortDateTime(result?.finalizedAt ?? null, locale) })}</p>
@@ -626,11 +594,9 @@ export default async function ResultPage({
                             >
                               <div className="flex items-baseline justify-between gap-2">
                                 <span className="font-semibold text-ink">{t(`sectionName.${row.section}`)}</span>
-                                <span className={cn("text-right text-[12.5px]", row.state === "done" ? "font-medium text-success" : "text-ink-2")}>
+                                <span className={cn("text-right text-[12.5px]", row.state === "done" ? "tnum font-semibold text-ink" : "text-ink-2")}>
                                   {row.state === "done"
-                                    ? row.kind === "AUTO"
-                                      ? t("result.checklistAuto")
-                                      : t("result.checklistDone")
+                                    ? ((claimed ? shownLabel(vState(row.section)) : label(computed?.skills[row.section as Section]?.level)) ?? t("result.checklistDone"))
                                     : row.state === "todo"
                                       ? t("result.checklistTodo")
                                       : row.state === "aiPending"
@@ -697,7 +663,7 @@ export default async function ResultPage({
                           ))}
                         </select>
                         <textarea name="reason" required minLength={3} rows={2} placeholder={t("result.reasonPlaceholder")} className="rounded-[8px] border border-line bg-surface px-2 py-1.5 text-[13px]" />
-                        <button type="submit" className="h-9 rounded-[8px] border border-line-strong text-[13px] font-medium text-ink hover:bg-canvas">
+                        <button type="submit" className="h-9 rounded-full border-[1.5px] border-button-edge text-[13px] font-medium text-ink hover:bg-canvas">
                           {t("result.saveLevel")}
                         </button>
                       </form>

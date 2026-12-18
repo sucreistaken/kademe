@@ -73,7 +73,7 @@ export default async function ResultReportPage({
   );
 
   const notFinal = (
-    <main className="mx-auto max-w-[760px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[760px] px-6 py-8">
       {back}
       <p className="mt-6 text-[14px] text-ink-2">{t("resultReport.notFinal")}</p>
     </main>

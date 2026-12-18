@@ -35,7 +35,7 @@ export default async function ExamFeedbackPage() {
   const average = (value: number | null) => (value === null ? "-" : t("examFeedback.averageValue", { value: formatAverage(value, locale) }));
 
   return (
-    <main className="mx-auto max-w-[860px] space-y-8 px-6 py-8">
+    <main className="mx-auto w-full max-w-[860px] space-y-8 px-6 py-8">
       <div>
         <Link href="/advanced" className="mb-3 inline-flex min-h-8 items-center gap-1.5 text-[13px] text-muted hover:text-ink">
           <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />

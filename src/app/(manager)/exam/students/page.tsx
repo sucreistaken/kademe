@@ -12,7 +12,7 @@ import { formatDeadline, isFreshInvite } from "@/components/panel/students/messa
 import { StudentMessageButton } from "@/components/panel/students/student-message-button";
 import { can } from "@/lib/authorize";
 import { levelLabel } from "@/lib/exam/level-label";
-import { listStudents, type StudentRow } from "@/server/panel";
+import { listStudents } from "@/server/panel";
 import { requireUser } from "@/server/session";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 import { shownStudentName } from "@/lib/student-name";
 import { loadStudentExtras, schoolName } from "./export/extras";
 import { filterStudents, inTab, parseTab, TABS, type Tab } from "./export/filter";
+import { tabLook } from "@/components/panel/tab-look";
 
 export const dynamic = "force-dynamic";
 
@@ -53,12 +54,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   };
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <PageHead
         title={t("students.title")}
         action={
           canInvite || canExport ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {canExport && rows.length > 0 ? (
                 <Button asChild variant="secondary">
                   <a href={exportHref} download title={t("studentsExport.downloadHint")}>
@@ -83,17 +84,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         }
       />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <nav className="flex gap-1">
+        <nav className="flex flex-wrap gap-1">
           {tabs.map((k) => (
             <Link
               key={k}
               href={`/exam/students?tab=${k}${q ? `&q=${encodeURIComponent(sp.q ?? "")}` : ""}`}
-              className={cn(
-                "rounded-[8px] px-3 py-1.5 text-[13.5px]",
-                k === tab ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-canvas hover:text-ink",
-              )}
+              className={tabLook(k === tab)}
             >
-              {tabLabel[k]} <span className="tnum">{all.filter((r) => inTab(r, k)).length}</span>
+              {tabLabel[k]} <span className="tnum opacity-70">{all.filter((r) => inTab(r, k)).length}</span>
             </Link>
           ))}
         </nav>
@@ -103,7 +101,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             name="q"
             defaultValue={sp.q ?? ""}
             placeholder={t("students.search")}
-            className="h-9 w-[260px] rounded-[8px] border border-line bg-surface px-3 text-[13.5px]"
+            aria-label={t("students.search")}
+            className="h-10 w-[280px] rounded-full border border-line-strong bg-surface px-4 text-[15px]"
           />
         </form>
       </div>
@@ -133,17 +132,15 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             finished: t("studentsExport.finished"),
             notStarted: t("studentsExport.notStarted"),
             levels: t("studentsExport.levels"),
-            levelsNone: t("studentsExport.levelsNone"),
             levelCount: (level, n) => t("studentsExport.levelCount", { level: levelLabel(level, t("resultLevel.A0")), n }),
           }}
         />
-        <Card className="mt-4 overflow-x-auto">
+        <Card className="relative mt-4 overflow-x-auto">
           <table className="w-full min-w-[900px] text-left">
-            <thead className="border-b border-line text-[12px] uppercase tracking-[0.04em] text-muted">
+            <thead className="border-b border-line text-[14px] text-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">{t("students.colStudent")}</th>
                 <th className="px-3 py-3 font-medium">{t("students.colExam")}</th>
-                <th className="px-3 py-3 font-medium">{t("students.colClaimed")}</th>
                 <th className="px-3 py-3 font-medium">{t("students.colResult")}</th>
                 <th className="px-3 py-3 font-medium">{t("students.colStatus")}</th>
                 <th className="px-3 py-3 font-medium">{t("students.colIntegrity")}</th>
@@ -156,23 +153,19 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   <td className="px-5 py-3">
                     <Link href={`/exam/students/${r.assessmentId}`} className="block">
                       {/* A nameless link reads "İsimsiz (link)" until its student types a name on the first page. */}
-                      <span className={cn("block text-[14px] font-semibold", r.name ? "text-ink" : "text-muted")}>
+                      <span className={cn("block text-[16px] font-semibold", r.name ? "text-ink" : "text-muted")}>
                         {shownStudentName(r.name, nameless)}
                         {r.isTest ? <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 align-[1px] text-[11.5px] font-medium text-muted">{t("testExam.badge")}</span> : null}
                       </span>
-                      <span className="text-[12.5px] text-muted">{r.email}</span>
+                      <span className="text-[13px] text-muted">{r.email}</span>
                     </Link>
                   </td>
-                  <td className="px-3 py-3 text-[13.5px] text-ink-2">
-                    {r.examName}
-                    <span className="block text-[12px] text-muted">
-                      {examModeLabel(r.mode, r.teil, t)}
-                      {r.course?.form ? ` · ${t("courseStudents.form", { form: r.course.form })}` : ""}
+                  <td className="px-3 py-3 text-[15px] text-ink-2">
+                    {examModeLabel(r.mode, r.teil, t)}
+                    {/* The level it is about: a course test names its course (B1.1, B1), a Teil exam its level, a verification the claimed one. */}
+                    <span className="block text-[13px] text-muted">
+                      {[r.course ? r.course.key : r.teil ? r.teil.level : r.claimed, r.course?.form ? t("courseStudents.form", { form: r.course.form }) : null].filter(Boolean).join(" · ") || r.examName}
                     </span>
-                  </td>
-                  <td className="px-3 py-3">
-                    {/* A course test claims no level: its column names the course (B1.1, B1); a Teil exam names its level. */}
-                    <Level level={r.course ? r.course.key : r.teil ? r.teil.level : r.claimed} muted />
                   </td>
                   <td className="px-3 py-3">
                     {r.teil ? (
@@ -211,7 +204,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     ) : null}
                   </td>
                   <td className="px-3 py-3">
-                    <Dot tone={INTEGRITY_TONE[r.integrity]}>{t(`integrityLevel.${r.integrity}`)}</Dot>
+                    {/* Only a row that asks for a look is a pill; "no data yet" and "unproctored" stay quiet words. */}
+                    {INTEGRITY_TONE[r.integrity] === "neutral" ? (
+                      <span className="text-[14px] text-muted">{t(`integrityLevel.${r.integrity}`)}</span>
+                    ) : (
+                      <Dot tone={INTEGRITY_TONE[r.integrity]}>{t(`integrityLevel.${r.integrity}`)}</Dot>
+                    )}
                     {(briefs.get(r.assessmentId)?.serious ?? 0) > 0 ? (
                       <Link
                         href={`/exam/students/${r.assessmentId}?tab=integrity`}
@@ -227,7 +225,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                       </Link>
                     ) : null}
                   </td>
-                  <td className="tnum px-5 py-3 text-[13px] text-muted">{shortDateTime(r.completedAt ?? r.invitedAt, locale)}</td>
+                  <td className="tnum px-5 py-3 text-[14px] whitespace-nowrap text-muted">{shortDateTime(r.completedAt ?? r.invitedAt, locale)}</td>
                 </tr>
               ))}
             </tbody>

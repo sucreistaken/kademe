@@ -25,7 +25,7 @@ export default async function HiringInvitePage({ searchParams }: { searchParams:
   const sp = await searchParams;
   if (!can(user, "opening:write")) {
     return (
-      <main className="mx-auto max-w-[720px] px-page py-8">
+      <main className="mx-auto w-full max-w-[720px] px-page py-8">
         <PageTitle title={t("hiringInvite.title")} />
         <Card className="mt-section space-y-2 p-card">
           <p className="text-[14px] text-ink">{t("hiringInvite.noPermission")}</p>
@@ -39,7 +39,7 @@ export default async function HiringInvitePage({ searchParams }: { searchParams:
   const openings = await invitableOpenings(user.orgId);
   if (openings.length === 0) {
     return (
-      <main className="mx-auto max-w-[720px] px-page py-8">
+      <main className="mx-auto w-full max-w-[720px] px-page py-8">
         <PageTitle title={t("hiringInvite.title")} />
         <Card className="mt-section space-y-2 p-card">
           <p className="text-[14px] text-ink">{t("hiringInvite.noOpenings")}</p>

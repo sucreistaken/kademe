@@ -32,7 +32,7 @@ export default function ManagerError({
   const tryAgain = retry ?? reset;
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <h1 className="text-headline">
         {forbidden ? t("forbiddenTitle") : t("genericTitle")}
       </h1>

@@ -33,7 +33,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   // Only an editor's visit to a draft with something in it counts as "previewed".
   const stampVersionId = state.draft && access.edit && version.stages.length > 0 ? content.id : null;
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <OpeningHeader opening={opening} active="assessment" locale={locale} t={t} />
       <div className="mt-4">
         <AssessmentNav opening={opening} active="preview" t={t} wizardStep="publish" />

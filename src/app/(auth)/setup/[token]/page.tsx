@@ -33,7 +33,7 @@ export default async function SetupPage({
     return (
       <main
         lang={locale}
-        className="flex min-h-screen items-center justify-center px-6"
+        className="panel-theme flex min-h-screen items-center justify-center px-6"
       >
         <div className="w-full max-w-[380px]">
           <div className="mb-8 flex items-center justify-between gap-3">
@@ -57,7 +57,7 @@ export default async function SetupPage({
   return (
     <main
       lang={locale}
-      className="flex min-h-screen items-center justify-center px-6"
+      className="panel-theme flex min-h-screen items-center justify-center px-6"
     >
       <div className="w-full max-w-[380px]">
         <div className="mb-8 flex items-center justify-between gap-3">

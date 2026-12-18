@@ -142,7 +142,7 @@ export default async function OpeningsPage({ searchParams }: { searchParams: Pro
 
   if (total === 0) {
     return (
-      <main className="mx-auto max-w-[1360px] px-page py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-page py-8">
         <PageTitle title={t("hiringOpenings.title")} sub={t("hiringOpenings.sub")} />
         {runs ? (
           <EmptyState variant="page" illustration="emptyOpenings" mascot="think" title={t("hiringOpenings.emptyTitle")} body={t("hiringOpenings.emptyBody")} action={addButton} />
@@ -167,7 +167,7 @@ export default async function OpeningsPage({ searchParams }: { searchParams: Pro
   const rows = (list: CockpitRow[]) => list.map((row) => <Row key={row.opening.id} row={row} runs={runs} locale={locale} t={t} />);
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <PageTitle title={t("hiringOpenings.title")} sub={summary} action={addButton} />
       {tab ? <ScrollTo id={`group-${tab}`} /> : null}
       <div className="mt-section space-y-section">

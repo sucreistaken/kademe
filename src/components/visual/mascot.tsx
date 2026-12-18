@@ -46,7 +46,7 @@ const TALL = "M128,56 H130 A30,30 0 0 1 160,86 V166 A14,14 0 0 1 146,180 H112 A1
 function Steps({ stepUp = false }: { stepUp?: boolean }) {
   return (
     <>
-      <Step d={SMALL} fill="fill-brand" lip="fill-brand-lip" />
+      <Step d={SMALL} fill="fill-logo-cyan" lip="fill-logo-cyan-lip" />
       <Step d={MIDDLE} fill="fill-red" lip="fill-red-lip" />
       {stepUp ? null : <path d="M101 124 L88 140" strokeWidth="9" strokeLinecap="round" fill="none" className="stroke-yellow" />}
     </>
@@ -142,7 +142,7 @@ const POSES: Record<Exclude<MascotPose, "talk">, ReactNode> = {
       <ellipse cx="129" cy="113" rx="4.5" ry="2.6" className="fill-red opacity-70" />
       <circle cx="46" cy="44" r="4" className="fill-yellow" />
       <circle cx="170" cy="34" r="4" className="fill-red" />
-      <circle cx="186" cy="84" r="3.5" className="fill-brand" />
+      <circle cx="186" cy="84" r="3.5" className="fill-logo-cyan" />
     </>
   ),
   // One hand on the chin: the white edge keeps the hand readable against the body.
@@ -155,7 +155,7 @@ const POSES: Record<Exclude<MascotPose, "talk">, ReactNode> = {
       {cheeks(108)}
       <circle cx="140" cy="121" r="8" strokeWidth="2.5" className="fill-yellow stroke-white" />
       <path d="M118 112 Q124 109 130 112" {...LINE} />
-      <circle cx="176" cy="48" r="5" className="fill-brand" />
+      <circle cx="176" cy="48" r="5" className="fill-logo-cyan" />
       <circle cx="166" cy="30" r="3.4" className="fill-red" />
     </>
   ),

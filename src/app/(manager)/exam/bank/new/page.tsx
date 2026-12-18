@@ -12,7 +12,7 @@ export default async function NewBankItemPage({ searchParams }: { searchParams: 
   const section = CREATE_SECTIONS.find((s) => s === sp.section) ?? "GRAMMAR";
   const level = isCefr(sp.level) ? sp.level : "B1";
   return (
-    <main className="mx-auto w-full max-w-[1080px] px-page pt-6">
+    <main className="mx-auto max-w-[1080px] px-page pt-6">
       <ItemEditor mode="create" itemId={null} initial={emptyDraft("SINGLE_CHOICE", section, level)} status={null} canApprove={false} sharedText={null} backHref="/exam/bank" />
     </main>
   );

@@ -42,7 +42,7 @@ import {
 const FIELD = "h-11 bg-surface text-[15px]";
 const LABEL = "mb-1.5 block text-[14px] font-semibold text-ink";
 const SMALL =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted";
+  "inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-button-edge bg-surface px-3 text-[13.5px] font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted";
 const SEG =
   "inline-flex min-h-10 cursor-pointer items-center rounded-[10px] border px-3 text-[13.5px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
 const segClass = (on: boolean) => cn(SEG, on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line bg-surface text-ink-2 hover:bg-canvas");
@@ -130,7 +130,7 @@ export function TeilSetEditor(props: EditorProps) {
   const setLines = lines("set");
 
   return (
-    <main className="mx-auto max-w-[1360px] px-4 pt-6 sm:px-6 sm:pt-8">
+    <main className="mx-auto w-full max-w-[1360px] px-4 pt-6 sm:px-6 sm:pt-8">
       <Link href={props.backHref} className="text-[13px] text-muted hover:text-ink">
         {t("back")}
       </Link>

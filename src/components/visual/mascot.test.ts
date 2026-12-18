@@ -18,7 +18,7 @@ describe("Mascot (RULES rule 9)", () => {
 
   it.each(MASCOT_POSES)("%s is the yellow tallest step on a cyan and a red step, each with its lip", (pose) => {
     const html = render({ pose });
-    for (const c of ["fill-yellow", "fill-mascot-yellow-lip", "fill-brand", "fill-brand-lip", "fill-red", "fill-red-lip"]) expect(html).toContain(c);
+    for (const c of ["fill-yellow", "fill-mascot-yellow-lip", "fill-logo-cyan", "fill-logo-cyan-lip", "fill-red", "fill-red-lip"]) expect(html).toContain(c);
     expect(html).not.toContain("fill-accent");
   });
 

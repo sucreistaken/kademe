@@ -113,7 +113,7 @@ export default async function AdvancedPage({ searchParams }: { searchParams: Pro
   const quiet = row?.status === "ASKING" || row?.status === "DRAFTED" || row?.status === "APPLIED";
 
   return (
-    <main className="mx-auto max-w-[860px] space-y-8 px-6 py-8">
+    <main className="mx-auto w-full max-w-[860px] space-y-8 px-6 py-8">
       <PanelHeader title={t("advancedCreate.title")} meta={builder ? t("advancedCreate.lead") : t("advancedCreate.leadReadOnly")} />
       {builder ? (
         <CreateBox key={row?.id ?? "new"} kinds={kinds} initialText={row?.status === "FAILED" ? row.request : ""} primary={!quiet} startAction={startCreate} />

@@ -83,7 +83,7 @@ export default async function BankItemPage({ params, searchParams }: { params: P
             : null;
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <Link href="/exam/bank" className="text-[13px] text-muted hover:text-ink">
         {t("bank.backToBank")}
       </Link>

@@ -8,7 +8,7 @@ const html = (el: unknown, props: object = {}) => renderToStaticMarkup(createEle
 describe("BrandMark", () => {
   it("draws three steps in cyan, red and yellow (the tallest), each on its own lip", () => {
     const h = html(BrandMark);
-    for (const c of ["fill-brand", "fill-brand-lip", "fill-red", "fill-red-lip", "fill-yellow", "fill-mascot-yellow-lip"]) expect(h).toContain(c);
+    for (const c of ["fill-logo-cyan", "fill-logo-cyan-lip", "fill-red", "fill-red-lip", "fill-yellow", "fill-mascot-yellow-lip"]) expect(h).toContain(c);
     expect(h).toMatch(/^<svg[^>]*aria-hidden="true"/);
     expect(h).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
@@ -16,7 +16,7 @@ describe("BrandMark", () => {
   it("has a one-colour ink version for print", () => {
     const h = html(BrandMark, { tone: "ink" });
     expect(h).toContain("fill-ink");
-    for (const c of ["fill-brand", "fill-red", "fill-yellow"]) expect(h).not.toContain(c);
+    for (const c of ["fill-logo-cyan", "fill-red", "fill-yellow"]) expect(h).not.toContain(c);
   });
 
   it("draws the print mark as the spec's brand-mark-ink: white tile, 1.6px ink outline, no lip, ink steps", () => {
@@ -38,7 +38,7 @@ describe("BrandMark", () => {
 describe("PetalGlyph", () => {
   it("is the Campus German three-petal sign in red, yellow and cyan, decorative", () => {
     const h = html(PetalGlyph);
-    for (const c of ["fill-red", "fill-yellow", "fill-brand"]) expect(h).toContain(c);
+    for (const c of ["fill-red", "fill-yellow", "fill-logo-cyan"]) expect(h).toContain(c);
     expect(h).toContain('aria-hidden="true"');
   });
 });

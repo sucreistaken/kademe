@@ -83,7 +83,6 @@ describe("A0 on the panel", () => {
           notStarted: "n",
           serious: "se",
           levels: "l",
-          levelsNone: "none",
           levelCount: (level, n) => t("studentsExport.levelCount", { level: levelLabel(level, t("resultLevel.A0")), n }),
         },
       }),

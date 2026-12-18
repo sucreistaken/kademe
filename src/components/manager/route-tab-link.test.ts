@@ -20,21 +20,23 @@ describe("a route tab pressed on its own page while a hash step is open", () => 
     expect(tabClearsHash("/hiring/openings/o1", here("/hiring/openings/o1/settings", "#team-members"))).toBe(false);
   });
 
-  it("draws the tabs with the same markup as before", () => {
-    const html = renderToStaticMarkup(
-      createElement(RouteTabs, {
-        label: "Alım sekmeleri",
-        items: [
-          { href: "/x", label: "Genel bakış", active: true },
-          { href: "/x/settings", label: "Ekip ve kurallar", active: false },
-        ],
-      }),
-    );
-    expect(html).toBe(
-      '<nav aria-label="Alım sekmeleri" class="flex gap-6 overflow-x-auto border-b border-line">' +
-        '<a aria-current="page" class="-mb-px shrink-0 border-b-2 transition-colors py-3 text-[14px] border-accent font-medium text-accent" href="/x">Genel bakış</a>' +
-        '<a class="-mb-px shrink-0 border-b-2 transition-colors py-3 text-[14px] border-transparent text-muted hover:text-ink" href="/x/settings">Ekip ve kurallar</a>' +
-        "</nav>",
-    );
+  it("fills the current tab with ink and marks it for assistive technology; a second row only edges it", () => {
+    const render = (size?: "sm") =>
+      renderToStaticMarkup(
+        createElement(RouteTabs, {
+          label: "Alım sekmeleri",
+          size,
+          items: [
+            { href: "/x", label: "Genel bakış", active: true },
+            { href: "/x/settings", label: "Ekip ve kurallar", active: false },
+          ],
+        }),
+      );
+    const tag = (html: string, href: string) => (html.match(/<a [^>]*>/g) ?? []).find((a) => a.includes(`href="${href}"`)) ?? "";
+    expect(tag(render(), "/x")).toContain('aria-current="page"');
+    expect(tag(render(), "/x")).toContain("bg-ink");
+    expect(tag(render(), "/x/settings")).not.toMatch(/aria-current|bg-ink/);
+    expect(tag(render("sm"), "/x")).toContain("border-ink");
+    expect(tag(render("sm"), "/x")).not.toContain("bg-ink");
   });
 });

@@ -30,7 +30,7 @@ export default async function ExamsPage() {
     .groupBy(examAssessments.blueprintId);
   const rows = list.map((b) => ({ b, uses: counts.find((c) => c.id === b.id)?.n ?? 0 }));
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <PageHead
         title={t("exams.title")}
         action={

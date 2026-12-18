@@ -10,7 +10,7 @@ describe("Button's soft look (2026-10-14)", () => {
   it.each(["primary", "secondary", "ghost", "danger"] as const)("%s is round and bold, and keeps the sizes' heights", (variant) => {
     for (const [size, height] of [["sm", "h-8"], ["md", "h-10"], ["lg", "h-12"]] as const) {
       const c = classes(variant, size);
-      expect(c).toContain("rounded-lg");
+      expect(c).toContain("rounded-[var(--button-radius)]");
       expect(c.some((x) => x === "font-bold" || x === "font-extrabold")).toBe(true);
       expect(c).toContain(height);
       expect(c).toContain("disabled:cursor-not-allowed");
@@ -30,7 +30,7 @@ describe("Button's soft look (2026-10-14)", () => {
   it("secondary and danger: a white button with a 2px edge and a soft lip; neither uses red text", () => {
     for (const variant of ["secondary", "danger"] as const) {
       const c = classes(variant);
-      expect(c).toEqual(expect.arrayContaining(["bg-surface", "text-ink", "border-2", "border-line-strong", "shadow-lip-soft", "disabled:shadow-none"]));
+      expect(c).toEqual(expect.arrayContaining(["bg-surface", "text-ink", "border-2", "border-button-edge", "shadow-lip-soft", "disabled:shadow-none"]));
       expect(c).not.toContain("text-danger");
     }
     expect(classes("danger")).toContain("hover:border-error");

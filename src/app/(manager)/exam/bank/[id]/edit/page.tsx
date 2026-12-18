@@ -35,7 +35,7 @@ export default async function EditBankItemPage({ params }: { params: Promise<{ i
     skillTag: item.skillTag,
   });
   return (
-    <main className="mx-auto w-full max-w-[1080px] px-page pt-6">
+    <main className="mx-auto max-w-[1080px] px-page pt-6">
       <ItemEditor
         mode="edit"
         itemId={item.id}

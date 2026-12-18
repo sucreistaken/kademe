@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 export type StatusTone = "active" | "done" | "neutral" | "warn";
 
 const dots: Record<StatusTone, string> = {
-  active: "bg-brand",
+  active: "bg-logo-cyan",
   done: "bg-accent",
   neutral: "bg-line-mute",
   warn: "bg-sun-fill",

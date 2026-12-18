@@ -42,7 +42,7 @@ export default async function IntegrityReportPage({ params }: { params: Promise<
   const preset = assessment.blueprintSnapshot.proctoring.preset;
   if (preset === "OFF") {
     return (
-      <main className="mx-auto max-w-[760px] px-6 py-8">
+      <main className="mx-auto w-full max-w-[760px] px-6 py-8">
         {back}
         <p className="mt-6 text-[14px] text-ink-2">{t("integrity.off")}</p>
       </main>

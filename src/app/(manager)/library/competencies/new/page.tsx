@@ -11,7 +11,7 @@ export default async function NewCompetencyPage() {
   await requireUser("library:write");
   const t = managerT(await managerLocale());
   return (
-    <main className="mx-auto max-w-[880px] px-page py-8">
+    <main className="mx-auto w-full max-w-[880px] px-page py-8">
       <Link href="/library/competencies" className="text-[13px] text-muted hover:text-ink">
         {t("libCompetencies.back")}
       </Link>

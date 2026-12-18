@@ -47,7 +47,7 @@ export default async function PositionPage({
   const allOptions = [...options, ...position.profile.filter((p) => p.archived).map((p) => ({ id: p.competencyId, name: p.name }))];
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <Link href="/library/positions" className="text-[13px] text-muted hover:text-ink">
         {t("libPositions.back")}
       </Link>

@@ -18,7 +18,7 @@ export type SetPageNotice = { tone: "done" | "error"; text: string } | null;
  */
 export function TeilSetView({ view, t, notice }: { view: SetPageView; t: T; notice: SetPageNotice }) {
   return (
-    <main className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
       <Link href={TEIL_BANK_PATH} className="text-[13px] text-muted hover:text-ink">
         {t("teilBank.backToList")}
       </Link>

@@ -43,7 +43,7 @@ export default async function AuditPage({
   // a recruiter who follows a link here deserves a sentence and a way back.
   if (!can(user, "audit:read")) {
     return (
-      <main className="mx-auto max-w-[1360px] px-6 py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
         <h1 className="text-headline">{t("audit.title")}</h1>
         <Card className="mt-6 max-w-[560px] px-5 py-6">
           <p className="text-sm font-medium">{t("audit.noAccess.title")}</p>
@@ -108,7 +108,7 @@ export default async function AuditPage({
   );
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <InlineLink href="/settings" className="text-[13px]">
         {t("audit.back")}
       </InlineLink>

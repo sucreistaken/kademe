@@ -37,10 +37,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
 };
 
 /**
- * HIRING-UX 4.1: one panel, a grouped side menu, no mode switch. The active
- * item is the current place, so it takes the accent (soft look, 2026-10-14):
- * a rounded brand-soft pill with bold accent text and a 2px accent lip under
- * it. Hover is the neutral sidebar ground, never green.
+ * HIRING-UX 4.1: one panel, a grouped side menu, no mode switch. The menu is the exam's dark bar stood upright
+ * (user 2026-12-18): ink ground, light text, and the current place is the exam's yellow pill with ink text.
  *
  * The classes use the same `data-active:` variant as SidebarMenuButton's base
  * classes, so tailwind-merge replaces them instead of leaving two rules to
@@ -49,9 +47,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
  * `data-active:hover:` pair keeps the active look under the pointer.
  */
 const ACTIVE =
-  "relative rounded-lg data-active:bg-brand-soft data-active:font-bold data-active:text-accent " +
-  "data-active:hover:bg-brand-soft data-active:hover:text-accent " +
-  "data-active:shadow-[0_2px_0_0_color-mix(in_srgb,var(--color-accent)_25%,transparent)]";
+  "relative rounded-full px-3 data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground " +
+  "data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground";
 
 export function ManagerNav({
   groups,
@@ -73,14 +70,14 @@ export function ManagerNav({
     <Sidebar mobileTitle={mobileTitle} mobileDescription={mobileDescription}>
       <SidebarHeader className="flex-row items-center px-4 py-4">
         <Link href="/dashboard">
-          <BrandLockup byline={byline} />
+          <BrandLockup byline={byline} onInk />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         {groups.map((group) => (
-          <SidebarGroup key={group.key} className={group.key === "settings" ? "mt-auto border-t border-line" : undefined}>
+          <SidebarGroup key={group.key} className={group.key === "settings" ? "mt-auto border-t border-sidebar-border" : undefined}>
             {group.label ? (
-              <SidebarGroupLabel className="text-[12px] font-bold text-muted">
+              <SidebarGroupLabel className="px-3 text-[13px] font-semibold text-sidebar-foreground/80">
                 {group.label}
               </SidebarGroupLabel>
             ) : null}
@@ -91,7 +88,7 @@ export function ManagerNav({
                   const Icon = ICONS[item.icon];
                   return (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={active} className={cn("h-9 text-[13.5px] text-ink-2 [&_svg]:size-[18px]", ACTIVE)}>
+                      <SidebarMenuButton asChild isActive={active} className={cn("h-10 text-[15px] text-sidebar-foreground [&_svg]:size-[18px]", ACTIVE)}>
                         <Link href={item.href} aria-current={active ? "page" : undefined}>
                           <Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
                           {item.label}
@@ -105,7 +102,7 @@ export function ManagerNav({
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="border-t border-line px-4 py-3">{footer}</SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border px-4 py-3">{footer}</SidebarFooter>
     </Sidebar>
   );
 }

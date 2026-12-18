@@ -31,7 +31,7 @@ export default async function CompetenciesPage({ searchParams }: { searchParams:
 
   if (!scale) {
     return (
-      <main className="mx-auto max-w-[1360px] px-page py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-page py-8">
         <PageTitle title={t("libCompetencies.title")} sub={t("libCompetencies.sub")} />
         <Empty className="mt-section border border-line">
           <EmptyHeader>
@@ -63,7 +63,7 @@ export default async function CompetenciesPage({ searchParams }: { searchParams:
 
   if (tab === "scales") {
     return (
-      <main className="mx-auto max-w-[1360px] px-page py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-page py-8">
         <PageTitle title={t("libCompetencies.title")} sub={t("libCompetencies.sub")} />
         <div className="mt-6">{tabs}</div>
         <div className="mt-section max-w-[880px]">
@@ -120,7 +120,7 @@ export default async function CompetenciesPage({ searchParams }: { searchParams:
   );
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <PageTitle
         title={t("libCompetencies.title")}
         sub={t("libCompetencies.sub")}

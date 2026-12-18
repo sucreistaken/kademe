@@ -50,7 +50,7 @@ export default async function AiDraftPage({
   const draftNotice = draftKey ? t(draftKey) : null;
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       <OpeningHeader opening={opening} active="assessment" locale={locale} t={t} setup={setup} />
       <div className="mt-4">
         <AssessmentTabs openingId={opening.id} active="ai" t={t} />

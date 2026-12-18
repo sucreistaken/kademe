@@ -24,12 +24,12 @@ import { cn } from "@/lib/cn";
 // aria-disabled). Written out in full, never assembled: Tailwind finds classes
 // by reading the source text.
 const SECONDARY =
-  "bg-surface text-ink border-2 border-line-strong shadow-lip-soft hover:bg-canvas " +
+  "bg-surface text-ink border-2 border-button-edge shadow-lip-soft hover:bg-canvas " +
   "active:not-disabled:not-aria-disabled:translate-y-[3px] active:not-disabled:not-aria-disabled:shadow-none " +
   "disabled:text-muted disabled:hover:bg-surface disabled:shadow-none";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg font-bold " +
+  "inline-flex items-center justify-center gap-2 rounded-[var(--button-radius)] font-bold " +
     "transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-soft " +
     "motion-reduce:transition-none disabled:cursor-not-allowed select-none",
   {
@@ -44,7 +44,7 @@ export const buttonVariants = cva(
         outline: SECONDARY,
         ghost: "bg-transparent text-muted hover:text-ink hover:bg-subtle disabled:text-ink-3 disabled:hover:bg-transparent",
         danger:
-          "bg-surface text-ink border-2 border-line-strong shadow-lip-soft hover:border-error " +
+          "bg-surface text-ink border-2 border-button-edge shadow-lip-soft hover:border-error " +
           "active:not-disabled:not-aria-disabled:translate-y-[3px] active:not-disabled:not-aria-disabled:shadow-none " +
           "disabled:text-muted disabled:shadow-none",
       },

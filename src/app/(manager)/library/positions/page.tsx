@@ -68,7 +68,7 @@ export default async function PositionsPage() {
   const archived = rows.filter((r) => r.archivedAt);
 
   return (
-    <main className="mx-auto max-w-[1360px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-page py-8">
       {active.length ? (
         <>
           <PageTitle title={t("libPositions.title")} sub={t("libPositions.sub")} action={addButton} />

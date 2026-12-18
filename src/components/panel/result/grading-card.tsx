@@ -95,7 +95,7 @@ export function GradingCard({
             <form action={confirmGrading}>
               <input type="hidden" name="gradingId" value={grading.id} />
               <input type="hidden" name="tab" value={tab} />
-              <button type="submit" className="h-9 w-full rounded-[8px] border border-line-strong bg-surface text-[13.5px] font-medium text-ink hover:bg-canvas">
+              <button type="submit" className="h-9 w-full rounded-full border-[1.5px] border-button-edge bg-surface text-[13.5px] font-medium text-ink hover:bg-canvas">
                 {t("result.confirm")} ({label(grading.aiLevel)})
               </button>
             </form>
@@ -120,7 +120,7 @@ export function GradingCard({
                 {t("result.reasonLabel")}
                 <textarea name="reason" required minLength={3} rows={2} placeholder={t("result.reasonPlaceholder")} className="mt-1 w-full rounded-[8px] border border-line bg-surface px-2 py-1.5 text-[13.5px] text-ink" />
               </label>
-              <button type="submit" className="h-9 rounded-[8px] border border-line-strong bg-surface text-[13.5px] font-medium text-ink hover:bg-canvas">
+              <button type="submit" className="h-9 rounded-full border-[1.5px] border-button-edge bg-surface text-[13.5px] font-medium text-ink hover:bg-canvas">
                 {t("result.saveLevel")}
               </button>
             </form>

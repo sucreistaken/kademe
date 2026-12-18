@@ -129,7 +129,7 @@ export function IntegrityPanel({
           </div>
           <Link
             href={`/exam/students/${assessmentId}/integrity-report`}
-            className="inline-flex h-9 items-center rounded-[8px] border border-line-strong px-3 text-[13px] font-medium text-ink hover:bg-canvas"
+            className="inline-flex h-9 items-center rounded-full border-[1.5px] border-button-edge px-3 text-[13px] font-medium text-ink hover:bg-canvas"
           >
             {t("integrityFlags.reportButton")}
           </Link>

@@ -56,7 +56,7 @@ export default async function OpeningSettingsPage({
     .map((u) => ({ id: u.id, name: u.name, role: u.role, disabled: u.disabledAt !== null }));
 
   return (
-    <main className="mx-auto max-w-[1080px] px-page py-8">
+    <main className="mx-auto w-full max-w-[1080px] px-page py-8">
       <OpeningHeader opening={opening} active="settings" locale={locale} t={t} setup={setup} />
       {closed ? (
         <Card className="mt-section space-y-3 p-card">

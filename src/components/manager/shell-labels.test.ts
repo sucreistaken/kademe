@@ -36,7 +36,7 @@ describe("panel shell accessible labels", () => {
 
   it("wires the labels in the layout and the nav", () => {
     const layout = readFileSync(path.resolve(process.cwd(), "src/app/(manager)/layout.tsx"), "utf8");
-    expect(layout).toContain('<SidebarTrigger aria-label={t("nav.openMenu")} />');
+    expect(layout).toContain('<SidebarTrigger aria-label={t("nav.openMenu")}');
     expect(layout).toContain('mobileTitle={t("nav.menuTitle")}');
     expect(layout).toContain('mobileDescription={t("nav.menuDescription")}');
     const nav = readFileSync(path.resolve(process.cwd(), "src/components/manager/nav.tsx"), "utf8");

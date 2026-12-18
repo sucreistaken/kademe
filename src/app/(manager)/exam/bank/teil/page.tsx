@@ -29,7 +29,7 @@ export default async function TeilBankPage({ searchParams }: { searchParams: Pro
   const defaultView = filter.source === "AI" && filter.review === "OPEN" && !filter.level && !filter.part;
 
   return (
-    <main className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
       <PageHead title={t("bank.title")} />
       <BankViewSwitch active="sets" openCount={openCount} t={t} />
 

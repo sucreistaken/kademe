@@ -18,6 +18,7 @@ import { requireUser } from "@/server/session";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
 import { cn } from "@/lib/cn";
+import { tabLook } from "@/components/panel/tab-look";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +77,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
   };
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <PageHead
         title={t("bank.title")}
         action={
@@ -139,7 +140,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
             <Link
               key={k}
               href={q({ tab: k })}
-              className={cn("rounded-[8px] px-3 py-1.5 text-[13.5px]", k === tab ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-canvas hover:text-ink")}
+              className={tabLook(k === tab)}
             >
               {t(TAB_LABEL[k])}{" "}
               <span className="tnum">{tabCounts.find((c) => c.status === TABS[k])?.n ?? 0}</span>

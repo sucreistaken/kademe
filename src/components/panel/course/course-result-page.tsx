@@ -38,6 +38,8 @@ import type { PanelGrading } from "./grading-panel";
 import { shownStudentName } from "@/lib/student-name";
 import { WritingProcessCard } from "@/components/panel/result/writing-process-card";
 import { loadWritingProcesses } from "@/server/writing-process";
+import { ResultHead } from "@/components/panel/result/result-head";
+import { tabLook } from "@/components/panel/tab-look";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadResultView>>>;
 
@@ -77,7 +79,7 @@ export async function CourseResultPage({
   const key: CourseKey | null = cfg.course?.key ?? course?.key ?? null;
   if (!key) {
     return (
-      <main className="mx-auto max-w-[1360px] px-6 py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
         <Link href="/exam/students" className="text-[13px] text-muted hover:text-ink">
           {t("result.back")}
         </Link>
@@ -191,43 +193,35 @@ export async function CourseResultPage({
 
   const speakingRow = rows.find((r) => r.section === "SPEAKING");
 
-  return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
-      <Link href="/exam/students" className="text-[13px] text-muted hover:text-ink">
-        {t("result.back")}
-      </Link>
+  // A finished row of the checklist says its points ("32 / 40 ").
+  const doneText = (section: string) => {
+    const r = rows.find((x) => x.section === section);
+    return r && !r.pending ? `${r.points} / ${r.max}` : t("result.checklistDone");
+  };
 
-      {/* Decision line */}
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
-        <div>
-          <h1 className="text-headline text-ink">{shownStudentName(candidate.fullName, t("linkInvite.nameless"))}</h1>
-          <p className="mt-1 text-[13.5px] text-muted">
+  return (
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
+      <ResultHead
+        back={t("result.back")}
+        name={shownStudentName(candidate.fullName, t("linkInvite.nameless"))}
+        meta={
+          <>
             {courseName}
-            {form ? ` · ${t("courseStudents.form", { form })}` : ""} · {shortDateTime(attempt?.completedAt ?? null, locale)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-8">
-          <div>
-            <div className="text-[12px] uppercase tracking-[0.04em] text-muted">{t("courseResult.outcomeLabel")}</div>
-            <div className={cn("text-[26px] font-bold leading-tight", final ? "text-ink" : "text-ink-3")}>
-              {outcome ? `${final ? "" : `${t("result.preliminary")}: `}${t(`courseResult.outcome${outcome}`)}` : "-"}
-            </div>
-            {course?.total != null ? (
-              <div className="tnum mt-1 text-[13px] text-ink-2">{t("courseResult.pointsAndPct", { points: course.total, max: totalMax, pct: pctText ?? "" })}</div>
-            ) : null}
-          </div>
-          {row ? <Dot tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Dot> : null}
-          {reportAllowed(result?.status) ? (
-            <Link href={`/exam/students/${id}/report`} className="inline-flex h-9 items-center rounded-[8px] border border-line-strong px-3 text-[13px] font-medium text-ink hover:bg-canvas">
-              {t("resultReport.button")}
-            </Link>
-          ) : (
-            <span title={t("resultReport.buttonBlocked")} aria-disabled="true" className="inline-flex h-9 cursor-not-allowed items-center rounded-[8px] border border-line px-3 text-[13px] font-medium text-muted">
-              {t("resultReport.button")}
-            </span>
-          )}
-        </div>
-      </div>
+            {form ? ` · ${t("courseStudents.form", { form })}` : ""}
+            {attempt?.completedAt ? ` · ${shortDateTime(attempt.completedAt, locale)}` : ""}
+          </>
+        }
+        label={outcome && !final ? t("result.preliminary") : t("courseResult.outcomeLabel")}
+        value={outcome ? t(`courseResult.outcome${outcome}`) : "-"}
+        final={final}
+        note={
+          course?.total != null ? (
+            <div className="tnum mt-1 text-[15px] text-ink-2">{t("courseResult.pointsAndPct", { points: course.total, max: totalMax, pct: pctText ?? "" })}</div>
+          ) : null
+        }
+        status={row ? <Dot tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Dot> : null}
+        report={{ label: t("resultReport.button"), href: reportAllowed(result?.status) ? `/exam/students/${id}/report` : null, blocked: t("resultReport.buttonBlocked") }}
+      />
 
       {problems.length ? (
         <section id="problems" aria-labelledby="problems-title" className="mt-6 scroll-mt-6">
@@ -258,7 +252,7 @@ export async function CourseResultPage({
               <Link
                 key={k}
                 href={`/exam/students/${id}?tab=${k}`}
-                className={cn("rounded-[8px] px-3 py-1.5 text-[13.5px]", k === tab ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-canvas hover:text-ink")}
+                className={tabLook(k === tab)}
               >
                 {k === "summary" ? t("courseResult.tabSheet") : k === "integrity" ? t("result.tabIntegrity") : t(`courseResult.section${k as Section}`)}
               </Link>
@@ -396,26 +390,31 @@ export async function CourseResultPage({
         {/* Rail: the points of each part, where the teacher is, and the one action. */}
         <aside id="finalize" className="scroll-mt-6 lg:sticky lg:top-6 lg:self-start">
           <Card className="p-5 shadow-panel">
-            <ul className="divide-y divide-line">
-              {rows.map((r) => (
-                <li key={r.section} className="flex items-baseline justify-between py-2">
-                  <span className="text-[13.5px] text-ink-2">{t(`courseResult.section${r.section}`)}</span>
-                  <span className="tnum text-[15px] font-bold text-ink">
-                    {r.pending ? "-" : r.points}
-                    <span className="text-[12.5px] font-medium text-muted"> / {r.max}</span>
+            {/* Finalized: each part's points. Before that the checklist's rows carry them, so nothing is listed twice. */}
+            {final ? (
+              <>
+                <ul className="divide-y divide-line">
+                  {rows.map((r) => (
+                    <li key={r.section} className="flex items-baseline justify-between py-2">
+                      <span className="text-[13.5px] text-ink-2">{t(`courseResult.section${r.section}`)}</span>
+                      <span className="tnum text-[15px] font-bold text-ink">
+                        {r.pending ? "-" : r.points}
+                        <span className="text-[12.5px] font-medium text-muted"> / {r.max}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
+                  <span className="text-[13.5px] font-semibold text-ink">{t("courseResult.totalRow")}</span>
+                  <span className="tnum text-[20px] font-bold text-ink">
+                    {course?.total ?? "-"}
+                    <span className="text-[13px] font-medium text-muted"> / {totalMax}</span>
                   </span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
-              <span className="text-[13.5px] font-semibold text-ink">{t("courseResult.totalRow")}</span>
-              <span className="tnum text-[20px] font-bold text-ink">
-                {course?.total ?? "-"}
-                <span className="text-[13px] font-medium text-muted"> / {totalMax}</span>
-              </span>
-            </div>
+                </div>
+              </>
+            ) : null}
 
-            <div className="mt-5">
+            <div className={final ? "mt-5" : undefined}>
               {final ? (
                 <>
                   <p className="text-[13px] text-muted">{t("result.finalized", { date: shortDateTime(result?.finalizedAt ?? null, locale) })}</p>
@@ -460,11 +459,9 @@ export async function CourseResultPage({
                             >
                               <div className="flex items-baseline justify-between gap-2">
                                 <span className="font-semibold text-ink">{t(`courseResult.section${r.section}`)}</span>
-                                <span className={cn("text-right text-[12.5px]", r.state === "done" ? "font-medium text-success" : "text-ink-2")}>
+                                <span className={cn("text-right text-[12.5px]", r.state === "done" ? "tnum font-semibold text-ink" : "text-ink-2")}>
                                   {r.state === "done"
-                                    ? r.kind === "AUTO"
-                                      ? t("result.checklistAuto")
-                                      : t("result.checklistDone")
+                                    ? doneText(r.section)
                                     : r.state === "todo"
                                       ? t("result.checklistTodo")
                                       : r.state === "aiPending"

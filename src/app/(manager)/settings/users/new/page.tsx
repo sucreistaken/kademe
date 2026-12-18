@@ -24,7 +24,7 @@ export default async function InviteUserPage() {
   // and a recruiter who follows a link here deserves a sentence and a way back.
   if (!can(user, "settings:write")) {
     return (
-      <main className="mx-auto max-w-[1360px] px-6 py-8">
+      <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
         <h1 className="text-headline">
           {t("userInvite.title")}
         </h1>

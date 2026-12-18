@@ -19,7 +19,7 @@ export default async function ExamEditorPage({ params, searchParams }: { params:
   const [b] = await db.select().from(examBlueprints).where(and(eq(examBlueprints.id, id), eq(examBlueprints.orgId, user.orgId)));
   if (!b) notFound();
   return (
-    <main className="mx-auto max-w-[1360px] px-6 py-8">
+    <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
       <Link href="/exam/exams" className="text-[13px] text-muted hover:text-ink">
         {t("exams.title")}
       </Link>

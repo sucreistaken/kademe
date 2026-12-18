@@ -6,10 +6,9 @@ import { cn } from "@/lib/cn";
 const LANGUAGE_LABEL = { tr: "nav.languageTr", en: "nav.languageEn", de: "nav.languageDe" } as const satisfies Record<PanelLocale, string>;
 
 /**
- * Three words in the header, not a dropdown. The current language is one of the
- * three places the accent colour is allowed to appear (active state), and the
- * other one stays plain text so nothing competes with the screen's single
- * filled button.
+ * Three words in the header, not a dropdown. It sits on the
+ * ink side menu: the current language on a lighter tile, the others plain light
+ * text, so nothing competes with the screen's single filled button.
  *
  * A form per locale rather than one select: it works before hydration, and the
  * switch is the kind of thing someone uses once.
@@ -30,8 +29,8 @@ export function LangSwitch({ locale }: { locale: PanelLocale }) {
               className={cn(
                 "rounded-[6px] px-1.5 py-1 text-[12px]",
                 active
-                  ? "text-accent font-medium"
-                  : "text-muted hover:bg-canvas hover:text-ink",
+                  ? "bg-sidebar-accent font-medium text-white"
+                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-white",
               )}
             >
               {t(LANGUAGE_LABEL[code])}
