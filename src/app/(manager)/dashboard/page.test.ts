@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TodayItem } from "@/solutions/types";
 
@@ -26,14 +25,6 @@ vi.mock("@/solutions/registry.server", async () => {
 });
 
 import TodayPage from "./page";
-import { Disclosure } from "@/components/visual/disclosure";
-
-function find(node: ReactNode, match: (el: ReactElement<Record<string, unknown>>) => boolean): ReactElement<Record<string, unknown>>[] {
-  if (!node || typeof node !== "object") return [];
-  if (Array.isArray(node)) return node.flatMap((child) => find(child, match));
-  const element = node as ReactElement<Record<string, unknown> & { children?: ReactNode }>;
-  return [...(match(element) ? [element] : []), ...find(element.props?.children, match)];
-}
 
 const exam = (id: string, iso: string | null, n: number): TodayItem => ({
   id,
@@ -63,10 +54,15 @@ async function render(given: TodayItem[], as: typeof role = "OWNER", lang: typeo
   return renderToStaticMarkup((await TodayPage({ searchParams: Promise.resolve({}) })) as never);
 }
 const text = (html: string) => html.replace(/<[^>]+>/g, "\n").replace(/&quot;/g, '"').replace(/\n+/g, "\n").trim();
-/** The manager's review rows after the next task: the anchors of the section headed "Sonraki işler". */
+/** One box of the page by its id, up to the end of its section. */
+const box = (html: string, id: string) => html.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
+/** The next task's tinted row, the first of the manager's list. */
+const nextRow = (html: string) => html.match(/<div data-testid="today-next"[\s\S]*?<\/a><\/span><\/div>/)?.[0] ?? "";
+/** The manager's other rows: the links of the list that are not the next task's button. */
 function queueRows(html: string) {
-  const section = html.match(/<h2[^>]*>(?:Sonraki işler|Up next)[\s\S]*?<\/section>/)?.[0] ?? "";
-  return (section.match(/<a [\s\S]*?<\/a>/g) ?? []).map((a) => ({ href: a.match(/href="([^"]*)"/)?.[1], text: text(a) }));
+  return (box(html, "today-you").match(/<a [\s\S]*?<\/a>/g) ?? [])
+    .filter((a) => !a.includes("today-next-action") && !a.includes("?tab=review"))
+    .map((a) => ({ href: a.match(/href="([^"]*)"/)?.[1], text: text(a) }));
 }
 const filled = (html: string) => html.match(/data-variant="primary"/g)?.length ?? 0;
 const between = (html: string, from: string, to: string) => html.slice(html.indexOf(from), to ? html.indexOf(to) : undefined);
@@ -82,11 +78,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("what the live exam sees on Today", () => {
-  // The oldest (an undated one first) is the next task's card; the others follow in order: name, what it is, how long it waits, its pills.
+  // The oldest (an undated one first) is the next task's card; the others follow in order: name, what it is, what it needs, how long it waits (a clean integrity says nothing).
   const ROWS = [
-    { href: "/exam/students/s1/results", text: "Öğrenci 1\nDetay 1 · 6 gündür bekliyor\nAI değerlendiriyor\nTemiz" },
-    { href: "/exam/students/s4/results", text: "Öğrenci 4\nDetay 4 · 5 gündür bekliyor\nAI değerlendiriyor\nTemiz" },
-    { href: "/exam/students/s2/results", text: "Öğrenci 2\nDetay 2 · 4 gündür bekliyor\nAI değerlendiriyor\nTemiz" },
+    { href: "/exam/students/s1/results", text: "Öğrenci 1\nDetay 1\nAI değerlendiriyor\n6 gündür bekliyor" },
+    { href: "/exam/students/s4/results", text: "Öğrenci 4\nDetay 4\nAI değerlendiriyor\n5 gündür bekliyor" },
+    { href: "/exam/students/s2/results", text: "Öğrenci 2\nDetay 2\nAI değerlendiriyor\n4 gündür bekliyor" },
   ];
 
   it("lists the review queue without the next task: words, pills, links and order", async () => {
@@ -100,14 +96,14 @@ describe("what the live exam sees on Today", () => {
   it("keeps an empty queue's row count at zero and the expiring links' '7 gün uzat'", async () => {
     const html = await render([running]);
     expect(queueRows(html)).toEqual([]);
-    expect(text(between(html, "48 saat içinde dolacak linkler", ""))).toContain("Ayşe Y.\n07 Eki 13:00\n7 gün uzat");
+    expect(text(box(html, "today-expiring"))).toContain("Ayşe Y.\n07 Eki 13:00\n7 gün uzat");
     expect(html).toContain('<input type="hidden" name="back" value="/dashboard"/>');
   });
 
   it("says the head in sen, counts the queue and points at the oldest row as the next task", async () => {
     const html = await render(EXAM());
     expect(text(between(html, "<h1", "<section"))).toContain("Bugün\n4 iş senin kararını bekliyor.");
-    const card = between(html, 'aria-labelledby="today-next"', "</section>");
+    const card = nextRow(html);
     expect(card).toContain("Öğrenci 3");
     expect(card).toContain('href="/exam/students/s3/results"');
     expect(text(card)).toContain("İncele");
@@ -115,33 +111,26 @@ describe("what the live exam sees on Today", () => {
     expect(queueRows(html).some((r) => r.text.startsWith("Öğrenci 3"))).toBe(false);
   });
 
-  it("keeps the running list's rows behind a disclosure with its count", async () => {
-    const html = await render(EXAM());
-    expect(text(html)).toContain("Süren sınavlar (1)");
-    const tree = await TodayPage({ searchParams: Promise.resolve({}) });
-    // With nothing on the AI's side, the running list is the only disclosure.
-    const [disclosure] = find(tree, (el) => el.type === Disclosure);
-    const rows = renderToStaticMarkup(disclosure.props.children as ReactElement);
-    // The row's markup as the dashboard drew it before.
-    expect(rows).toContain(
-      '<a class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-canvas" href="/exam/students/run"><span class="text-[14px] font-medium text-ink">Koşan</span>',
-    );
-    expect(text(rows)).toBe("Koşan\nOkuma bölümünde");
+  it("lists the exams in progress in their own box, each with where the student is", async () => {
+    const running = box(await render(EXAM()), "today-running");
+    expect(text(running)).toBe("Süren sınavlar\n1\nKoşan\nOkuma bölümünde");
+    expect(running).toContain('href="/exam/students/run"');
   });
+
 });
 
 describe("one filled button on Today (RULES 2, 4.3)", () => {
   it("gives it to the next task and turns the invite outline", async () => {
     const html = await render([...EXAM(), accommodation, requestsRow]);
     expect(filled(html)).toBe(1);
-    expect(between(html, 'aria-labelledby="today-next"', "</section>")).toContain('data-variant="primary"');
+    expect(nextRow(html)).toContain('data-variant="primary"');
     expect(html).toMatch(/id="today-invite"[^>]*data-variant="secondary"|data-variant="secondary"[^>]*id="today-invite"/);
   });
 
   it("fills the invite when only attention rows wait", async () => {
     const html = await render([draftRow]);
     expect(filled(html)).toBe(1);
-    expect(html).not.toContain('aria-labelledby="today-next"');
+    expect(nextRow(html)).toBe("");
     expect(html).toMatch(/id="today-invite"[^>]*data-variant="primary"|data-variant="primary"[^>]*id="today-invite"/);
   });
 
@@ -163,8 +152,8 @@ describe("one filled button on Today (RULES 2, 4.3)", () => {
 describe("hiring's rows on Today", () => {
   it("makes the accommodation request the next task, quoted, with 'Talebe bak' to the Candidates tab", async () => {
     const html = await render([...EXAM(), accommodation, requestsRow]);
-    const card = between(html, 'aria-labelledby="today-next"', "</section>");
-    expect(text(card)).toContain("Sıradaki iş\n·\nİşe alım\nEce Bal bir uyarlama istedi\n“Video yerine yazılı cevap verebilir miyim?”");
+    const card = nextRow(html);
+    expect(text(card)).toContain("Sıradaki iş\nEce Bal bir uyarlama istedi\nİşe alım · Ürün Tasarımcısı\n“Video yerine yazılı cevap verebilir miyim?”");
     expect(card).toContain('href="/hiring/openings/op1/candidates"');
     expect(text(card)).toContain("Talebe bak");
   });
@@ -174,11 +163,11 @@ describe("hiring's rows on Today", () => {
     expect(text(between(html, "<h1", "<section"))).toContain("1 iş senin kararını bekliyor.");
   });
 
-  it("lists attention rows with their own action and the data-rights note as plain text, no button (C6)", async () => {
+  it("lists attention rows as links with the data-rights note as plain text, no button (C6)", async () => {
     const html = await render([accommodation, requestsRow, draftRow]);
-    const list = between(html, 'aria-labelledby="today-attention"', 'id="today-expiring"');
-    expect(text(list)).toContain("2 açık talep\nÜrün Tasarımcısı\nBiri veri hakkı talebi; panelden henüz kapatılmaz.\nİşe alım\nAç");
-    expect(text(list)).toContain("Taslak v1 yayın bekliyor\nDestek Uzmanı\nİşe alım\nKuruluma devam et");
+    const list = box(html, "today-attention");
+    expect(text(list)).toContain("2 açık talep\nÜrün Tasarımcısı\nBiri veri hakkı talebi; panelden henüz kapatılmaz.");
+    expect(text(list)).toContain("Taslak v1 yayın bekliyor\nDestek Uzmanı");
     expect(list).not.toContain("<button");
     expect(list).not.toContain("data-variant");
   });
@@ -186,47 +175,17 @@ describe("hiring's rows on Today", () => {
   it("reads in English with the same parts", async () => {
     const html = await render([accommodation, requestsRow], "OWNER", "en");
     expect(text(html)).toContain("Today\n1 thing waits for you.");
-    expect(text(html)).toContain("Next up\n·\nHiring");
+    expect(text(html)).toContain("Next up\n");
     expect(text(html)).toContain("Look at the request");
     expect(text(html)).toContain("Needs attention");
   });
 
-  it("draws the next task as the mockup's card: the drawing, the eyebrow and the one filled button (mockup 1)", async () => {
-    const html = await render([...EXAM(), accommodation, requestsRow]);
-    const card = between(html, 'aria-labelledby="today-next"', "</section>");
-    // inviteReady's tint circle.
-    expect(card).toContain('cx="26" cy="26" r="9"');
-    expect(card).toMatch(/<h2 id="today-next"[^>]*>Sıradaki iş<\/h2>/);
-    expect(card).toMatch(/<a[^>]*data-variant="primary"[^>]*>Talebe bak<\/a>|<a[^>]*id="today-next-action"[^>]*>Talebe bak<\/a>/);
-    expect(filled(html)).toBe(1);
-  });
-
-  it("draws the drawing only for a hiring next task; an exam next task keeps the card without it", async () => {
-    const hiring = between(await render([accommodation]), 'aria-labelledby="today-next"', "</section>");
-    expect(hiring).toContain('cx="26" cy="26" r="9"');
-    const examCard = between(await render(EXAM()), 'aria-labelledby="today-next"', "</section>");
-    expect(examCard).toContain("İncele");
-    expect(examCard).not.toContain("<svg");
-    expect(examCard).not.toContain('cx="26" cy="26" r="9"');
-  });
-
-  it("gives every attention row a soft icon tile, its solution as a chip and its action as text (mockup 1)", async () => {
-    const html = await render([accommodation, requestsRow, draftRow]);
-    const list = between(html, 'aria-labelledby="today-attention"', 'id="today-expiring"');
-    expect(list.match(/bg-accent-soft text-accent/g)).toHaveLength(2);
+  it("gives every attention row its icon and its own link", async () => {
+    const list = box(await render([accommodation, requestsRow, draftRow]), "today-attention");
     expect(list).toContain("lucide-inbox");
     expect(list).toContain("lucide-file-pen-line");
-    expect(list.match(/rounded-full bg-row-line/g)).toHaveLength(2);
-    expect(list).not.toContain("data-variant");
-  });
-
-  it("draws the expiring row's clock tile neutral, never accent (the plan's global constraint)", async () => {
-    const expiringRow: TodayItem = { id: "hiring:expiring:op1", solution: "hiring", lane: "attention", attention: "expiring", title: "3 bağlantı doluyor", subtitle: "Ürün Tasarımcısı", href: "/hiring/openings/op1/candidates", sortAt: null, cells: [] };
-    const html = await render([requestsRow, expiringRow, draftRow]);
-    const list = between(html, 'aria-labelledby="today-attention"', 'id="today-expiring"');
-    expect(list.match(/bg-accent-soft text-accent/g)).toHaveLength(2);
-    expect(list.match(/bg-cream text-ink/g)).toHaveLength(1);
-    expect(list.slice(list.indexOf("bg-cream text-ink"), list.indexOf("3 bağlantı doluyor"))).toContain("lucide-clock");
+    expect(list).toContain('href="/hiring/openings/op1/candidates"');
+    expect(list).toContain('href="/hiring/openings/op2"');
   });
 });
 
@@ -236,9 +195,9 @@ describe("Today at one look", () => {
   it("keeps the AI's unfinished results out of the manager's list and counts them apart", async () => {
     const html = await render([...EXAM(), aiExam(1), aiExam(2)]);
     expect(queueRows(html)).toHaveLength(3);
-    expect(text(html)).toContain("Sonraki işler (3)");
-    expect(text(html)).toContain("AI hazırlıyor (2)");
-    expect(html).not.toContain("Öğrenci 11");
+    expect(text(html)).toContain("Senin kararını bekleyenler\n4");
+    expect(text(html)).toContain("AI hazırlıyor\n2");
+    expect(text(box(html, "today-you"))).not.toContain("Öğrenci 11");
   });
 
   it("draws no part that has nothing in it", async () => {
@@ -246,14 +205,20 @@ describe("Today at one look", () => {
     expect(html).not.toContain("AI hazırlıyor");
     expect(html).not.toContain("Dikkat isteyenler");
     const quiet = text(await render([draftRow]));
-    expect(quiet).not.toContain("Sonraki işler");
+    expect(quiet).not.toContain("Senin kararını bekleyenler");
     expect(quiet).not.toContain("Süren sınavlar");
+  });
+
+  it("says a warning once as a second line, and never a pill on every row", async () => {
+    const warned = { ...exam("w", "2026-10-04T10:00:00Z", 5), cells: [{ kind: "text", text: "Seviye tespiti" }, { kind: "dot", tone: "warn", text: "3 AI önerisi onay bekliyor" }, { kind: "dot", tone: "warn", text: "Dikkatle inceleyin" }] } as TodayItem;
+    const html = await render([...EXAM(), warned]);
+    expect(queueRows(html).at(-1)?.text).toBe("Öğrenci 5\nSeviye tespiti\n3 AI önerisi onay bekliyor\nDikkatle inceleyin\n3 gündür bekliyor");
   });
 
   it("shows only the first eight decisions and links to the rest", async () => {
     const many = Array.from({ length: 11 }, (_, i) => exam(`m${i}`, `2026-10-01T0${i % 10}:00:00Z`, 20 + i));
     const html = await render(many);
-    expect(queueRows(html)).toHaveLength(8 + 1);
+    expect(queueRows(html)).toHaveLength(8);
     expect(text(html)).toContain("Tümünü gör (11)");
     expect(html).toContain('href="/exam/students?tab=review"');
   });

@@ -3,13 +3,10 @@ import { ArrowRight, ChevronRight, Clock, FilePenLine, Inbox, MessageSquareWarni
 import { InviteMenu, InviteUnavailable } from "@/components/manager/invite-menu";
 import { inviteChoice } from "@/components/manager/invite-choice";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Dot, Level, shortDateTime } from "@/components/panel/bits";
+import { shortDateTime } from "@/components/panel/bits";
 import { EmptyState } from "@/components/manager/empty-state";
-import { NextTaskCard } from "@/components/manager/next-task-card";
 import { PanelHeader } from "@/components/manager/panel-header";
-import { Disclosure } from "@/components/visual/disclosure";
-import { IconTile } from "@/components/visual/icon-tile";
+import { DecisionRow, TodayCard, type DecisionRowData } from "@/components/manager/today-cards";
 import { extendLink } from "@/app/(manager)/actions";
 import { can } from "@/lib/authorize";
 import { cn } from "@/lib/cn";
@@ -19,7 +16,7 @@ import { expiringLinks } from "@/server/links";
 import { requireUser } from "@/server/session";
 import { inviteTargets } from "@/solutions/registry";
 import { solutionModules } from "@/solutions/registry.server";
-import type { TodayCell, TodayItem } from "@/solutions/types";
+import type { TodayItem } from "@/solutions/types";
 import { managerLocale } from "@/i18n/manager-locale";
 import { managerT } from "@/i18n/manager";
 import { contentLocale } from "@/i18n/locale";
@@ -27,26 +24,16 @@ import { contentLocale } from "@/i18n/locale";
 export const dynamic = "force-dynamic";
 
 const YOU_SHOWN = 8;
-const AI_SHOWN = 10;
+const SIDE_SHOWN = 5;
 const REVIEW_TAB = "/exam/students?tab=review";
 const ATTENTION_ICON = { requests: Inbox, expiring: Clock, draft: FilePenLine, problems: MessageSquareWarning } as const;
 const TEXT_LINK = "inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-ink hover:underline";
 
-function Cell({ cell, preA1 }: { cell: TodayCell; preA1: string }) {
-  if (cell.kind === "text") return <span className="text-[13.5px] text-ink-2">{cell.text}</span>;
-  if (cell.kind === "level") return <Level level={cell.text} muted={!cell.final} preA1={preA1} />;
-  return <Dot tone={cell.tone}>{cell.text}</Dot>;
-}
-
 /**
- * "Today": "what should I look at?", readable in one look. The next task (K10)
- * holds the one filled button.
- * A part with nothing in it is not drawn. Left: what needs
- * the manager (attention rows, then the results waiting for a decision, oldest
- * first, the first few with a link to the rest). Right: what needs nobody
- * (the AI's unfinished work, exams in progress, expiring links with "7 gün
- * uzat"). No result the AI is still grading is listed
- * among the manager's decisions.
+ * "Today": "what should I look at?", readable in one look. Left, one list of what waits for the manager, oldest first:
+ * its first row is the next task (K10) with the screen's one filled button. Right, small boxes of what else goes on:
+ * attention rows, exams in progress, expiring links with "7 gün uzat", the AI's unfinished work. A box with nothing in
+ * it is not drawn, and no result the AI is still grading is listed among the manager's decisions.
  */
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
@@ -88,12 +75,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     const days = daysWaiting(item.sortAt, now);
     return days === null ? null : t("today.waited", { days });
   };
-  const nextNote = next?.lane === "review" ? (next.cells.find((c) => c.kind === "dot")?.text ?? null) : null;
-  // The next task stands in its own card, so the list under it holds only the others.
+  // The next task is the list's first, tinted row; the others follow.
   const rest = you.filter((i) => i.id !== next?.id);
   const showEmpty = emphasis === "empty" && you.length === 0;
-  const hasAside = ai.length > 0 || running.length > 0 || expiring.length > 0 || !!sp.extended;
-  const hasMain = attention.length > 0 || rest.length > 0;
+  const decisions = rest.length + (next ? 1 : 0);
+  const hasAside = attention.length > 0 || ai.length > 0 || running.length > 0 || expiring.length > 0 || !!sp.extended;
+  const rowOf = (item: TodayItem): DecisionRowData => {
+    const first = item.cells[0];
+    const dots = item.cells.flatMap((c) => (c.kind === "dot" ? [c] : []));
+    const task = item.lane === "task";
+    return {
+      href: item.href,
+      title: item.title,
+      what: task ? [labelOf(item.solution), item.subtitle].filter(Boolean).join(" · ") : first?.kind === "text" ? first.text : item.subtitle,
+      needs: task ? (item.detail ? `“${item.detail}”` : null) : (dots[0]?.text ?? null),
+      // Only a warning is worth a second line; "clean" or "no data" says nothing to do.
+      alert: dots.slice(1).find((d) => d.tone === "warn")?.text ?? null,
+      waited: task ? (item.sortAt ? shortDateTime(item.sortAt, locale) : null) : waitedText(item),
+    };
+  };
 
   return (
     <main className="mx-auto w-full max-w-[1360px] px-6 py-8">
@@ -122,138 +122,78 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         />
       ) : null}
 
-      {next ? (
-        <div className="mt-6">
-          <NextTaskCard
-            heading={t("today.nextTitle")}
-            solution={labelOf(next.solution)}
-            withDrawing={next.solution === "hiring"}
-            title={next.title}
-            detail={next.lane === "task" ? (next.detail ?? null) : null}
-            note={nextNote}
-            meta={(next.lane === "review" ? [waitedText(next)] : [next.subtitle, next.sortAt ? shortDateTime(next.sortAt, locale) : null]).filter(Boolean).join(" · ") || null}
-            action={{ label: next.lane === "task" ? t("today.nextRequest") : t("today.review"), href: next.href }}
-          />
-        </div>
-      ) : null}
-
-      <div className={cn("mt-8 grid gap-8 lg:items-start", hasMain && hasAside && "lg:grid-cols-[minmax(0,1fr)_360px]")}>
-        {hasMain ? (
-        <div className="space-y-8">
-          {attention.length ? (
-            <section aria-labelledby="today-attention">
-              <h2 id="today-attention" className="mb-2.5 text-[12px] font-semibold tracking-[0.07em] text-muted uppercase">
-                {t("today.attentionTitle")}
-              </h2>
-              <Card className="divide-y divide-hairline overflow-hidden">
-                {attention.map((row) => {
-                  const Icon = ATTENTION_ICON[row.attention ?? "requests"];
-                  return (
-                    <Link key={row.id} href={row.href} className="flex items-center gap-3.5 px-[18px] py-3.5 hover:bg-canvas">
-                      <IconTile icon={Icon} color={row.attention === "expiring" ? "neutral" : "accent"} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold text-ink">{row.title}</span>
-                        {row.subtitle ? <span className="block truncate text-[13px] text-muted">{row.subtitle}</span> : null}
-                        {/* Ruling C6: data-rights requests are counted here and said plainly; they are handled with plan 3. */}
-                        {row.detail ? <span className="block text-[13px] text-muted">{row.detail}</span> : null}
-                      </span>
-                      <span className="hidden rounded-full bg-row-line px-2.5 py-[3px] text-[12px] text-ink-2 sm:inline">{labelOf(row.solution)}</span>
-                      <span className="inline-flex items-center gap-0.5 text-[14px] whitespace-nowrap text-ink underline decoration-underline underline-offset-[3px]">
-                        {row.actionLabel ?? t("today.open")}
-                        <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
-                      </span>
-                    </Link>
-                  );
-                })}
-              </Card>
-            </section>
-          ) : null}
-
-          {rest.length ? (
-          <section id="today-you" aria-labelledby="today-you-title" className="scroll-mt-6">
-            <h2 id="today-you-title" className="mb-3 text-[17px] font-semibold text-ink">
-              {t("today.restTitle", { count: rest.length })}
-            </h2>
-            <Card className="divide-y divide-line overflow-hidden">
-              {rest.slice(0, YOU_SHOWN).map((r) => (
-                <Link key={r.id} href={r.href} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 hover:bg-canvas">
-                  <span className="min-w-0">
-                    <span className="block text-[16px] font-semibold text-ink">{r.title}</span>
-                    <span className="text-[14px] text-muted">{[r.cells[0]?.kind === "text" ? r.cells[0].text : null, waitedText(r) ?? r.subtitle].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    {r.cells.filter((cell) => cell.kind === "dot").map((cell, i) => (
-                      <Cell key={i} cell={cell} preA1={t("resultLevel.A0")} />
-                    ))}
-                    <ChevronRight className="size-4 text-muted" strokeWidth={1.75} aria-hidden />
-                  </span>
+      {/* Left: one list of everything that waits for the manager, the next one on top. Right: small boxes of what else goes on, starting on the same line. */}
+      <div className={cn("mt-6 grid gap-5 lg:items-start", decisions > 0 && hasAside && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
+        {decisions > 0 ? (
+          <TodayCard
+            id="today-you"
+            title={t("today.youTitle")}
+            count={decisions}
+            footer={
+              rest.length > YOU_SHOWN ? (
+                <Link href={REVIEW_TAB} className={TEXT_LINK}>
+                  {t("today.showAll", { count: you.length })}
+                  <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
                 </Link>
-              ))}
-            </Card>
-            {you.length > YOU_SHOWN ? (
-              <Link href={REVIEW_TAB} className={`${TEXT_LINK} mt-1`}>
-                {t("today.showAll", { count: you.length })}
-                <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
-              </Link>
-            ) : null}
-          </section>
-          ) : null}
-        </div>
+              ) : null
+            }
+          >
+            {next ? <DecisionRow row={rowOf(next)} next={{ heading: t("today.nextTitle"), action: next.lane === "task" ? t("today.nextRequest") : t("today.review") }} /> : null}
+            {rest.slice(0, YOU_SHOWN).map((r) => (
+              <DecisionRow key={r.id} row={rowOf(r)} />
+            ))}
+          </TodayCard>
         ) : null}
 
         {hasAside ? (
-        <aside className={"space-y-4"}>
-          {ai.length ? (
-          <section id="today-ai" className="scroll-mt-6">
-            <Disclosure label={t("today.aiTitle", { count: ai.length })}>
-              <p className="mb-2 text-[13px] text-muted">{t("today.aiHint")}</p>
-              <Card className="divide-y divide-line">
-                {ai.slice(0, AI_SHOWN).map((r) => (
-                  <Link key={r.id} href={r.href} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-canvas">
-                    <span className="truncate text-[13.5px] font-medium text-ink">{r.title}</span>
-                    <span className="tnum shrink-0 text-[12.5px] text-muted">{r.sortAt ? shortDateTime(r.sortAt, locale) : ""}</span>
+          <aside className={cn("grid gap-5", decisions === 0 && "md:grid-cols-2 md:items-start")}>
+            {attention.length ? (
+              <TodayCard id="today-attention" title={t("today.attentionTitle")} count={attention.length}>
+                {attention.map((row) => {
+                  const Icon = ATTENTION_ICON[row.attention ?? "requests"];
+                  return (
+                    <Link key={row.id} href={row.href} className="flex items-start gap-3 px-5 py-3 hover:bg-canvas">
+                      <Icon className="mt-1 size-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold text-ink">{row.title}</span>
+                        {row.subtitle ? <span className="block text-[14px] text-muted">{row.subtitle}</span> : null}
+                        {/* Ruling C6: data-rights requests are counted here and said plainly; they are handled with plan 3. */}
+                        {row.detail ? <span className="block text-[13px] text-muted">{row.detail}</span> : null}
+                      </span>
+                      <ChevronRight className="mt-1 size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+                    </Link>
+                  );
+                })}
+              </TodayCard>
+            ) : null}
+
+            {running.length ? (
+              <TodayCard id="today-running" title={t("today.runningTitle")} count={running.length}>
+                {running.slice(0, SIDE_SHOWN).map((r) => (
+                  <Link key={r.id} href={r.href} className="block px-5 py-3 hover:bg-canvas">
+                    <span className="block truncate text-[15px] font-semibold text-ink">{r.title}</span>
+                    {r.cells[0]?.text ? <span className="block text-[14px] text-muted">{r.cells[0].text}</span> : null}
                   </Link>
                 ))}
-              </Card>
-              {ai.length > AI_SHOWN ? (
-                <Link href={REVIEW_TAB} className={`${TEXT_LINK} mt-1`}>
-                  {t("today.showAll", { count: ai.length })}
-                  <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
-                </Link>
-              ) : null}
-            </Disclosure>
-          </section>
-          ) : null}
-          {running.length ? (
-          <section id="today-running" className="scroll-mt-6">
-            <Disclosure defaultOpen={!hasMain} label={t("today.runningCount", { title: t("today.runningTitle"), count: running.length })}>
-              <Card className="divide-y divide-line">
-                {running.map((r) => (
-                    <Link key={r.id} href={r.href} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-canvas">
-                      <span className="text-[14px] font-medium text-ink">{r.title}</span>
-                      {r.cells.map((cell, i) => (
-                        <Cell key={i} cell={cell} preA1={t("resultLevel.A0")} />
-                      ))}
-                    </Link>
-                  ))}
-              </Card>
-            </Disclosure>
-          </section>
-          ) : null}
-          {expiring.length || sp.extended ? (
-          <section id="today-expiring" className="scroll-mt-6">
-            <h2 className="mb-3 text-[15px] font-semibold text-ink">{t("today.expiringTitle")}</h2>
-            {sp.extended ? <p className="mb-2 text-[13px] text-muted">{t("today.extended")}</p> : null}
-            {expiring.length ? (
-            <Card className="divide-y divide-line">
-              {expiring.map((e) => (
-                  <div key={e.link.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <span>
-                      <span className="block text-[14px] font-medium text-ink">{shownStudentName(e.name, t("linkInvite.nameless"))}</span>
-                      <span className="text-[12.5px] text-muted">{shortDateTime(e.link.expiresAt, locale)}</span>
+                {running.length > SIDE_SHOWN ? (
+                  <Link href="/exam/students?tab=running" className={`${TEXT_LINK} px-5`}>
+                    {t("today.showAll", { count: running.length })}
+                  </Link>
+                ) : null}
+              </TodayCard>
+            ) : null}
+
+            {expiring.length || sp.extended ? (
+              <TodayCard id="today-expiring" title={t("today.expiringTitle")} count={expiring.length}>
+                {sp.extended ? <p className="px-5 py-3 text-[14px] text-muted">{t("today.extended")}</p> : null}
+                {expiring.map((e) => (
+                  <div key={e.link.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold text-ink">{shownStudentName(e.name, t("linkInvite.nameless"))}</span>
+                      <span className="text-[14px] text-muted">{shortDateTime(e.link.expiresAt, locale)}</span>
                     </span>
                     {canExtend ? (
-                      <form action={extendLink}>
+                      <form action={extendLink} className="shrink-0">
                         <input type="hidden" name="linkId" value={e.link.id} />
                         <input type="hidden" name="back" value="/dashboard" />
                         <Button type="submit" size="sm">
@@ -263,11 +203,21 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                     ) : null}
                   </div>
                 ))}
-            </Card>
+              </TodayCard>
             ) : null}
-          </section>
-          ) : null}
-        </aside>
+
+            {ai.length ? (
+              <TodayCard id="today-ai" title={t("today.aiTitle")} count={ai.length}>
+                {ai.slice(0, SIDE_SHOWN).map((r) => (
+                  <Link key={r.id} href={r.href} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-canvas">
+                    <span className="truncate text-[15px] font-semibold text-ink">{r.title}</span>
+                    <span className="tnum shrink-0 text-[14px] text-muted">{r.sortAt ? shortDateTime(r.sortAt, locale) : ""}</span>
+                  </Link>
+                ))}
+                <p className="px-5 py-3 text-[13px] text-muted">{t("today.aiHint")}</p>
+              </TodayCard>
+            ) : null}
+          </aside>
         ) : null}
       </div>
     </main>
