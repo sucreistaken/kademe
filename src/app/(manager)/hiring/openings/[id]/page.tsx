@@ -330,10 +330,10 @@ export default async function OpeningOverviewPage({
               {view ? (
                 <>
                   {/* FunnelTiles (design 5): three boxes in order with a chevron between them; the bar shows the share of those invited who got this far. */}
-                  <ol className="mt-3 flex items-stretch gap-2">
+                  <ol className="mt-3 flex flex-col items-stretch gap-2 sm:flex-row">
                     {view.steps.map((s, i) => (
                       <li key={s.key} className="flex min-w-0 flex-1 items-center gap-2">
-                        {i > 0 ? <ChevronRight className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden /> : null}
+                        {i > 0 ? <ChevronRight className="hidden size-4 shrink-0 text-muted sm:block" strokeWidth={1.75} aria-hidden /> : null}
                         <div className="min-w-0 flex-1 self-stretch rounded-xl border border-line bg-surface p-3">
                           <p className="text-[13px] text-muted">{t(`hiringOverview.funnel_${s.key}`)}</p>
                           <p className="tnum text-[24px] leading-8 font-semibold text-ink">{s.count}</p>

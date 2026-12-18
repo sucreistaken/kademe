@@ -926,6 +926,10 @@ html:has(.brand-theme) :is(.shadow-lip, .shadow-lip-soft, .shadow-lip-pressed) {
     font-family: var(--font-exam-head);
   }
 }
+/* Outfit and Source Sans 3 have no Arabic letters: a text that asks for them by class would fall to the system serif. */
+:is(.font-exam-head, .font-exam-body):lang(ar) {
+  font-family: var(--font-arabic, var(--font-sans)), system-ui, sans-serif;
+}
 html:has(.brand-theme) body {
   background: var(--color-ex-bg);
 }
