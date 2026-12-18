@@ -39,7 +39,7 @@ export type DecisionRowData = {
   waited: string | null;
 };
 
-const COLUMNS = "md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_230px] md:gap-x-6";
+const COLUMNS = "md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_250px] md:gap-x-6";
 
 /**
  * One thing waiting for the manager. All rows share the same three columns: who and what, what it needs, how long it
@@ -70,7 +70,7 @@ export function DecisionRow({ row, next }: { row: DecisionRowData; next?: { head
         {body}
         <span className="mt-3 flex items-center justify-between gap-4 md:mt-0 md:justify-end">
           <span className="tnum text-[14px] text-muted">{row.waited}</span>
-          <Button asChild variant="primary">
+          <Button asChild variant="primary" className="shrink-0 whitespace-nowrap">
             <Link id="today-next-action" href={row.href}>
               {next.action}
             </Link>
